@@ -77,11 +77,11 @@
 
   function updateNavigation() {
     const labels = [
-      ['#experience', 'Idegrendszer — Hogyan működik', 'Nervous system — How it works'],
-      ['#capabilities', 'Szervek — Funkciók és modulok', 'Organs — Functions and modules'],
-      ['#pricing', 'Kereskedelmi szív — Licencek és árak', 'Commerce heart — Licences and pricing'],
-      ['#system', 'Váz — Technológia és biztonság', 'Skeleton — Technology and safety'],
-      ['#resources', 'Jeladó — Letöltés és bizonyítékok', 'Beacon — Downloads and evidence']
+      ['#experience', 'Működés', 'How it works'],
+      ['#capabilities', 'Modulok', 'Modules'],
+      ['#pricing', 'Licencek', 'Licences'],
+      ['#system', 'Bizonyíték', 'Proof'],
+      ['#resources', 'Letöltés', 'Download']
     ];
 
     labels.forEach(([href, hu, en]) => {
@@ -92,10 +92,8 @@
 
     const nav = document.getElementById('main-nav');
     if (nav) {
-      nav.setAttribute(
-        'aria-label',
-        language() === 'en' ? 'FormatX system navigation' : 'FormatX rendszernavigáció'
-      );
+      const label = language() === 'en' ? 'FormatX system navigation' : 'FormatX rendszernavigáció';
+      if (nav.getAttribute('aria-label') !== label) nav.setAttribute('aria-label', label);
     }
   }
 
@@ -167,7 +165,7 @@
       const bold = labels[1].querySelector('b');
       if (span && span.textContent !== 'FULL') span.textContent = 'FULL';
       if (bold && bold.textContent !== 'PUBLIC RELEASE') bold.textContent = 'PUBLIC RELEASE';
-      labels[1].dataset.releaseTelemetry = 'true';
+      if (labels[1].dataset.releaseTelemetry !== 'true') labels[1].dataset.releaseTelemetry = 'true';
     }
     if (labels[2]) {
       const issueText = issueCount == null ? '—' : String(issueCount).padStart(2, '0');
