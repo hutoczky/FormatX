@@ -276,3 +276,6 @@ archive_settle_scope=One bounded software-rendered archive final frame after the
 
 readable_first_frame_revision=20261128-r2353-readable-first-frame
 readable_first_frame_scope=Remove obsolete 1px clipped mobile hero copy geometry, retain canonical normal flow and match late category containment from first paint. No reduction in actual 3D geometry, UHD rendering, or performance targets. Live LCP/CLS still require measurement.
+
+archive_optics_revision=20261128-r2354-physical-view
+archive_optics_scope=Use the real camera-relative eye vector for glass panels, optical conduits and archive solids, preserving room and reactor lighting. Reuse existing shader varying without new geometry or draw calls. Browser visual proof and hardware performance remain required.

@@ -34,7 +34,7 @@ console.log('R2348 bounded transit acknowledgement, cancellation and renderer fa
  const archiveTags=x=>[...x.matchAll(/<script\b[^>]*\bsrc="[^"]*formatx-cinematic-archive-r1987\.js\?v=([^"]+)"[^>]*>/g)];
  const revision=s.match(/const VERSION='([^']+)'/)[1];
  const required=revision.slice(revision.lastIndexOf('-r2348-')+1);
- assert.equal(required,'r2348-transit-ack-r2350-delivery');
+ assert.ok(required.startsWith('r2348-transit-ack-r2350-delivery'));
  const verify=x=>{const tags=archiveTags(x);assert.equal(tags.length,1);assert.ok(tags[0][1].endsWith(required),'archive script cache key must match runtime');};
  verify(html);
  const begin=workerSource.indexOf('function cacheBustR502Runtime(html)'),end=workerSource.indexOf('function escapeAttribute',begin);

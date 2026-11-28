@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1307,7 +1307,8 @@ void main(){
  p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)+instanceOffset-uCamera;
  // The projection's eye sits at z=6.2 in this camera-relative space.
  // Capture the physical view ray before the portrait framing adjustment.
- vReactorView=room?aPosition:(reactor?vec3(0.0,0.0,6.2)-p:vec3(.10,-.07,1.0));
+ // R2354: every reflective solid uses the physical eye, not a fixed view vector.
+ vReactorView=room?aPosition:vec3(0.0,0.0,6.2)-p;
  if(core)vReactorView=p-uOffset+uCamera;
  if(rotor)vReactorView=p-uOffset+uCamera;
  // Rotate the room/gate geometry about the physical optical center.
@@ -1457,7 +1458,7 @@ void main(){
     return;
   }
  bool reactor=vUv.y>1.5;
- vec3 V=normalize(reactor?vReactorView:vec3(.10,-.07,1.0));
+ vec3 V=normalize(vReactorView);
  vec3 L=normalize(vec3(-.38,.68,1.0));
  vec3 H=normalize(L+V);
  float ndl=max(.06,dot(N,L));
