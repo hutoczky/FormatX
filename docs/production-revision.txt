@@ -300,3 +300,6 @@ category_mutation_scope=Iterate mutation node lists without spreading their cont
 
 semantic_deck_revision=20261128-r2362-initial-category-content
 semantic_deck_scope=Populate the existing category section with canonical Hungarian heading and four cards directly in initial HTML. Matching copy signature avoids replacement on Hungarian startup; English runtime remains responsible for language changes. No graphical quality or validation thresholds changed. LCP and CLS impact requires measurement.
+
+navigation_copy_revision=20261128-r2363-single-navigation-copy
+navigation_copy_scope=Align initial HTML and category positioning with existing stabilizer navigation labels in both languages; avoid intermediate navigation text replacement, preserve anchors, scene names and accessibility. Lighthouse impact unverified.
