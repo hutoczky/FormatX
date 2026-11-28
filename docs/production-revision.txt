@@ -288,3 +288,6 @@ archive_uniform_scope=Keep scalar and vector snapshots across frames of the priv
 
 archive_owner_revision=20261128-r2357-archive-owner
 archive_owner_scope=Mobile automatic idle governor yields to active archive ownership, releases its stale idle flag on dock and passive events, and requests one recovery frame only when previously suspended. Native scroll throttling, hidden-tab lifecycle and home zero-idle preserved. Confirm with real browser scroll diagnostics.
+
+css_recovery_revision=20261128-r2359-css-recovery-release
+css_recovery_scope=Release R2358 active-media-only missing stylesheet recovery. Inactive media is not treated as a failed stylesheet; preserve explicit error recovery, graphics and strict validation. Live performance not yet verified.
