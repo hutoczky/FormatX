@@ -297,3 +297,6 @@ css_media_compat_scope=Guard absent window.matchMedia in isolated regression env
 
 category_mutation_revision=20261128-r2361-node-list-iteration
 category_mutation_scope=Iterate mutation node lists without spreading their contents and snapshot locale once per navigation reconciliation. Preserve structural observation, accessibility, bilingual navigation and graphical quality. Live performance requires measurement.
+
+semantic_deck_revision=20261128-r2362-initial-category-content
+semantic_deck_scope=Populate the existing category section with canonical Hungarian heading and four cards directly in initial HTML. Matching copy signature avoids replacement on Hungarian startup; English runtime remains responsible for language changes. No graphical quality or validation thresholds changed. LCP and CLS impact requires measurement.
