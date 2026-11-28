@@ -12,7 +12,7 @@
       kicker: 'ÉLŐ RENDSZERARCHITEKTÚRA',
       lead: 'A FormatX nem egy eszközdoboz. Egy élő rendszerépület: érzékel, döntési útvonalat épít, kontrolláltan cselekszik, majd visszaellenőrzi saját állapotát.',
       enter: 'Belépés az élő rendszerbe',
-      nav: ['Idegrendszer', 'Szervek', 'Kereskedelmi szív', 'Váz', 'Jeladó'],
+      nav: ['Működés', 'Modulok', 'Licencek', 'Bizonyíték', 'Letöltés'],
       facts: [
         ['06', 'aktív szerv'],
         ['03', 'platformréteg'],
@@ -61,7 +61,7 @@
       kicker: 'LIVING SYSTEM ARCHITECTURE',
       lead: 'FormatX is not a toolbox. It is a living system structure: it senses, builds a decision path, acts under control, then verifies its own state.',
       enter: 'Enter the living system',
-      nav: ['Nervous system', 'Organs', 'Commerce core', 'Skeleton', 'Beacon'],
+      nav: ['How it works', 'Modules', 'Licences', 'Proof', 'Download'],
       facts: [
         ['06', 'active organs'],
         ['03', 'platform layers'],
