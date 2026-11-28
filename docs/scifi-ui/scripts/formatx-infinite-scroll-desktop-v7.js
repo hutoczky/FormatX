@@ -128,9 +128,11 @@
 
   function setBilingualText(scope) {
     if (!scope) return;
+    const lang = language();
     scope.querySelectorAll('[data-hu][data-en]').forEach(element => {
       if (element.matches('input,textarea')) return;
-      element.textContent = element.dataset[language()];
+      const next = element.dataset[lang];
+      if (element.textContent !== next) element.textContent = next;
     });
   }
 
@@ -179,9 +181,10 @@
   function repairFooterCopy(footer) {
     const licence = footer.querySelector('[data-fx-licence-link]');
     if (licence) {
-      licence.dataset.hu = 'Licencfeltételek';
-      licence.dataset.en = 'Licence terms';
-      licence.textContent = language() === 'en' ? 'Licence terms' : 'Licencfeltételek';
+      if (licence.dataset.hu !== 'Licencfeltételek') licence.dataset.hu = 'Licencfeltételek';
+      if (licence.dataset.en !== 'Licence terms') licence.dataset.en = 'Licence terms';
+      const next = language() === 'en' ? 'Licence terms' : 'Licencfeltételek';
+      if (licence.textContent !== next) licence.textContent = next;
     }
 
     footer.querySelectorAll('nav').forEach(nav => {
@@ -267,8 +270,8 @@
     const releasePage = document.getElementById('release-page-link');
     const direct = hub.querySelector('[data-fx-release-action="multiplatform"]');
     const release = hub.querySelector('[data-fx-release-action="release"]');
-    if (direct && heroDownload?.href) direct.href = heroDownload.href;
-    if (release && releasePage?.href) release.href = releasePage.href;
+    if (direct && heroDownload?.href && direct.href !== heroDownload.href) direct.href = heroDownload.href;
+    if (release && releasePage?.href && release.href !== releasePage.href) release.href = releasePage.href;
     setBilingualText(hub);
   }
 
@@ -281,11 +284,11 @@
     if (footer.closest('.fx-organism-panel') || footer.parentElement !== document.body) {
       main.insertAdjacentElement('afterend', footer);
     }
-    footer.dataset.fxFooterFlow = 'document';
+    if (footer.dataset.fxFooterFlow !== 'document') footer.dataset.fxFooterFlow = 'document';
     repairFooterCopy(footer);
 
     if (panel) {
-      panel.dataset.fxReleasePanel = 'stable-v3';
+      if (panel.dataset.fxReleasePanel !== 'stable-v3') panel.dataset.fxReleasePanel = 'stable-v3';
       syncReleaseHub(panel);
     }
     return true;
@@ -1133,7 +1136,6 @@
   function initialise() {
     ensureStyle();
     guaranteeInitialHero();
-    repairReleasePanel();
     buildBridge();
     root.__FORMATX_INFINITE_SCROLL__ = Object.freeze({
       version: VERSION,
