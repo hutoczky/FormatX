@@ -303,3 +303,6 @@ semantic_deck_scope=Populate the existing category section with canonical Hungar
 
 navigation_copy_revision=20261128-r2363-single-navigation-copy
 navigation_copy_scope=Align initial HTML and category positioning with existing stabilizer navigation labels in both languages; avoid intermediate navigation text replacement, preserve anchors, scene names and accessibility. Lighthouse impact unverified.
+
+scroll_startup_repair_revision=20261128-r2364-idempotent-loop-repair
+scroll_startup_repair_scope=Remove duplicate initial release-panel repair and skip unchanged bilingual text, licence metadata, release links and footer state writes. Retain the native scroll loop, release content and all existing graphics and validation thresholds. Source validation passed on d080ee464b90cdb8690eb67ba1985c2ca0edd238; live performance requires measurement.
