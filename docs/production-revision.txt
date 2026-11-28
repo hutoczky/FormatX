@@ -285,3 +285,6 @@ archive_vao_scope=Six immutable per-mesh vertex array objects replace repeated p
 
 archive_uniform_revision=20261128-r2356-program-uniforms
 archive_uniform_scope=Keep scalar and vector snapshots across frames of the private linked archive WebGL2 program, route camera, ring, panel, aspect and mobile uniforms through the same exact-value cache, reset per-frame counters only, and clear caches on disposal. Existing visual values and draw order unchanged; live performance requires measurement.
+
+archive_owner_revision=20261128-r2357-archive-owner
+archive_owner_scope=Mobile automatic idle governor yields to active archive ownership, releases its stale idle flag on dock and passive events, and requests one recovery frame only when previously suspended. Native scroll throttling, hidden-tab lifecycle and home zero-idle preserved. Confirm with real browser scroll diagnostics.
