@@ -1498,3 +1498,13 @@
 /* production-r1710-final-hero-geometry-lock */
 
 /* production-r1756-reference-controls-final-first-paint */
+
+/* R2366: first-paint and reference fallback share the P0 fixed 607px
+   copy anchor. Growing translated content must not recenter the panel. */
+@media (min-width:901px) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (min-aspect-ratio:27/25){
+  html:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-grid > .hero-copy{
+    min-height:607px!important;
+    align-self:start!important;
+    margin-block-start:calc((clamp(520px,42vw,620px) - 607px) / 2)!important;
+  }
+}
