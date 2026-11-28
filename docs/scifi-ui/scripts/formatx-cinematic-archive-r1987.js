@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1163,6 +1163,7 @@
     constructor(gl){
       this.gl=gl;
       this.program=this.programFor(gl);
+      const previousBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
       this.box=this.buffer(cubeGeometry());
       this.reactor=this.buffer(reactorGeometry());
       this.room=this.buffer(corridorRoomGeometry());
@@ -1176,10 +1177,32 @@
       for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
         this.uniform[name]=gl.getUniformLocation(this.program,name);
       }
-      this.vao=gl.createVertexArray();
-      if(!this.vao)throw new Error('VAO unavailable');
-      // R2228: WebGL2 VAOs retain vertex attribute pointers. Two meshes
-      // share this pass; only rebind when switching between them.
+      // R2355: immutable per-mesh VAOs capture the three vertex layouts
+      // once. Panel detail changes replace data in the SAME buffer object.
+      // Keep the shared core renderer's prior GL binding intact at setup.
+      this.meshVaos=new Map();
+      const previousVao=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+      try{
+        for(const mesh of [this.box,this.reactor,this.room,this.panel,this.shadowPanel,this.filament]){
+          const vao=gl.createVertexArray();
+          if(!vao)throw new Error('VAO unavailable');
+          this.meshVaos.set(mesh,vao);
+          gl.bindVertexArray(vao);
+          gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+          gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+          gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+          gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+        }
+      }catch(error){
+        for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
+        this.meshVaos.clear();
+        for(const mesh of [this.box,this.reactor,this.room,this.panel,this.shadowPanel,this.filament])gl.deleteBuffer(mesh.buffer);
+        gl.deleteProgram(this.program);
+        throw error;
+      }finally{
+        gl.bindVertexArray(previousVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER,previousBuffer);
+      }
       this.boundMesh=null;
       this.attributeSetups=0;
       this.drawCalls=0;
@@ -1591,10 +1614,7 @@ void main(){
     mesh(mesh,pos,size,color,rot=0,alpha=1,bend=0,cam=[0,0,0],fiber=false,tilt=0,shadow=false,vertexCount=mesh.count,instances=0){
       const gl=this.gl,u=this.uniform;
       if(this.boundMesh!==mesh){
-        gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
-        gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
-        gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
-        gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+        gl.bindVertexArray(this.meshVaos.get(mesh));
         gl.uniform1f(u.uPanel,mesh===this.panel?1:0);
         this.boundMesh=mesh;
         this.attributeSetups++;
@@ -1651,7 +1671,7 @@ void main(){
       const ingress=gateVertices>0?candidateIngress:null;
       const transfer=reactorHandoff(scene,pro);
       const hue=scene.color,metal=[.23,.32,.39],edge=[.56,.71,.77];
-      gl.useProgram(this.program);gl.bindVertexArray(this.vao);
+      gl.useProgram(this.program);this.boundMesh=null;
       // Shared renderer: never assume uniforms survived another pass/frame.
       // Within this pass only, identical scalar values need no driver call.
       this.scalarCache.clear();this.scalarWrites=0;this.scalarSkips=0;
@@ -1883,6 +1903,7 @@ void main(){
       if(root.dataset.fxArchiveDrawCalls!==String(this.drawCalls))root.dataset.fxArchiveDrawCalls=String(this.drawCalls);
       if(root.dataset.fxArchiveScalarWritesR2239!==String(this.scalarWrites))root.dataset.fxArchiveScalarWritesR2239=String(this.scalarWrites);
       if(root.dataset.fxArchiveScalarSkipsR2239!==String(this.scalarSkips))root.dataset.fxArchiveScalarSkipsR2239=String(this.scalarSkips);
+      setData(root,'fxArchiveVaoLayoutsR2355',String(this.meshVaos.size));
       setData(root,'fxArchiveVectorWritesR2334',String(this.vectorWrites));
       setData(root,'fxArchiveVectorSkipsR2334',String(this.vectorSkips));
       if(root.dataset.fxArchiveAttributeSwitchesR2228!==String(this.attributeSetups))
@@ -1901,7 +1922,8 @@ void main(){
       gl.deleteBuffer(this.box.buffer);gl.deleteBuffer(this.panel.buffer);gl.deleteBuffer(this.reactor.buffer);gl.deleteBuffer(this.room.buffer);
       gl.deleteBuffer(this.shadowPanel.buffer);
       gl.deleteBuffer(this.filament.buffer);
-      gl.deleteVertexArray(this.vao);gl.deleteProgram(this.program);
+      for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
+      this.meshVaos.clear();gl.deleteProgram(this.program);
     }
   }
 

@@ -279,3 +279,6 @@ readable_first_frame_scope=Remove obsolete 1px clipped mobile hero copy geometry
 
 archive_optics_revision=20261128-r2354-physical-view
 archive_optics_scope=Use the real camera-relative eye vector for glass panels, optical conduits and archive solids, preserving room and reactor lighting. Reuse existing shader varying without new geometry or draw calls. Browser visual proof and hardware performance remain required.
+
+archive_vao_revision=20261128-r2355-immutable-vaos
+archive_vao_scope=Six immutable per-mesh vertex array objects replace repeated pointer setup in the shared WebGL2 pass. Preserve buffer identity on panel LOD changes, restore setup bindings, delete all VAOs on teardown, and retain prior geometry, lighting, draw order and hardware quality. Browser performance remains to be measured.

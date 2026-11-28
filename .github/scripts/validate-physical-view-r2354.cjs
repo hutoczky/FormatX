@@ -28,5 +28,9 @@ for(let z=-2;z<=2;z+=.125){
  }
 }
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
-assert.ok(/<script[^>]*formatx-cinematic-archive-r1987\.js\?v=[^"]*r2350-delivery-r2354-physical-view"/.test(html));
+const runtimeVersion=src.match(/const VERSION='([^']+)'/)[1];
+const cacheTail=runtimeVersion.slice(runtimeVersion.indexOf('r2350-delivery-'));
+assert.ok(cacheTail.startsWith('r2350-delivery-r2354-physical-view'));
+const archiveTag=html.match(/<script[^>]*formatx-cinematic-archive-r1987\.js\?v=([^"]+)"/);
+assert.ok(archiveTag&&archiveTag[1].endsWith(cacheTail));
 console.log('R2354 physical-view symmetry and bounded Fresnel: PASS '+samples+' samples');
