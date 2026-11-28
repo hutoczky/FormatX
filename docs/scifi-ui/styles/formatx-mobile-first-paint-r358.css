@@ -248,31 +248,9 @@
     translate:none!important;
   }
 
+  /* R2353: the R1647 normal-flow rule below owns the mobile copy box.
+     Remove obsolete screen-reader-only geometry, retaining its motion lock. */
   html body.living-architecture #hero .hero-copy {
-    order:2!important;
-    position:absolute!important;
-    inset:auto!important;
-    display:block!important;
-    box-sizing:border-box!important;
-    width:1px!important;
-    min-width:0!important;
-    max-width:1px!important;
-    height:1px!important;
-    min-height:0!important;
-    max-height:1px!important;
-    margin:-1px!important;
-    padding:0!important;
-    border:0!important;
-    border-radius:0!important;
-    overflow:hidden!important;
-    clip:rect(0 0 0 0)!important;
-    clip-path:inset(50%)!important;
-    white-space:nowrap!important;
-    opacity:1!important;
-    visibility:visible!important;
-    pointer-events:none!important;
-    transform:none!important;
-    translate:none!important;
     animation:none!important;
     transition:none!important;
   }
@@ -1172,6 +1150,10 @@
     overflow-wrap:anywhere!important;
     color:#c9dbe5!important;
     content-visibility:visible!important;
+    contain:layout style!important;
+    translate:none!important;
+    clip-path:none!important;
+    will-change:auto!important;
     opacity:1!important;
     visibility:visible!important;
     filter:none!important;

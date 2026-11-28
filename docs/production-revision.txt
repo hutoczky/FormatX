@@ -273,3 +273,6 @@ paint_watchdog_scope=Bound missing first-paint notifications to 1200ms after def
 
 archive_settle_revision=20261128-r2352-settled-frame
 archive_settle_scope=One bounded software-rendered archive final frame after the existing 180ms input quiet period, honoring pause/visibility/context loss; read-only native scheduler diagnostics in real scroll proof. Full hardware geometry and quality gates unchanged. Production performance requires browser verification.
+
+readable_first_frame_revision=20261128-r2353-readable-first-frame
+readable_first_frame_scope=Remove obsolete 1px clipped mobile hero copy geometry, retain canonical normal flow and match late category containment from first paint. No reduction in actual 3D geometry, UHD rendering, or performance targets. Live LCP/CLS still require measurement.
