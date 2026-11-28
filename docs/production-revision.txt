@@ -291,3 +291,6 @@ archive_owner_scope=Mobile automatic idle governor yields to active archive owne
 
 css_recovery_revision=20261128-r2359-css-recovery-release
 css_recovery_scope=Release R2358 active-media-only missing stylesheet recovery. Inactive media is not treated as a failed stylesheet; preserve explicit error recovery, graphics and strict validation. Live performance not yet verified.
+
+css_media_compat_revision=20261128-r2360-media-compat
+css_media_compat_scope=Guard absent window.matchMedia in isolated regression environments; retain active media filtering in browsers and existing stylesheet recovery. Strict tests unchanged; live performance unverified.
