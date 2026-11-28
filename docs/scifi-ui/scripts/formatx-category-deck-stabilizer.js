@@ -85,11 +85,12 @@
   }
 
   function syncNavigation() {
+    const lang = language();
     document.querySelectorAll('.main-nav a').forEach((anchor, index) => {
       if (!NAVIGATION.hu[index] || !NAVIGATION.en[index]) return;
       if (anchor.dataset.hu !== NAVIGATION.hu[index]) anchor.dataset.hu = NAVIGATION.hu[index];
       if (anchor.dataset.en !== NAVIGATION.en[index]) anchor.dataset.en = NAVIGATION.en[index];
-      const text = NAVIGATION[language()][index];
+      const text = NAVIGATION[lang][index];
       if (anchor.textContent !== text) anchor.textContent = text;
     });
   }
@@ -169,12 +170,14 @@
     if (structureObserver || !document.body) return;
     structureObserver = new MutationObserver(records => {
       for (const record of records) {
-        for (const node of [...record.addedNodes, ...record.removedNodes]) {
+        for (const nodes of [record.addedNodes, record.removedNodes]) {
+          for (const node of nodes) {
           if (!(node instanceof Element)) continue;
           if (node.matches(relevantStructure) || node.querySelector(relevantStructure)) {
             scheduleEnsure();
             scheduleAccessibility();
             return;
+          }
           }
         }
       }
