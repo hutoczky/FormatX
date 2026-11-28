@@ -74,7 +74,7 @@
       for (const link of links) {
         // R2358: inactive media is not a failed active stylesheet.
         if (link.media !== 'print' && link.media !== 'not all'
-            && matchMedia(link.media || 'all').matches
+            && (typeof window.matchMedia !== 'function' || window.matchMedia(link.media || 'all').matches)
             && !link.sheet && !link.dataset.fxCssRetryR2054)
           recoverStyle(link, 'missing-active-stylesheet');
       }
