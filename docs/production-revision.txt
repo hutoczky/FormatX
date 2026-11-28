@@ -282,3 +282,6 @@ archive_optics_scope=Use the real camera-relative eye vector for glass panels, o
 
 archive_vao_revision=20261128-r2355-immutable-vaos
 archive_vao_scope=Six immutable per-mesh vertex array objects replace repeated pointer setup in the shared WebGL2 pass. Preserve buffer identity on panel LOD changes, restore setup bindings, delete all VAOs on teardown, and retain prior geometry, lighting, draw order and hardware quality. Browser performance remains to be measured.
+
+archive_uniform_revision=20261128-r2356-program-uniforms
+archive_uniform_scope=Keep scalar and vector snapshots across frames of the private linked archive WebGL2 program, route camera, ring, panel, aspect and mobile uniforms through the same exact-value cache, reset per-frame counters only, and clear caches on disposal. Existing visual values and draw order unchanged; live performance requires measurement.

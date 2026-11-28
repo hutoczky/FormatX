@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1612,10 +1612,10 @@ void main(){
     }
     buffer(data){const gl=this.gl,b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/8};}
     mesh(mesh,pos,size,color,rot=0,alpha=1,bend=0,cam=[0,0,0],fiber=false,tilt=0,shadow=false,vertexCount=mesh.count,instances=0){
-      const gl=this.gl,u=this.uniform;
+      const gl=this.gl;
       if(this.boundMesh!==mesh){
         gl.bindVertexArray(this.meshVaos.get(mesh));
-        gl.uniform1f(u.uPanel,mesh===this.panel?1:0);
+        this.scalar('uPanel',mesh===this.panel?1:0);
         this.boundMesh=mesh;
         this.attributeSetups++;
       }
@@ -1672,15 +1672,17 @@ void main(){
       const transfer=reactorHandoff(scene,pro);
       const hue=scene.color,metal=[.23,.32,.39],edge=[.56,.71,.77];
       gl.useProgram(this.program);this.boundMesh=null;
-      // Shared renderer: never assume uniforms survived another pass/frame.
-      // Within this pass only, identical scalar values need no driver call.
-      this.scalarCache.clear();this.scalarWrites=0;this.scalarSkips=0;
-      this.vectorCache.clear();this.vectorWrites=0;this.vectorSkips=0;
+      // R2356: uniforms belong to this private linked program, not GL's
+      // current program binding. Other native passes cannot invalidate
+      // them. New MAGScene instances begin with empty caches.
+      // Keep value snapshots across frames; reset only diagnostic counters.
+      this.scalarWrites=0;this.scalarSkips=0;
+      this.vectorWrites=0;this.vectorSkips=0;
       // Camera is identical for every primitive in this scene frame.
-      gl.uniform3fv(this.uniform.uCamera,cam);
+      this.vector3('uCamera',cam);
       gl.uniform2f(this.uniform.uTypeTransfer,0,0);
       const orientation=passageOrientation(scene,pro,mobile());
-      gl.uniform3fv(this.uniform.uArchiveCameraAngles,orientation);
+      this.vector3('uArchiveCameraAngles',orientation);
       const energyTrack=roomEnergyTrack(scene,pro,travel);
       gl.uniform2fv(this.uniform.uRoomEnergy,energyTrack);
       const coreState=roomCoreState(scene,pro,travel);
@@ -1690,15 +1692,15 @@ void main(){
       setData(root,'fxArchiveEnergyR2300',energyTrack.map(x=>x.toFixed(3)).join(','));
       setData(root,'fxArchiveReactiveVolumeR2301',scene.key==='licensing'?'commerce-original':'energy-coupled-finite-scattering');
       setData(root,'fxArchiveCameraR2299',orientation.map(x=>x.toFixed(4)).join(','));
-      gl.uniform1f(this.uniform.uAspect,frame.aspect);
-      gl.uniform1f(this.uniform.uMobile,mobile()?1:0);
+      this.scalar('uAspect',frame.aspect);
+      this.scalar('uMobile',mobile()?1:0);
       if(ingress){
         const rings=reactorRingState(ingress.progress);
-        gl.uniform3fv(this.uniform.uReactorRingScale,rings.scale);
-        gl.uniform3fv(this.uniform.uReactorRingVisibility,rings.visibility);
-        gl.uniform3fv(this.uniform.uReactorAxisX,rings.axisX);
-        gl.uniform3fv(this.uniform.uReactorAxisY,rings.axisY);
-        gl.uniform3fv(this.uniform.uReactorOpening,scene.key==='licensing'?[0,0,0]:rings.opening);
+        this.vector3('uReactorRingScale',rings.scale);
+        this.vector3('uReactorRingVisibility',rings.visibility);
+        this.vector3('uReactorAxisX',rings.axisX);
+        this.vector3('uReactorAxisY',rings.axisY);
+        this.vector3('uReactorOpening',scene.key==='licensing'?[0,0,0]:rings.opening);
       }
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.CULL_FACE);
@@ -1923,7 +1925,7 @@ void main(){
       gl.deleteBuffer(this.shadowPanel.buffer);
       gl.deleteBuffer(this.filament.buffer);
       for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
-      this.meshVaos.clear();gl.deleteProgram(this.program);
+      this.meshVaos.clear();this.scalarCache.clear();this.vectorCache.clear();gl.deleteProgram(this.program);
     }
   }
 

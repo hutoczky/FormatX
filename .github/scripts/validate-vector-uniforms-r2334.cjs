@@ -16,6 +16,7 @@ color[2]=.44;v('uColor',color);assert.deepEqual(calls.at(-1),[3,.23,.32,.44]);
 v('uScale',new Float32Array([1,2,3]));assert.equal(ctx.vectorSkips,1999);
 ctx.vectorCache.clear();v('uScale',[1,2,3]);assert.deepEqual(calls.at(-1),[2,1,2,3]);
 assert.equal(ctx.vectorWrites,1004);
-assert.ok(s.includes('this.vectorCache.clear();this.vectorWrites=0;this.vectorSkips=0;'));
+assert.ok(s.includes('this.vectorWrites=0;this.vectorSkips=0;'));
+assert.ok(!s.includes('this.vectorCache.clear();this.vectorWrites=0;'));
 assert.ok(s.includes("this.vector3('uOffset',pos);this.vector3('uScale',size);this.vector3('uColor',color);"));
 console.log('R2334 vector uniform submission: PASS; repeated uploads eliminated without changing values');

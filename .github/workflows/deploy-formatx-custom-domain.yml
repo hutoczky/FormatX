@@ -135,6 +135,7 @@ jobs:
           node .github/scripts/validate-readable-first-frame-r2353.cjs
           node .github/scripts/validate-physical-view-r2354.cjs
           node .github/scripts/validate-immutable-vaos-r2355.cjs
+          node .github/scripts/validate-program-uniforms-r2356.cjs
           node .github/scripts/validate-genesis-cinematic.cjs
           node .github/scripts/validate-genesis-studio-r2161.cjs
           node .github/scripts/production-preflight.cjs

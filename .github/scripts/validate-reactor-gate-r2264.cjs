@@ -336,7 +336,7 @@ for(let i=0;i<=10000;i++){
  }
 }
 assert(maxError<1e-12);
-assert(src.includes('gl.uniform3fv(this.uniform.uReactorRingScale,rings.scale)'));
+assert(src.includes("this.vector3('uReactorRingScale',rings.scale)"));
 assert(src.includes('ringScale=uReactorRingScale[ring]'));
 assert(src.includes('if(uBend!=0.0)'));
 assert(!src.includes('uReactorProgress'));
@@ -771,7 +771,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert(peak>.04);
  assert(src.includes('p=archiveCameraRotate(p-eye)+eye;'));
  assert(src.includes('if(room||reactor){'));
- assert(src.includes('gl.uniform3fv(this.uniform.uArchiveCameraAngles,orientation);'));
+ assert(src.includes("this.vector3('uArchiveCameraAngles',orientation);"));
  console.log('R2299_CAMERA_ORIENTATION_PASS '+JSON.stringify({samples,peakRadians:peak,commerceOriginal:true,extraDrawCalls:0}));
  }
 
