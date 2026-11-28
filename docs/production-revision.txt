@@ -294,3 +294,6 @@ css_recovery_scope=Release R2358 active-media-only missing stylesheet recovery. 
 
 css_media_compat_revision=20261128-r2360-media-compat
 css_media_compat_scope=Guard absent window.matchMedia in isolated regression environments; retain active media filtering in browsers and existing stylesheet recovery. Strict tests unchanged; live performance unverified.
+
+category_mutation_revision=20261128-r2361-node-list-iteration
+category_mutation_scope=Iterate mutation node lists without spreading their contents and snapshot locale once per navigation reconciliation. Preserve structural observation, accessibility, bilingual navigation and graphical quality. Live performance requires measurement.
