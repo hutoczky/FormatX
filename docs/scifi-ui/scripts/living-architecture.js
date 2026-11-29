@@ -308,6 +308,17 @@
   }
 
   function bind() {
+    // One locale/currency gesture can emit click, languagechange and a
+    // lang mutation. Reconcile commerce once after those handlers settle.
+    let commerceTask = null;
+    const scheduleCommerce = () => {
+      if (commerceTask !== null) return;
+      commerceTask = setTimeout(() => {
+        commerceTask = null;
+        syncScene();
+        updateCommerce();
+      }, 0);
+    };
     const observer = new MutationObserver(entries => {
       let sceneChanged = false;
       let languageChanged = false;
@@ -317,20 +328,17 @@
         if (entry.attributeName === 'lang') languageChanged = true;
       }
       if (sceneChanged || languageChanged) syncScene();
-      if (languageChanged) updateCommerce();
+      if (languageChanged) scheduleCommerce();
     });
     const observeState = () => observer.observe(ROOT, { attributes: true, attributeFilter: ['data-fx-scene', 'lang'] });
     observeState();
     document.addEventListener('click', event => {
       if (!(event.target instanceof Element) || !event.target.closest('[data-currency], .fx-language-toggle, [data-language], [data-language-choice]')) return;
-      setTimeout(() => {
-        syncScene();
-        updateCommerce();
-      }, 0);
+      scheduleCommerce();
     });
     addEventListener('formatx:languagechange', () => {
       syncScene();
-      updateCommerce();
+      scheduleCommerce();
     });
     // R2314: reattach observers on each actual BFCache restoration.
     // Initial navigation already performed the commerce reconciliation.
@@ -342,6 +350,8 @@
       updateCommerce();
     });
     addEventListener('pagehide', () => {
+      if (commerceTask !== null) clearTimeout(commerceTask);
+      commerceTask = null;
       observer.disconnect();
       qrDockObserver?.disconnect();
       qrDockObserver = null;
