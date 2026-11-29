@@ -327,3 +327,6 @@ hero_download_copy_scope=Align authored Android CTA text with existing bilingual
 
 hero_first_frame_flow_revision=20261129-r2371-blocking-action-flow
 hero_first_frame_flow_scope=Apply the settled two-column action geometry and fixed copy anchor in the existing blocking desktop R283 stylesheet, explicitly neutralizing competing grid placement of the method and action blocks. Refresh authored and Worker cache keys. Targets the measured 1350x940 164-to-106px action contraction and 29px recentering; preserve mobile, archive, reduced-motion and native rendering. Live performance and regression results are pending.
+
+hero_intrinsic_grid_revision=20261129-r2372-intrinsic-cta-grid
+hero_intrinsic_grid_scope=Remove percentage button height from auto-sized desktop CTA grid tracks in both blocking first-frame stylesheets; use intrinsic height and stretch alignment while retaining 48px minimum controls and wrapping. Refresh source and Worker CSS cache keys. Targets the residual 164-to-106px action contraction; actual root-cause attribution and CLS improvement require live measurement. Strict thresholds, mobile and archive modes remain unchanged.
