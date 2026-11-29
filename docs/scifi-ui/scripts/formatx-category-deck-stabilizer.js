@@ -164,22 +164,42 @@
   // semantic deck exists, rechecking it on every animation loop scans
   // the entire document unnecessarily. Explicit readiness, language and
   // actual structural insertions remain the owners of reconciliation.
-  const relevantStructure = '.fx-category-deck,.main-nav,.topbar,.fx-immersive-launch,[data-organ-node="0"],.fx-plan-qr-link,[data-fx-live-os-launcher]';
+  const deckStructure = '.fx-category-deck,#experience,#main-content';
+  const navigationStructure = '.main-nav,.topbar';
+  const accessibilityStructure = '.topbar,.fx-immersive-launch,[data-organ-node="0"],.fx-plan-qr-link,[data-fx-live-os-launcher]';
+  let navigationScheduled = false;
+  function scheduleNavigation() {
+    if (navigationScheduled) return;
+    navigationScheduled = true;
+    queueMicrotask(() => {
+      navigationScheduled = false;
+      syncNavigation();
+    });
+  }
   let structureObserver = null;
   function observeStructure() {
     if (structureObserver || !document.body) return;
     structureObserver = new MutationObserver(records => {
+      let deckChanged = false, navigationChanged = false, accessibilityChanged = false;
+      const matches = (node, selector) => node.matches(selector) || !!node.querySelector(selector);
       for (const record of records) {
         for (const nodes of [record.addedNodes, record.removedNodes]) {
           for (const node of nodes) {
-          if (!(node instanceof Element)) continue;
-          if (node.matches(relevantStructure) || node.querySelector(relevantStructure)) {
-            scheduleEnsure();
-            scheduleAccessibility();
-            return;
+            if (!(node instanceof Element)) continue;
+            if (!deckChanged) deckChanged = matches(node, deckStructure);
+            if (!navigationChanged) navigationChanged = matches(node, navigationStructure);
+            if (!accessibilityChanged) accessibilityChanged = matches(node, accessibilityStructure);
           }
-          }
+          if (deckChanged && navigationChanged && accessibilityChanged) break;
         }
+        if (deckChanged && navigationChanged && accessibilityChanged) break;
+      }
+      // Deck repair already reconciles navigation and accessibility.
+      // Control-only mutations must not scan or rebuild the semantic deck.
+      if (deckChanged) scheduleEnsure();
+      else {
+        if (navigationChanged) scheduleNavigation();
+        if (accessibilityChanged) scheduleAccessibility();
       }
     });
     structureObserver.observe(document.body, { childList: true, subtree: true });
