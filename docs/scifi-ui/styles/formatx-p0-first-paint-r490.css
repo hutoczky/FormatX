@@ -1688,3 +1688,24 @@ html body .fx-thought-genome-layer {
     margin-block-start:calc((clamp(520px,42vw,620px) - 607px) / 2)!important;
   }
 }
+
+/* R2390: real UHD browser trace at 783ms showed the Live OS section
+   contracting from 3825px to 1800px when feedback.css arrived. Mirror only
+   its settled width/centering here; keep the existing 4K/ultrawide cascade,
+   content and cinematic presentation unchanged. */
+@media (min-width:2880px){
+  html:not([data-fx-archive-cinema="active"]) body.living-architecture #main-content > #live-os-overview{
+    width:min(1800px,calc(100% - 12vw));
+    margin-inline:auto;
+  }
+}
+@media (min-aspect-ratio:2/1) and (min-width:2880px){
+  html:not([data-fx-archive-cinema="active"]) body.living-architecture #main-content > #live-os-overview{
+    width:min(1500px,calc(100% - 18vw));
+  }
+}
+@media (min-aspect-ratio:3/1) and (min-width:3000px){
+  html:not([data-fx-archive-cinema="active"]) body.living-architecture #main-content > #live-os-overview{
+    width:min(1700px,calc(100% - 34vw));
+  }
+}
