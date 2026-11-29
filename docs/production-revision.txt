@@ -333,3 +333,6 @@ hero_intrinsic_grid_scope=Remove percentage button height from auto-sized deskto
 
 live_os_cta_revision=20261129-r2373-authored-semantic-cta
 live_os_cta_scope=Author the existing production Live OS hero button in source HTML, retain identical legacy Worker fallback, and assign translation exclusively to its child label to avoid destroying icon and label structure. Skip unchanged Live OS label writes. Preserve all five existing production actions, accessibility and native visual assets. R2372 deployment succeeded; R2373 validation and measured CLS/LCP remain pending.
+
+scroll_bridge_reuse_revision=20261129-r2374-idempotent-native-bridge
+scroll_bridge_reuse_scope=Reuse the existing connected inert scroll bridge on lifecycle events when its source, footer and mirror are intact, rebind observers and schedule geometry refresh and capture. Remove duplicate release-panel repair. Propagate cache revisions across the runtime and restoration loader chain. Candidate validation passed on 12dce09abad5dd6305f75157e95736c6b0dfc10f; R2373 deployment completed successfully. Live native loop and performance results remain required.
