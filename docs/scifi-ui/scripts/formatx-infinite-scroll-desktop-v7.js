@@ -518,9 +518,22 @@
   function buildBridge() {
     if (!repairReleasePanel()) return false;
     const footer = document.querySelector('body > .site-footer');
-    sourceHero = document.querySelector('#main-content > #hero');
-    if (!footer || !sourceHero) return false;
+    const nextHero = document.querySelector('#main-content > #hero');
+    if (!footer || !nextHero) return false;
 
+    // R2374: keep the existing inert bridge across readiness, resize and
+    // panel-close events when its actual owners are unchanged. Rebind the
+    // geometry observers (also needed after BFCache) and coalesce remeasurement.
+    if (sourceHero === nextHero && bridge?.isConnected
+        && footer.nextElementSibling === bridge
+        && mirror?.parentElement === bridge
+        && mirrorImage?.parentElement && mirror.contains(mirrorImage)) {
+      observeGeometry();
+      scheduleGeometryRefresh();
+      scheduleMirrorCapture(80);
+      return true;
+    }
+    sourceHero = nextHero;
     removeBridge();
     mirror = buildReferenceMirror();
     mirrorImage = mirror.querySelector('img');
@@ -1040,9 +1053,11 @@
   function scheduleRepair(rebuildBridge) {
     clearTimeout(repairTimer);
     repairTimer = window.setTimeout(() => {
-      repairReleasePanel();
       if (rebuildBridge !== false && !document.body.classList.contains('fx-organism-panel-open')) buildBridge();
-      else scheduleGeometryRefresh();
+      else {
+        repairReleasePanel();
+        scheduleGeometryRefresh();
+      }
     }, 60);
   }
 
