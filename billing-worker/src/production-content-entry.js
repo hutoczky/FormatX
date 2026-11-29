@@ -243,13 +243,13 @@ const R502_ASSET_REWRITES = new Map([
   }],
   ['/scifi-ui/scripts/living-architecture.js', {
     marker: 'living-to-igloo-r1724-sitewide-habitat',
-    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261007-r1950-desktop-edge-aa-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner']],
+    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261007-r1950-desktop-edge-aa-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner-r2401-observer-reuse']],
   }],
   ['/scifi-ui/scripts/igloo-parity.js', {
     marker: 'igloo-to-site-stability-and-mobile-surface-r1724-living-habitat',
     rewrites: [
       [/formatx-site-stability\.css\?v=[^"']+/g, 'formatx-site-stability.css?v=20260903-r502-mobile-box-model'],
-      [/formatx-mobile-unified\.js\?v=[^"']+/g, 'formatx-mobile-unified.js?v=20260924-r1724-final-viewport-safe-living-habitat-r2374-bridge-reuse-r2383-bfcache-owner'],
+      [/formatx-mobile-unified\.js\?v=[^"']+/g, 'formatx-mobile-unified.js?v=20260924-r1724-final-viewport-safe-living-habitat-r2374-bridge-reuse-r2383-bfcache-owner-r2401-observer-reuse'],
       [/formatx-desktop-unified\.css(?:\?v=[^"']+)?/g, 'formatx-desktop-unified.css?v=20261007-r1950-desktop-edge-aa'],
     ],
   }],
