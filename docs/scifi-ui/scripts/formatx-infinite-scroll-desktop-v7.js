@@ -26,6 +26,8 @@
   let mirrorCaptureFrame = 0;
   let mirrorCaptureTimer = 0;
   let sourceHero = null;
+  // The actual mirror owner is independent of the latest geometry sample.
+  let bridgeSourceHero = null;
   let transferLockedUntil = 0;
   let scrollFrame = 0;
   let landingFrame = 0;
@@ -509,6 +511,7 @@
       if (element !== bridge) element.remove();
     });
     bridge = null;
+    bridgeSourceHero = null;
     mirror = null;
     mirrorImage = null;
     resetGeometry();
@@ -524,7 +527,7 @@
     // R2374: keep the existing inert bridge across readiness, resize and
     // panel-close events when its actual owners are unchanged. Rebind the
     // geometry observers (also needed after BFCache) and coalesce remeasurement.
-    if (sourceHero === nextHero && bridge?.isConnected
+    if (bridgeSourceHero === nextHero && bridge?.isConnected
         && footer.nextElementSibling === bridge
         && mirror?.parentElement === bridge
         && mirrorImage?.parentElement && mirror.contains(mirrorImage)) {
@@ -545,13 +548,14 @@
     bridge.setAttribute('inert', '');
     bridge.appendChild(mirror);
     footer.insertAdjacentElement('afterend', bridge);
+    bridgeSourceHero = nextHero;
     root.dataset.fxLoopBridge = 'ready-v3';
     captureCanonicalLandingOrigin();
 
     // Geometry is deliberately sampled outside the scroll hot path. This avoids
     // style writes followed by offset/scrollHeight reads on every animation frame.
     refreshGeometry();
-    captureStableDesktopGeometry('bridge-build');
+    captureStableDesktopGeometry('bridge-build',loopGeometry);
     observeGeometry();
     scheduleGeometryRefresh();
     scheduleMirrorCapture(80);
@@ -1248,6 +1252,19 @@
     clearTimeout(desktopGuardRetryTimer);
     clearTimeout(repairTimer);
     clearTimeout(mirrorCaptureTimer);
+    if (tailMaterializeTask) {
+      if ('requestIdleCallback' in window) window.cancelIdleCallback(tailMaterializeTask);
+      else clearTimeout(tailMaterializeTask);
+    }
+    // BFCache retains JS state. Cancelled handles cannot remain as pending
+    // flags; subsequent pageshow repairs must be able to schedule again.
+    scrollFrame = landingFrame = geometryFrame = mirrorCaptureFrame = 0;
+    activityTimer = mobileSettleTimer = desktopGuardRetryTimer = repairTimer = mirrorCaptureTimer = 0;
+    tailMaterializeTask = 0;
+    tailMaterializeScheduled = false;
     geometryObserver?.disconnect();
-  }, { once: true });
+    geometryObserver = null;
+    sectionSettledObserver?.disconnect();
+    sectionSettledObserver = null;
+  });
 }());
