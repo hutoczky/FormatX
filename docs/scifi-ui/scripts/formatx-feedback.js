@@ -136,10 +136,12 @@
   }
 
   function syncLiveOsCtas() {
+    const lang = language();
     document.querySelectorAll('[data-fx-live-os-cta]').forEach(element => {
       const label = element.querySelector('[data-hu][data-en]');
-      if (label) label.textContent = label.dataset[language()];
-      else if (element.dataset.hu && element.dataset.en) element.textContent = element.dataset[language()];
+      const target = label || element;
+      const value = target.dataset[lang];
+      if (typeof value === 'string' && target.textContent !== value) target.textContent = value;
     });
   }
 
