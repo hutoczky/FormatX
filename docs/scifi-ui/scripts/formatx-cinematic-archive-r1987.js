@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -59,10 +59,22 @@
   const legacyHeroDisplay=new Map();
   let heroVisualState=null;
   function setHeroCanvasLaneFront(active){
+    // Stable active frames need no lookup or new property array. Restore
+    // the captured owner even if the original hero has been detached.
+    if(!active&&!heroVisualState)return;
+    if(active&&heroVisualState?.hero.isConnected)return;
+    if(heroVisualState){
+      for(const [name,value,priority] of heroVisualState.prior){
+        if(value)heroVisualState.hero.style.setProperty(name,value,priority);
+        else heroVisualState.hero.style.removeProperty(name);
+      }
+      heroVisualState=null;
+    }
+    if(!active)return;
     const hero=document.getElementById('hero');
     if(!hero)return;
     const properties=['z-index','pointer-events','background','box-shadow'];
-    if(active&&!heroVisualState){
+    {
       heroVisualState={hero,prior:properties.map(name=>[
         name,hero.style.getPropertyValue(name),hero.style.getPropertyPriority(name)
       ])};
@@ -72,12 +84,6 @@
       hero.style.setProperty('pointer-events','none','important');
       hero.style.setProperty('background','transparent','important');
       hero.style.setProperty('box-shadow','none','important');
-    }else if(!active&&heroVisualState){
-      for(const [name,value,priority] of heroVisualState.prior){
-        if(value)heroVisualState.hero.style.setProperty(name,value,priority);
-        else heroVisualState.hero.style.removeProperty(name);
-      }
-      heroVisualState=null;
     }
   }
   function setLegacyHeroHidden(hide){
@@ -155,10 +161,10 @@
     // R2038: keep the real SOUND + ASK controls in their original shared
     // .fx-reference-controls-r204 container. Moving the rail alone broke
     // both the original control contract and real pointer hit testing.
-    root.dataset.fxCinemaControls='original-shared-live-controls';
+    setData(root,'fxCinemaControls','original-shared-live-controls');
   }
   function restoreExistingCinemaControls(){
-    delete root.dataset.fxCinemaControls;
+    if(root.dataset.fxCinemaControls!==undefined)delete root.dataset.fxCinemaControls;
   }
   // Do not displace the original MAG while the first-visit ten-second film owns it.
   let introDone=!(root.dataset.fxMagBirthOwnerR533==='active'||document.getElementById('fx-mag-birth-prepaint-r1606'));
