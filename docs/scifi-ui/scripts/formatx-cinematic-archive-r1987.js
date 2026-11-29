@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -50,6 +50,7 @@
   let lastRenderedGate=false;
   let lastPaintedSelection=null,transitAckTimer=0;
   let sceneObserver=null,handoff=null,handoffKey='',paperNodes=[];
+  const observedSceneNodes=new Set();
   let registeredCanvas=null,registeredApi=null;
   let cinemaHosts=[],cinemaPrepared=false,lastCinemaKey='',entryReactorHost=null;
   let lastSyncedCinemaHost=undefined;
@@ -239,6 +240,16 @@
     document.getElementById('fx-mag-ai-scroll-station-r2030')?.remove();
     delete root.dataset.fxArchiveAiOriginal;
   }
+  function syncSceneObservation(observer,observed,nextScenes){
+    if(!observer)return;
+    const next=new Set(nextScenes.map(scene=>scene.node));
+    for(const node of observed){
+      if(!next.has(node)){observer.unobserve(node);observed.delete(node);}
+    }
+    for(const node of next){
+      if(!observed.has(node)){observer.observe(node);observed.add(node);}
+    }
+  }
   function discover(){
     lastSyncedCinemaHost=undefined;
     const previous=scenes.map(x=>x.node);
@@ -266,12 +277,9 @@
     }
     scenes.sort((a,b)=>a.scrollAnchor.compareDocumentPosition(b.scrollAnchor)&Node.DOCUMENT_POSITION_PRECEDING?1:-1);
     for(const node of previous){if(!scenes.some(s=>s.node===node))node.removeAttribute('data-fx-archive-scene');}
-    scenes.forEach((s,i)=>{s.index=i;s.node.dataset.fxArchiveScene=s.key;});
-    if(sceneObserver){
-      sceneObserver.disconnect();
-      scenes.forEach(s=>sceneObserver.observe(s.node));
-    }
-    root.dataset.fxArchiveSceneCount=String(scenes.length);
+    scenes.forEach((s,i)=>{s.index=i;setData(s.node,'fxArchiveScene',s.key);});
+    syncSceneObservation(sceneObserver,observedSceneNodes,scenes);
+    setData(root,'fxArchiveSceneCount',String(scenes.length));
     if(!cinemaPrepared&&root.dataset.fxArchiveExperience==='ready'){
       prepareRealContentSheets();
       prepareCinemaHosts();
@@ -2286,6 +2294,7 @@ void main(){
     raf=domRaf=gpuTailTimer=0;
     sceneObserver?.disconnect();
     sceneObserver=null;
+    observedSceneNodes.clear();
     handoff?.remove();handoff=null;
     restoreExistingCinemaControls();
     restoreExistingFinalCta();
