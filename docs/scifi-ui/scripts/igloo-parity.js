@@ -115,6 +115,10 @@
   }
 
   function refreshQrImages() {
+    // R2387: the living runtime already owns the same QR nodes and their
+    // near-viewport loading. Retain this implementation as a standalone
+    // fallback, but never overwrite the live owner's sources or handlers.
+    if (root.dataset.fxQrOwner === 'living-v3-performance') return;
     const selectedCurrency = document.querySelector('[data-currency][aria-pressed="true"]')?.dataset.currency === 'EUR'
       ? 'EUR'
       : 'HUF';
