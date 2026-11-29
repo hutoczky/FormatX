@@ -38,7 +38,8 @@
   const statusIndex = status?.querySelector('.fx-organism-status-index');
   const statusName = status?.querySelector('strong');
   const nodes = Array.from(document.querySelectorAll('[data-organ-node]'));
-  let qrGeneration = 0;
+  // Per-image ownership keeps successful or in-flight QR requests intact.
+  const qrRequests = new WeakMap();
   let threeLoadStarted = false;
   let qrDockActivated = false;
   let qrDockObserver = null;
@@ -131,7 +132,7 @@
     }
     if (!document.querySelector('script[data-fx-cryosphere-script]')) {
       const script = document.createElement('script');
-      script.src = './scripts/igloo-parity.js?v=20261006-r1949-award-final-seal-r2316-r2374-bridge-reuse-r2383-bfcache-owner';
+      script.src = './scripts/igloo-parity.js?v=20261006-r1949-award-final-seal-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner';
       script.defer = true;
       script.dataset.fxCryosphereScript = 'true';
       document.head.appendChild(script);
@@ -218,9 +219,17 @@
     });
   }
 
-  function loadQrImage(card, image, planId, selectedCurrency, generation) {
+  function loadQrImage(card, image, planId, selectedCurrency) {
     const apiSource = qrApiUrl(planId, selectedCurrency);
     const localSource = qrLocalUrl(planId, selectedCurrency);
+    const previous = qrRequests.get(image);
+    const src = image.getAttribute('src');
+    if (previous?.card === card && previous.apiSource === apiSource &&
+        previous.source === src && image.onload === previous.onload && image.onerror === previous.onerror &&
+        (previous.state === 'loading' || (previous.state === 'ready' && image.complete &&
+          image.naturalWidth >= 32 && image.naturalHeight >= 32))) return;
+    const request = {card, apiSource, source:apiSource, state:'loading'};
+    qrRequests.set(image, request);
 
     card.classList.remove('is-qr-ready', 'is-qr-error');
     card.classList.add('is-qr-loading');
@@ -228,24 +237,27 @@
     image.decoding = 'async';
     image.dataset.fxQrFallback = 'false';
 
-    image.onload = () => {
-      if (generation !== qrGeneration) return;
+    image.onload = request.onload = () => {
+      if (qrRequests.get(image) !== request || image.getAttribute('src') !== request.source) return;
       if (image.naturalWidth < 32 || image.naturalHeight < 32) {
         image.onerror?.();
         return;
       }
+      request.state = 'ready';
       card.classList.remove('is-qr-loading', 'is-qr-error');
       card.classList.add('is-qr-ready');
       ROOT.dataset.fxQrDelivery = image.dataset.fxQrFallback === 'true' ? 'local-fallback' : 'api';
     };
 
-    image.onerror = () => {
-      if (generation !== qrGeneration) return;
+    image.onerror = request.onerror = () => {
+      if (qrRequests.get(image) !== request || image.getAttribute('src') !== request.source) return;
       if (image.dataset.fxQrFallback !== 'true') {
         image.dataset.fxQrFallback = 'true';
+        request.source = localSource;
         image.src = localSource;
         return;
       }
+      request.state = 'error';
       card.classList.remove('is-qr-loading', 'is-qr-ready');
       card.classList.add('is-qr-error');
       ROOT.dataset.fxQrDelivery = 'failed';
@@ -261,7 +273,6 @@
   function updateCommerce() {
     const selectedCurrency = currency();
     const otherCurrency = selectedCurrency === 'HUF' ? 'EUR' : 'HUF';
-    const generation = ++qrGeneration;
     revealQrDock();
 
     document.querySelectorAll('[data-plan-id]').forEach(card => {
@@ -303,7 +314,7 @@
       const alt = plan.name + ' — '
         + (language() === 'hu' ? 'fizetési oldal QR-kódja' : 'payment page QR code');
       if (image.alt !== alt) image.alt = alt;
-      if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency, generation);
+      if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency);
     });
   }
 
