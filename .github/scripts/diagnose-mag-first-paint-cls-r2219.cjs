@@ -132,6 +132,11 @@ async function probe(browser,spec,run){
          initialHeight:original?.h,
          finalHeight:settled?.h
        },
+       homeOwnership:{
+         downloadCount:document.querySelectorAll('#hero-download').length,
+         downloadInHero:!!document.querySelector('#hero .hero-actions > #hero-download'),
+         proofInMain:!!document.querySelector('main#main-content > .fx-award-proof[data-fx-award-proof]')
+       },
        criticalCssVersion:p0?.getAttribute('href')||null,
        firstPaintArchiveEngagement:first?.states?.engaged||null,
        finalArchiveEngagement:last?.states?.engaged||null,
@@ -158,6 +163,9 @@ async function probe(browser,spec,run){
      spec.name+' cinematic archive shifted before user intent');
    assert.equal(result.finalArchiveEngagement,'awaiting-visitor',
      spec.name+' cinematic archive auto-started without user intent');
+   assert.equal(result.homeOwnership.downloadCount,1,'Expected one canonical download CTA');
+   assert(result.homeOwnership.downloadInHero&&result.homeOwnership.proofInMain,
+     'Idle home lost canonical CTA or proof before visitor intent: '+JSON.stringify(result.homeOwnership));
    assert(Number.isFinite(result.total)&&result.total<0.05,
      spec.name+' failed 0.05 CLS quality gate: '+JSON.stringify({
        total:result.total,sources:result.shifts.slice(0,3),
