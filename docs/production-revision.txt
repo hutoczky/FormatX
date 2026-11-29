@@ -330,3 +330,6 @@ hero_first_frame_flow_scope=Apply the settled two-column action geometry and fix
 
 hero_intrinsic_grid_revision=20261129-r2372-intrinsic-cta-grid
 hero_intrinsic_grid_scope=Remove percentage button height from auto-sized desktop CTA grid tracks in both blocking first-frame stylesheets; use intrinsic height and stretch alignment while retaining 48px minimum controls and wrapping. Refresh source and Worker CSS cache keys. Targets the residual 164-to-106px action contraction; actual root-cause attribution and CLS improvement require live measurement. Strict thresholds, mobile and archive modes remain unchanged.
+
+live_os_cta_revision=20261129-r2373-authored-semantic-cta
+live_os_cta_scope=Author the existing production Live OS hero button in source HTML, retain identical legacy Worker fallback, and assign translation exclusively to its child label to avoid destroying icon and label structure. Skip unchanged Live OS label writes. Preserve all five existing production actions, accessibility and native visual assets. R2372 deployment succeeded; R2373 validation and measured CLS/LCP remain pending.
