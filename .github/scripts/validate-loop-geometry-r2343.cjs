@@ -16,3 +16,96 @@ height=700;api.step();assert.equal(writes,2);assert.equal(stored,'700px');
 const n=reads;api.live();assert.equal(reads,n+2);
 assert.ok(s.includes("captureStableDesktopGeometry('idle-geometry-refresh',loopGeometry)"));
 console.log('R2343 geometry cache: PASS, 1000 unchanged refreshes without style or telemetry writes');
+
+/* R2384: execute the actual bridge build/remove functions against a small
+   DOM double. A geometry read must not silently change mirror ownership. */
+const bridgeStart=s.indexOf('  function removeBridge()');
+const bridgeEnd=s.indexOf('  function bridgeRelative()',bridgeStart);
+assert.ok(bridgeStart>=0&&bridgeEnd>bridgeStart);
+const makeBridge=new Function(`
+ let hero={isConnected:true},footer={},sourceHero=null,bridgeSourceHero=null;
+ let bridge=null,mirror=null,mirrorImage=null,geometryObserver=null,sectionSettledObserver=null;
+ let builds=0,observes=0,refreshes=0,captures=0;
+ const root={dataset:{}},VERSION='test',loopGeometry={ready:true};
+ function repairReleasePanel(){return true}
+ function resetGeometry(){}
+ function captureCanonicalLandingOrigin(){}
+ function refreshGeometry(){sourceHero=hero}
+ function captureStableDesktopGeometry(){}
+ function observeGeometry(){observes++}
+ function scheduleGeometryRefresh(){refreshes++}
+ function scheduleMirrorCapture(){captures++}
+ function makeFooter(){return {nextElementSibling:null,insertAdjacentElement(_,node){this.nextElementSibling=node;node.isConnected=true}}}
+ footer=makeFooter();
+ const document={
+   querySelector(q){return q.includes('site-footer')?footer:hero},
+   querySelectorAll(){return []},
+   createElement(){return {dataset:{},isConnected:false,setAttribute(){},
+     appendChild(node){node.parentElement=this},
+     remove(){this.isConnected=false}}}
+ };
+ function buildReferenceMirror(){
+   builds++;
+   const image={};
+   const node={querySelector(){return image},contains(candidate){return candidate===image}};
+   image.parentElement=node;
+   return node;
+ }
+ ${s.slice(bridgeStart,bridgeEnd)}
+ return {build:buildBridge,replaceHero(){hero={isConnected:true};refreshGeometry()},
+   replaceFooter(){footer=makeFooter()},breakMirror(){mirrorImage.parentElement=null},
+   stats(){return {builds,observes,refreshes,captures,owned:bridgeSourceHero===hero}}};
+`);
+const ownership=makeBridge();
+assert.equal(ownership.build(),true);
+assert.equal(ownership.build(),true);
+assert.deepEqual(ownership.stats(),{builds:1,observes:2,refreshes:2,captures:2,owned:true});
+ownership.replaceHero();ownership.build();
+assert.equal(ownership.stats().builds,2);
+assert.equal(ownership.stats().owned,true);
+ownership.replaceFooter();ownership.build();
+assert.equal(ownership.stats().builds,3);
+ownership.breakMirror();ownership.build();
+assert.equal(ownership.stats().builds,4);
+
+const hideStart=s.lastIndexOf("  addEventListener('pagehide'");
+assert.ok(hideStart>=0);
+const hideSource=s.slice(hideStart,s.lastIndexOf('}());'));
+const makeLifecycle=new Function('idleSupported',`
+ let scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,activityTimer,mobileSettleTimer,
+   desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask,tailMaterializeScheduled,
+   geometryObserver,sectionSettledObserver,handler,options;
+ const cancelled=[],disconnected=[];
+ const window=idleSupported?{requestIdleCallback(){},cancelIdleCallback(id){cancelled.push(['idle',id])}}:{};
+ function cancelAnimationFrame(id){cancelled.push(['frame',id])}
+ function clearTimeout(id){cancelled.push(['timer',id])}
+ function addEventListener(type,fn,opts){if(type==='pagehide'){handler=fn;options=opts}}
+ function seed(){
+   [scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,activityTimer,mobileSettleTimer,
+    desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask]=[1,2,3,4,5,6,7,8,9,10];
+   tailMaterializeScheduled=true;
+   geometryObserver={disconnect(){disconnected.push('resize')}};
+   sectionSettledObserver={disconnect(){disconnected.push('mutation')}};
+ }
+ ${hideSource}
+ return {seed,hide(){handler()},stats(){return {handles:[scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,
+  activityTimer,mobileSettleTimer,desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask],
+  tailMaterializeScheduled,geometryObserver,sectionSettledObserver,once:options?.once===true,
+  cancelled:[...cancelled],disconnected:[...disconnected]}}};
+`);
+for(const idleSupported of [true,false]){
+ const lifecycle=makeLifecycle(idleSupported);
+ for(let cycle=1;cycle<=2;cycle++){
+   lifecycle.seed();lifecycle.hide();
+   const state=lifecycle.stats();
+   assert.deepEqual(state.handles,Array(10).fill(0));
+   assert.equal(state.tailMaterializeScheduled,false);
+   assert.equal(state.geometryObserver,null);
+   assert.equal(state.sectionSettledObserver,null);
+   assert.equal(state.once,false);
+   assert.equal(state.cancelled.length,cycle*10);
+   assert.deepEqual(state.cancelled.at(-1),[idleSupported?'idle':'timer',10]);
+   assert.equal(state.disconnected.length,cycle*2);
+ }
+}
+console.log('R2384 native bridge owner replacement, reuse and repeated BFCache cancellation: PASS');
