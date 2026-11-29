@@ -1,7 +1,7 @@
 'use strict';
 const { chromium } = require('playwright');
 const ORIGIN = process.env.FORMATX_TEST_URL || 'https://formatxsuite.com/';
-const CASES=[['320x568',320,568,true],['360x800',360,800,true],['375x812',375,812,true],['390x844',390,844,true],['412x915',412,915,true],['phone-landscape',844,390,true],['tablet',768,1024,true],['1080p',1920,1080,false],['1440p',2560,1440,false],['ultrawide',3440,1440,false],['4k',3840,2160,false]];
+const CASES=[['320x568',320,568,true],['360x800',360,800,true],['375x812',375,812,true],['390x844',390,844,true],['412x915',412,915,true],['lighthouse-mobile-412x823',412,823,true],['phone-landscape',844,390,true],['tablet',768,1024,true],['lighthouse-desktop-1350x940',1350,940,false],['1080p',1920,1080,false],['1440p',2560,1440,false],['ultrawide',3440,1440,false],['4k',3840,2160,false]];
 function ok(v,m){if(!v)throw new Error(m)}
 function wire(p,e,f){
   const aborted=[];
