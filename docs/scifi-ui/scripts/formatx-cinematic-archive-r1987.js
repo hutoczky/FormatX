@@ -346,8 +346,8 @@
         !first||(host.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING)?host:first,null);
       cinemaPrepared=true;
       root.dataset.fxArchiveCinemaPrepared=String(cinemaHosts.length);
-      attachExistingFinalCta();
-      attachExistingProofBlock();
+      // R2377: preparation must not remove interactive content from the
+      // idle home layout. Transfer the originals only on archive entry.
     }
   }
 
@@ -482,7 +482,14 @@
     const enabled=Boolean(root.dataset.fxArchiveExperience==='ready'&&archiveActive&&current&&!reduced.matches);
     const sceneMode=enabled?'active':'home';
     if(root.dataset.fxArchiveCinema!==sceneMode)root.dataset.fxArchiveCinema=sceneMode;
-    if(enabled)keepExistingCinemaControls();
+    if(enabled){
+      keepExistingCinemaControls();
+      attachExistingFinalCta();
+      attachExistingProofBlock();
+    }else{
+      restoreExistingFinalCta();
+      restoreExistingProofBlock();
+    }
     setLegacyHeroHidden(enabled);
     setHeroCanvasLaneFront(enabled);
     const selected=enabled?current.s:null;
