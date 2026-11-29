@@ -342,3 +342,6 @@ commerce_dom_scope=Skip unchanged pricing, link, QR label and dock visibility wr
 
 archive_home_ownership_revision=20261129-r2377-deferred-ownership
 archive_home_ownership_scope=Keep original download CTA and canonical proof in idle home until actual cinematic archive activation; restore both on return home and preserve original DOM nodes, handlers and single ownership. R2376 measured five CTA children becoming four at archive preparation, shrinking the grid from 164 to 106px. Version archive script and add idle home ownership assertions to strict CLS diagnostic. R2374 deployment completed; R2377 candidate and live metrics still require validation. No thresholds relaxed.
+
+archive_runtime_identity_revision=20261129-r2378-cache-contract
+archive_runtime_identity_scope=Repair the R2377 candidate validation failure by aligning archive runtime VERSION with the authored script cache suffix; confirm the existing exact-version contract matches the sole HTML tag and no archive-specific Worker rewrite overrides it. Preserve R2377 home ownership repair and all strict gates. Production validation and live CLS remain pending.
