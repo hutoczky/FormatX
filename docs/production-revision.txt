@@ -315,3 +315,6 @@ desktop_copy_anchor_scope=Align first-frame R283 and reference R244 desktop copy
 
 paint_diagnostics_revision=20261129-r2367-observed-timing
 paint_diagnostics_scope=Log observed browser timings and available layout-shift, font, dependency and render diagnostics alongside unchanged strict Lighthouse gates. Preserve initial cinematic archive heading during reference reconciliation. R2366 did not resolve desktop CLS or mobile LCP; R2367 is diagnostic groundwork and a small semantic repaint reduction, not a verified performance fix.
+
+heart_preload_revision=20261129-r2368-early-heart-discovery
+heart_preload_scope=Place the existing production heart hit target in authored HTML and preload its measured render-blocking CSS near the canonical first-paint assets, while retaining the final head cascade position and Worker fallback. No new visual assets, quality reduction or Lighthouse threshold changes. Actual latency and CLS impact require fresh production evidence.
