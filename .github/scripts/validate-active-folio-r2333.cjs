@@ -44,3 +44,33 @@ syncInteraction(panel,true,true);assert.equal(panel.inert,false);
 syncInteraction(panel,true,false);syncInteraction(panel,false,false);
 assert.equal(panel.inert,false);assert.equal(inertWrites,4);
 console.log('R2397_NATIVE_FOLIO_INTERACTION_PASS home, selected and hidden states; 2000 unchanged samples without extra writes');
+
+/* R2399: exact original inline priorities survive an owner detachment. */
+const laneStart=s.indexOf('  function setHeroCanvasLaneFront('),laneEnd=s.indexOf('  function setLegacyHeroHidden(',laneStart);
+assert.ok(laneStart>=0&&laneEnd>laneStart);
+let lookups=0,currentHero;
+function makeHero(){
+ const values=new Map([['z-index',['7','important']],['background',['navy','']]]);
+ let writes=0;
+ return {isConnected:true,values,get writes(){return writes},style:{
+ getPropertyValue:k=>values.get(k)?.[0]||'',
+ getPropertyPriority:k=>values.get(k)?.[1]||'',
+ setProperty:(k,v,p='')=>{writes++;values.set(k,[v,p])},
+ removeProperty:k=>{writes++;values.delete(k)}
+ }};
+}
+const lane=new Function('document','let heroVisualState=null;'+s.slice(laneStart,laneEnd)+'return setHeroCanvasLaneFront;')({getElementById:()=>{lookups++;return currentHero}});
+for(let i=0;i<1000;i++)lane(false);
+assert.equal(lookups,0);
+const first=currentHero=makeHero();
+lane(true);assert.equal(lookups,1);assert.equal(first.writes,4);
+for(let i=0;i<1000;i++)lane(true);
+assert.equal(lookups,1);assert.equal(first.writes,4);
+first.isConnected=false;
+const second=currentHero=makeHero();
+lane(true);assert.equal(lookups,2);
+assert.deepEqual([...first.values],[['z-index',['7','important']],['background',['navy','']]]);
+second.isConnected=false;currentHero=null;
+lane(false);assert.equal(lookups,2);
+assert.deepEqual([...second.values],[['z-index',['7','important']],['background',['navy','']]]);
+console.log('R2399_HERO_LANE_OWNER_PASS 2000 stable samples without lookups; detached owners restored');
