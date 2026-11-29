@@ -74,3 +74,22 @@ second.isConnected=false;currentHero=null;
 lane(false);assert.equal(lookups,2);
 assert.deepEqual([...second.values],[['z-index',['7','important']],['background',['navy','']]]);
 console.log('R2399_HERO_LANE_OWNER_PASS 2000 stable samples without lookups; detached owners restored');
+
+/* R2400: preserve actual ResizeObserver subscriptions across rediscovery. */
+const obsStart=s.indexOf('  function syncSceneObservation('),obsEnd=s.indexOf('  function discover(',obsStart);
+assert.ok(obsStart>=0&&obsEnd>obsStart);
+const reconcile=new Function(s.slice(obsStart,obsEnd)+'return syncSceneObservation;')();
+const observed=new Set(),live=new Set();let adds=0,removes=0;
+const observer={observe(node){assert(!live.has(node));live.add(node);adds++},unobserve(node){assert(live.delete(node));removes++}};
+const nodes=Array.from({length:8},()=>({}));
+const wrap=nodes=>nodes.map(node=>({node}));
+reconcile(null,observed,wrap(nodes));assert.equal(adds,0);
+reconcile(observer,observed,wrap(nodes));assert.equal(adds,8);
+for(let i=0;i<1000;i++)reconcile(observer,observed,wrap(i%2?nodes:nodes.slice().reverse()));
+assert.equal(adds,8);assert.equal(removes,0);
+const replacement={},next=[...nodes.slice(1),replacement];
+reconcile(observer,observed,wrap(next));assert.equal(adds,9);assert.equal(removes,1);
+assert.deepEqual(observed,live);assert(!live.has(nodes[0]));assert(live.has(replacement));
+reconcile(observer,observed,[]);assert.equal(removes,9);assert.equal(observed.size,0);
+assert.ok(s.includes('observedSceneNodes.clear();'));
+console.log('R2400_RESIZE_OBSERVER_REUSE_PASS 1000 rediscoveries without resubscription; replacement and removal verified');
