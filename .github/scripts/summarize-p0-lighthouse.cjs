@@ -25,6 +25,15 @@ for(let i=0;i<files.length;i++){
   if(!(row.cls<0.05))failures.push(`Run ${i+1} CLS ${row.cls} is not <0.05`);
   summary.push(row);
   console.log('METRICS '+JSON.stringify(row));
+  // R2367: preserve the measured browser timings alongside simulated scores.
+  // Never substitute these values for the existing strict Lighthouse gates.
+  const metrics=lhr.audits?.metrics?.details?.items?.[0]||{};
+  const observed=Object.fromEntries(Object.entries(metrics).filter(([key,value])=>key.startsWith('observed')&&typeof value==='number'));
+  console.log('OBSERVED '+JSON.stringify({run:i+1,throttling:lhr.configSettings?.throttlingMethod,screen:lhr.configSettings?.screenEmulation,observed}));
+  for(const id of ['layout-shifts','lcp-breakdown','lcp-breakdown-insight','font-display','font-display-insight','critical-request-chains','render-blocking-resources','diagnostics']){
+    const audit=lhr.audits?.[id];
+    if(audit?.details)console.log('TIMELINE '+JSON.stringify({run:i+1,id,details:audit.details}).slice(0,16000));
+  }
   for(const id of ['largest-contentful-paint-element','lcp-breakdown-insight','render-blocking-insight','network-dependency-tree-insight','unused-javascript','unused-css-rules','bootup-time','mainthread-work-breakdown','image-delivery-insight','font-display-insight','layout-shift-elements','cls-culprits-insight','errors-in-console','robots-txt','crawlable-anchors','is-crawlable','meta-description','document-title']){
     const a=lhr.audits?.[id];if(!a)continue;
     console.log(`DIAG run=${i+1} ${id} score=${a.score} numeric=${a.numericValue??''} display=${a.displayValue??''}`);
