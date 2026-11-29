@@ -243,7 +243,7 @@ const R502_ASSET_REWRITES = new Map([
   }],
   ['/scifi-ui/scripts/living-architecture.js', {
     marker: 'living-to-igloo-r1724-sitewide-habitat',
-    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261007-r1950-desktop-edge-aa-r2316-r2374-bridge-reuse-r2383-bfcache-owner']],
+    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261007-r1950-desktop-edge-aa-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner']],
   }],
   ['/scifi-ui/scripts/igloo-parity.js', {
     marker: 'igloo-to-site-stability-and-mobile-surface-r1724-living-habitat',
