@@ -196,6 +196,18 @@ async function probe(browser,spec,run){
    '--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader',
    '--ignore-gpu-blocklist','--enable-webgl'
  ]});
- try{for(const spec of profiles)for(let run=1;run<=2;run++)await probe(browser,spec,run);}
- finally{await browser.close();}
+ const failures=[];
+ try{
+   // R2380: a failing desktop sample must not suppress mobile evidence or
+   // the second independent navigation. Keep every original strict assertion.
+   for(const spec of profiles)for(let run=1;run<=2;run++){
+     try{await probe(browser,spec,run);}
+     catch(error){
+       failures.push(new Error(spec.name+' run '+run+': '+String(error?.message||error),{cause:error}));
+       console.error('FX_CLS_PROFILE_FAIL '+spec.name+' run='+run, error.stack||String(error));
+     }
+   }
+ }finally{await browser.close();}
+ if(failures.length)throw new AggregateError(failures,
+   'CLS quality gate failed: '+failures.length+' of '+(profiles.length*2)+' independent samples');
 })().catch(e=>{console.error(e.stack||e);process.exit(1)});
