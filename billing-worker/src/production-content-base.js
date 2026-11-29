@@ -57,7 +57,7 @@ const FEEDBACK_ASSETS = [
   '<script defer data-fx-feedback-script="true" src="/scifi-ui/scripts/formatx-feedback.js?v=20261007-r1954-public-rating-no-count"></script>'
 ].join('\n');
 
-const HERO_LIVE_OS_CTA = '<button type="button" class="button button-solid magnetic" data-fx-live-os-cta data-hu="Live OS kipróbálása" data-en="Try Live OS"><span data-hu="Live OS kipróbálása" data-en="Try Live OS">Live OS kipróbálása</span><i>↗</i></button>';
+const HERO_LIVE_OS_CTA = '<button type="button" class="button button-solid magnetic" data-fx-live-os-cta><span data-hu="Live OS kipróbálása" data-en="Try Live OS">Live OS kipróbálása</span><i>↗</i></button>';
 
 const STATIC_LIVE_OS_SECTION = `
     <section id="live-os-overview" class="fx-static-live-os" aria-labelledby="live-os-overview-title" itemscope itemtype="https://schema.org/SoftwareApplication">
