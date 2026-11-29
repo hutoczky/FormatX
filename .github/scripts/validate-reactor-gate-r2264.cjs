@@ -346,17 +346,23 @@ console.log('R2281_RING_UNIFORM_PASS '+JSON.stringify({samples,maxError,ringTran
 // R2282: animation-loop events must not trigger semantic deck scans.
 {
 const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-category-deck-stabilizer.js','utf8');
-let scans=0,mutations=0,observer;const events={},microtasks=[];
-class Element{constructor(relevant=false){this.relevant=relevant;}matches(){return this.relevant;}querySelector(){return null;}}
+let scans=0,deckScans=0,mutations=0,observer;const events={},microtasks=[];
+class Element{constructor(relevant=false){this.relevant=relevant;}matches(selector){return this.relevant===true||typeof this.relevant==='string'&&selector.split(',').includes(this.relevant);}querySelector(){return null;}}
 const root={lang:'hu',dataset:{}},deck=new Element(true);deck.closest=()=>null;
-const document={documentElement:root,body:new Element(),readyState:'complete',querySelector:()=>null,querySelectorAll:selector=>{scans++;return selector==='.fx-category-deck'?[deck]:[];},head:{appendChild:()=>{}},createElement:()=>({dataset:{}})};
+const document={documentElement:root,body:new Element(),readyState:'complete',querySelector:()=>null,querySelectorAll:selector=>{scans++;if(selector==='.fx-category-deck'||selector==='#hero .fx-category-deck')deckScans++;return selector==='.fx-category-deck'?[deck]:[];},head:{appendChild:()=>{}},createElement:()=>({dataset:{}})};
 class Observer{constructor(cb){this.cb=cb;observer=this;}observe(){mutations++;}disconnect(){}}
 new Function('document','matchMedia','Element','HTMLButtonElement','HTMLAnchorElement','MutationObserver','addEventListener','queueMicrotask','setTimeout','clearTimeout',source)(document,()=>({matches:true}),Element,Element,Element,Observer,(name,fn)=>{events[name]=fn;},fn=>microtasks.push(fn),()=>1,()=>{});
 const drain=()=>{while(microtasks.length)microtasks.shift()();};drain();const initial=scans;
 for(let i=0;i<1000;i++)events['formatx:loop']?.();drain();assert.equal(scans,initial);
 observer.cb([{addedNodes:[new Element(false)],removedNodes:[]}]);drain();assert.equal(scans,initial);
 observer.cb([{addedNodes:[new Element(true)],removedNodes:[]}]);drain();assert(scans>initial);
-const after=scans;events['formatx:languagechange']();drain();assert(scans>after);
+const after=scans,deckBefore=deckScans;
+for(let i=0;i<100;i++)observer.cb([{addedNodes:[new Element('.fx-plan-qr-link')],removedNodes:[]}]);
+drain();assert.equal(deckScans,deckBefore);assert(scans>after);
+const navigationBefore=deckScans;observer.cb([{addedNodes:[new Element('.main-nav')],removedNodes:[]}]);drain();assert.equal(deckScans,navigationBefore);
+observer.cb([{addedNodes:[new Element('#experience')],removedNodes:[]}]);drain();assert(deckScans>navigationBefore);
+const afterStructure=scans;events['formatx:languagechange']();drain();assert(scans>afterStructure);
+console.log('R2389_CONTROL_ONLY_RECONCILE_PASS '+JSON.stringify({qrEvents:100,deckScansFromQr:0,deckScansFromNav:0,sectionRepair:true}));
 events.pagehide();events.pageshow();drain();assert.equal(mutations,2);
 console.log('R2282_STRUCTURAL_RECONCILE_PASS '+JSON.stringify({ignoredLoopEvents:1000,structuralReconcile:true,languageReconcile:true}));
 }
