@@ -336,3 +336,9 @@ live_os_cta_scope=Author the existing production Live OS hero button in source H
 
 scroll_bridge_reuse_revision=20261129-r2374-idempotent-native-bridge
 scroll_bridge_reuse_scope=Reuse the existing connected inert scroll bridge on lifecycle events when its source, footer and mirror are intact, rebind observers and schedule geometry refresh and capture. Remove duplicate release-panel repair. Propagate cache revisions across the runtime and restoration loader chain. Candidate validation passed on 12dce09abad5dd6305f75157e95736c6b0dfc10f; R2373 deployment completed successfully. Live native loop and performance results remain required.
+
+commerce_dom_revision=20261129-r2375-idempotent-commerce
+commerce_dom_scope=Skip unchanged pricing, link, QR label and dock visibility writes, preserving commerce values and behavior. R2376 diagnostic captures confirmed late CTA removal rather than CSS-only sizing as the desktop shift source.
+
+archive_home_ownership_revision=20261129-r2377-deferred-ownership
+archive_home_ownership_scope=Keep original download CTA and canonical proof in idle home until actual cinematic archive activation; restore both on return home and preserve original DOM nodes, handlers and single ownership. R2376 measured five CTA children becoming four at archive preparation, shrinking the grid from 164 to 106px. Version archive script and add idle home ownership assertions to strict CLS diagnostic. R2374 deployment completed; R2377 candidate and live metrics still require validation. No thresholds relaxed.
