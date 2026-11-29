@@ -15,10 +15,17 @@ function step(active){
 }
 assert.equal(step(null),8);
 for(let i=0;i<1000;i++)assert.equal(step(null),0);
+let transitions=0;
 for(const host of [...hosts,...hosts.slice().reverse()]){
- const initial=step(host);assert.ok(initial===1||initial===8);
+ const old=previous,initial=step(host);
+ assert.equal(initial,old===null?8:old===host?1:2);
+ if(old&&old!==host)transitions++;
  for(let i=0;i<1000;i++)assert.equal(step(host),1);
 }
+assert.equal(transitions,14);
+assert.equal(select(hosts,{id:'removed'},hosts[0]).length,8);
+assert.equal(select(hosts,undefined,hosts[0]).length,8);
+console.log('R2398_TWO_HOST_TRANSITIONS_PASS '+JSON.stringify({transitions,hostsBefore:8,hostsAfter:2,fullResyncPreserved:true}));
 assert.equal(step(null),8);
 previous=undefined;assert.equal(step(null),8);
 assert.ok(s.includes('lastSyncedCinemaHost=activeHost;'));
