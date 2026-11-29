@@ -24,7 +24,7 @@
 
   root.dataset.fxLivingArchitectureLoaderR1985 = 'loading-normal-runtime';
   const script = document.createElement('script');
-  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261008-r1985-normal-runtime-r2312-idempotent-scene-r2314-bfcache-r2316-r2374-bridge-reuse-r2375-dom-dedup';
+  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261008-r1985-normal-runtime-r2312-idempotent-scene-r2314-bfcache-r2316-r2374-bridge-reuse-r2375-dom-dedup-r2383-bfcache-owner';
   script.async = false;
   script.dataset.fxLivingArchitectureRuntimeR1985 = 'true';
   script.addEventListener('load', () => {
