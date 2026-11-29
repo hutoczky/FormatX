@@ -167,12 +167,12 @@
   function revealQrDock() {
     const dock = document.getElementById('formatx-plan-qr-dock');
     if (!dock) return;
-    dock.classList.add('visible');
-    dock.style.setProperty('opacity', '1', 'important');
-    dock.style.setProperty('visibility', 'visible', 'important');
-    dock.style.setProperty('transform', 'none', 'important');
-    dock.style.setProperty('filter', 'none', 'important');
-    dock.dataset.fxQrVisible = 'true';
+    if (!dock.classList.contains('visible')) dock.classList.add('visible');
+    for (const [property, value] of [['opacity', '1'], ['visibility', 'visible'], ['transform', 'none'], ['filter', 'none']]) {
+      if (dock.style.getPropertyValue(property) !== value || dock.style.getPropertyPriority(property) !== 'important')
+        dock.style.setProperty(property, value, 'important');
+    }
+    if (dock.dataset.fxQrVisible !== 'true') dock.dataset.fxQrVisible = 'true';
   }
 
   function activateQrDock() {
@@ -271,10 +271,13 @@
       const main = card.querySelector('.price strong');
       const secondary = card.querySelector('.price small');
       const link = card.querySelector(':scope > a');
-      if (main) main.textContent = money(plan[selectedCurrency], selectedCurrency);
-      if (secondary) secondary.textContent = money(plan[otherCurrency], otherCurrency)
+      const primaryText = money(plan[selectedCurrency], selectedCurrency);
+      const secondaryText = money(plan[otherCurrency], otherCurrency)
         + (language() === 'hu' ? ' / hó' : ' / month');
-      if (link) link.href = checkoutHref(planId, selectedCurrency);
+      const href = checkoutHref(planId, selectedCurrency);
+      if (main && main.textContent !== primaryText) main.textContent = primaryText;
+      if (secondary && secondary.textContent !== secondaryText) secondary.textContent = secondaryText;
+      if (link && link.href !== href) link.href = href;
     });
 
     PLAN_IDS.forEach(planId => {
@@ -285,18 +288,21 @@
       const image = card.querySelector('[data-plan-qr-image]');
       const price = card.querySelector('[data-plan-qr-price]');
       const href = checkoutHref(planId, selectedCurrency);
-      if (price) price.textContent = money(plan[selectedCurrency], selectedCurrency)
+      const priceText = money(plan[selectedCurrency], selectedCurrency)
         + (language() === 'hu' ? ' / hó' : ' / month');
+      if (price && price.textContent !== priceText) price.textContent = priceText;
       if (link) {
-        link.href = href;
-        link.setAttribute('aria-label', plan.name + ' — '
-          + (language() === 'hu' ? 'fizetési oldal megnyitása' : 'open payment'));
+        const label = plan.name + ' — '
+          + (language() === 'hu' ? 'fizetési oldal megnyitása' : 'open payment');
+        if (link.href !== href) link.href = href;
+        if (link.getAttribute('aria-label') !== label) link.setAttribute('aria-label', label);
       }
       if (!image) return;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.alt = plan.name + ' — '
+      if (image.loading !== 'lazy') image.loading = 'lazy';
+      if (image.decoding !== 'async') image.decoding = 'async';
+      const alt = plan.name + ' — '
         + (language() === 'hu' ? 'fizetési oldal QR-kódja' : 'payment page QR code');
+      if (image.alt !== alt) image.alt = alt;
       if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency, generation);
     });
   }
@@ -345,7 +351,6 @@
   function initialise() {
     ROOT.dataset.fxQrOwner = 'living-v3-performance';
     scheduleThreeExperience();
-    revealQrDock();
     syncScene();
     updateCommerce();
     prepareQrDock();
