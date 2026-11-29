@@ -114,6 +114,37 @@ async function runCase(browser, { width, height, language }) {
   await context.close();
 }
 
+
+/* R2391: run the real Worker-authored Live OS markup with the actual P0
+   stylesheet, then activate the deferred feedback stylesheet. This focused
+   geometry fixture isolates the width regression from unrelated hero motion. */
+async function uhdLiveOsCase(browser, width, height, expectedWidth) {
+  const base = fs.readFileSync(path.join(REPO, 'billing-worker/src/production-content-base.js'), 'utf8');
+  const markup = base.match(/const STATIC_LIVE_OS_SECTION = `([\s\S]*?)`;/)?.[1];
+  assert.ok(markup, 'Worker Live OS markup missing');
+  const context = await browser.newContext({viewport:{width,height}});
+  try {
+    const page = await context.newPage();
+    await page.setContent('<!doctype html><html lang="hu"><head><style>*{box-sizing:border-box}body{margin:0}main{width:100%}</style></head><body class="living-architecture"><main id="main-content">'+markup+'</main></body></html>');
+    const p0 = fs.readFileSync(path.join(REPO,'docs/scifi-ui/styles/formatx-p0-first-paint-r490.css'),'utf8');
+    const feedback = fs.readFileSync(path.join(REPO,'docs/scifi-ui/styles/formatx-feedback.css'),'utf8');
+    await page.addStyleTag({content:p0});
+    const measure = () => page.locator('#main-content > #live-os-overview').evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return {x:r.x,width:r.width,visible:getComputedStyle(node).visibility!=='hidden'};
+    });
+    const initial=await measure();
+    await page.addStyleTag({content:feedback});
+    const settled=await measure();
+    assert.ok(initial.visible&&settled.visible);
+    assert.ok(Math.abs(initial.width-expectedWidth)<=1, 'UHD initial width '+JSON.stringify(initial));
+    assert.ok(Math.abs(settled.width-initial.width)<=1, 'UHD width changed '+JSON.stringify({initial,settled}));
+    assert.ok(Math.abs(settled.x-initial.x)<=1, 'UHD horizontal jump '+JSON.stringify({initial,settled}));
+    assert.ok(Math.abs(initial.x-(width-expectedWidth)/2)<=1, 'UHD section not centered');
+    console.log('R2391_UHD_LIVE_OS_WIDTH_PASS '+JSON.stringify({width,height,initial,settled}));
+  } finally {await context.close();}
+}
+
 async function recoveryCase(browser, language) {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -150,6 +181,10 @@ async function recoveryCase(browser, language) {
     await runCase(browser, { width: 1440, height: 900, language: 'en' });
     await runCase(browser, { width: 390, height: 844, language: 'hu' });
     await runCase(browser, { width: 390, height: 844, language: 'en' });
+    await uhdLiveOsCase(browser, 3840, 2160, 1800);
+    await uhdLiveOsCase(browser, 3440, 1440, 1500);
+    await uhdLiveOsCase(browser, 5120, 1440, 1700);
+    await uhdLiveOsCase(browser, 7680, 4320, 1800);
     await recoveryCase(browser, 'hu');
     await recoveryCase(browser, 'en');
   } finally {
