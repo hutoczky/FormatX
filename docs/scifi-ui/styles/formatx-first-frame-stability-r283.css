@@ -451,3 +451,62 @@
     margin-block-start:calc((clamp(520px,42vw,620px) - 607px) / 2)!important;
   }
 }
+
+/* R2371: desktop first-frame copy flow must match the settled action grid.
+   The 1350x940 browser trace measured a 164px -> 106px CTA contraction
+   and a 29px recentering of the entire copy. Keep semantic DOM order and
+   the same two-column CTA geometry before later CSS arrives. */
+@media (min-width:1200px) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (min-aspect-ratio:27/25){
+  html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])
+  body.living-architecture #hero>.hero-grid>.hero-copy{
+    display:block!important;
+    align-self:start!important;
+    min-height:607px!important;
+    margin:calc((clamp(520px,42vw,620px) - 607px) / 2) 0 0!important;
+  }
+  html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])
+  body.living-architecture #hero .hero-copy > .fx-method-inline{
+    position:relative!important;
+    inset:auto!important;
+    grid-area:auto!important;
+    order:0!important;
+    margin:14px 0 0!important;
+  }
+  html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])
+  body.living-architecture #hero .hero-copy > .hero-actions{
+    display:grid!important;
+    grid-area:auto!important;
+    order:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:repeat(2,minmax(48px,auto))!important;
+    align-items:center!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:106px!important;
+    max-height:none!important;
+    margin:22px 0 0!important;
+    gap:10px!important;
+  }
+  html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])
+  body.living-architecture #hero .hero-copy > .hero-actions > .button{
+    box-sizing:border-box!important;
+    display:flex!important;
+    grid-area:auto!important;
+    order:0!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:100%!important;
+    min-height:48px!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0 18px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    line-height:1.25!important;
+  }
+}
