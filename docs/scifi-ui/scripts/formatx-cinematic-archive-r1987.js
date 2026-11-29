@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -469,11 +469,13 @@
       1-(phone?.06:.14)*(1-vertical),pulse,.24+.76*horizontal,
       Math.max(.74*pulse,settled)];
   }
-  // R2333: all original regions are synchronized on scene changes. During
-  // a continuous scrub only the active region needs optical updates.
+  // R2398: entering/leaving cinema or rediscovery reconciles every region.
+  // Between two already synchronized chapters only the old and new hosts
+  // change state. During continuous scrub only the active region is visited.
   function cinemaHostsForSync(hosts,previous,active){
-    if(previous!==active)return hosts;
-    return active?[active]:[];
+    if(previous===active)return active?[active]:[];
+    if(!previous||!active||!hosts.includes(previous)||!hosts.includes(active))return hosts;
+    return [previous,active];
   }
   function syncFolioInteraction(panel,enabled,active){
     // Outside cinema, native document sections must remain interactive.
