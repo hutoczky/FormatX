@@ -125,13 +125,14 @@ async function uhdLiveOsCase(browser, width, height, expectedWidth) {
   const context = await browser.newContext({viewport:{width,height}});
   try {
     const page = await context.newPage();
-    await page.setContent('<!doctype html><html lang="hu"><head><style>*{box-sizing:border-box}body{margin:0}main{width:100%}</style></head><body class="living-architecture"><main id="main-content">'+markup+'</main></body></html>');
+    await page.setContent('<!doctype html><html lang="hu"><head><style>*{box-sizing:border-box}html{overflow-y:scroll}body{margin:0}main{width:100%}</style></head><body class="living-architecture"><main id="main-content">'+markup+'</main></body></html>');
     const p0 = fs.readFileSync(path.join(REPO,'docs/scifi-ui/styles/formatx-p0-first-paint-r490.css'),'utf8');
     const feedback = fs.readFileSync(path.join(REPO,'docs/scifi-ui/styles/formatx-feedback.css'),'utf8');
     await page.addStyleTag({content:p0});
     const measure = () => page.locator('#main-content > #live-os-overview').evaluate(node=>{
       const r=node.getBoundingClientRect();
-      return {x:r.x,width:r.width,visible:getComputedStyle(node).visibility!=='hidden'};
+      const parent=node.parentElement.getBoundingClientRect();
+      return {x:r.x,width:r.width,parentX:parent.x,parentWidth:parent.width,viewportWidth:innerWidth,clientWidth:document.documentElement.clientWidth,visible:getComputedStyle(node).visibility!=='hidden'};
     });
     const initial=await measure();
     await page.addStyleTag({content:feedback});
@@ -140,7 +141,13 @@ async function uhdLiveOsCase(browser, width, height, expectedWidth) {
     assert.ok(Math.abs(initial.width-expectedWidth)<=1, 'UHD initial width '+JSON.stringify(initial));
     assert.ok(Math.abs(settled.width-initial.width)<=1, 'UHD width changed '+JSON.stringify({initial,settled}));
     assert.ok(Math.abs(settled.x-initial.x)<=1, 'UHD horizontal jump '+JSON.stringify({initial,settled}));
-    assert.ok(Math.abs(initial.x-(width-expectedWidth)/2)<=1, 'UHD section not centered');
+    // Center relative to the actual containing block, not the viewport:
+    // Chromium may reserve a native scrollbar gutter outside that block.
+    for (const [phase, sample] of [['initial',initial],['settled',settled]]) {
+      const centerError=sample.x-(sample.parentX+(sample.parentWidth-sample.width)/2);
+      assert.ok(Math.abs(centerError)<=1, 'UHD '+phase+' section not centered '+JSON.stringify({sample,centerError}));
+    }
+    assert.ok(Math.abs(initial.parentWidth-settled.parentWidth)<=1, 'UHD containing block changed '+JSON.stringify({initial,settled}));
     console.log('R2391_UHD_LIVE_OS_WIDTH_PASS '+JSON.stringify({width,height,initial,settled}));
   } finally {await context.close();}
 }
