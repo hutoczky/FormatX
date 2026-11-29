@@ -345,3 +345,6 @@ archive_home_ownership_scope=Keep original download CTA and canonical proof in i
 
 archive_runtime_identity_revision=20261129-r2378-cache-contract
 archive_runtime_identity_scope=Repair the R2377 candidate validation failure by aligning archive runtime VERSION with the authored script cache suffix; confirm the existing exact-version contract matches the sole HTML tag and no archive-specific Worker rewrite overrides it. Preserve R2377 home ownership repair and all strict gates. Production validation and live CLS remain pending.
+
+semantic_origin_first_frame_revision=20261129-r2381-authored-origin-proof
+semantic_origin_first_frame_scope=Author the four canonical Hungarian origin proof cards and matching JSON content signature in initial HTML so the existing runtime skips rebuilding them on default-locale startup. Preserve language switching and legacy fallback. Include R2379 original node ownership tests and R2380 complete independent CLS diagnostics. R2378 deployment passed; R2380 strict live CLS desktop 0.00010 twice, mobile 0.00239 twice; desktop Lighthouse CLS approximately 0.0017. Simulated LCP remains outside budget and R2381 improvement is not yet measured.
