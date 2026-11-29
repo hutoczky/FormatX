@@ -152,6 +152,34 @@ async function uhdLiveOsCase(browser, width, height, expectedWidth) {
   } finally {await context.close();}
 }
 
+
+// R2396: a selected original section must never match the inactive rule.
+async function archiveVisibilityCase(browser, width, height) {
+  const context=await browser.newContext({viewport:{width,height},reducedMotion:'no-preference'});
+  try {
+    const page=await context.newPage();
+    await page.setContent('<!doctype html><html data-fx-archive-cinema="active" data-fx-archive-experience="ready"><body class="living-architecture"><main id="main-content"><section id="live-os-overview" data-fx-cinema-host-active="false"><p>Live OS</p></section><section id="pricing" class="scene" data-fx-cinema-host-active="true"><div class="fx-archive-cinema-folio-r2030" data-fx-cinema-panel-active="true"><p>Licence information</p></div></section></main></body></html>');
+    await page.addStyleTag({content:fs.readFileSync(path.join(REPO,'docs/scifi-ui/styles/formatx-cinematic-archive-r1987.css'),'utf8')});
+    const read=()=>page.evaluate(()=>{
+      const state=id=>{const style=getComputedStyle(document.getElementById(id));return {opacity:style.opacity,visibility:style.visibility}};
+      return {pricing:state('pricing'),live:state('live-os-overview')};
+    });
+    const check=(state,active,inactive)=>{
+      assert.equal(state[active].visibility,'visible',JSON.stringify(state));
+      assert.equal(state[active].opacity,'1',JSON.stringify(state));
+      assert.equal(state[inactive].visibility,'hidden',JSON.stringify(state));
+      assert.equal(state[inactive].opacity,'0',JSON.stringify(state));
+    };
+    check(await read(),'pricing','live');
+    await page.evaluate(()=>{
+      document.getElementById('pricing').dataset.fxCinemaHostActive='false';
+      document.getElementById('live-os-overview').dataset.fxCinemaHostActive='true';
+    });
+    check(await read(),'live','pricing');
+    console.log('R2396_EXCLUSIVE_ARCHIVE_HOST_PASS '+width+'x'+height);
+  } finally {await context.close();}
+}
+
 async function recoveryCase(browser, language) {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -192,6 +220,7 @@ async function recoveryCase(browser, language) {
     await uhdLiveOsCase(browser, 3440, 1440, 1500);
     await uhdLiveOsCase(browser, 5120, 1440, 1700);
     await uhdLiveOsCase(browser, 7680, 4320, 1800);
+    await archiveVisibilityCase(browser, 1366, 768);
     await recoveryCase(browser, 'hu');
     await recoveryCase(browser, 'en');
   } finally {
