@@ -24,7 +24,7 @@ const bridgeEnd=s.indexOf('  function bridgeRelative()',bridgeStart);
 assert.ok(bridgeStart>=0&&bridgeEnd>bridgeStart);
 const makeBridge=new Function(`
  let hero={isConnected:true},footer={},sourceHero=null,bridgeSourceHero=null;
- let bridge=null,mirror=null,mirrorImage=null,geometryObserver=null,sectionSettledObserver=null;
+ let bridge=null,mirror=null,mirrorImage=null,geometryObserver=null,sectionSettledObserver=null,observedGeometryOwners=[];
  let builds=0,observes=0,refreshes=0,captures=0;
  const root={dataset:{}},VERSION='test',loopGeometry={ready:true};
  function repairReleasePanel(){return true}
@@ -75,6 +75,7 @@ const makeLifecycle=new Function('idleSupported',`
  let scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,activityTimer,mobileSettleTimer,
    desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask,tailMaterializeScheduled,
    geometryObserver,sectionSettledObserver,handler,options;
+ let observedGeometryOwners=[];
  const cancelled=[],disconnected=[];
  const window=idleSupported?{requestIdleCallback(){},cancelIdleCallback(id){cancelled.push(['idle',id])}}:{};
  function cancelAnimationFrame(id){cancelled.push(['frame',id])}
@@ -109,3 +110,31 @@ for(const idleSupported of [true,false]){
  }
 }
 console.log('R2384 native bridge owner replacement, reuse and repeated BFCache cancellation: PASS');
+
+/* R2401: use the actual observer binding function, including BFCache reset. */
+const obsStart=s.indexOf('  function observeGeometry()'),obsEnd=s.indexOf('  function removeBridge()',obsStart);
+assert.ok(obsStart>=0&&obsEnd>obsStart);
+const makeObservers=new Function(`
+ let geometryObserver=null,sectionSettledObserver=null,observedGeometryOwners=[];
+ let sourceHero={},bridge={},main={},footer={};
+ let resizeCreates=0,mutationCreates=0,subscriptions=0,disconnects=0;
+ const root={},window={ResizeObserver:true,MutationObserver:true};
+ const document={body:{},getElementById:()=>main,querySelector:()=>footer};
+ class ResizeObserver{constructor(){resizeCreates++}observe(){subscriptions++}disconnect(){disconnects++}}
+ class MutationObserver{constructor(){mutationCreates++}observe(){}disconnect(){disconnects++}}
+ function scheduleGeometryRefresh(){}
+ ${s.slice(obsStart,obsEnd)}
+ return {bind:observeGeometry,replaceMain(){main={}},reset(){
+ geometryObserver.disconnect();sectionSettledObserver.disconnect();
+ geometryObserver=sectionSettledObserver=null;observedGeometryOwners=[];
+ },stats(){return {resizeCreates,mutationCreates,subscriptions,disconnects}}};
+`);
+const obs=makeObservers();
+obs.bind();
+for(let i=0;i<1000;i++)obs.bind();
+assert.deepEqual(obs.stats(),{resizeCreates:1,mutationCreates:1,subscriptions:5,disconnects:0});
+obs.replaceMain();obs.bind();
+assert.deepEqual(obs.stats(),{resizeCreates:2,mutationCreates:2,subscriptions:10,disconnects:2});
+obs.reset();obs.bind();
+assert.deepEqual(obs.stats(),{resizeCreates:3,mutationCreates:3,subscriptions:15,disconnects:4});
+console.log('R2401_LOOP_OBSERVER_REUSE_PASS 1000 repairs without observer recreation; owner replacement and BFCache verified');
