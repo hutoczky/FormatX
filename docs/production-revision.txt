@@ -318,3 +318,6 @@ paint_diagnostics_scope=Log observed browser timings and available layout-shift,
 
 heart_preload_revision=20261129-r2368-early-heart-discovery
 heart_preload_scope=Place the existing production heart hit target in authored HTML and preload its measured render-blocking CSS near the canonical first-paint assets, while retaining the final head cascade position and Worker fallback. No new visual assets, quality reduction or Lighthouse threshold changes. Actual latency and CLS impact require fresh production evidence.
+
+desktop_action_grid_revision=20261129-r2369-stable-action-grid
+desktop_action_grid_scope=Release existing desktop hero action-grid stabilization and aligned HTML/Worker stylesheet cache keys. Candidate production validation and browser checks passed on 3f26df18498d71ca3cf4d997e0733991c8128aaf. Preserve native graphics and strict Lighthouse thresholds; live CLS and LCP improvement requires measurement.
