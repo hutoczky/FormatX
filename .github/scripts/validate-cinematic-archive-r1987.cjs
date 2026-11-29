@@ -619,13 +619,23 @@ async function verifyNormalEntry(browser,isMobile){
     return root.dataset.fxArchiveExperience==='ready'
       && root.dataset.fxArchiveCinema==='home';
   },null,{timeout:65000});
-  const beforeIntent=await page.evaluate(()=>({
-    mode:document.documentElement.dataset.fxArchiveCinema,
-    engagement:document.documentElement.dataset.fxArchiveEngagementR2220,
-    scene:document.documentElement.dataset.fxArchiveCurrent
-  }));
+  const beforeIntent=await page.evaluate(()=>{
+    const download=document.getElementById('hero-download');
+    const proof=document.querySelector('[data-fx-award-proof]');
+    window.__fxArchiveOwnershipR2379={download,proof};
+    return {
+      mode:document.documentElement.dataset.fxArchiveCinema,
+      engagement:document.documentElement.dataset.fxArchiveEngagementR2220,
+      scene:document.documentElement.dataset.fxArchiveCurrent,
+      downloadCount:document.querySelectorAll('#hero-download').length,
+      downloadInHero:!!download&&download.parentElement===document.querySelector('#hero .hero-actions'),
+      proofInMain:!!proof&&proof.parentElement===document.getElementById('main-content')
+    };
+  });
   assert.equal(beforeIntent.mode,'home','Plain cold entry must not jump into the archive: '+JSON.stringify(beforeIntent));
   assert.equal(beforeIntent.engagement,'awaiting-visitor','Cold entry must wait for genuine visitor intent: '+JSON.stringify(beforeIntent));
+  assert.ok(beforeIntent.downloadCount===1&&beforeIntent.downloadInHero&&beforeIntent.proofInMain,
+    'Archive preloading must retain canonical home download and proof: '+JSON.stringify(beforeIntent));
   await page.mouse.wheel(0,isMobile?120:80);
   await page.waitForFunction(()=>{
     const root=document.documentElement;
@@ -650,9 +660,16 @@ async function verifyNormalEntry(browser,isMobile){
       originalMAG:!!canvas,
       accessibleSource:folio?.getAttribute('aria-label')||'',
       nativeLinkCount:folio?.querySelectorAll('a[href],button').length||0,
-      source:location.search
+      source:location.search,
+      canonicalDownloadCount:document.querySelectorAll('#hero-download').length,
+      originalDownloadInFinal:!!window.__fxArchiveOwnershipR2379?.download&&
+        document.querySelector('.fx-archive-final-cta-r2032 > #hero-download')===window.__fxArchiveOwnershipR2379.download,
+      originalProofInFinal:!!window.__fxArchiveOwnershipR2379?.proof&&
+        document.querySelector('.fx-archive-canonical-proof-r2033 > [data-fx-award-proof]')===window.__fxArchiveOwnershipR2379.proof
     };
   });
+  assert.ok(result.canonicalDownloadCount===1&&result.originalDownloadInFinal&&result.originalProofInFinal,
+    'Visitor entry must transfer the original nodes, never clone or lose them: '+JSON.stringify(result));
   assert.equal(result.mode,'active','Plain public URL must enter exclusive MAG archive: '+JSON.stringify(result));
   assert.ok(result.activeFolio&&!result.legacyVisible&&result.originalMAG,
     'Normal returning visitor must see the real MAG and ONE interactive original papyrus, not the old UI: '+JSON.stringify(result));
