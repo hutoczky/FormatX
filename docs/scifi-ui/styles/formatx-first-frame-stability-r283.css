@@ -479,7 +479,7 @@
     order:0!important;
     grid-template-columns:repeat(2,minmax(0,1fr))!important;
     grid-template-rows:repeat(2,minmax(48px,auto))!important;
-    align-items:center!important;
+    align-items:stretch!important;
     box-sizing:border-box!important;
     width:100%!important;
     min-width:0!important;
@@ -500,7 +500,9 @@
     width:auto!important;
     min-width:0!important;
     max-width:100%!important;
-    height:100%!important;
+    /* R2372: avoid cyclic percentage height in intrinsically sized grid tracks. */
+    height:auto!important;
+    align-self:stretch!important;
     min-height:48px!important;
     max-height:none!important;
     margin:0!important;
