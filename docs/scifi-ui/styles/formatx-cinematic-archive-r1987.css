@@ -41,7 +41,7 @@ html[data-fx-archive-dock="active"] body #hero .hero-space > .fx-archive-native-
   transform:none!important;
 }
 @media (min-width:901px){
-  html[data-fx-archive-dock="active"] body main#main-content > :is(section.scene,section.fx-category-deck--standalone,section#live-os-overview),
+  html[data-fx-archive-dock="active"] body main#main-content > :is(section.scene,section.fx-category-deck--standalone,section:where(#live-os-overview)),
   html[data-fx-archive-dock="active"] body main#main-content > .fx-origin-proof{
     position:relative;
     z-index:4;
@@ -206,7 +206,7 @@ html[data-fx-archive-dock="active"] body #hero .hero-space > .fx-archive-native-
     opacity:1!important;
     pointer-events:none!important;
   }
-  html:root:root:root:root[data-fx-archive-dock="active"] body main#main-content > :is(section.scene,section.fx-category-deck--standalone,section#live-os-overview),
+  html:root:root:root:root[data-fx-archive-dock="active"] body main#main-content > :is(section.scene,section.fx-category-deck--standalone,section:where(#live-os-overview)),
   html:root:root:root:root[data-fx-archive-dock="active"] body main#main-content > .fx-origin-proof{
     position:relative;
     z-index:4;
@@ -495,14 +495,14 @@ html[data-fx-archive-dock="active"] .fx-archive-telemetry-r2022[data-active="tru
   /* Keep the full original page in layout as navigable scroll anchors,
      but NEVER display the old layout behind the incoming 3D folio. */
   html:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
-  main#main-content > :is(section.scene,section.fx-category-deck--standalone,section#live-os-overview):not(#hero){
+  main#main-content > :is(section.scene,section.fx-category-deck--standalone,section:where(#live-os-overview)):not(#hero):not([data-fx-cinema-host-active="true"]){
     opacity:0!important;
     visibility:hidden!important;
     pointer-events:none!important;
     background:transparent!important;
   }
   html:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
-  main#main-content > :is(section.scene,section.fx-category-deck--standalone,section#live-os-overview)[data-fx-cinema-host-active="true"]{
+  main#main-content > :is(section.scene,section.fx-category-deck--standalone,section:where(#live-os-overview))[data-fx-cinema-host-active="true"]{
     position:relative!important;
     z-index:75!important;
     opacity:1!important;
@@ -776,7 +776,7 @@ html[data-fx-archive-dock="active"] .fx-archive-telemetry-r2022[data-active="tru
 @media (prefers-reduced-motion:no-preference){
   html:root:root:root:root[data-fx-archive-cinema-prepared]
   body.living-architecture main#main-content >
-  :is(section.scene,section.fx-category-deck--standalone,section#live-os-overview)[data-fx-cinema-anchor-height]{
+  :is(section.scene,section.fx-category-deck--standalone,section:where(#live-os-overview))[data-fx-cinema-anchor-height]{
     box-sizing:border-box!important;
     height:165dvh!important;
     min-height:165dvh!important;
