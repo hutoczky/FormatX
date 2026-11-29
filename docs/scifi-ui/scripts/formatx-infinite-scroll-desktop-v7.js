@@ -49,6 +49,7 @@
   let repairTimer = 0;
   let geometryFrame = 0;
   let geometryObserver = null;
+  let observedGeometryOwners = [];
   let sectionSettledObserver = null;
   let stableDesktopBridgeTop = null;
   let stableDesktopSourceHeight = 0;
@@ -471,20 +472,23 @@
   }
 
   function observeGeometry() {
+    const main = document.getElementById('main-content');
+    const footer = document.querySelector('body > .site-footer');
+    const owners = [document.body, main, footer, sourceHero, bridge];
+    // R2401: an unchanged bridge repair must not queue fresh initial
+    // ResizeObserver notifications or recreate the navigation observer.
+    if (geometryObserver && owners.every((node, i) => node === observedGeometryOwners[i])
+        && (!('MutationObserver' in window) || sectionSettledObserver)) return;
     geometryObserver?.disconnect();
     geometryObserver = null;
     sectionSettledObserver?.disconnect();
     sectionSettledObserver = null;
+    observedGeometryOwners = [];
     if (!('ResizeObserver' in window) || !bridge || !sourceHero) return;
 
     geometryObserver = new ResizeObserver(() => scheduleGeometryRefresh());
-    const main = document.getElementById('main-content');
-    const footer = document.querySelector('body > .site-footer');
-    if (document.body) geometryObserver.observe(document.body);
-    if (main) geometryObserver.observe(main);
-    if (footer) geometryObserver.observe(footer);
-    geometryObserver.observe(sourceHero);
-    geometryObserver.observe(bridge);
+    for (const owner of new Set(owners.filter(Boolean))) geometryObserver.observe(owner);
+    observedGeometryOwners = owners;
 
     if('MutationObserver' in window){
       sectionSettledObserver=new MutationObserver(records=>{
@@ -506,6 +510,7 @@
     geometryObserver = null;
     sectionSettledObserver?.disconnect();
     sectionSettledObserver = null;
+    observedGeometryOwners = [];
     bridge?.remove();
     document.querySelectorAll('.fx-loop-bridge,[data-fx-loop-clone="true"],[data-fx-loop-mirror]').forEach(element => {
       if (element !== bridge) element.remove();
@@ -1266,5 +1271,6 @@
     geometryObserver = null;
     sectionSettledObserver?.disconnect();
     sectionSettledObserver = null;
+    observedGeometryOwners = [];
   });
 }());
