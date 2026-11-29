@@ -43,3 +43,90 @@ if (!api.includes("headers.set('Content-Type', 'image/png')")) {
 }
 
 console.log('PASS: pricing QR API delivery and six local HUF/EUR fallbacks are present.');
+
+/* R2388: exercise the real QR request function with deterministic image
+   events. Prices, checkout destinations and the six fallback assets are
+   deliberately not changed by this test. */
+const assert = require('node:assert/strict');
+function extract(source, start, end) {
+  const a=source.indexOf(start),b=source.indexOf(end,a);
+  assert.ok(a>=0&&b>a,'Missing QR runtime contract: '+start);
+  return source.slice(a,b);
+}
+const delivery=extract(living,'  function qrApiUrl(','  function loadThreeExperience()');
+const load=extract(living,'  function loadQrImage(','  function updateCommerce()');
+const makeQr=new Function(`
+  const ROOT={dataset:{}},qrRequests=new WeakMap();
+  ${delivery}
+  ${load}
+  return {load:loadQrImage,api:qrApiUrl,local:qrLocalUrl,root:ROOT};
+`);
+function makeCard() {
+  const classes=new Set();
+  return {classList:{add:(...names)=>names.forEach(n=>classes.add(n)),
+    remove:(...names)=>names.forEach(n=>classes.delete(n)),
+    contains:name=>classes.has(name)}};
+}
+function makeImage() {
+  let src=null,writes=0;
+  return {dataset:{},complete:false,naturalWidth:0,naturalHeight:0,
+    getAttribute:name=>name==='src'?src:null,
+    get src(){return src},
+    set src(value){src=value;writes++;this.complete=false;this.naturalWidth=0;this.naturalHeight=0},
+    get writes(){return writes},
+    succeed(size=160){this.complete=true;this.naturalWidth=size;this.naturalHeight=size;this.onload()},
+    fail(){this.complete=true;this.naturalWidth=0;this.naturalHeight=0;this.onerror()}};
+}
+const runtime=makeQr(),card=makeCard(),image=makeImage(),plan='business_pro';
+const refresh=(currency='HUF')=>runtime.load(card,image,plan,currency);
+refresh();
+assert.equal(image.src,runtime.api(plan,'HUF'));
+assert.equal(image.writes,1);
+const oldLoad=image.onload,oldError=image.onerror;
+for(let i=0;i<20;i++)refresh();
+assert.equal(image.writes,1);
+assert.equal(image.onload,oldLoad);
+image.succeed();
+assert.ok(card.classList.contains('is-qr-ready'));
+for(let i=0;i<20;i++)refresh();
+assert.equal(image.writes,1);
+refresh('EUR');
+assert.equal(image.src,runtime.api(plan,'EUR'));
+assert.equal(image.writes,2);
+oldLoad();oldError();
+assert.ok(card.classList.contains('is-qr-loading'));
+assert.equal(image.writes,2);
+image.fail();
+assert.equal(image.src,runtime.local(plan,'EUR'));
+assert.equal(image.writes,3);
+refresh('EUR');
+assert.equal(image.writes,3);
+image.succeed();
+assert.ok(card.classList.contains('is-qr-ready'));
+assert.equal(runtime.root.dataset.fxQrDelivery,'local-fallback');
+for(let i=0;i<20;i++)refresh('EUR');
+assert.equal(image.writes,3);
+
+const other=makeImage(),otherCard=makeCard();
+runtime.load(otherCard,other,'business_lite','EUR');
+refresh('HUF');
+other.succeed();
+assert.ok(otherCard.classList.contains('is-qr-ready'));
+image.succeed(16);
+assert.equal(image.src,runtime.local(plan,'HUF'));
+image.fail();
+assert.ok(card.classList.contains('is-qr-error'));
+assert.equal(runtime.root.dataset.fxQrDelivery,'failed');
+refresh();
+assert.equal(image.src,runtime.api(plan,'HUF'));
+assert.ok(card.classList.contains('is-qr-loading'));
+image.succeed();
+assert.ok(card.classList.contains('is-qr-ready'));
+
+const activeOwner=new Function('root','document',
+  extract(loader,'  function refreshQrImages()','  function requestGenomeWebgl()')+'refreshQrImages();');
+activeOwner({dataset:{fxQrOwner:'living-v3-performance'}},{
+  querySelector(){throw new Error('Legacy loader touched live QR ownership')},
+  querySelectorAll(){throw new Error('Legacy loader touched live QR nodes')}
+});
+console.log('R2388 QR request reuse, currency isolation, fallback, retry and single ownership: PASS');
