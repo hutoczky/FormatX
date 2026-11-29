@@ -115,7 +115,7 @@
   function loadCategoryDeckStabilizer() {
     if (document.querySelector('script[data-fx-category-deck-stabilizer]')) return;
     const script = document.createElement('script');
-    script.src = './scripts/formatx-category-deck-stabilizer.js?v=20260728-category-deck-v1';
+    script.src = './scripts/formatx-category-deck-stabilizer.js?v=20260728-category-deck-v1-r2389-isolated-controls';
     script.async = false;
     script.dataset.fxCategoryDeckStabilizer = 'true';
     script.addEventListener('load', () => {
