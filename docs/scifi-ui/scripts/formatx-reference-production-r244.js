@@ -106,14 +106,14 @@
     proofs.forEach(node => node.remove());
     if(proof.className!=='fx-reference-proof')proof.className='fx-reference-proof';
     if (!proof.querySelector('.fx-reference-proof-kicker, h2, p, .fx-reference-liveos')) {
-      proof.innerHTML = '<span class="fx-reference-proof-kicker">PUBLIC PROOF LAYER</span><h2></h2><p></p><a class="fx-reference-liveos" data-fx-live-os-launcher="true" href="#experience">Live OS</a>';
+      proof.innerHTML = '<span class="fx-reference-proof-kicker">MAG // CINEMATIC ARCHIVE</span><h2></h2><p></p><a class="fx-reference-liveos" data-fx-live-os-launcher="true" href="#experience">Live OS</a>';
     }
 
     const kicker = proof.querySelector('.fx-reference-proof-kicker');
     const title = proof.querySelector('h2');
     const body = proof.querySelector('p');
     const live = proof.querySelector('.fx-reference-liveos');
-    if (kicker && kicker.textContent !== 'PUBLIC PROOF LAYER') kicker.textContent = 'PUBLIC PROOF LAYER';
+    if (kicker && kicker.textContent !== 'MAG // CINEMATIC ARCHIVE') kicker.textContent = 'MAG // CINEMATIC ARCHIVE';
     if (title && title.textContent !== strings.title) title.textContent = strings.title;
     if (body && body.textContent !== strings.body) body.textContent = strings.body;
     if (live instanceof HTMLAnchorElement) {
