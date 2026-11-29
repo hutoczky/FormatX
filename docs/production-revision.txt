@@ -309,3 +309,6 @@ scroll_startup_repair_scope=Remove duplicate initial release-panel repair and sk
 
 content_navigation_revision=20261128-r2365-single-content-navigation
 content_navigation_scope=Align content-standard navigation labels with existing static and category owners, skip redundant aria-label and release telemetry writes. Preserve links, accessibility, graphics and strict gates. Main hero LCP and desktop CLS still require separate correction and measurement.
+
+desktop_copy_anchor_revision=20261129-r2366-cascade-parity
+desktop_copy_anchor_scope=Align first-frame R283 and reference R244 desktop copy anchors with the existing R2346 P0 reservation, preserving reduced-motion and active cinematic archive ownership. Refresh authored and Worker CSS delivery cache keys. Production candidate validation passed on 4ae194f172611e1cabd1c6bc5caa97e9b0e16e76; actual CLS and LCP require live measurement.
