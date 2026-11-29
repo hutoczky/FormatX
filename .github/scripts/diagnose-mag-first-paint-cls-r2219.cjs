@@ -26,7 +26,11 @@ async function probe(browser,spec,run){
        position:s.position,display:s.display,visibility:s.visibility,
        top:s.top,right:s.right,left:s.left,bottom:s.bottom,marginTop:s.marginTop,
        paddingTop:s.paddingTop,transform:s.transform,
-       alignSelf:s.alignSelf,gridArea:s.gridArea,boxSizing:s.boxSizing};
+       alignSelf:s.alignSelf,gridArea:s.gridArea,boxSizing:s.boxSizing,
+       height:s.height,minHeight:s.minHeight,maxHeight:s.maxHeight,
+       gridTemplateRows:s.gridTemplateRows,gridTemplateColumns:s.gridTemplateColumns,
+       gridAutoRows:s.gridAutoRows,alignContent:s.alignContent,rowGap:s.rowGap,
+       order:s.order,paddingBottom:s.paddingBottom,fontSize:s.fontSize,lineHeight:s.lineHeight};
    };
    window.__fxClsAudit={
      shifts:[],paint:[],snapshots:[],errors:[],
@@ -36,8 +40,18 @@ async function probe(browser,spec,run){
          '#hero .fx-mag-first-paint-r1756','#hero .fx-core-mobile-v55-stage',
          '#hero .fx-crystal-organism-r326-stage','#hero-title'];
        const root=document.documentElement;
+       const actions=document.querySelector('#hero .hero-actions');
        this.snapshots.push({t:performance.now(),label,box:sel.map(s=>sample(
          document.querySelector(s))),r487:root.dataset.fxDeferredCssR487,
+         actions:sample(actions),actionChildren:[...(actions?.children||[])].map(el=>({
+           ...sample(el),text:(el.textContent||'').trim().slice(0,100),
+           inlineStyle:el.getAttribute('style'),hidden:el.hidden
+         })),
+         styles:[...document.querySelectorAll('link[rel="stylesheet"]')].map(link=>({
+           url:link.getAttribute('href'),media:link.media,loaded:!!link.sheet,
+           active:!link.disabled&&(!link.media||matchMedia(link.media).matches)
+         })),
+         referenceMode:root.dataset.fxReferenceProductionR244,
          states:{
            archive:root.dataset.fxArchiveCinema,
            dock:root.dataset.fxArchiveDock,
@@ -52,6 +66,7 @@ async function probe(browser,spec,run){
    try{new PerformanceObserver(list=>{
      for(const e of list.getEntries()){
        if(e.hadRecentInput)continue;
+       if(e.value>=0.005)window.__fxClsAudit.capture('shift-'+Math.round(e.startTime));
        window.__fxClsAudit.shifts.push({
          at:Math.round(e.startTime),value:e.value,
          sources:e.sources.map(k=>({
@@ -124,6 +139,14 @@ async function probe(browser,spec,run){
        paint:a.paint,snapshots:a.snapshots,errors:a.errors
      };
    });
+   // Separate compact geometry records from the full diagnostic to keep
+   // each log line inspectable even when a large number of styles load.
+   for(const snapshot of result.snapshots){
+     console.log('FX_CLS_CTA_R2376 '+JSON.stringify({profile:spec.name,run,
+       t:snapshot.t,label:snapshot.label,actions:snapshot.actions,
+       children:snapshot.actionChildren,referenceMode:snapshot.referenceMode,
+       states:snapshot.states,styles:snapshot.styles}));
+   }
    console.log('FX_CLS_R2219 '+JSON.stringify({profile:spec.name,run,
      status:response?.status(),...result}));
    // R2224: turn the previously informational trace into a real quality gate.
