@@ -312,3 +312,6 @@ content_navigation_scope=Align content-standard navigation labels with existing 
 
 desktop_copy_anchor_revision=20261129-r2366-cascade-parity
 desktop_copy_anchor_scope=Align first-frame R283 and reference R244 desktop copy anchors with the existing R2346 P0 reservation, preserving reduced-motion and active cinematic archive ownership. Refresh authored and Worker CSS delivery cache keys. Production candidate validation passed on 4ae194f172611e1cabd1c6bc5caa97e9b0e16e76; actual CLS and LCP require live measurement.
+
+paint_diagnostics_revision=20261129-r2367-observed-timing
+paint_diagnostics_scope=Log observed browser timings and available layout-shift, font, dependency and render diagnostics alongside unchanged strict Lighthouse gates. Preserve initial cinematic archive heading during reference reconciliation. R2366 did not resolve desktop CLS or mobile LCP; R2367 is diagnostic groundwork and a small semantic repaint reduction, not a verified performance fix.
