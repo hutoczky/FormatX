@@ -324,3 +324,6 @@ desktop_action_grid_scope=Release existing desktop hero action-grid stabilizatio
 
 hero_download_copy_revision=20261129-r2370-static-android-copy
 hero_download_copy_scope=Align authored Android CTA text with existing bilingual runtime copy to avoid late text wrapping. Add exact Lighthouse desktop 1350x940 and mobile 412x823 viewport dimensions to browser regression matrix for layout-shift attribution. All strict thresholds retained; measured performance and full desktop CLS fix remain unverified.
+
+hero_first_frame_flow_revision=20261129-r2371-blocking-action-flow
+hero_first_frame_flow_scope=Apply the settled two-column action geometry and fixed copy anchor in the existing blocking desktop R283 stylesheet, explicitly neutralizing competing grid placement of the method and action blocks. Refresh authored and Worker cache keys. Targets the measured 1350x940 164-to-106px action contraction and 29px recentering; preserve mobile, archive, reduced-motion and native rendering. Live performance and regression results are pending.
