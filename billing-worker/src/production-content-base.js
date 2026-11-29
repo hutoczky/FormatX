@@ -64,7 +64,7 @@ const STATIC_LIVE_OS_SECTION = `
       <meta itemprop="name" content="FormatX Suite Pro">
       <meta itemprop="applicationCategory" content="UtilitiesApplication">
       <meta itemprop="operatingSystem" content="Linux, Bazzite, Windows, Android">
-      <meta itemprop="url" content="https://www.formatxsuite.com/">
+      <meta itemprop="url" content="https://formatxsuite.com/">
       <div class="fx-static-live-os__head">
         <div>
           <p class="section-index" data-hu="00.5 — ÉLŐ OPERÁCIÓS RÉTEG" data-en="00.5 — LIVE OPERATING LAYER">00.5 — ÉLŐ OPERÁCIÓS RÉTEG</p>
