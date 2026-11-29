@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -272,7 +272,7 @@
     }else if(cinemaPrepared){
       // Rebind existing ONLY; no new WebGL context, no second paper or clone.
       for(const scene of scenes){
-        const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone');
+        const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
         scene.cinemaHost=host;
         scene.cinemaPanel=host?.querySelector(':scope > .fx-archive-cinema-folio-r2030')||null;
       }
@@ -293,7 +293,7 @@
     // One read phase + one write phase retains all original DOM nodes.
     const originalHeights=new Map();
     for(const scene of scenes){
-      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone');
+      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
       if(!(host instanceof HTMLElement)||originalHeights.has(host))continue;
       if(!host.querySelector(':scope > .fx-archive-cinema-folio-r2030')){
         originalHeights.set(host,Math.max(520,host.getBoundingClientRect().height||host.offsetHeight));
@@ -302,7 +302,7 @@
     root.dataset.fxArchiveLayoutBatchR2230='read-before-write';
     root.dataset.fxArchiveLayoutReadCountR2230=String(originalHeights.size);
     for(const scene of scenes){
-      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone');
+      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
       if(!(host instanceof HTMLElement))continue;
       scene.cinemaHost=host;
       let panel=host.querySelector(':scope > .fx-archive-cinema-folio-r2030');
