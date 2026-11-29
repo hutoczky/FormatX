@@ -321,3 +321,6 @@ heart_preload_scope=Place the existing production heart hit target in authored H
 
 desktop_action_grid_revision=20261129-r2369-stable-action-grid
 desktop_action_grid_scope=Release existing desktop hero action-grid stabilization and aligned HTML/Worker stylesheet cache keys. Candidate production validation and browser checks passed on 3f26df18498d71ca3cf4d997e0733991c8128aaf. Preserve native graphics and strict Lighthouse thresholds; live CLS and LCP improvement requires measurement.
+
+hero_download_copy_revision=20261129-r2370-static-android-copy
+hero_download_copy_scope=Align authored Android CTA text with existing bilingual runtime copy to avoid late text wrapping. Add exact Lighthouse desktop 1350x940 and mobile 412x823 viewport dimensions to browser regression matrix for layout-shift attribution. All strict thresholds retained; measured performance and full desktop CLS fix remain unverified.
