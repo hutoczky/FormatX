@@ -132,7 +132,7 @@
     }
     if (!document.querySelector('script[data-fx-cryosphere-script]')) {
       const script = document.createElement('script');
-      script.src = './scripts/igloo-parity.js?v=20261006-r1949-award-final-seal-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner';
+      script.src = './scripts/igloo-parity.js?v=20261006-r1949-award-final-seal-r2316-r2374-bridge-reuse-r2383-bfcache-owner-r2387-qr-owner-r2401-observer-reuse';
       script.defer = true;
       script.dataset.fxCryosphereScript = 'true';
       document.head.appendChild(script);
