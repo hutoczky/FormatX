@@ -2864,6 +2864,12 @@
       this.mechMaterial.roughness=mix(.26,.21,finale);
       this.mechMidMaterial.roughness=mix(.24,.19,finale);
       this.silverMaterial.roughness=mix(.18,.14,finale);
+      // R2431: hydrated precursor becomes a finished machined material.
+      // Use the existing continuous assembly envelope, with no shader feature
+      // toggles, extra geometry, texture or abrupt change at the handoff.
+      this.mechMaterial.clearcoatRoughness=mix(.145,.065,finale);
+      this.mechMidMaterial.clearcoatRoughness=mix(.135,.060,finale);
+      this.silverMaterial.clearcoatRoughness=mix(.095,.042,finale);
 
       this.mechMaterial.opacity=(.97+.018*finale)*grow;
       // R2119: reveal machined inserts as solid layers, not ghosted decals.
