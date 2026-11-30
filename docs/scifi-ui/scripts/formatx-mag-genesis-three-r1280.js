@@ -2938,14 +2938,16 @@
         // since R1941. Reveal them as each metal segment reaches its seat.
         p.visible=seat>.008;
         const direction=(i%4)*Math.PI*.5;
-        const offset=(1-seat)*.16;
+        // R2432: decelerate the final approach while keeping the authored seat time.
+        const remaining=(1-seat)*(1-seat);
+        const offset=remaining*.16;
         p.position.set(
           base.position.x+Math.cos(direction)*offset,
           base.position.y+Math.sin(direction)*offset,
-          base.position.z+(1-seat)*.22
+          base.position.z+remaining*.22
         );
         p.scale.copy(base.scale).multiplyScalar(.78+.22*seat);
-        p.rotation.y=base.rotationY+(1-seat)*.17+Math.sin(time*.00015+i)*.006*grow;
+        p.rotation.y=base.rotationY+remaining*.17+Math.sin(time*.00015+i)*.006*grow;
       });
       // R2180: titanium inlays mechanically seat after the supporting DNA
       // reaches each arm. Shared geometry, deterministic authored end pose.
@@ -2961,9 +2963,10 @@
         const seat=smooth((t-5.90-axis*.13)/1.16);
         part.visible=seat>.004;
         const direction=axis*Math.PI*.5;
-        part.rotation.z=-direction+(1-seat)*(axis%2?-.23:.23);
-        part.position.set(Math.cos(direction)*(1-seat)*.17,
-          Math.sin(direction)*(1-seat)*.17,(1-seat)*.16);
+        const remaining=(1-seat)*(1-seat);
+        part.rotation.z=-direction+remaining*(axis%2?-.23:.23);
+        part.position.set(Math.cos(direction)*remaining*.17,
+          Math.sin(direction)*remaining*.17,remaining*.16);
         part.scale.setScalar(.70+.30*seat);
       });
       // R2147: lateral titanium shoulders and lower machined jaw follow
@@ -2980,15 +2983,16 @@
         const base=p.userData.birthTransformR2147;
         const seat=smooth((t-5.90-i*.18)/1.22);
         p.visible=seat>.008;
-        const swing=(1-seat)*.17;
+        const remaining=(1-seat)*(1-seat);
+        const swing=remaining*.17;
         const sign=i===0?-1:i===1?1:0;
         p.position.set(
           base.position.x+sign*swing,
-          base.position.y+(i===2?-.12:0)*(1-seat),
-          base.position.z+(1-seat)*.21
+          base.position.y+(i===2?-.12:0)*remaining,
+          base.position.z+remaining*.21
         );
         p.scale.copy(base.scale).multiplyScalar(.76+.24*seat);
-        p.rotation.z=base.rotationZ+(1-seat)*(i===0?-.10:i===1?.10:0);
+        p.rotation.z=base.rotationZ+remaining*(i===0?-.10:i===1?.10:0);
       });
     }
 
