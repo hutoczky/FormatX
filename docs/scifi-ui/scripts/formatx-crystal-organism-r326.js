@@ -1679,6 +1679,15 @@
         c+=vec3(1.00,1.00,.98)*glint*.24;
         float opticCaustic=exp(-sq((od-.40)/.17))*front;
         c+=vec3(.025,.18,.21)*opticCaustic*(.045+.035*uEnergy);
+        // R2425: the lens housing shades the lower-facing annulus while the
+        // existing studio reflection lights its opposite edge. Keep the
+        // biological iris luminous and avoid a flat, uniformly bright disc.
+        float opticSeat=sat(.5+.5*oq.y-.18*oq.x);
+        float opticHousing=rim*(1.0-opticSeat);
+        c*=1.0-.12*opticHousing;
+        c+=vec3(.68,.84,.88)*rim*opticSeat*(.045+.085*softboxC);
+        float opticGlassReflection=lens*coatF*(.65*softboxB+.35*softboxC);
+        c+=vec3(.22,.40,.45)*opticGlassReflection*.14;
         ${webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode?`
         // R2329: fine annular lens relief remains inside the recessed optic.
         // Derivative filtering fades it before it can alias at lower resolution.
