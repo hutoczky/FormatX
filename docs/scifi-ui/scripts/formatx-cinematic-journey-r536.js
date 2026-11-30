@@ -2,7 +2,7 @@
   'use strict';
 
   const root = document.documentElement;
-  const VERSION = 'single-living-organism-cinematic-r1723-r2404-batched-geometry';
+  const VERSION = 'single-living-organism-cinematic-r1723-r2404-batched-geometry-r2405-bfcache';
   if (root.dataset.fxCinematicJourneyR536 === 'ready') return;
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -55,6 +55,7 @@
   let refreshTimer = 0;
   let observer = null;
   let geometryObserver = null;
+  let suspended=false;
   let cutRaf = 0;
   let lastY = scrollY;
   let lastT = performance.now();
@@ -405,6 +406,7 @@
   }
 
   function scheduleScrollSettle(){
+    if(suspended)return;
     clearTimeout(scrollBudgetTimer);
     scrollBudgetTimer=setTimeout(()=>{
       scrollBudgetTimer=0;
@@ -427,16 +429,19 @@
   }
 
   function schedule() {
-    if (raf) return;
+    if (suspended || raf) return;
     raf = requestAnimationFrame(paint);
   }
 
   function refresh(reason='dom') {
+    if(suspended)return;
     clearTimeout(refreshTimer);
     const restoreScrollSettle = scrollBudgetState === 'fast';
     clearTimeout(scrollBudgetTimer);
     scrollBudgetTimer = 0;
     refreshTimer = setTimeout(() => {
+      refreshTimer=0;
+      if(suspended)return;
       const previousKey=scenes[active]?.def.key||'';
       if(!discover()){
         if(restoreScrollSettle || scrollBudgetState === 'fast') scheduleScrollSettle();
@@ -454,7 +459,7 @@
     },80);
   }
 
-  function bindDynamicDiscovery() {
+  function bindDynamicObservers() {
     const main = document.getElementById('main-content');
     if (!(main instanceof HTMLElement) || !('MutationObserver' in window)) return;
     observer = new MutationObserver(records => {
@@ -478,6 +483,9 @@
       geometryObserver.observe(main);
       for(const scene of scenes)geometryObserver.observe(scene.node);
     }
+  }
+  function bindDynamicDiscovery(){
+    bindDynamicObservers();
     addEventListener('formatx:deferredcssready',()=>refresh('deferred-css'),{passive:true});
     addEventListener('load',()=>refresh('window-load'),{once:true,passive:true});
   }
@@ -645,17 +653,37 @@
     else document.addEventListener('formatx:magbirthcomplete',()=>startBoot('mag-birth-handoff'),{once:true,passive:true});
   }
 
+  // R2405: BFCache freezes this same instance; canceled handles must not
+  // block new frames, and observer/pointer ownership must be restored once.
   addEventListener('pagehide',()=>{
+    suspended=true;
     if(raf)cancelAnimationFrame(raf);
     if(cutRaf)cancelAnimationFrame(cutRaf);
     clearTimeout(cutTimer);
     clearTimeout(coreSettleTimer);
     clearTimeout(sceneCommitTimer);
     clearTimeout(refreshTimer);
+    clearTimeout(scrollBudgetTimer);
+    raf=cutRaf=cutTimer=coreSettleTimer=sceneCommitTimer=refreshTimer=scrollBudgetTimer=0;
+    pendingCoreScene=null;
+    pendingSceneIndex=-1;
+    root.classList.remove('fx-c536-cut');
     observer?.disconnect?.();
     geometryObserver?.disconnect?.();
+    observer=geometryObserver=null;
     removeEventListener('pointermove',onCinematicPointerMove);
     removeEventListener('pointerleave',onCinematicPointerLeave);
     removeEventListener('blur',onCinematicPointerLeave);
-  },{once:true});
+  });
+  addEventListener('pageshow',event=>{
+    if(!event.persisted||!suspended)return;
+    suspended=false;
+    if(root.dataset.fxCinematicJourneyR536!=='ready')return;
+    lastY=scrollY;lastT=performance.now();velocity=0;
+    pointerNX=pointerNY=pointerTargetNX=pointerTargetNY=pointerTailFrames=0;
+    setScrollBudget('settled');
+    bindDynamicObservers();
+    bindCinematicInteraction();
+    refresh('bfcache-restore');
+  });
 })();
