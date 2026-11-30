@@ -2878,6 +2878,12 @@
       this.mechMaterial.clearcoatRoughness=mix(.145,.065,finale);
       this.mechMidMaterial.clearcoatRoughness=mix(.135,.060,finale);
       this.silverMaterial.clearcoatRoughness=mix(.095,.042,finale);
+      // R2458: the hydrated precursor retains deeper micro-relief while
+      // the chassis hardens into the existing machined surface. Reuse the
+      // original bump texture and keep all shader features and final values.
+      this.mechMaterial.bumpScale=mix(.019,.013,finale);
+      this.mechMidMaterial.bumpScale=mix(.015,.010,finale);
+      this.silverMaterial.bumpScale=mix(.007,.004,finale);
 
       this.mechMaterial.opacity=(.97+.018*finale)*grow;
       // R2119: reveal machined inserts as solid layers, not ghosted decals.
