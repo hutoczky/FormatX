@@ -1664,14 +1664,16 @@
         vec2 oq=vec2(vLocal.x/${mobile?'.195':'.252'},vLocal.y/${mobile?'.195':'.252'});
         float od=length(oq);
         float cavity=(1.0-smoothstep(.92,1.34,od))*front;
-        float cavityCore=exp(-od*od*2.3)*front;
+        // R2450: reuse the same signed squared optical radius for every Gaussian lobe.
+        float opticNegRadiusSquared=-od*od;
+        float cavityCore=exp(opticNegRadiusSquared*2.3)*front;
         c=mix(c,vec3(.004,.017,.022)+c*.40,cavity*.12);
         c+=vec3(.020,.080,.092)*cavityCore*.055;
         float lens=(1.0-smoothstep(.84,1.02,od))*front;
         float rim=exp(-sq((od-.74)/.060))*front;
-        float iris=exp(-od*od*4.8)*front;
-        float core=exp(-od*od*18.5)*front;
-        float hot=exp(-od*od*74.0)*front;
+        float iris=exp(opticNegRadiusSquared*4.8)*front;
+        float core=exp(opticNegRadiusSquared*18.5)*front;
+        float hot=exp(opticNegRadiusSquared*74.0)*front;
         float glint=exp(-sq((oq.x+.30)/.13)-sq((oq.y-.30)/.12))*front;
         vec3 opticBase=vec3(.006,.040,.050)+vec3(.015,.105,.125)*iris;
         c=mix(c,opticBase+c*.42,lens*.22);
@@ -1763,7 +1765,7 @@
         // R2424: separate satin titanium, polished inlay and recessed metal
         // with existing studio-light samples. No additional pass or texture.
         float armorRecess=smoothstep(5.58,5.75,vFacet);
-        float armorFresnel=.52+.48*sq(1.0-facing)*sq(1.0-facing)*(1.0-facing);
+        float armorFresnel=.52+.48*metalRim*metalRim*(1.0-facing);
         vec3 studioMetal=vec3(.78,.87,.91)*armorFresnel*(.11*ribbonA+.075*softboxC);
         titanium+=studioMetal*(1.0-.65*armorRecess);
         titanium*=1.0-.16*armorRecess*(1.0-fill);
