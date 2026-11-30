@@ -446,6 +446,11 @@ async function stabilizePublicResponse(request, url, response) {
     headers.delete('Content-Length');
     return new Response(null, { status: response.status, statusText: response.statusText, headers });
   }
+  // R2409: never buffer or rewrite redirects, conditional responses, partial
+  // content or error documents. Preserve their status, body and cache validators.
+  if (response.status !== 200) {
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
   const contentType = headers.get('Content-Type') || '';
   if (url.pathname === EVENT_HORIZON_PATH && contentType.includes('text/css')) {
     const css = stripNestedFirstFrameImport(await response.text());
