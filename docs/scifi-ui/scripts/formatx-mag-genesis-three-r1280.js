@@ -1488,6 +1488,7 @@
           k*(.78+r()*.22)
         );
         lobe.rotation.set(r()*2.4,r()*2.4,r()*2.4);
+        lobe.userData.baseRotationY=lobe.rotation.y;
         lobe.userData.phase=r()*Math.PI*2;
         lobe.userData.baseScale=lobe.scale.clone();
         this.organicGroup.add(lobe);
@@ -1775,6 +1776,7 @@
         const sz=sc*(.54+r()*.28);
         g.scale.set(sx,sy,sz);
         g.rotation.set(r()*2.8,r()*2.8,r()*2.8);
+        g.userData.baseRotationY=g.rotation.y;
         g.userData.phase=r()*Math.PI*2;
         g.userData.baseScale=g.scale.clone();
         this.cellGroup.add(g);this.cells.push(g);
@@ -2690,7 +2692,11 @@
       let sc;
       if(t<2.52) sc=1.28+ease(t/2.52)*.12;
       else if(t<3.28) sc=mix(1.40,embryoScale,smooth((t-2.52)/.76));
-      else if(t<5.58) sc=embryoScale+Math.sin((t-3.28)*1.02)*.002;
+      else if(t<5.58){
+        const age=t-3.28;
+        const breatheWindow=smooth(age/.24)*(1-smooth((age-1.96)/.34));
+        sc=embryoScale+Math.sin(age*1.02)*.002*breatheWindow;
+      }
       else if(t<7.15) sc=mix(embryoScale,.30,smooth((t-5.58)/1.57));
       else sc=.30;
 
@@ -2787,7 +2793,8 @@
         const q=1+Math.sin(time*.00096+lobe.userData.phase)*.012*visible;
         const b=lobe.userData.baseScale;
         if(b)lobe.scale.set(b.x*q,b.y*q,b.z*q);
-        lobe.rotation.y+=.000065*(i%2?1:-1);
+        // R2454: same nominal 60 Hz angular speed, independent of frame count.
+        lobe.rotation.y=lobe.userData.baseRotationY+t*.0039*(i%2?1:-1);
       });
       this.organicVeins.forEach(vein=>{
         vein.rotation.z=Math.sin(time*.00025+vein.userData.phase)*.007;
@@ -2814,7 +2821,7 @@
       this.cellVeinMaterial.opacity=.040*visible;
       this.cells.forEach((c,i)=>{
         const q=1+Math.sin(time*.00102+c.userData.phase)*.010*visible;
-        c.rotation.y+=.00010*(i%2?1:-1);
+        c.rotation.y=c.userData.baseRotationY+t*.006*(i%2?1:-1);
         const b=c.userData.baseScale;
         if(b)c.scale.set(b.x*q,b.y*q,b.z*q);
       });
