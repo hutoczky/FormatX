@@ -1607,8 +1607,11 @@
           smoothstep(.075,.22,radialXY)*
           (1.0-smoothstep(.44,.72,radialXY))*
           frontDepth;
-        float axisRidge=pow(abs(cos(polar*2.0)),5.6)*prismEnvelope;
-        float diagonalValley=pow(abs(sin(polar*2.0)),7.0)*prismEnvelope;
+        // R2449: share the authored angular basis between prism and fold lobes.
+        float prismCos=abs(cos(polar*2.0));
+        float prismSin=abs(sin(polar*2.0));
+        float axisRidge=pow(prismCos,5.6)*prismEnvelope;
+        float diagonalValley=pow(prismSin,7.0)*prismEnvelope;
         float prismSweep=.5+.5*sin(radialXY*14.0-vLocal.z*4.0+polar*1.25);
         c+=vec3(.120,.270,.278)*axisRidge*(.070+.028*prismSweep);
         c+=vec3(.42,.47,.44)*axisRidge*softboxB*.055;
@@ -1637,8 +1640,8 @@
           smoothstep(.075,.19,radialXY)*
           (1.0-smoothstep(.55,.76,radialXY))*
           frontDepth;
-        float foldRidge=pow(abs(cos(polar*2.0)),3.5)*foldEnvelope;
-        float foldValley=pow(abs(sin(polar*2.0)),3.5)*foldEnvelope;
+        float foldRidge=pow(prismCos,3.5)*foldEnvelope;
+        float foldValley=pow(prismSin,3.5)*foldEnvelope;
         float foldSecondary=pow(abs(cos(polar*4.0)),4.0)*foldEnvelope;
         c+=vec3(.30,.46,.45)*foldRidge*${mobile?'.044':'.055'};
         c+=vec3(.055,.205,.220)*foldSecondary*${mobile?'.016':'.024'};
@@ -1715,7 +1718,8 @@
         float metalRim=sq(1.0-facing);
         // R2141: real polished titanium response (broad key, cool rim,
         // narrow specular lines) rather than flat gray plastic channels.
-        float metalSpec=pow(max(dot(n,normalize(keyDir+view)),0.0),22.0);
+        vec3 metalHalfKey=normalize(keyDir+view);
+        float metalSpec=pow(max(dot(n,metalHalfKey),0.0),22.0);
         float metalSideSpec=pow(max(dot(n,normalize(sideDir+view)),0.0),34.0);
         // R2153: deeper smoked-metal ground with narrower studio glints.
         // The R2151 grey-white plate wash obscured sculptural metal depth.
@@ -1749,7 +1753,7 @@
         float machiningMicro=cos(machiningPhase)*machiningVisibility;
         vec3 machiningTangent=normalize(vec3(abs(vLocal.x)>abs(vLocal.y)?1.0:0.0,
           abs(vLocal.x)>abs(vLocal.y)?0.0:1.0,.12));
-        float machiningAniso=1.0-abs(dot(normalize(keyDir+view),machiningTangent));
+        float machiningAniso=1.0-abs(dot(metalHalfKey,machiningTangent));
         float machiningHighlight=machiningAniso*machiningAniso*
           (.28*metalSpec+.45*softboxB+.15*satinShoulder);
         titanium+=vec3(.17,.20,.21)*machiningHighlight;
