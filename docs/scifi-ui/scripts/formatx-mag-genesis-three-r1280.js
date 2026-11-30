@@ -140,6 +140,7 @@
       const rim=new T.PointLight(0x6b9da9,10.5,13,2);
       rim.position.set(3.1,-1.9,3.9);
       this.scene.add(rim);
+      this.studioRim=rim;
       const bioticFill=new T.PointLight(0x385866,5.8,11,2);
       bioticFill.position.set(-2.8,-.4,3.4);
       this.scene.add(bioticFill);
@@ -3119,6 +3120,11 @@
       const embryoStudio=smooth((t-3.48)/.62)*(1-smooth((t-5.10)/.72));
       this.studioKey.intensity=1.62+dnaStudio*.35+embryoStudio*.20+assemblyStudio*.70;
       this.studioFill.intensity=.42+dnaStudio*.16+embryoStudio*.34+assemblyStudio*.38;
+      // R2457: move the existing cool rim toward a grazing angle during
+      // assembly. Reveal the recessed metal silhouette without a new light,
+      // an extra render pass, or a change to the final hero lighting grade.
+      this.studioRim.position.set(3.1+assemblyStudio*.85,-1.9-assemblyStudio*.25,3.9-assemblyStudio*1.10);
+      this.studioRim.intensity=10.5+assemblyStudio*.65;
       // The DNA key and embryonic fill converge back to the authored
       // neutral studio positions before the first titanium plate seats.
       this.studioKey.position.set(
