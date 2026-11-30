@@ -2141,6 +2141,9 @@
       gl.vertexAttribPointer(index,size,gl.FLOAT,false,0,0);
     }
     gl.useProgram(program);
+    // R2448: uLayer is a constant of the opaque MAG program, not frame state.
+    gl.uniform1f(uniforms.uLayer,0);
+    let lastUploadedAspect=NaN;
     buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]));
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -2543,6 +2546,9 @@
       // wakes document observers and can induce redundant layout work.
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
+      // A shared scene pass may leave depth writes disabled after an error.
+      // Restore the depth write mask BEFORE clearing the depth buffer.
+      gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
       gl.uniform1f(uniforms.uTime,simulationTime);
@@ -2551,7 +2557,10 @@
       gl.uniform1f(uniforms.uMorph,morph);
       gl.uniform2f(uniforms.uPointer,px,py);
       gl.uniform3f(uniforms.uRotation,rotationX+pointerTiltX,rotationY+pointerTiltY,rotationZ);
-      gl.uniform1f(uniforms.uAspect,aspect);
+      if(lastUploadedAspect!==aspect){
+        gl.uniform1f(uniforms.uAspect,aspect);
+        lastUploadedAspect=aspect;
+      }
       gl.uniform1f(uniforms.uSiteProgress,siteProgress);
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
@@ -2565,8 +2574,6 @@
          experiment increased pinholes; the actual speckle source was the
          per-triangle material randomization, now removed above. */
       gl.disable(gl.CULL_FACE);
-      gl.depthMask(true);
-      gl.uniform1f(uniforms.uLayer,0);
       gl.drawArrays(gl.TRIANGLES,0,geometry.count);
       /* Draw external WebGL2 scene passes only after the original MAG. Modules
          must use their own VAO and restore GL state before returning. */
