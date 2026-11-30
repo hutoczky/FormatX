@@ -3149,10 +3149,10 @@
       // 1.0-wide ring every frame, even before the eye was born.
       const eyeWake=smooth((t-7.44)/.78);
       if(this.mechEyeCorona){
-        const finale=smooth((t-7.20)/1.65);
-        const breathing=1+.075*Math.sin(time*.0022);
+        // R2456: retain the quadratic ignition authored by updateMechanical.
+        // The finale may add a restrained highlight, never replace that envelope.
         this.mechEyeCorona.material.opacity=Math.min(.24,
-          ((.145+.018*finale)*breathing+flash*.018)*eyeWake
+          this.mechEyeCorona.material.opacity+flash*.018*eyeWake*eyeWake
         );
         const q=.50*(.90+.10*eyeWake)*(1+flash*.022*eyeWake);
         this.mechEyeCorona.scale.set(q,q,1);
