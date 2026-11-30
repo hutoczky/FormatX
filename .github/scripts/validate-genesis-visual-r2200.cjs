@@ -18,10 +18,16 @@ assert(edge.includes(revision),'Cloudflare must deliver R2200 rather than rewrit
 for(const token of [
   'new T.DataTexture(pixels,width,height,T.RGBAFormat)',
   'color:0xf5ffff,map:this.embryoTexture',
-  'bumpMap:this.embryoTexture,bumpScale:.020',
+  'bumpMap:this.embryoTexture,bumpScale:',
   'this.embryoTexture.offset.x=time*.0000038;',
   'this.embryoTexture?.dispose?.();'
 ])assert(source.includes(token),'R2200 mobile/desktop biological membrane regression: '+token);
+// R2430: verify the actual material expression for both hardware profiles.
+const bump=source.match(/bumpMap:this\.embryoTexture,bumpScale:([^,\n]+),/);
+assert.ok(bump,'membrane relief expression missing');
+const bumpScale=new Function('return ('+bump[1]+');');
+assert.equal(bumpScale.call({studioHardware:false}),.020,'standard profile must retain original relief');
+assert.equal(bumpScale.call({studioHardware:true}),.026,'studio profile must preserve the approved enhanced relief');
 assert(native.includes("fxNativeMagVisualR2200='organic-coral-cytoplasm-retained-in-four-arm-titanium-optic'"),
   'Native permanent MAG does not share the cyan/coral bioluminescent nucleus');
 assert(native.includes('float coralSite=pow(max(0.0,cellNoise-.67)*3.0,2.6);'),
