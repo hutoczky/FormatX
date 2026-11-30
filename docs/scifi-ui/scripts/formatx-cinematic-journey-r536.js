@@ -2,7 +2,7 @@
   'use strict';
 
   const root = document.documentElement;
-  const VERSION = 'single-living-organism-cinematic-r1723';
+  const VERSION = 'single-living-organism-cinematic-r1723-r2404-batched-geometry';
   if (root.dataset.fxCinematicJourneyR536 === 'ready') return;
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -130,19 +130,23 @@
       if (!(node instanceof HTMLElement) || seen.has(node)) continue;
       seen.add(node);
       const layer = anatomy(node,def.key);
-      node.dataset.fxC536Code = def.code;
-      node.dataset.fxC1947Side = (next.length % 2) ? 'left' : 'right';
-      if (layer instanceof HTMLElement) layer.dataset.fxC617Code = def.code;
-      const rect=node.getBoundingClientRect();
-      next.push({
-        def,node,index:next.length,
-        top:rect.top+scrollY,
-        height:Math.max(1,rect.height),
-        bottom:rect.bottom+scrollY
-      });
+      const side=(next.length % 2) ? 'left' : 'right';
+      if(node.dataset.fxC536Code!==def.code)node.dataset.fxC536Code=def.code;
+      if(node.dataset.fxC1947Side!==side)node.dataset.fxC1947Side=side;
+      if(layer instanceof HTMLElement&&layer.dataset.fxC617Code!==def.code)layer.dataset.fxC617Code=def.code;
+      next.push({def,node,index:next.length});
     }
 
     if(!next.length)return false;
+    // R2404: finish all anatomy/attribute writes before measuring any scene.
+    // The same snapshot owns ordering and cached document-space geometry.
+    const y=scrollY;
+    for(const scene of next){
+      const rect=scene.node.getBoundingClientRect();
+      scene.top=rect.top+y;
+      scene.height=Math.max(1,rect.height);
+      scene.bottom=scene.top+scene.height;
+    }
     scenes=next.sort((x,y)=>x.top-y.top).map((item,index)=>({...item,index}));
     if(active>=scenes.length)active=scenes.length-1;
     root.dataset.fxCinematicGeometryR1624='cached-document-space';
@@ -150,14 +154,8 @@
   }
 
   function cacheGeometry(reason='refresh'){
-    const y=scrollY;
+    // discover() has just captured the complete post-write geometry.
     scrollRange=Math.max(1,document.documentElement.scrollHeight-innerHeight);
-    for(const scene of scenes){
-      const rect=scene.node.getBoundingClientRect();
-      scene.top=rect.top+y;
-      scene.height=Math.max(1,rect.height);
-      scene.bottom=scene.top+scene.height;
-    }
     root.dataset.fxCinematicGeometryReasonR1624=reason;
   }
 
