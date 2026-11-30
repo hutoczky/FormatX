@@ -335,13 +335,13 @@
       const curveB=new T.CatmullRomCurve3(bPts,false,'centripetal');
       const ma=new T.MeshPhysicalMaterial({
         color:0x759cde,emissive:0x263c93,emissiveIntensity:.94,
-        roughness:.29,metalness:.06,transparent:true,opacity:.90,
-        depthWrite:false,clearcoat:.62,clearcoatRoughness:.14
+        roughness:.26,metalness:.06,transparent:true,opacity:.90,
+        depthWrite:false,clearcoat:.72,clearcoatRoughness:.11
       });
       const mb=new T.MeshPhysicalMaterial({
         color:0xb48add,emissive:0x5c2f9c,emissiveIntensity:.94,
-        roughness:.30,metalness:.05,transparent:true,opacity:.88,
-        depthWrite:false,clearcoat:.58,clearcoatRoughness:.16
+        roughness:.27,metalness:.05,transparent:true,opacity:.88,
+        depthWrite:false,clearcoat:.68,clearcoatRoughness:.13
       });
       const ga=new T.MeshBasicMaterial({
         color:0x4bdfff,transparent:true,opacity:.080,depthWrite:false,
@@ -1209,10 +1209,11 @@
         // nucleus was too transparent against near-black (0.47 opacity),
         // washing its coral metabolic freckles into a faint glass bead.
         color:0xf5ffff,map:this.embryoTexture,
-        bumpMap:this.embryoTexture,bumpScale:.020,
+        // R2429: preserve the color map while enhancing existing membrane relief.
+        bumpMap:this.embryoTexture,bumpScale:this.studioHardware?.026:.020,
         emissive:0x12545b,emissiveMap:this.embryoTexture,
         emissiveIntensity:.29,
-        metalness:.015,roughness:.265,clearcoat:.73,clearcoatRoughness:.18,
+        metalness:.015,roughness:.285,clearcoat:.81,clearcoatRoughness:.135,
         transmission:.075,thickness:.19,ior:1.34,
         transparent:true,opacity:0,depthWrite:false
       });
@@ -1224,7 +1225,7 @@
       // clear-coated lens, lit by the same three-dimensional studio rig.
       this.embryoNucleusMaterial=new T.MeshPhysicalMaterial({
         color:0x248a9d,emissive:0x13718a,emissiveIntensity:.40,
-        metalness:.015,roughness:.13,transmission:.24,thickness:.23,ior:1.36,
+        metalness:.015,roughness:.155,transmission:.24,thickness:.23,ior:1.36,
         clearcoat:1,clearcoatRoughness:.055,
         transparent:true,opacity:0,depthWrite:false
       });
