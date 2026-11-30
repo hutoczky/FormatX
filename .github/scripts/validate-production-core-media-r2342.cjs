@@ -5,7 +5,7 @@ const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 const tag=html.match(/<link\b[^>]*data-fx-critical-core-r227="true"[^>]*>/)[0];
 assert.ok(tag.includes('data-fx-r487-deferred-style="true"'));
 assert.ok(tag.includes('media="print"'));
-const a=source.indexOf('    let html = await response.text();'),b=source.indexOf('    html = html.replace(DEFERRED_SCHEDULER_RE',a);
+const a=source.indexOf('    let html = await response.text();'),b=source.indexOf('    // R2421: canonical production',a);
 assert.ok(a>=0&&b>a);
 const run=new Function('response','HOMEPAGE_PATHS','url','restoreCriticalCoreFirstPaint','return (async()=>{'+source.slice(a,b)+'return html;})()');
 const aliases=new Set(['/','/index.html','/scifi-ui','/scifi-ui/','/scifi-ui/index.html']);
