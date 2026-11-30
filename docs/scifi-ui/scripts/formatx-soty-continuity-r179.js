@@ -234,10 +234,12 @@ function requestPaint(frames=1,needsLayout=false){
 
 function start(){
   chooseMode();
-  if(!ensureField()||!discover()){root.dataset.fxSotyContinuityR179='incomplete-dom';return;}
   const cinematicOwner=document.querySelector('script[data-fx-cinematic-journey-r536]');
+  // R2444: never create the retired visual field just to remove it again.
+  // Keep the semantic section discovery and legacy fallback unchanged.
+  if((!cinematicOwner&&!ensureField())||!discover()){root.dataset.fxSotyContinuityR179='incomplete-dom';return;}
   if(cinematicOwner){
-    field?.remove?.();
+    document.getElementById('main-content')?.querySelector(':scope > .fx-r179-field')?.remove();
     field=null;aurora=null;carrier=null;
     root.dataset.fxSotyContinuityR179='ready';
     root.dataset.fxSotyVersionR179=VERSION;
