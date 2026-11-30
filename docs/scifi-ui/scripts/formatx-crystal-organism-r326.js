@@ -3037,7 +3037,15 @@
     }
     listen(window,'pageshow',onPageShow,{passive:true});
     listen(document,'visibilitychange',()=>{
-      if(!document.hidden)schedule(1);
+      // R2412: cancel queued GPU and pointer work immediately on hide.
+      // Resume through the existing frame clock and surface pulse owners.
+      if(document.hidden){
+        if(raf){cancelAnimationFrame(raf);raf=0;}
+        if(ambientPointerFrame){cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;}
+        pendingAmbientPointer=null;
+        scrollTransitPermit=false;
+        if(surfaceFrameTimer){clearTimeout(surfaceFrameTimer);delayed.delete(surfaceFrameTimer);surfaceFrameTimer=0;}
+      }else schedule(1);
       scheduleSurfacePulse();
     },{passive:true});
     listen(document,'click',event=>{
