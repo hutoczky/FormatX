@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1451,6 +1451,14 @@ void main(){
     float grazing=1.0-abs(dot(N,V));
     vec3 metal=vec3(.09,.13,.17)*rib*grazing*grazing;
     vec3 tint=graphite+(bounce+metal)*(1.0-distanceFog*.75);
+    // R2426: broad photographic reflection on the actual architectural ribs.
+    // Keep dark contact seams, and attenuate distant reflections before fog.
+    vec3 roomReflection=reflect(-V,N);
+    float overheadStudio=smoothstep(.35,.91,dot(roomReflection,vec3(-.6,.8,0.0)));
+    float sideStudio=smoothstep(.40,.94,dot(roomReflection,vec3(.8,0.0,.6)));
+    vec3 ribStudio=(vec3(.16,.25,.32)*overheadStudio+vec3(.24,.16,.10)*sideStudio)
+      *rib*contact*(.32+.68*grazing*grazing)*(1.0-.80*distanceFog);
+    tint+=ribStudio/(vec3(1.0)+ribStudio);
     // R2297: machined panel seams with derivative-based detail attenuation.
     if(vUv.x>.20&&vUv.x<.30){
       float tangent=dot(local.xy,vec2(-N.y,N.x));
