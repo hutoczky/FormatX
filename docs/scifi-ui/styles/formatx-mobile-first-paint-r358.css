@@ -66,6 +66,16 @@
     top:max(12px,env(safe-area-inset-top))!important;
   }
 
+  /* R2408: preserve the settled mobile navigation flow before P0 optical
+     CSS activates. The legacy rail must never occupy an extra text row.
+     The original menu and pricing navigation remain available. */
+  html body.living-architecture .topbar > .header-actions,
+  html body.living-architecture > .fx-rail{
+    display:none!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+
   /* One deterministic mobile header from the very first paint. Controls are
      absolute children of this carrier, never viewport-fixed detached siblings. */
   html body.living-architecture .topbar {
