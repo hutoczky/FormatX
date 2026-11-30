@@ -93,3 +93,31 @@ assert.deepEqual(observed,live);assert(!live.has(nodes[0]));assert(live.has(repl
 reconcile(observer,observed,[]);assert.equal(removes,9);assert.equal(observed.size,0);
 assert.ok(s.includes('observedSceneNodes.clear();'));
 console.log('R2400_RESIZE_OBSERVER_REUSE_PASS 1000 rediscoveries without resubscription; replacement and removal verified');
+
+/* R2403: use the actual selection function, without a DOM or GPU. */
+const selectStart=s.indexOf('  function selectLiveChapter(){');
+const selectEnd=s.indexOf('  function samePaintedSelection(',selectStart);
+assert.ok(selectStart>=0&&selectEnd>selectStart);
+let geometryReads=0;
+const selection=new Function('get',
+  'let journeyArmed=false,introDone=false,current=null,scenes=[{}];'+
+  'const root={dataset:{fxArchiveExperience:"pending"}};'+
+  'const setData=(node,k,v)=>{node.dataset[k]=v};'+
+  'const ScrollTimelineController={get};function discover(){scenes=[{}]}'+
+  s.slice(selectStart,selectEnd)+
+  'return {step(armed,intro,ready){journeyArmed=armed;introDone=intro;root.dataset.fxArchiveExperience=ready?"ready":"pending";return selectLiveChapter()},state(){return {current,phase:root.dataset.fxArchiveCurrent}}};'
+)(()=>{geometryReads++;return {s:{key:'ecosystem'},progress:.4}});
+for(let i=0;i<1000;i++){
+  assert.equal(selection.step(false,true,true),false);
+  assert.equal(selection.step(true,false,true),false);
+  assert.equal(selection.step(true,true,false),false);
+}
+assert.equal(geometryReads,0);
+assert.deepEqual(selection.state(),{current:null,phase:'none'});
+assert.equal(selection.step(true,true,true),true);
+assert.equal(geometryReads,1);
+assert.equal(selection.state().phase,'ecosystem');
+assert.equal(selection.step(true,true,false),false);
+assert.equal(geometryReads,1);
+assert.deepEqual(selection.state(),{current:null,phase:'none'});
+console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without geometry reads');
