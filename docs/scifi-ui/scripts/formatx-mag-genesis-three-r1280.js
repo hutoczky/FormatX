@@ -2957,7 +2957,9 @@
           base.position.z+remaining*.22
         );
         p.scale.copy(base.scale).multiplyScalar(.78+.22*seat);
-        p.rotation.y=base.rotationY+remaining*.17+Math.sin(time*.00015+i)*.006*grow;
+        // R2455: the metal crown locks into its authored socket at full seat.
+        // Approach vibration fades with the same quadratic seating envelope.
+        p.rotation.y=base.rotationY+remaining*.17+Math.sin(time*.00015+i)*.006*grow*remaining;
       });
       // R2180: titanium inlays mechanically seat after the supporting DNA
       // reaches each arm. Shared geometry, deterministic authored end pose.
