@@ -247,6 +247,7 @@ function start(){
     return;
   }
   bindInput();
+  bindLegacyLifecycle();
   activeChangedAt=performance.now();
   root.dataset.fxSotyContinuityR179='ready';
   root.dataset.fxSotyVersionR179=VERSION;
@@ -257,16 +258,20 @@ function start(){
   requestPaint(3,true);
 }
 
-const io=new IntersectionObserver(entries=>{
-  visible=entries.some(e=>e.isIntersecting);
-  if(visible)requestPaint(1,true);
-},{rootMargin:'180px'});
-function observeMain(){const main=document.getElementById('main-content');if(main)io.observe(main);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{start();observeMain();},{once:true});else{start();observeMain();}
-addEventListener('resize',()=>{chooseMode();layoutDirty=true;requestPaint(2,true);},{passive:true});
-addEventListener('orientationchange',()=>{chooseMode();layoutDirty=true;requestPaint(2,true);},{passive:true});
-addEventListener('pageshow',()=>requestPaint(2,true),{passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestPaint(1,true);},{passive:true});
-reduced.addEventListener?.('change',()=>{chooseMode();requestPaint(1,true);});
-coarse.addEventListener?.('change',()=>{chooseMode();requestPaint(1,true);});
+// R2443: the R536 visual owner must never rearm the retired R179 painter
+// via intersection, resize, visibility or BFCache lifecycle callbacks.
+function bindLegacyLifecycle(){
+  const io=new IntersectionObserver(entries=>{
+    visible=entries.some(e=>e.isIntersecting);
+    if(visible)requestPaint(1,true);
+  },{rootMargin:'180px'});
+  const main=document.getElementById('main-content');if(main)io.observe(main);
+  addEventListener('resize',()=>{chooseMode();layoutDirty=true;requestPaint(2,true);},{passive:true});
+  addEventListener('orientationchange',()=>{chooseMode();layoutDirty=true;requestPaint(2,true);},{passive:true});
+  addEventListener('pageshow',()=>requestPaint(2,true),{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestPaint(1,true);},{passive:true});
+  reduced.addEventListener?.('change',()=>{chooseMode();requestPaint(1,true);});
+  coarse.addEventListener?.('change',()=>{chooseMode();requestPaint(1,true);});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 }());
