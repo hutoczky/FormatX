@@ -2885,9 +2885,12 @@
       // R2148: the final jaw finishes seating around 7.48s. Do not
       // ignite the optical organ before all five metal parts are in place.
       const opticWake=smooth((t-7.44)/.78);
-      const opticPulse=1+.075*Math.sin(time*.0022);
+      // R2434: expose the internal iris first, then let its corona and
+      // illumination bloom smoothly. Preserve the existing ignition window.
+      const opticCharge=opticWake*opticWake;
+      const opticPulse=1+.075*opticCharge*Math.sin(time*.0022);
       if(this.mechEyeCorona){
-        this.mechEyeCorona.material.opacity=(.145+.018*finale)*opticWake*opticPulse;
+        this.mechEyeCorona.material.opacity=(.145+.018*finale)*opticCharge*opticPulse;
         this.mechEyeCorona.scale.set(.50*(.90+.10*opticWake),.50*(.90+.10*opticWake),1);
       }
       this.mechInnerMaterial.opacity=(.070+.020*finale)*opticWake;
@@ -2895,7 +2898,7 @@
       // Previously its fixed .92 opacity revealed the eye prematurely.
       if(this.mechEyeCore){
         this.mechEyeCore.material.opacity=.92*opticWake;
-        this.mechEyeCore.material.emissiveIntensity=.045+opticWake*.17;
+        this.mechEyeCore.material.emissiveIntensity=.045+opticCharge*.17;
       }
       // The iris seats only after the armour closes; no premature luminous
       // HUD or arbitrary late flash in the DNA/embryo chapters.
@@ -2903,13 +2906,13 @@
         const wake=opticWake*grow;
         this.mechOpticSocket.material.opacity=.88*wake;
         this.mechOpticRim.material.opacity=.94*wake;
-        this.mechOpticCapillary.material.opacity=.26*wake;
+        this.mechOpticCapillary.material.opacity=.26*opticCharge*grow;
         this.mechOpticShutters.material.opacity=.79*wake;
         this.mechOpticShutters.rotation.z=.11*(1-opticWake)+Math.sin(time*.00023)*.007*wake;
         this.mechOpticRim.rotation.z=Math.sin(time*.00012)*.010*wake;
       }
       this.mechInnerRing.rotation.z=time*.00012;
-      if(this.mechLight)this.mechLight.intensity=(.92+.18*finale)*opticWake*opticPulse;
+      if(this.mechLight)this.mechLight.intensity=(.92+.18*finale)*opticCharge*opticPulse;
 
       if(this.mechBody){
         this.mechBody.rotation.y=Math.sin(time*.00018)*.008*grow;
