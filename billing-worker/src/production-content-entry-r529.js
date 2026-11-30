@@ -157,11 +157,14 @@ export default {
     // validated source scheduler on all homepage aliases, for every visitor.
     let html = await response.text();
     if (!HOMEPAGE_PATHS.has(url.pathname)) html = restoreCriticalCoreFirstPaint(html);
-    html = html.replace(DEFERRED_SCHEDULER_RE, DEFERRED_SCHEDULER_URL);
-    html = html.replace(EVENT_HORIZON_RE, EVENT_HORIZON_URL);
-    // R2420: keep the current authored recovery cache key on canonical pages.
-    // The historical R531 key remains only for legacy non-home documents.
-    if (!HOMEPAGE_PATHS.has(url.pathname)) html = html.replace(DEFERRED_REDUCED_RE, DEFERRED_REDUCED_URL);
+    // R2421: canonical production already owns all homepage startup URLs.
+    // Preserve the validated paint watchdog and current preloader/recovery
+    // revisions; only legacy non-home documents use the historical keys.
+    if (!HOMEPAGE_PATHS.has(url.pathname)) {
+      html = html.replace(DEFERRED_SCHEDULER_RE, DEFERRED_SCHEDULER_URL);
+      html = html.replace(EVENT_HORIZON_RE, EVENT_HORIZON_URL);
+      html = html.replace(DEFERRED_REDUCED_RE, DEFERRED_REDUCED_URL);
+    }
     if (HOMEPAGE_PATHS.has(url.pathname)) {
       html = stabilizeMobileFirstPaint(html);
       html = injectStaticHeart(html);
