@@ -2181,6 +2181,7 @@
     // Operational telemetry needs four updates/second, not 60 DOM
     // attribute mutations/second per field. Shader simulation stays 60Hz.
     let lastRuntimeTelemetryAt=-Infinity;
+    let lastRefreshTelemetryAt=-Infinity;
     let schedulerLastFrame=0,schedulerRefreshMs=1000/60,schedulerTick=0;
     /* R1694 — renderer capability outranks audit mode. A software GPU must never
        be forced to full-resolution merely because a verifier is attached; that
@@ -2714,7 +2715,8 @@
         schedulerTick=(schedulerTick+1)%divisor;
         // R2414: sample diagnostic refresh telemetry at 4 Hz, not at every
         // display callback. The actual cadence estimate and divisor remain live.
-        if(now-lastRuntimeTelemetryAt>=250 || lastRuntimeTelemetryAt===-Infinity){
+        if(now-lastRefreshTelemetryAt>=250 || lastRefreshTelemetryAt===-Infinity){
+          lastRefreshTelemetryAt=now;
           const value=estimatedHz.toFixed(1);
           if(root.dataset.fxCoreRefreshHzR1622!==value)root.dataset.fxCoreRefreshHzR1622=value;
         }
