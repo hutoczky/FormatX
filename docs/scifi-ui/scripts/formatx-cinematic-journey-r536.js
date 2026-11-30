@@ -316,6 +316,12 @@
     return best;
   }
 
+  // R2445: inline CSSOM reads do not force computed-style or layout work.
+  // Skip redundant writes, including settled pointer tails and adjacent scenes.
+  function setPaintVar(node,name,value){
+    if(node.style.getPropertyValue(name)!==value)node.style.setProperty(name,value);
+  }
+
   function paint(now=performance.now()) {
     raf = 0;
     if (!scenes.length || document.hidden) return;
@@ -358,32 +364,33 @@
     const fastScroll=scrollBudgetState==='fast';
 
     if(!fastScroll){
-      root.style.setProperty('--fx-c536-progress',global.toFixed(4));
-      root.style.setProperty('--fx-c536-local',local.toFixed(4));
-      root.style.setProperty('--fx-c536-energy',energy.toFixed(4));
-      root.style.setProperty('--fx-c536-velocity',velocity.toFixed(4));
-      root.style.setProperty('--fx-c536-x',x.toFixed(2)+'%');
-      root.style.setProperty('--fx-c536-y',yy.toFixed(2)+'%');
-      root.style.setProperty('--fx-c536-track-y',trackY.toFixed(2)+'%');
-      root.style.setProperty('--fx-c536-scene-shift',((.5-local)*7).toFixed(2)+'px');
-      root.style.setProperty('--fx-c536-scene-scale',(0.998 + Math.sin(local*Math.PI)*.002).toFixed(4));
-      root.style.setProperty('--fx-c617-parallax-x',(pointerNX*11.5 + velocity*-1.35).toFixed(2)+'px');
-      root.style.setProperty('--fx-c617-parallax-y',(pointerNY*7.5 + velocity*.65).toFixed(2)+'px');
-      root.style.setProperty('--fx-c617-tilt-x',(-pointerNY*.72).toFixed(3)+'deg');
-      root.style.setProperty('--fx-c617-tilt-y',(pointerNX*.96).toFixed(3)+'deg');
-      root.style.setProperty('--fx-c617-depth',Math.sin(local*Math.PI).toFixed(4));
+      setPaintVar(root,'--fx-c536-progress',global.toFixed(4));
+      setPaintVar(root,'--fx-c536-local',local.toFixed(4));
+      setPaintVar(root,'--fx-c536-energy',energy.toFixed(4));
+      setPaintVar(root,'--fx-c536-velocity',velocity.toFixed(4));
+      setPaintVar(root,'--fx-c536-x',x.toFixed(2)+'%');
+      setPaintVar(root,'--fx-c536-y',yy.toFixed(2)+'%');
+      setPaintVar(root,'--fx-c536-track-y',trackY.toFixed(2)+'%');
+      setPaintVar(root,'--fx-c536-scene-shift',((.5-local)*7).toFixed(2)+'px');
+      setPaintVar(root,'--fx-c536-scene-scale',(0.998 + Math.sin(local*Math.PI)*.002).toFixed(4));
+      setPaintVar(root,'--fx-c617-parallax-x',(pointerNX*11.5 + velocity*-1.35).toFixed(2)+'px');
+      setPaintVar(root,'--fx-c617-parallax-y',(pointerNY*7.5 + velocity*.65).toFixed(2)+'px');
+      setPaintVar(root,'--fx-c617-tilt-x',(-pointerNY*.72).toFixed(3)+'deg');
+      setPaintVar(root,'--fx-c617-tilt-y',(pointerNX*.96).toFixed(3)+'deg');
+      setPaintVar(root,'--fx-c617-depth',Math.sin(local*Math.PI).toFixed(4));
 
       scenes.forEach(scene=>{
         if(Math.abs(scene.index-active)>1)return;
         const sceneTop=scene.top-y;
         const lp=clamp((innerHeight*.72-sceneTop)/Math.max(1,scene.height+innerHeight*.36),0,1);
         const se=scene.index===active?clamp(.16+Math.sin(lp*Math.PI)*.68,.14,.84):.07;
-        scene.node.style.setProperty('--fx-c536-scene-local',lp.toFixed(4));
-        scene.node.style.setProperty('--fx-c536-scene-energy',se.toFixed(4));
+        setPaintVar(scene.node,'--fx-c536-scene-local',lp.toFixed(4));
+        setPaintVar(scene.node,'--fx-c536-scene-energy',se.toFixed(4));
       });
 
-      root.dataset.fxCinematicProgressR536=global.toFixed(3);
-      root.dataset.fxCinematicLocalR536=local.toFixed(3);
+      const progressValue=global.toFixed(3),localValue=local.toFixed(3);
+      if(root.dataset.fxCinematicProgressR536!==progressValue)root.dataset.fxCinematicProgressR536=progressValue;
+      if(root.dataset.fxCinematicLocalR536!==localValue)root.dataset.fxCinematicLocalR536=localValue;
     }
     if(stage?.dataset.fxC536Primed!=='true'){
       stage.dataset.fxC536Primed='true';
