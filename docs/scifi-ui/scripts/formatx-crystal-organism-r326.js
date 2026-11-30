@@ -2695,7 +2695,12 @@
         const estimatedHz=Math.max(30,Math.min(360,1000/Math.max(2.7,schedulerRefreshMs)));
         const divisor=refreshDivisor(estimatedHz);
         schedulerTick=(schedulerTick+1)%divisor;
-        {const value=String(estimatedHz.toFixed(1));if(root.dataset.fxCoreRefreshHzR1622!==value)root.dataset.fxCoreRefreshHzR1622=estimatedHz.toFixed(1);}
+        // R2414: sample diagnostic refresh telemetry at 4 Hz, not at every
+        // display callback. The actual cadence estimate and divisor remain live.
+        if(now-lastRuntimeTelemetryAt>=250 || lastRuntimeTelemetryAt===-Infinity){
+          const value=estimatedHz.toFixed(1);
+          if(root.dataset.fxCoreRefreshHzR1622!==value)root.dataset.fxCoreRefreshHzR1622=value;
+        }
         {const value=String(String(divisor));if(root.dataset.fxCoreRenderDivisorR1622!==value)root.dataset.fxCoreRenderDivisorR1622=String(divisor);}
         {const value=String('superseded-by-r1622-minimum-60fps-divisor');if(root.dataset.fxCoreRenderCeilingR1620!==value)root.dataset.fxCoreRenderCeilingR1620='superseded-by-r1622-minimum-60fps-divisor';}
         if(divisor>1 && schedulerTick!==0){
