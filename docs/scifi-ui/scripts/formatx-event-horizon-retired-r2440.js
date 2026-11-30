@@ -8,6 +8,10 @@ if(!ROOT.dataset.fxMagBirthOwnerR533){
   const legacy=document.currentScript?.dataset.fxLegacySrc;
   if(!legacy||ROOT.dataset.fxLegacyPreloaderR2440)return;
   ROOT.dataset.fxLegacyPreloaderR2440='loading';
+  // R2461: the retired overlay stylesheet is inert on the canonical page.
+  // Recover it only for the actual legacy runtime, before loading that runtime.
+  const legacyStyle=document.querySelector('template[data-fx-legacy-intro-style-r2461]');
+  if(legacyStyle?.content)document.head.appendChild(legacyStyle.content.cloneNode(true));
   const script=document.createElement('script');
   script.src=legacy;
   script.async=false;
