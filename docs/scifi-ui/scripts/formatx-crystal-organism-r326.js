@@ -1747,6 +1747,14 @@
         machinedSilver+=vec3(.22,.25,.25)*machiningMicro*
           (.035+.075*machiningHighlight);
         `:''}
+        // R2424: separate satin titanium, polished inlay and recessed metal
+        // with existing studio-light samples. No additional pass or texture.
+        float armorRecess=smoothstep(5.58,5.75,vFacet);
+        float armorFresnel=.52+.48*sq(1.0-facing)*sq(1.0-facing)*(1.0-facing);
+        vec3 studioMetal=vec3(.78,.87,.91)*armorFresnel*(.11*ribbonA+.075*softboxC);
+        titanium+=studioMetal*(1.0-.65*armorRecess);
+        titanium*=1.0-.16*armorRecess*(1.0-fill);
+        machinedSilver+=studioMetal*.65;
         titanium=mix(titanium,machinedSilver,polishedRib*.90);
         c=mix(c,titanium,machinedArmor*.99);
 
