@@ -348,15 +348,6 @@
     const next=pickActive(y);
     if(next!==active||!root.dataset.fxCinematicSceneR536)activate(next,'scroll');
 
-    const current=scenes[active];
-    const currentTop=current.top-y;
-    const local=clamp((innerHeight*.78-currentTop)/Math.max(1,current.height+innerHeight*.42),0,1);
-    const global = clamp(y/scrollRange,0,1);
-    const energy = clamp(.14 + Math.sin(local*Math.PI)*.46 + Math.min(.08,Math.abs(velocity)*.05),.12,.68);
-    const x = clamp(54 + (active%2 ? -5.5 : 4.5) + (local-.5)*5 + velocity*2,39,66);
-    const yy = clamp(27 + active*(54/Math.max(1,scenes.length-1)) + (local-.5)*7,18,84);
-    const trackY = clamp(20 + active*(62/Math.max(1,scenes.length-1)) + local*5,16,88);
-
     /* R1662 — the scroll budget is latched by real scroll events and released
        only by the quiet-period timer. Do not flip a document-level data
        attribute from instantaneous velocity inside every RAF; that invalidated
@@ -364,6 +355,16 @@
     const fastScroll=scrollBudgetState==='fast';
 
     if(!fastScroll){
+      // R2446: the fast-scroll path does not consume any of these values.
+      const current=scenes[active];
+      const currentTop=current.top-y;
+      const local=clamp((innerHeight*.78-currentTop)/Math.max(1,current.height+innerHeight*.42),0,1);
+      const global = clamp(y/scrollRange,0,1);
+      const localWave=Math.sin(local*Math.PI);
+      const energy = clamp(.14 + localWave*.46 + Math.min(.08,Math.abs(velocity)*.05),.12,.68);
+      const x = clamp(54 + (active%2 ? -5.5 : 4.5) + (local-.5)*5 + velocity*2,39,66);
+      const yy = clamp(27 + active*(54/Math.max(1,scenes.length-1)) + (local-.5)*7,18,84);
+      const trackY = clamp(20 + active*(62/Math.max(1,scenes.length-1)) + local*5,16,88);
       setPaintVar(root,'--fx-c536-progress',global.toFixed(4));
       setPaintVar(root,'--fx-c536-local',local.toFixed(4));
       setPaintVar(root,'--fx-c536-energy',energy.toFixed(4));
@@ -372,12 +373,12 @@
       setPaintVar(root,'--fx-c536-y',yy.toFixed(2)+'%');
       setPaintVar(root,'--fx-c536-track-y',trackY.toFixed(2)+'%');
       setPaintVar(root,'--fx-c536-scene-shift',((.5-local)*7).toFixed(2)+'px');
-      setPaintVar(root,'--fx-c536-scene-scale',(0.998 + Math.sin(local*Math.PI)*.002).toFixed(4));
+      setPaintVar(root,'--fx-c536-scene-scale',(0.998 + localWave*.002).toFixed(4));
       setPaintVar(root,'--fx-c617-parallax-x',(pointerNX*11.5 + velocity*-1.35).toFixed(2)+'px');
       setPaintVar(root,'--fx-c617-parallax-y',(pointerNY*7.5 + velocity*.65).toFixed(2)+'px');
       setPaintVar(root,'--fx-c617-tilt-x',(-pointerNY*.72).toFixed(3)+'deg');
       setPaintVar(root,'--fx-c617-tilt-y',(pointerNX*.96).toFixed(3)+'deg');
-      setPaintVar(root,'--fx-c617-depth',Math.sin(local*Math.PI).toFixed(4));
+      setPaintVar(root,'--fx-c617-depth',localWave.toFixed(4));
 
       scenes.forEach(scene=>{
         if(Math.abs(scene.index-active)>1)return;
