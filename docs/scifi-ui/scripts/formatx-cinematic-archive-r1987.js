@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1623,6 +1623,14 @@ void main(){
     vec3 studio=(vec3(.24,.38,.48)*strip+vec3(.42,.27,.15)*fill)
       *(.32+.68*fresnel)*(.48+.52*distanceFade);
     titanium+=studio/(vec3(1.0)+studio);
+    // R2428: distinguish the actual chamfer normals from broad axial faces.
+    // Intermediate axial normals identify the bevel, without changing mesh
+    // topology or the separately tagged emissive guide.
+    float axialFace=clamp(abs(N.z),0.0,1.0);
+    float chamferBand=4.0*axialFace*(1.0-axialFace);
+    float edgePolish=chamferBand*(.35+.65*max(strip,fill));
+    titanium*=1.0-.12*(1.0-axialFace)*(1.0-ndl)*(1.0-chamferBand);
+    titanium+=vec3(.17,.22,.25)*edgePolish*(.40+.60*fresnel);
     // R2330: material-space satin finish on the physical gate bevel.
     // The footprint suppresses machining detail before it becomes subpixel.
     // No new geometry, render target, texture or screen-space overlay.
