@@ -132,7 +132,16 @@ function runLateAuto(){
     root.dataset.fxP0MotionSchedulerR490='reduced-motion-static-r493';
     return;
   }
-  const launch=()=>start('late-auto-r1971-stable-window');
+  const launch=()=>{
+    // R2410: the tab can become hidden or reduced-motion can change while
+    // the idle callback is queued. Recheck before allocating WebGL resources.
+    if(started)return;
+    if(document.visibilityState!=='visible'||matchMedia('(prefers-reduced-motion: reduce)').matches){
+      runLateAuto();
+      return;
+    }
+    start('late-auto-r1971-stable-window');
+  };
   if('requestIdleCallback' in window){
     idleId=requestIdleCallback(()=>{idleId=0;launch();},{timeout:1350});
   }else{
