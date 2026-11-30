@@ -3028,20 +3028,22 @@
         // R2115: restrained camera dolly and parallax while the mechanical
         // iris resolves; sub-centimetre movement keeps the MAG centered.
         const k=smooth((t-3.30)/2.25);
-        z=mix(3.58,3.82,k)+Math.sin(time*.00020)*.0035;
-        x=Math.sin(k*Math.PI)*.024+Math.sin(time*.00015)*.0018;
-        y=Math.sin(k*Math.PI)*.010+Math.cos(time*.00018)*.0018;
+        // R2453: fade secondary motion to zero at both chapter boundaries.
+        const drift=Math.sin(k*Math.PI);
+        z=mix(3.58,3.82,k)+Math.sin(time*.00020)*.0035*drift;
+        x=drift*.024+Math.sin(time*.00015)*.0018*drift;
+        y=drift*.010+Math.cos(time*.00018)*.0018*drift;
       }else if(t<7.25){
         // R2128: during DNA-to-chassis birth, a slow lateral tracking
         // move creates real parallax across the layered 3D geometry.
         const k=smooth((t-5.55)/1.70);
         z=mix(3.82,4.28,k);
         x=.105*Math.sin(k*Math.PI);
-        y=mix(-.018,.003,k)+.022*Math.sin(k*Math.PI);
+        y=mix(-.018,.003,k)+.022*Math.sin(k*Math.PI)+.018*(1-smooth(k/.15));
       }else if(t<9.10){
         // Settle on a symmetrical hero portrait as the pupil ignites.
         const k=smooth((t-7.25)/1.85);
-        z=4.28+Math.sin(time*.00018)*.006;
+        z=4.28+Math.sin(time*.00018)*.006*Math.sin(k*Math.PI);
         x=.022*Math.sin(k*Math.PI);
         y=.003+.009*Math.sin(k*Math.PI);
       }else{
