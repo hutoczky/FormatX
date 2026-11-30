@@ -39,7 +39,6 @@ for(const token of [
   'const opticPoint=(radius,angle,depth)=>',
   'for(let j=0;j<48;j++)',
   'for(let j=0;j<8;j++)',
-  'float metalSpec=pow(max(dot(n,normalize(keyDir+view)),0.0),22.0)',
   'return axisZ*Math.pow(remaining,1/exponent)',
   'float machinedArmor=step(5.0,vFacet)',
   'c=mix(c,titanium,machinedArmor*.99)',
@@ -116,6 +115,31 @@ assert.ok(core.includes('const fragmentSource = constrainedFragmentSource;'),
 assert.ok(core.includes("fxCoreOpticsR2035='debanded-single-body-broad-softboxes-subpixel-safe'"),
   'Original MAG must publish stripe-free material selection');
 const body=core.split('const constrainedFragmentSource = ')[1]?.split('const softwareFragmentSource = ')[0]||'';
+// R2451: validate the active shader's shared expression and all consumers,
+// rather than accepting a matching literal from an unused material tier.
+for(const token of [
+  'vec3 metalHalfKey=normalize(keyDir+view);',
+  'float metalSpec=pow(max(dot(n,metalHalfKey),0.0),22.0);',
+  'float machiningAniso=1.0-abs(dot(metalHalfKey,machiningTangent));',
+  'float opticNegRadiusSquared=-od*od;',
+  'float cavityCore=exp(opticNegRadiusSquared*2.3)*front;',
+  'float iris=exp(opticNegRadiusSquared*4.8)*front;',
+  'float core=exp(opticNegRadiusSquared*18.5)*front;',
+  'float hot=exp(opticNegRadiusSquared*74.0)*front;',
+  'float metalRim=sq(1.0-facing);',
+  'float armorFresnel=.52+.48*metalRim*metalRim*(1.0-facing);'
+])assert.ok(body.includes(token),'R2451 active studio material expression missing: '+token);
+assert.equal((body.match(/normalize\(keyDir\+view\)/g)||[]).length,1,
+  'R2449: shared half vector must be calculated exactly once');
+for(let i=0;i<=10000;i++){
+  const od=i/1000,facing=i/10000,neg=-od*od,rim=(1-facing)*(1-facing);
+  for(const k of [2.3,4.8,18.5,74])
+    assert.equal(Math.exp(neg*k),Math.exp(-od*od*k),'R2450 optical lobe equivalence');
+  assert.equal(.52+.48*rim*rim*(1-facing),
+    .52+.48*((1-facing)*(1-facing))*((1-facing)*(1-facing))*(1-facing),
+    'R2450 metal Fresnel equivalence');
+}
+console.log('R2451 active studio material invariants and 50005 optical/Fresnel samples: PASS');
 assert.ok(body.includes('Broadband depth density replaces periodic'),
   'MAG optical density must be continuous, not repeated scanlines');
 assert.ok(!body.includes('sin(vLocal.y*11.0+vLocal.x*1.8-vLocal.z*1.4)'),
