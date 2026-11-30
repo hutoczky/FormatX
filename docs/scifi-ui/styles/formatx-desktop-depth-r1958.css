@@ -28,7 +28,7 @@
 
   html[data-fx-cinematic-journey-r536="ready"] .fx-c536-world{
     filter:saturate(1.025) contrast(1.055) brightness(.985)!important;
-    opacity:calc(.13 + var(--fx-c536-energy) * .30)!important;
+    opacity:calc(.13 + var(--fx-c536-energy, 0) * .30)!important;
   }
 
   html[data-fx-cinematic-journey-r536="ready"] .fx-c536-iris{
@@ -36,17 +36,24 @@
     box-shadow:
       0 0 56px rgba(var(--fx-c536-a),.026),
       inset 0 0 74px rgba(var(--fx-c536-b),.018)!important;
-    opacity:calc(.14 + var(--fx-c536-energy) * .19)!important;
+    opacity:calc(.14 + var(--fx-c536-energy, 0) * .19)!important;
   }
 
   html[data-fx-cinematic-journey-r536="ready"] .fx-c536-track{
-    opacity:calc(.035 + var(--fx-c536-energy) * .10)!important;
+    opacity:calc(.035 + var(--fx-c536-energy, 0) * .10)!important;
   }
 
   html[data-fx-cinematic-journey-r536="ready"] .fx-c536-scan{
-    opacity:calc(.025 + var(--fx-c536-energy) * .075)!important;
+    opacity:calc(.025 + var(--fx-c536-energy, 0) * .075)!important;
     filter:blur(.35px);
   }
+
+  /* R2433: depth styling must not override hero progressive disclosure.
+     Explicit core state wins independently of deferred stylesheet order. */
+  html[data-fx-cinematic-journey-r536="ready"][data-fx-cinematic-scene-r536="core"] .fx-c536-world{opacity:.10!important;transition-property:transform,filter!important}
+  html[data-fx-cinematic-journey-r536="ready"][data-fx-cinematic-scene-r536="core"] .fx-c536-iris{opacity:.08!important;transition-property:transform,filter!important}
+  html[data-fx-cinematic-journey-r536="ready"][data-fx-cinematic-scene-r536="core"] .fx-c536-track{opacity:.012!important;transition-property:transform,filter!important}
+  html[data-fx-cinematic-journey-r536="ready"][data-fx-cinematic-scene-r536="core"] .fx-c536-scan{opacity:.012!important}
 
   html[data-fx-cinematic-journey-r536="ready"] .fx-c536-vignette{
     background:
