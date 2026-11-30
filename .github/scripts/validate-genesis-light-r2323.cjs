@@ -3,7 +3,29 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const s=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js','utf8');
 assert.equal((s.match(/this\.mechLight=new T\.PointLight\(/g)||[]).length,1);
 assert.ok(s.includes('this.mechanicalGroup.add(this.mechLight);'));
-assert.ok(s.includes('this.mechLight.intensity=(.92+.18*finale)*opticWake*opticPulse;'));
+// R2435: exercise the authored ignition expressions, including the original
+// light budget at full charge and zero illumination before ignition.
+const charge=s.match(/const opticCharge=([^;]+);/);
+const pulse=s.match(/const opticPulse=([^;]+);/);
+const intensity=s.match(/this\.mechLight\.intensity=([^;]+);/g);
+assert.ok(charge&&pulse&&intensity);
+const expr=intensity.find(x=>x.includes('opticCharge'));
+assert.ok(expr);
+const light=new Function('opticWake','finale','time',
+  'const opticCharge='+charge[1]+';const opticPulse='+pulse[1]+';return '+expr.slice(expr.indexOf('=')+1));
+for(let i=0;i<=100;i++){
+  const w=i/100;
+  for(const finale of [0,.5,1]){
+    for(const time of [0,Math.PI/.0044,3*Math.PI/.0044]){
+      const actual=light(w,finale,time);
+      const oldPeak=(.92+.18*finale)*1.075;
+      assert.ok(Number.isFinite(actual)&&actual>=0&&actual<=oldPeak+1e-12);
+      if(i===0)assert.equal(actual,0);
+      if(i===100)assert.ok(Math.abs(actual-(.92+.18*finale)*(1+.075*Math.sin(time*.0022)))<1e-12);
+    }
+    if(i>0)assert.ok(light(w,finale,0)>=light((i-1)/100,finale,0));
+  }
+}
 const a=s.indexOf('    studioPixelRatio('),b=s.indexOf('    targetWorld(){',a);
 assert.ok(a>=0&&b>a);
 const simulate=new Function(`
