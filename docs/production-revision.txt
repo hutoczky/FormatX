@@ -348,3 +348,6 @@ archive_runtime_identity_scope=Repair the R2377 candidate validation failure by 
 
 semantic_origin_first_frame_revision=20261129-r2381-authored-origin-proof
 semantic_origin_first_frame_scope=Author the four canonical Hungarian origin proof cards and matching JSON content signature in initial HTML so the existing runtime skips rebuilding them on default-locale startup. Preserve language switching and legacy fallback. Include R2379 original node ownership tests and R2380 complete independent CLS diagnostics. R2378 deployment passed; R2380 strict live CLS desktop 0.00010 twice, mobile 0.00239 twice; desktop Lighthouse CLS approximately 0.0017. Simulated LCP remains outside budget and R2381 improvement is not yet measured.
+
+release_r2417=20261130-r2417-validated-render-recovery
+release_r2417_scope=Release validated R2409-R2415 HTTP response preservation, visibility-aware WebGL scheduler and renderer lifecycle, synchronized renderer cache graph, refresh telemetry sampling and canonical mobile first-paint recovery. R2415 reported 12 successful CI contexts including production validation. Preserve existing graphic quality and strict deployment gates. Exact dual-domain revision convergence and live browser verification are required; Lighthouse and hardware UHD cadence are not yet certified.
