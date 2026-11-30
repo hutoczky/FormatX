@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1514,7 +1514,14 @@ void main(){
     vec3 fogLight=mix(vec3(.18,.29,.38),uColor,.42);
     vec3 activeLight=mix(uColor,vec3(.54,.79,.96),.55);
     fogLight=mix(fogLight,activeLight,energy*.52);
-    outColor=vec4(mix(surface,fogLight,scatter*(.62+.14*energy)),1.0);
+    // R2427: bounded directional single scattering. Reuse the existing
+    // camera ray and finite volume integral; no extra intersections or pass.
+    // A broad forward lobe gives the lit mist depth as the camera travels.
+    float fogAngle=clamp(dot(-V,vec3(.0,-.6,-.8)),-1.0,1.0);
+    float fogForward=.5+.5*fogAngle;
+    float fogPhase=.82+.36*fogForward*fogForward;
+    float fogWeight=clamp(scatter*(.62+.14*energy)*fogPhase,0.0,1.0);
+    outColor=vec4(mix(surface,fogLight,fogWeight),1.0);
     return;
   }
  bool reactor=vUv.y>1.5;
