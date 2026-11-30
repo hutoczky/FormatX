@@ -3124,6 +3124,11 @@
       // glow overlays or GPU draw calls are allocated per frame.
       const dnaStudio=smooth((t-.12)/.38)*(1-smooth((t-2.12)/.70));
       const embryoStudio=smooth((t-3.48)/.62)*(1-smooth((t-5.10)/.72));
+      // R2459: modulate the existing depth-dependent atmospheric extinction
+      // while the embryo and titanium chassis occupy the studio. The near
+      // subject remains readable; distant surfaces recede into the same
+      // dark atmosphere. No new fog shader, geometry or render pass.
+      this.scene.fog.density=.044+embryoStudio*.010+assemblyStudio*.012;
       this.studioKey.intensity=1.62+dnaStudio*.35+embryoStudio*.20+assemblyStudio*.70;
       this.studioFill.intensity=.42+dnaStudio*.16+embryoStudio*.34+assemblyStudio*.38;
       // R2457: move the existing cool rim toward a grazing angle during
