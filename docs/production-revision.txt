@@ -351,3 +351,6 @@ semantic_origin_first_frame_scope=Author the four canonical Hungarian origin pro
 
 release_r2417=20261130-r2417-validated-render-recovery
 release_r2417_scope=Release validated R2409-R2415 HTTP response preservation, visibility-aware WebGL scheduler and renderer lifecycle, synchronized renderer cache graph, refresh telemetry sampling and canonical mobile first-paint recovery. R2415 reported 12 successful CI contexts including production validation. Preserve existing graphic quality and strict deployment gates. Exact dual-domain revision convergence and live browser verification are required; Lighthouse and hardware UHD cadence are not yet certified.
+
+release_r2423=20261130-r2423-canonical-startup-cache
+release_r2423_scope=Release R2420-R2422 canonical homepage startup URL preservation in outer production Worker, including current mobile recovery, CSS paint watchdog and retired Event Horizon owner; maintain historical legacy non-home behavior and unchanged production media contract. Candidate production validation passed on ac482f2bb3246d6f199357ffebaa528967272599. Require exact dual-domain deployment and new strict Lighthouse measurements; no graphics quality or acceptance threshold changes.
