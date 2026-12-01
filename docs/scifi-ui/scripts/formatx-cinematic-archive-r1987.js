@@ -28,6 +28,8 @@
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const mix=(a,b,t)=>a+(b-a)*t;
   const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+  // R2478: C2-continuous gate translation, preserving endpoints and reversibility.
+  const gateEase=t=>{t=clamp(t);return t*t*t*(10+t*(-15+6*t));};
   const mobileQuery=matchMedia('(max-width: 900px)');
   const mobile=()=>mobileQuery.matches;
   const blueprint=[
@@ -930,7 +932,7 @@
     const t=clamp(p/.78);
     // Reversible scroll track. Near bulkhead expands toward the visitor,
     // the two rear bulkheads follow in depth; preserve MAG's front lane.
-    return {progress:t,z:mix(-1.5,1.05,smooth(t)),alpha:(.42+.58*smooth(t/.25))*(1-smooth((t-.92)/.08))};
+    return {progress:t,z:mix(-1.5,1.05,gateEase(t)),alpha:(.42+.58*smooth(t/.25))*(1-smooth((t-.92)/.08))};
   }
   // One reversible cue for the actual native document, not a duplicated
   // loading panel. Keep all checkout and other chapters on their old path.
@@ -961,7 +963,7 @@
     if(!entryReactorHost||!scene.cinemaHost||scene.cinemaHost===entryReactorHost||p<start||p>=end)return null;
     const t=clamp((p-start)/(end-start));
     const alpha=(scene.key==='licensing'?.38:.66)*smooth(t/.18)*(1-smooth((t-.65)/.35));
-    return {progress:.12+.88*t,z:mix(-1.35,.72,smooth(t)),alpha};
+    return {progress:.12+.88*t,z:mix(-1.35,.72,gateEase(t)),alpha};
   }
   // At 165dvh the document's retrieval value remains .78 for about
   // .69 viewport heights. Use the already-measured rectangle to traverse
