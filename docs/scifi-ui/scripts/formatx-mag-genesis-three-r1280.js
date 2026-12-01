@@ -375,8 +375,10 @@
       // phosphate backbone; smaller donors keep their original profile.
       const backbone=radius>.35?.043:.031;
       const aureole=radius>.35?.087:.065;
-      const tubeA=new T.Mesh(new T.TubeGeometry(curveA,seg,backbone,12,false),ma);
-      const tubeB=new T.Mesh(new T.TubeGeometry(curveB,seg,backbone,12,false),mb);
+      // R2473: increase primary helix silhouette detail without extra draw calls.
+      const radialDetail=this.mobileRender?12:(this.studioHardware?20:16);
+      const tubeA=new T.Mesh(new T.TubeGeometry(curveA,seg,backbone,radialDetail,false),ma);
+      const tubeB=new T.Mesh(new T.TubeGeometry(curveB,seg,backbone,radialDetail,false),mb);
       const auraA=new T.Mesh(new T.TubeGeometry(curveA,seg,aureole,8,false),ga);
       const auraB=new T.Mesh(new T.TubeGeometry(curveB,seg,aureole,8,false),gb);
 
@@ -1197,7 +1199,7 @@
       // not the old metallic diamond with an illuminated MAG eye.
       const T=this.THREE;
       this.coreGroup.children.forEach(part=>{part.visible=false;});
-      const geometry=new T.SphereGeometry(.98,this.mobileRender?28:(this.studioHardware?64:42),this.mobileRender?20:(this.studioHardware?48:30));
+      const geometry=new T.SphereGeometry(.98,this.mobileRender?32:(this.studioHardware?80:48),this.mobileRender?24:(this.studioHardware?56:36));
       const positions=geometry.attributes.position;
       for(let i=0;i<positions.count;i++){
         const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
