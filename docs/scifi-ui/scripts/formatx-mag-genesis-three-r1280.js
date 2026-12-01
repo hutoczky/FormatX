@@ -61,13 +61,15 @@
       this.renderer=new THREE.WebGLRenderer({
         canvas,
         alpha:false,
-        antialias:!this.mobileRender,
+        // R2472: bounded mobile MSAA eligibility; low-memory devices retain the fast path.
+        antialias:!this.mobileRender || (Number(navigator.hardwareConcurrency||0)>=8 && Number(navigator.deviceMemory||0)>=8 && innerWidth*innerHeight<=650000),
         depth:true,
         stencil:false,
         powerPreference:'high-performance',
         preserveDrawingBuffer:false
       });
       const gl=this.renderer.getContext();
+      document.documentElement.dataset.fxGenesisMsaaR2472=String(gl.getParameter(gl.SAMPLES)||0);
       const debug=gl.getExtension('WEBGL_debug_renderer_info');
       const gpu=String(debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'').toLowerCase();
       this.studioHardware=!this.mobileRender&&!/swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(gpu)
