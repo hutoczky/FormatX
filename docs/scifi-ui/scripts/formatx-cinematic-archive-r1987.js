@@ -909,7 +909,7 @@
     for(let ring=0;ring<3;ring++){
       const phase=clamp((progress-(2-ring)*.16)/.68);
       const angle=progress*6.2831853-ring*.76;
-      scale.push(mix(.82,3.10,smooth(phase)));
+      scale.push(mix(.82,3.10,gateEase(phase)));
       visibility.push(1-smooth((phase-.72)/.28));
       axisX.push(Math.cos(angle));axisY.push(Math.sin(angle));
       opening.push(smooth((phase-.035)/.33));
@@ -1003,7 +1003,8 @@
     const start=first?.315:.325,end=first?.78:.64;
     const t=clamp((p-start)/(end-start));
     // Ease in, pass the near plane, then settle without a camera cut.
-    const envelope=smooth(t/.46)*(1-smooth((t-.52)/.48));
+    // R2479: use the same C2 motion envelope as the physical gate translation.
+    const envelope=gateEase(t/.46)*(1-gateEase((t-.52)/.48));
     const direction=scene.index%2===0?1:-1;
     const lateral=portrait?.07:.23,depth=portrait?.43:.76;
     return {x:direction*lateral*Math.sin(Math.PI*t)*envelope,
