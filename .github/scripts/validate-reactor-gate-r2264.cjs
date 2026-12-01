@@ -328,7 +328,8 @@ assert(maxError<1e-12);
 console.log('R2280_MATERIAL_FAST_PATH_PASS '+JSON.stringify({samples,guideTriangles,maxError,shadowEarlyReturn:true}));
 }
 
-// R2281: the source's ring precomputation must match the former GLSL trajectory.
+// R2281/R2487: verify the current C2 scale trajectory independently;
+// preserve the original visibility and rotation contracts.
 {
 let maxError=0,samples=0;
 for(let i=0;i<=10000;i++){
@@ -336,7 +337,8 @@ for(let i=0;i<=10000;i++){
  for(let r=0;r<3;r++){
   const phase=clamp((p-(2-r)*.16)/.68),angle=p*6.2831853-r*.76;
   const smoothstep=(lo,hi,x)=>{const q=clamp((x-lo)/(hi-lo));return q*q*(3-2*q);};
-  const expected=[.82+(3.10-.82)*smoothstep(0,1,phase),1-smoothstep(.72,1,phase),Math.cos(angle),Math.sin(angle)];
+  const scaleEase=6*phase**5-15*phase**4+10*phase**3;
+  const expected=[.82+(3.10-.82)*scaleEase,1-smoothstep(.72,1,phase),Math.cos(angle),Math.sin(angle)];
   const actual=[a.scale[r],a.visibility[r],a.axisX[r],a.axisY[r]];
   maxError=Math.max(maxError,...actual.map((x,j)=>Math.abs(x-expected[j])));samples++;
  }
@@ -949,9 +951,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert(css.includes('data-fx-typography-r2306="materializing"'));
  assert(css.includes(':focus-within'));
  assert(css.includes('translate:0 var(--fx-type-title-y,0px)!important'));
- assert(src.includes('(.66+.34*titleReveal)'));
- assert(src.includes('(.73+.27*bodyReveal)'));
- assert(src.includes('(.82+.18*detailReveal)'));
+ assert(src.includes('(.84+.16*titleReveal)'));
+ assert(src.includes('(.90+.10*bodyReveal)'));
+ assert(src.includes('(.94+.06*detailReveal)'));
  assert(css.includes('translate:0 var(--fx-type-detail-y,0px)!important'));
  console.log('R2306_NATIVE_DETAIL_TYPOGRAPHY_PASS '+JSON.stringify({samples,stagger,readable:true,checkoutStatic:true,extraDrawCalls:0}));
  }
