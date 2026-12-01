@@ -268,12 +268,15 @@
     const control = document.querySelector('[data-fx-live-os-launcher]')
       || document.querySelector('#hero .fx-reference-liveos');
     if (!(control instanceof HTMLElement)) {
-      root.dataset.fxLiveOsLauncherR643 = 'awaiting-reference-cta';
+      if (root.dataset.fxLiveOsLauncherR643 !== 'awaiting-reference-cta') root.dataset.fxLiveOsLauncherR643 = 'awaiting-reference-cta';
       return null;
     }
-    control.dataset.fxLiveOsLauncher = 'true';
-    control.setAttribute('aria-label', launcherLabel());
-    control.title = launcherLabel() + ' · Ctrl/⌘ K';
+    // R2463: repeated lifecycle events must not invalidate unchanged hero attributes.
+    const label = launcherLabel();
+    const title = label + ' · Ctrl/⌘ K';
+    if (control.dataset.fxLiveOsLauncher !== 'true') control.dataset.fxLiveOsLauncher = 'true';
+    if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
+    if (control.title !== title) control.title = title;
     if (control.dataset.fxLiveOsRuntimeBoundR644 !== 'true') {
       control.dataset.fxLiveOsRuntimeBoundR644 = 'true';
       control.addEventListener('click', event => {
@@ -281,8 +284,8 @@
         requestOpenR644('bound-launcher-click');
       });
     }
-    root.dataset.fxLiveOsLauncherR643 = 'hero-reference-cta-no-fixed-overlay';
-    root.dataset.fxLiveOsLauncherR644 = 'persistent-open-handshake';
+    if (root.dataset.fxLiveOsLauncherR643 !== 'hero-reference-cta-no-fixed-overlay') root.dataset.fxLiveOsLauncherR643 = 'hero-reference-cta-no-fixed-overlay';
+    if (root.dataset.fxLiveOsLauncherR644 !== 'persistent-open-handshake') root.dataset.fxLiveOsLauncherR644 = 'persistent-open-handshake';
     return control;
   }
 
@@ -335,7 +338,7 @@
 
   function ensureArmed() {
     ensureLauncher();
-    root.dataset.fxLiveOsLauncherR641 = 'superseded-by-r643-hero-reference-cta';
+    if (root.dataset.fxLiveOsLauncherR641 !== 'superseded-by-r643-hero-reference-cta') root.dataset.fxLiveOsLauncherR641 = 'superseded-by-r643-hero-reference-cta';
     if (root.dataset.fxLiveOsOpenPendingR644 === 'true') {
       inject();
       return;
