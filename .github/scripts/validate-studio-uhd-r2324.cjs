@@ -26,9 +26,21 @@ assert.equal(ratio.call(hw,3840,2160,1),1);
 assert.equal(ratio.call(hw,1920,1080,2),2);
 assert.equal(ratio.call(hw,3840,2160,2),1);
 assert.equal(ratio.call({...hw,maxRenderSize:2048},4096,2160,1),.5);
-assert.equal(ratio.call({studioHardware:false,mobileRender:true},390,844,3),1.15);
+// R2488: exercise actual mobile GPU limits, FHD pixel budget and DPR cap.
+const mobile={studioHardware:false,mobileRender:true,maxRenderSize:4096};
+assert.equal(ratio.call(mobile,390,844,3),1.5);
+assert.equal(ratio.call({...mobile,maxRenderSize:1024},390,844,3),1024/844);
+assert.equal(ratio.call(mobile,1080,1920,3),1);
+for(const [w,h] of [[390,844],[768,1024],[1080,1920],[1440,2560],[3840,2160]]){
+ for(const dpr of [1,1.5,2,3,4]){
+  const p=ratio.call(mobile,w,h,dpr);
+  assert(Number.isFinite(p)&&p>0&&p<=1.5);
+  assert(w*h*p*p<=2073600+1e-6&&w*p<=4096&&h*p<=4096);
+ }
+}
 assert.ok(core.includes('float sq(float x){return x*x;}')&&core.includes('float coatF=')&&core.includes('float satinShoulder='));
-assert.ok(intro.includes('this.studioHardware?1024:512'));
+assert.ok(intro.includes('this.mobileRender?256:(this.studioHardware?1536:512)'));
+assert.ok(intro.includes('canvas.width=w;canvas.height=w/2'));
 const bootstrap=html.match(/<script data-fx-intro-bootstrap-r1629="true">([\s\S]*?)<\/script>/)[1];
 const hash='sha256-'+crypto.createHash('sha256').update(bootstrap,'utf8').digest('base64');
 assert.ok(html.includes("'"+hash+"'")&&worker.includes("'"+hash+"'"));
