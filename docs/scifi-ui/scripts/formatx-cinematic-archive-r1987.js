@@ -1459,6 +1459,18 @@ void main(){
     vec3 ribStudio=(vec3(.16,.25,.32)*overheadStudio+vec3(.24,.16,.10)*sideStudio)
       *rib*contact*(.32+.68*grazing*grazing)*(1.0-.80*distanceFog);
     tint+=ribStudio/(vec3(1.0)+ribStudio);
+    // R2466: distinguish the actual architectural planes with a wider
+    // photographic lighting ratio. Floor stays dark; shoulders and rib
+    // edges receive a warm/cool reflected accent without neon overlays.
+    float upperPlane=clamp(local.y*.23+.5,0.0,1.0);
+    float sidePlane=abs(N.x);
+    float wallLight=(.76+.24*upperPlane)*(1.0-.65*distanceFog);
+    float bayAccent=pool*(.24+.76*contact);
+    tint*=.88+.20*upperPlane+.12*sidePlane;
+    tint+=mix(vec3(.045,.079,.115),vec3(.105,.082,.054),upperPlane)
+      *wallLight*bayAccent*(.36+.64*rib);
+    tint+=vec3(.105,.153,.188)*overheadStudio*grazing
+      *rib*contact*(1.0-.82*distanceFog);
     // R2297: machined panel seams with derivative-based detail attenuation.
     if(vUv.x>.20&&vUv.x<.30){
       float tangent=dot(local.xy,vec2(-N.y,N.x));
@@ -1471,8 +1483,7 @@ void main(){
       tint=tint*(1.0-.28*cut)+vec3(.055,.078,.095)*machinedEdge*key;
     }
     if(vUv.x>.50&&vUv.x<.60){
-      vec3 alloyRay=reflect(-V,N);
-      float strip=smoothstep(.40,.97,dot(alloyRay,vec3(-.6,.8,0.0)));
+      float strip=smoothstep(.40,.97,dot(roomReflection,vec3(-.6,.8,0.0)));
       tint=vec3(.075,.104,.128)*(.55+.45*key)+bounce*.75
         +vec3(.22,.31,.38)*strip*(1.0-distanceFog*.65);
     }
