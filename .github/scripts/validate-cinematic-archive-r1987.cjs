@@ -125,17 +125,17 @@ async function evaluate(viewport,isMobile,browser){
     const scenes=window.FormatXArchiveExperience.scenes;
     const records=scenes.map(s=>{
       const node=document.querySelector('[data-fx-archive-scene="'+s.key+'"]');
-      const host=node?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone');
+      const host=node?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone, main#main-content > section#live-os-overview');
       const panel=host?.querySelector(':scope > .fx-archive-cinema-folio-r2030');
       return {key:s.key,source:s.source,host:host?.id||host?.className||null,
         panel:!!panel,aiNative:node?.closest('#fx-mag-ai-scroll-station-r2030')!==null};
     });
     const hostElements=scenes.map(s=>document.querySelector('[data-fx-archive-scene="'+s.key+'"]')
-      ?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone'));
+      ?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone, main#main-content > section#live-os-overview'));
     const ai=document.querySelector('#fx-mag-ai-scroll-station-r2030 .fx-mag-ai-native-cards-r2046 > .card');
     const diag=document.querySelector('#capabilities .fx-archive-cinema-folio-r2030');
     const aiPanel=document.querySelector('#fx-mag-ai-scroll-station-r2030 > .fx-archive-cinema-folio-r2030');
-    return {records,uniqueHosts:new Set(hostElements).size,
+    return {records,uniqueHosts:new Set(hostElements.filter(Boolean)).size,
       nativeAi:!!ai,aiDistinct:!!aiPanel&&aiPanel!==diag,
       legacyAiCardCount:document.querySelectorAll('#capabilities .cards > .card').length,
       interactiveAi:!!aiPanel?.querySelector('.fx-mag-ai-real-ask-r2046'),
@@ -159,7 +159,7 @@ async function evaluate(viewport,isMobile,browser){
     const ai=document.querySelector('#fx-mag-ai-scroll-station-r2030 .card');
     const scenes=window.FormatXArchiveExperience.scenes;
     const unique=new Set(scenes.map(s=>document.querySelector('[data-fx-archive-scene="'+s.key+'"]')
-      ?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone')));
+      ?.closest('main#main-content > section.scene, main#main-content > section.fx-category-deck--standalone, main#main-content > section#live-os-overview')));
     return {sameAi:window.__fxAICardReferenceR2046===ai,hostCount:unique.size,
       panelCount:Number(root.dataset.fxArchiveDistinctFolios||0),
       sceneCount:scenes.length};
