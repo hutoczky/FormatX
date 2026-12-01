@@ -1927,7 +1927,9 @@
          reads as layered cut glass instead of one flat teal extrusion. */
       this.innerPrismMaterial=new T.MeshPhysicalMaterial({
         color:0x17343a,metalness:.02,roughness:.075,
-        transmission:.58,thickness:.26,ior:1.47,
+        // R2474: deeper optical volume using the existing transmission pass.
+        transmission:.64,thickness:.38,ior:1.47,
+        attenuationDistance:1.25,attenuationColor:new T.Color(0x9bcbd0),
         emissive:0x05171b,emissiveIntensity:.035,
         clearcoat:1.0,clearcoatRoughness:.035,
         bumpMap:this.microFiberTexture,bumpScale:.006,
@@ -2939,7 +2941,7 @@
       }
       if(this.mechCradle)this.mechCradle.rotation.z=Math.sin(time*.00016)*.006*grow;
       if(this.innerPrism){
-        this.innerPrismMaterial.opacity=(.10+.16*finale)*grow;
+        this.innerPrismMaterial.opacity=(.12+.20*finale)*grow;
         this.innerPrism.rotation.z=Math.sin(time*.00013)*.012*grow;
         this.innerPrism.rotation.y=Math.sin(time*.00011)*.010*grow;
       }
