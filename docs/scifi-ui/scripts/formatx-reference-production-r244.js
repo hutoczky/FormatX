@@ -26,7 +26,8 @@
     }, { capture: true, passive: true });
   }
 
-  const isMobile = () => matchMedia('(max-width: 900px)').matches;
+  const mobileViewport = matchMedia('(max-width: 900px)');
+  const isMobile = () => mobileViewport.matches;
   const copy = () => root.lang === 'en' ? {
     heading: 'DISCOVER HOW IT WORKS',
     title: 'MAG // LIVE SYSTEM PRESENTATION',
@@ -234,7 +235,20 @@
     }, 4000);
   }
 
-  addEventListener('resize', schedule, { passive: true });
+  // R2462: geometry is CSS-owned; only a breakpoint change needs semantic
+  // reconciliation during resize. Keep all explicit owner/locale events.
+  let previousMobile = isMobile();
+  function onViewportChange() {
+    const mobile = isMobile();
+    if (mobile === previousMobile) return;
+    previousMobile = mobile;
+    schedule();
+  }
+  if (typeof mobileViewport.addEventListener === 'function') {
+    mobileViewport.addEventListener('change', onViewportChange);
+  } else {
+    addEventListener('resize', onViewportChange, { passive: true });
+  }
   addEventListener('orientationchange', schedule, { passive: true });
   for (const eventName of [
     'formatx:real3dready',
