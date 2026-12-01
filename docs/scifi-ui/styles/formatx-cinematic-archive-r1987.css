@@ -1557,3 +1557,14 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
    font-size:clamp(1.15rem,5.6vw,2rem)!important;
  }
 }
+
+/* R2470: portrait reading lane is opaque and viewport stable. */
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+ opacity:1!important; background:#0a1c29!important;
+ transform:none!important; translate:none!important; rotate:none!important; scale:none!important;
+ top:48dvh!important; bottom:auto!important; height:auto!important; min-height:0!important; max-height:46dvh!important;
+ overflow-y:auto!important; overscroll-behavior-y:contain; will-change:auto!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(h2,h3,.section-heading > p,.section-heading > .eyebrow,p.lead,article > p,.release-layout > div > p){opacity:1!important;translate:none!important;transform:none!important;}
+}
