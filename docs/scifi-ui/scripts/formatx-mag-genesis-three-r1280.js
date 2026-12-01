@@ -161,7 +161,8 @@
       // broad softbox reflections, not extra CSS overlays or neon bloom.
       const T=this.THREE;
       const canvas=document.createElement('canvas');
-      const w=this.mobileRender?256:(this.studioHardware?1024:512);
+      // R2475: finer baked studio reflection sampling on desktop-class GPUs.
+      const w=this.mobileRender?256:(this.studioHardware?1536:512);
       canvas.width=w;canvas.height=w/2;
       const ctx=canvas.getContext('2d',{alpha:false});
       if(!ctx)return;
@@ -184,6 +185,8 @@
       };
       card(.22,.36,.063,.31,-.22,'rgba(226,244,242,.91)','rgba(94,142,145,.18)');
       card(.68,.46,.043,.37,.14,'rgba(194,220,217,.77)','rgba(82,122,128,.14)');
+      // A restrained grazing reflection separates the dark crystal silhouette.
+      card(.91,.39,.024,.28,-.12,'rgba(214,238,240,.48)','rgba(83,133,145,.08)');
       card(.49,.19,.32,.068,0,'rgba(135,180,195,.32)','rgba(54,99,114,.05)');
       card(.87,.58,.12,.18,.35,'rgba(71,154,175,.26)','rgba(34,83,110,.04)');
       let texture=null,pmrem=null;
