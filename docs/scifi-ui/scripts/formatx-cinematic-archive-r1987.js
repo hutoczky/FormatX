@@ -449,7 +449,8 @@
     // the reading deadline overtakes the physical title/body/detail reveal.
     // Exactly the same progress drives both the native text and WebGL folio.
     const merge=phase=>reading+(1-reading)*phase;
-    return [merge(smooth((t-.05)/.48)),merge(smooth((t-.28)/.56)),merge(smooth((t-.42)/.58))];
+    // R2481: match the gate's C2 easing without delaying the reading deadline.
+    return [merge(gateEase((t-.05)/.48)),merge(gateEase((t-.28)/.56)),merge(gateEase((t-.42)/.58))];
   }
   // R2307: the native text has its own restrained, physical perspective
   // inside the moving folio. No character splitting or extra animation clock.
@@ -587,9 +588,9 @@
           setMotionStyle(panel,'--fx-cinema-handoff-pitch',pitch.toFixed(3)+'deg');
           setMotionStyle(panel,'--fx-cinema-handoff-scale',scale.toFixed(4));
            const [titleReveal,bodyReveal,detailReveal]=typographyHandoff(selected,p,current.travel,phone&&softwareMagRenderer());
-           setMotionStyle(panel,'--fx-type-title-opacity',(.66+.34*titleReveal).toFixed(3));
-           setMotionStyle(panel,'--fx-type-body-opacity',(.73+.27*bodyReveal).toFixed(3));
-           setMotionStyle(panel,'--fx-type-detail-opacity',(.82+.18*detailReveal).toFixed(3));
+           setMotionStyle(panel,'--fx-type-title-opacity',(.84+.16*titleReveal).toFixed(3));
+           setMotionStyle(panel,'--fx-type-body-opacity',(.90+.10*bodyReveal).toFixed(3));
+           setMotionStyle(panel,'--fx-type-detail-opacity',(.94+.06*detailReveal).toFixed(3));
            setMotionStyle(panel,'--fx-type-title-y',((1-titleReveal)*(phone?11:22)).toFixed(2)+'px');
            setMotionStyle(panel,'--fx-type-body-y',((1-bodyReveal)*(phone?8:16)).toFixed(2)+'px');
            setMotionStyle(panel,'--fx-type-detail-y',((1-detailReveal)*(phone?6:12)).toFixed(2)+'px');
