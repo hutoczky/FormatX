@@ -1553,7 +1553,8 @@ void main(){
  float fresnel=pow(1.0-facing,5.0);
  // Normalized GGX microfacet reflection and Fresnel-Schlick form a
  // single physically coherent lighting response for the archival glass.
- float roughness=reactor?.32:(uPanel>.5?.20:.44);
+ // R2477: polished bevels and satin axial faces use distinct microfacet widths.
+ float roughness=reactor?mix(.36,.24,4.0*abs(N.z)*(1.0-clamp(abs(N.z),0.0,1.0))):(uPanel>.5?.20:.44);
  float a2=roughness*roughness; a2*=a2;
  float ndh=max(.001,dot(N,H));
  float ndv=max(.001,dot(N,V));
