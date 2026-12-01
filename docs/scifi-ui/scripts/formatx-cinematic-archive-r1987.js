@@ -1618,7 +1618,8 @@ void main(){
    float guide=step(.6,vUv.x);
    // Controlled cool key and warm rim on the true bevel normals.
    float rimKey=max(0.0,dot(N,normalize(vec3(.72,-.31,.48))));
-   float aerial=clamp((vViewDistance-4.0)*.048,0.0,.22);
+   // R2476: continuous distance extinction separates successive physical gates.
+   float aerial=.32*(1.0-exp(-max(0.0,vViewDistance-3.5)*.16));
    // Soft shoulder keeps moving metallic highlights from clipping.
    vec3 reflection=specular/(vec3(1.0)+specular);
    vec3 titanium=vec3(.10,.15,.19)*(.42+.58*ndl)+reflection*.52;
