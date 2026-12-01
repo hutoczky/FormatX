@@ -846,8 +846,9 @@
       ROOT.dataset.fxMagBirthRendererR1430=filmRenderer?'fallback-only-after-three-unavailable':'fallback-particles';
       if(filmRenderer)return;
     }
-    const dpr=Math.min(MOBILE?1:1.5,devicePixelRatio||1);
-    const w=innerWidth,h=innerHeight;
+    // R2476: sharper fallback sampling with a bounded 1080p pixel budget.
+    const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+    const dpr=Math.min(MOBILE?1.5:2,devicePixelRatio||1,Math.sqrt(2073600/(w*h)));
     canvas.width=Math.max(1,Math.floor(w*dpr));
     canvas.height=Math.max(1,Math.floor(h*dpr));
     canvas.style.width=w+'px';
