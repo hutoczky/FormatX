@@ -2438,8 +2438,9 @@
     // R2324: fit real display pixels within a UHD pixel ceiling.
     // Preserve viewport aspect and hardware limits; never stretch to 16:9.
     studioPixelRatio(w,h,dpr){
-      const base=Math.min(dpr||1,this.mobileRender?1.15:2.0);
-      if(!this.studioHardware)return base;
+      const base=Math.min(dpr||1,this.mobileRender?1.5:2.0);
+      // R2471: sharper portrait sampling, bounded by pixel and GPU limits.
+      if(!this.studioHardware)return Math.min(base,Math.sqrt(2073600/(w*h)),this.maxRenderSize/w,this.maxRenderSize/h);
       return Math.min(base,Math.sqrt(8294400/(w*h)),this.maxRenderSize/w,this.maxRenderSize/h)*(this.studioScale??1);
     }
     resize(){
