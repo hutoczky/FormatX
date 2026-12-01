@@ -1517,3 +1517,43 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
    opacity:0!important;
  }
 }
+
+/* R2465 — screenshot-driven compact closed archive folio.
+   Closed chapters are title controls, not empty half-screen documents.
+   Preserve native open content, checkout, fixed screen lane and scroll anchors. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   height:auto!important;
+   min-height:0!important;
+   padding:clamp(10px,1.4vw,20px) clamp(14px,2.1vw,30px)!important;
+   border-radius:8px 22px 22px 8px!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-mag-chapter-title{
+   min-height:72px!important;
+   padding:12px 4px!important;
+   font-size:clamp(1.3rem,3.3vw,2.85rem)!important;
+   gap:12px!important;
+   border-bottom:0!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]::before{
+   display:none!important;
+ }
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-mag-chapter-title{
+   min-height:64px!important;
+   font-size:clamp(1.15rem,5.6vw,2rem)!important;
+ }
+}
