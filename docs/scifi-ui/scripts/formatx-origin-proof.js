@@ -67,19 +67,33 @@
     const proof = createProof();
     if (!proof) return false;
     const copy = COPY[language()];
-    proof.querySelector('[data-fx-proof-eyebrow]').textContent = copy.eyebrow;
-    proof.querySelector('[data-fx-proof-title]').textContent = copy.title;
-    proof.querySelector('[data-fx-proof-story]').textContent = copy.story;
-    proof.querySelector('[data-fx-proof-statement]').textContent = copy.statement;
+    // R2464: keep the original evidence nodes across lifecycle notifications
+    // and translations. Rebuild only if the authored card structure is missing.
+    const setText = (node,value) => {
+      if (node.textContent !== value) node.textContent = value;
+    };
+    setText(proof.querySelector('[data-fx-proof-eyebrow]'), copy.eyebrow);
+    setText(proof.querySelector('[data-fx-proof-title]'), copy.title);
+    setText(proof.querySelector('[data-fx-proof-story]'), copy.story);
+    setText(proof.querySelector('[data-fx-proof-statement]'), copy.statement);
     const grid = proof.querySelector('.fx-proof-grid');
-    grid.replaceChildren(...copy.cards.map((item, index) => {
-      const article = document.createElement('article');
-      article.innerHTML = '<span>' + String(index + 1).padStart(2, '0') + '</span><div><h4></h4><p></p></div>';
-      article.querySelector('h4').textContent = item[0];
-      article.querySelector('p').textContent = item[1];
-      return article;
-    }));
-    root.dataset.fxOriginProofState = 'ready';
+    let cards = Array.from(grid.children);
+    if (cards.length !== copy.cards.length || cards.some(card =>
+      card.tagName !== 'ARTICLE' || !card.querySelector('span') ||
+      !card.querySelector('h4') || !card.querySelector('p'))) {
+      cards = copy.cards.map(() => {
+        const article = document.createElement('article');
+        article.innerHTML = '<span></span><div><h4></h4><p></p></div>';
+        return article;
+      });
+      grid.replaceChildren(...cards);
+    }
+    cards.forEach((card,index) => {
+      setText(card.querySelector('span'), String(index + 1).padStart(2, '0'));
+      setText(card.querySelector('h4'), copy.cards[index][0]);
+      setText(card.querySelector('p'), copy.cards[index][1]);
+    });
+    if (root.dataset.fxOriginProofState !== 'ready') root.dataset.fxOriginProofState = 'ready';
     return true;
   }
 
@@ -105,10 +119,16 @@
   ['DOMContentLoaded', 'pageshow', 'formatx:livingready', 'formatx:threeready', 'formatx:loop'].forEach(name => {
     addEventListener(name, ensure);
   });
-  addEventListener('formatx:languagechange', () => queueMicrotask(render));
+  let renderQueued = false;
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    queueMicrotask(() => { renderQueued = false; render(); });
+  }
+  addEventListener('formatx:languagechange', queueRender);
 
   const languageObserver = new MutationObserver(entries => {
-    if (entries.some(entry => entry.attributeName === 'lang')) queueMicrotask(render);
+    if (entries.some(entry => entry.attributeName === 'lang')) queueRender();
   });
   languageObserver.observe(root, { attributes: true, attributeFilter: ['lang'] });
 
