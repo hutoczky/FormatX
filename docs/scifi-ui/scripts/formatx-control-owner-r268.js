@@ -68,7 +68,14 @@ document.addEventListener('pointerdown',event=>{const current=liveMenuButton(),n
 document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null,menuTarget=target?.closest('#menu-toggle.fx-reference-menu-button');if(menuTarget instanceof HTMLButtonElement){menu=menuTarget;event.preventDefault();event.stopImmediatePropagation();const nav=document.getElementById('main-nav');setMenuOpen(!(nav instanceof HTMLElement&&nav.classList.contains('open')));return;}const navLink=target?.closest('#main-nav a[href^="#"]');if(navLink instanceof HTMLAnchorElement&&navigateCanonicalSection(navLink,event))return;const nav=document.getElementById('main-nav');if(nav instanceof HTMLElement&&nav.classList.contains('open')&&target?.closest('#main-nav a[href]'))setMenuOpen(false);},true);
 addEventListener('keydown',event=>{if(event.key==='Escape')setMenuOpen(false);});
 for(const eventName of ['formatx:languagechange','formatx:real3dready','formatx:coredetailready','formatx:organisminterfaceready','formatx:mobilelayoutready','pageshow'])addEventListener(eventName,()=>schedule(eventName==='formatx:languagechange'),{passive:true});
-addEventListener('formatx:immersiveactivate',()=>schedule(true),{passive:true});addEventListener('resize',()=>schedule(true),{passive:true});addEventListener('orientationchange',()=>schedule(true),{passive:true});
+addEventListener('formatx:immersiveactivate',()=>schedule(true),{passive:true});
+// R2468: CSS owns within-breakpoint geometry. Mobile browser toolbar
+// resize bursts must not rebuild the canonical header/hero control tree.
+let previousViewportMobile=isMobile();
+function onViewportChange(){const mobile=isMobile();if(mobile===previousViewportMobile)return;previousViewportMobile=mobile;schedule(true);}
+if(typeof mobileQuery.addEventListener==='function')mobileQuery.addEventListener('change',onViewportChange);
+else addEventListener('resize',onViewportChange,{passive:true});
+addEventListener('orientationchange',()=>schedule(true),{passive:true});
 for(const delay of [250,900,2200,5000])setTimeout(()=>{if(root.dataset.fxControlOwnerR268!=='ready')schedule(true);},delay);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 }());
