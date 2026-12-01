@@ -1452,7 +1452,9 @@ void main(){
     vec3 eye=uCamera-uOffset+vec3(0.0,0.0,6.2);
     vec3 V=normalize(eye-local);
     float grazing=1.0-abs(dot(N,V));
-    vec3 metal=vec3(.09,.13,.17)*rib*grazing*grazing;
+    // R2480: restrained Fresnel response on structural ribs, preserving dark seams.
+    float rimResponse=grazing*grazing*(.65+.35*grazing);
+    vec3 metal=vec3(.12,.17,.22)*rib*rimResponse*contact;
     vec3 tint=graphite+(bounce+metal)*(1.0-distanceFog*.75);
     // R2426: broad photographic reflection on the actual architectural ribs.
     // Keep dark contact seams, and attenuate distant reflections before fog.
