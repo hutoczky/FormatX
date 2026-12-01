@@ -7,9 +7,15 @@ assert(start>=0&&end>start,'missing reactor geometry/track');
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
+// R2483: use the actual production easing in the isolated source tests.
+const gateEaseSource=src.match(/^\s*const gateEase=([^\n]+);\s*$/m);
+assert(gateEaseSource,'missing production gate easing');
+const gateEase=new Function('clamp','return ('+gateEaseSource[1]+');')(clamp);
+assert.equal(gateEase(0),0);assert.equal(gateEase(1),1);
+for(let i=0;i<1000;i++)assert(gateEase(i/1000)<=gateEase((i+1)/1000));
 const host={};
-const {reactorHousing,reactorGeometry,reactorEntry,reactorHandoff,corridorEntry,readingTravel,readingFlight,readingEnergy,entryTransitProgress,corridorTransitProgress,reactorVisibleVertices,reactorRingState}=new Function('clamp','mix','smooth','entryReactorHost',
-  src.slice(start,end)+'return {reactorHousing,reactorGeometry,reactorEntry,reactorHandoff,corridorEntry,readingTravel,readingFlight,readingEnergy,entryTransitProgress,corridorTransitProgress,reactorVisibleVertices,reactorRingState};')(clamp,mix,smooth,host);
+const {reactorHousing,reactorGeometry,reactorEntry,reactorHandoff,corridorEntry,readingTravel,readingFlight,readingEnergy,entryTransitProgress,corridorTransitProgress,reactorVisibleVertices,reactorRingState}=new Function('clamp','mix','smooth','gateEase','entryReactorHost',
+  src.slice(start,end)+'return {reactorHousing,reactorGeometry,reactorEntry,reactorHandoff,corridorEntry,readingTravel,readingFlight,readingEnergy,entryTransitProgress,corridorTransitProgress,reactorVisibleVertices,reactorRingState};')(clamp,mix,smooth,gateEase,host);
 const v=reactorGeometry(),counts={};
 assert.equal(v.length,960*3*8);
 for(let i=0;i<v.length;i+=8){
@@ -491,7 +497,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  // Bound the excursion and verify zero velocity at both joins.
  {
  const a=src.indexOf('  function passageFlight('),b=src.indexOf('  function readingTravel(',a);
- const flight=new Function('clamp','smooth','entryReactorHost',src.slice(a,b)+'return passageFlight;')(clamp,smooth,host);
+ const flight=new Function('clamp','smooth','gateEase','entryReactorHost',src.slice(a,b)+'return passageFlight;')(clamp,smooth,gateEase,host);
  const first={key:'ecosystem',cinemaHost:host,index:0},second={key:'systems',cinemaHost:{},index:1};
  const checkout={key:'licensing',cinemaHost:{},index:5};
  let peak=0,mobilePeak=0,samples=0;
@@ -926,7 +932,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  // R2306: source title, lead and detail text stay native and readable in transit.
  {
  const a=src.indexOf('  function typographyHandoff('),b=src.indexOf('  function syncCinema(',a);
- const reveal=new Function('clamp','smooth','entryReactorHost','entryTransitProgress','corridorTransitProgress',src.slice(a,b)+'return typographyHandoff;')(clamp,smooth,host,entryTransitProgress,corridorTransitProgress);
+ const reveal=new Function('clamp','smooth','gateEase','entryReactorHost','entryTransitProgress','corridorTransitProgress',src.slice(a,b)+'return typographyHandoff;')(clamp,smooth,gateEase,host,entryTransitProgress,corridorTransitProgress);
  let samples=0,stagger=0;
  for(const limited of [false,true])for(const scene of [{key:'systems',cinemaHost:host},{key:'diagnostics',cinemaHost:{}},{key:'licensing',cinemaHost:{}}]){
    for(let i=0;i<=1000;i++){
