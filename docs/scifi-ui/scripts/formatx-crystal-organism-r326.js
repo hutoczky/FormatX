@@ -1693,6 +1693,15 @@
         c+=vec3(.68,.84,.88)*rim*opticSeat*(.045+.085*softboxC);
         float opticGlassReflection=lens*coatF*(.65*softboxB+.35*softboxC);
         c+=vec3(.22,.40,.45)*opticGlassReflection*.14;
+        // R2496: recessed concentric optical seat with view-dependent cyan edge.
+        // Broad, bounded lobes stay stable at portrait resolution.
+        float seatAnnulus=smoothstep(.57,.68,od)*(1.0-smoothstep(.78,.91,od))*front;
+        float seatOcclusion=seatAnnulus*(1.0-opticSeat);
+        c*=1.0-.17*seatOcclusion;
+        float innerReflection=seatAnnulus*opticSeat*(.30+.70*softboxB);
+        c+=vec3(.07,.34,.43)*innerReflection*.24;
+        float glassDepth=iris*(1.0-.68*coatF);
+        c+=vec3(.015,.095,.125)*glassDepth*(.16+.12*uEnergy);
         ${webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode?`
         // R2329: fine annular lens relief remains inside the recessed optic.
         // Derivative filtering fades it before it can alias at lower resolution.
