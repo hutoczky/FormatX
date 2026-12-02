@@ -127,9 +127,13 @@ assert.match(home,/data-fx-quality-r461=["']true["'][^>]*href=["'][^"']*formatx-
 has(mini,[
   'elementsFromPoint','requestAnimationFrame','collision-information-safe',
   "addEventListener('scroll',()=>scheduleContextSafety('scroll'),{passive:true})",
-  'fxMiniMagContextR560'
+  'fxMiniMagContextR560',
+  "const samples=[[.16,.16],[.84,.16],[.5,.5],[.16,.84],[.84,.84]]",
+  "fxMiniMagCollisionBudgetR2513='five-point-event-coalesced-information-safety'"
 ],'R560 Mini MAG information-collision safety');
 assert.ok(!mini.includes('setInterval('),'Mini MAG collision safety must remain interval-free');
+assert.ok(!mini.includes('for(const fx of samples)for(const fy of samples)'),
+  'Mini MAG collision safety must not restore the 16-point Cartesian hit-test grid');
 assert.doesNotMatch(mini,/getContext\(|createElement\(['"]canvas|WebGLRenderingContext|WebGL2RenderingContext/);
 for(const source of [intro,motion,current,renderer,life,governor,mini,birth,fallback,habitat])new Function(source);
 

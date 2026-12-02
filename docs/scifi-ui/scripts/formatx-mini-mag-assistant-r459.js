@@ -59,8 +59,11 @@ function install(){
     if(host.dataset.open==='true')return false;
     const rect=launcher.getBoundingClientRect();
     if(rect.width<1||rect.height<1)return false;
-    const samples=[.12,.38,.62,.88];
-    for(const fx of samples)for(const fy of samples){
+    // Five representative hit-test points cover the launcher's centre and
+    // corners. The former 4x4 grid forced 16 style/layout hit tests after
+    // every coalesced scroll frame without adding a distinct safety region.
+    const samples=[[.16,.16],[.84,.16],[.5,.5],[.16,.84],[.84,.84]];
+    for(const [fx,fy] of samples){
       const x=Math.max(1,Math.min(innerWidth-1,rect.left+rect.width*fx));
       const y=Math.max(1,Math.min(innerHeight-1,rect.top+rect.height*fy));
       for(const el of document.elementsFromPoint(x,y)){
@@ -101,6 +104,7 @@ function install(){
   for(const name of ['formatx:languagechange','pageshow'])addEventListener(name,syncCopy,{passive:true});syncCopy();
   window.FormatXMiniMagR459={open:()=>setOpen(true,true),close:()=>setOpen(false),toggle:()=>setOpen(host.dataset.open!=='true',true),navigate:scrollToSection,ask:openAsk,menu:toggleMenu,sound:toggleSound,language:toggleLanguage,shape:triggerLivingResponse,livingResponse:triggerLivingResponse,element:host};
   root.dataset.fxMiniMagAssistantR459='ready';root.dataset.fxMiniMagPrimaryHeroR459='preserved-native-webgl';root.dataset.fxMiniMagHeroBridgeR460='ready';root.dataset.fxMiniMagMotionControlR528='reduced-motion-only-no-manual-pause';
+  root.dataset.fxMiniMagCollisionBudgetR2513='five-point-event-coalesced-information-safety';
   if(pendingHeroRequest){pendingHeroRequest=false;setOpen(true,true);root.dataset.fxMiniMagHeroBridgeR460='opened-queued-request';}
   dispatchEvent(new CustomEvent('formatx:minimagready',{detail:{version:'r528',persistent:true,heroBridge:'r460'}}));
 }
