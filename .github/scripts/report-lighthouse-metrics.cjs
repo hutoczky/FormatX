@@ -25,6 +25,32 @@ const rows=files.map((file,index)=>{
   return row;
 });
 
+// R2512: preserve Lighthouse's measured attribution. Do not infer script
+// ownership for unattributed long tasks, and never turn missing data into zero.
+function workAttribution(audits){
+  const number=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const items=id=>Array.isArray(audits[id]?.details?.items)?audits[id].details.items:[];
+  const boot=items('bootup-time').map(x=>({
+    url:typeof x.url==='string'?x.url:null,totalMs:number(x.total),
+    scriptingMs:number(x.scripting),scriptParseCompileMs:number(x.scriptParseCompile)
+  })).sort((a,b)=>(b.totalMs??-1)-(a.totalMs??-1)).slice(0,20);
+  const tasks=items('long-tasks').map(x=>({
+    url:typeof x.url==='string'?x.url:null,startMs:number(x.startTime),
+    durationMs:number(x.duration)
+  })).sort((a,b)=>(b.durationMs??-1)-(a.durationMs??-1)).slice(0,20);
+  const requests=items('network-requests').map(x=>({
+    url:typeof x.url==='string'?x.url:null,
+    startMs:number(x.startTime),endMs:number(x.endTime),
+    transferBytes:number(x.transferSize),resourceBytes:number(x.resourceSize),
+    resourceType:x.resourceType??null
+  })).filter(x=>/^(Script|Stylesheet|Document)$/i.test(x.resourceType||''))
+    .sort((a,b)=>(b.endMs??-1)-(a.endMs??-1)).slice(0,20);
+  return {bootupAuditAvailable:!!audits['bootup-time']?.details,
+    longTaskAuditAvailable:!!audits['long-tasks']?.details,
+    networkAuditAvailable:!!audits['network-requests']?.details,
+    bootup:boot,longTasks:tasks,lateCriticalRequests:requests};
+}
+
 const paintDetails=files.map((file,index)=>{
   const lhr=JSON.parse(fs.readFileSync(`${dir}/${file}`,'utf8'));
   const audits=lhr.audits||{};
@@ -49,9 +75,11 @@ const paintDetails=files.map((file,index)=>{
       .map(x=>x.timing)||[],
     layout:audits['layout-shift-elements']?.details?.items?.slice(0,8)
       .map(x=>({score:x.score,selector:x.node?.selector}))||[],
+    workAttribution:workAttribution(audits),
     opportunities,failing
   };
   console.log('LIGHTHOUSE_DIAG '+JSON.stringify(result));
+  console.log('LIGHTHOUSE_WORK_ATTRIBUTION '+JSON.stringify({profile,run:index+1,...result.workAttribution}));
   return result;
 });
 fs.writeFileSync(`${dir}/paint-diagnostics.json`,JSON.stringify({profile,paintDetails},null,2)+'\n');
