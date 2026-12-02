@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1140,23 +1140,6 @@
         }
       }
     }
-    // R2504: recessed circuit traces follow the floor and remain in world space.
-    // The asymmetric branch pattern is repeated per bay, with a continuous
-    // main bus and low-profile cross connections. Material .79 is cyan.
-    for(let bay=0;bay<7;bay++){
-      const z=-13+bay*1.88;
-      for(const side of [-1,1]){
-        const x=side*1.34, y=-2.585;
-        solid([x,y,z+.94],[.037,.018,1.88],0,.79);
-        solid([side*1.88,y,z+.46],[1.08,.018,.036],0,.79);
-        solid([side*2.42,y,z+.18],[.036,.018,.56],0,.79);
-        solid([side*.94,y,z+1.40],[.80,.018,.036],0,.79);
-        solid([side*.54,y,z+1.64],[.036,.018,.48],0,.79);
-        solid([side*.54,y+.009,z+1.84],[.085,.024,.085],0,.82);
-        // Suspended practical luminaire on each upper wall shoulder.
-        solid([side*2.07,2.52,z+.94],[.82,.045,.075],0,.85);
-      }
-    }
     return new Float32Array(data);
   }
   function panelGeometry(detail,flat=false){
@@ -1630,7 +1613,31 @@ void main(){
     tint+=practical*(.075+.13*packet)*pool*contact*(1.0-.78*distanceFog)*(.40+.60*sidePlane);
     vec3 lamp=mix(practical*(.80+.20*(1.0-distanceFog)),vec3(.75,.95,1.0),.30+.55*packet);
     vec3 material=mix(tint,lamp,step(.70,vUv.x));
-    if(vUv.x>.775&&vUv.x<.83) material=mix(vec3(.08,.58,.72),vec3(.55,.95,1.0),.40+.40*packet);
+    // R2505: inlaid circuit material on the original physical room mesh.
+    // The lines follow local X/Z, not viewport pixels. Derivative AA prevents
+    // subpixel flicker during the dolly; no additional geometry or draw.
+    if(vUv.x<.31 && N.y>.95 && local.y< -2.45){
+      float x=abs(local.x),z=bay*1.88;
+      float aa=max(max(fwidth(local.x),fwidth(local.z)),.002);
+      float bus=abs(x-1.34);
+      float branch=min(max(abs(z-.46),max(1.34-x,x-2.42)),
+                       max(abs(z-1.40),max(.54-x,x-1.34)));
+      float ends=min(max(abs(x-2.42),max(.02-z,z-.46)),
+                     max(abs(x-.54),max(1.40-z,z-1.86)));
+      float d=min(bus,min(branch,ends));
+      float coverage=(1.0-smoothstep(.017,.017+aa,d))*(1.0-smoothstep(.06,.22,aa));
+      float halo=(1.0-smoothstep(.025,.11+aa,d))*.22;
+      vec3 trace=mix(vec3(.04,.54,.73),vec3(.55,.94,1.0),.42+.40*packet);
+      material=mix(material+trace*halo,trace,coverage);
+    }
+    // Suspended light appearance on the existing ceiling panels.
+    if(vUv.x<.31 && N.y<-.95 && local.y>2.45){
+      float dx=max(0.0,abs(abs(local.x)-1.96)-.41);
+      float dz=abs(bay-.5)*1.88;
+      float aa=max(fwidth(local.z),.003);
+      float lampMask=(1.0-smoothstep(.034,.034+aa,max(dx,dz)))*(1.0-smoothstep(.09,.28,aa));
+      material=mix(material,lamp,lampMask);
+    }
     // The terminal chamber has a separate alloy and a faceted luminous
     // receiver. Its light is depth-tested, not a floating HUD element.
     if(vUv.x>.60&&vUv.x<.70){
@@ -1660,7 +1667,7 @@ void main(){
     vec3 secondaryCenter=vec3(1.85,.85,mix(-7.2,clamp(waveZ-1.10,-12.7,-.4),energy));
     float path=roomVolumeLength(eye,ray,primaryCenter,vec3(1.45,.52,.65));
     if(uMobile<.5)path+=.80*roomVolumeLength(eye,ray,secondaryCenter,vec3(1.55,.50,.60));
-    float scatter=1.0-exp(-.27*path);
+    float scatter=1.0-exp(-.20*path);
     float fogMix=distanceFog*(vUv.x>.90?mix(.42,.18,uRoomCoreState.y):.76);
     vec3 surface=mix(material,vec3(.013,.029,.045),fogMix);
     surface=surface/(vec3(1.0)+max(vec3(0.0),surface-vec3(1.0)));
