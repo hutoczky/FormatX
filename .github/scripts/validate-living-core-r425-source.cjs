@@ -161,3 +161,29 @@ visible=true;callback([entry(footer,false)]);drain();assert.equal(reads,11);asse
 visible=false;safety.updateContextSafety('exit');assert.equal(host.dataset.contextHidden,'false');assert.equal(reads,16);
 console.log('R2514 terminal delta ownership, zero redundant terminal hit tests and idempotent writes PASS');
 }
+
+// R2515: verify the exact geometry output against the former per-cell
+// analytical vertex evaluation, preserving all seven float32 streams.
+{
+const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+const optimized=renderer.slice(start,end);
+const anchor="    // R2515: reuse immutable analytical vertices across adjacent cells.\n    // Keep distinct seam endpoints (0 and longitudeSegments) and the original\n    // triangle order, UVs, winding and normals. Only two latitude rows live.\n    const buildRow=lat=>Array.from({length:longitudeSegments+1},(_,lon)=>vertex(lat,lon));\n    let upper=buildRow(0);\n    for(let lat=0;lat<latitudeSegments;lat+=1){\n      const lower=buildRow(lat+1);\n      for(let lon=0;lon<longitudeSegments;lon+=1){\n        const a=upper[lon];\n        const b=upper[lon+1];\n        const c=lower[lon];\n        const d=lower[lon+1];";
+const former="    for(let lat=0;lat<latitudeSegments;lat+=1){\n      for(let lon=0;lon<longitudeSegments;lon+=1){\n        const a=vertex(lat,lon);\n        const b=vertex(lat,lon+1);\n        const c=vertex(lat+1,lon);\n        const d=vertex(lat+1,lon+1);";
+assert.ok(optimized.includes(anchor));
+const baseline=optimized.replace(anchor,former).replace('      upper=lower;\n','');
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false]];
+const build=(source,p)=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+let bytes=0;
+for(const p of profiles){
+ const a=build(baseline,p),b=build(optimized,p);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.microFibers,b.microFibers);
+ assert.deepEqual(a.sizes,b.sizes);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2515 geometry bit mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+}
+console.log('R2515 exact vertex-stream parity: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
