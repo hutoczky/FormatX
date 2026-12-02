@@ -138,3 +138,26 @@ assert.doesNotMatch(mini,/getContext\(|createElement\(['"]canvas|WebGLRenderingC
 for(const source of [intro,motion,current,renderer,life,governor,mini,birth,fallback,habitat])new Function(source);
 
 console.log('PASS: R1724 validates one procedural interactive FormatX living crystal organism, no static creature takeover, no alternate shape state, zero-idle lifecycle, and source-owned adaptive quality.');
+
+// R2514: terminal entries are delta updates. Exercise actual safety functions
+// and observer callback against two independent terminal zones.
+{
+const a=mini.indexOf('  let terminalHidden='),b=mini.indexOf("  addEventListener('scroll',",a);
+assert.ok(a>=0&&b>a);
+let reads=0,frames=[],callback,visible=false,writes=0;
+const data=()=>new Proxy({}, {set(o,k,v){writes++;o[k]=v;return true;}});
+class E{constructor(){this.dataset=data();}contains(x){return x===this;}matches(){return true;}closest(){return this;}getBoundingClientRect(){return {width:50,height:50,left:0,top:0};}}
+const host=new E(),launcher=new E(),resources=new E(),footer=new E(),target=new E(),root={dataset:data()};host.dataset.open='false';
+const document={getElementById:()=>resources,querySelector:()=>footer,elementsFromPoint:()=>{reads++;return [target];}};
+class IO{constructor(fn){callback=fn;}observe(){}}
+const safety=new Function('host','launcher','root','document','Element','HTMLElement','window','IntersectionObserver','requestAnimationFrame','getComputedStyle','innerWidth','innerHeight',mini.slice(a,b)+'return {updateContextSafety,scheduleContextSafety};')(host,launcher,root,document,E,E,{IntersectionObserver:IO},IO,fn=>{frames.push(fn);return frames.length;},()=>({display:'block',visibility:visible?'visible':'hidden',opacity:'1'}),500,500);
+const drain=()=>{while(frames.length)frames.shift()();};
+const entry=(target,isIntersecting)=>({target,isIntersecting,intersectionRatio:isIntersecting?.5:0});
+safety.updateContextSafety('test');assert.equal(reads,5);const firstWrites=writes;
+safety.updateContextSafety('test');assert.equal(writes,firstWrites);assert.equal(reads,10);
+callback([entry(resources,true)]);drain();assert.equal(host.dataset.contextHidden,'true');assert.equal(reads,10);
+callback([entry(footer,true)]);callback([entry(resources,false)]);drain();assert.equal(host.dataset.contextHidden,'true');assert.equal(reads,10);
+visible=true;callback([entry(footer,false)]);drain();assert.equal(reads,11);assert.equal(root.dataset.fxMiniMagContextR560,'collision-information-safe');
+visible=false;safety.updateContextSafety('exit');assert.equal(host.dataset.contextHidden,'false');assert.equal(reads,16);
+console.log('R2514 terminal delta ownership, zero redundant terminal hit tests and idempotent writes PASS');
+}

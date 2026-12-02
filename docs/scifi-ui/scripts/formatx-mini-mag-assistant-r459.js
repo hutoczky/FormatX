@@ -47,13 +47,16 @@ function install(){
   document.addEventListener('pointerdown',event=>{if(host.dataset.open!=='true'||!(event.target instanceof Node)||host.contains(event.target))return;setOpen(false);},{passive:true});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&host.dataset.open==='true'){event.preventDefault();setOpen(false);return;}if(event.altKey&&!event.ctrlKey&&!event.metaKey&&String(event.key).toLowerCase()==='m'){event.preventDefault();setOpen(host.dataset.open!=='true',true);}});
   let terminalHidden=false,collisionHidden=false,contextFrame=0;
+  // R2514: IntersectionObserver delivers changes, not a complete snapshot.
+  const terminalVisible=new Set();
   const collisionSelector='a[href],button,input,select,textarea,[role="button"],h1,h2,h3,h4,p,li,label,small,th,td,output';
   function applyContextSafety(source='runtime'){
     const hidden=host.dataset.open!=='true'&&(terminalHidden||collisionHidden);
-    host.dataset.contextHidden=hidden?'true':'false';
-    root.dataset.fxMiniMagContextR539=hidden?'terminal-information-safe':'normal';
-    root.dataset.fxMiniMagContextR560=hidden?(terminalHidden?'terminal-information-safe':'collision-information-safe'):'normal';
-    root.dataset.fxMiniMagContextSourceR560=source;
+    const write=(node,key,value)=>{if(node.dataset[key]!==value)node.dataset[key]=value;};
+    write(host,'contextHidden',hidden?'true':'false');
+    write(root,'fxMiniMagContextR539',hidden?'terminal-information-safe':'normal');
+    write(root,'fxMiniMagContextR560',hidden?(terminalHidden?'terminal-information-safe':'collision-information-safe'):'normal');
+    write(root,'fxMiniMagContextSourceR560',source);
   }
   function collidesWithInformation(){
     if(host.dataset.open==='true')return false;
@@ -63,13 +66,15 @@ function install(){
     // corners. The former 4x4 grid forced 16 style/layout hit tests after
     // every coalesced scroll frame without adding a distinct safety region.
     const samples=[[.16,.16],[.84,.16],[.5,.5],[.16,.84],[.84,.84]];
+    const checked=new Set();
     for(const [fx,fy] of samples){
       const x=Math.max(1,Math.min(innerWidth-1,rect.left+rect.width*fx));
       const y=Math.max(1,Math.min(innerHeight-1,rect.top+rect.height*fy));
       for(const el of document.elementsFromPoint(x,y)){
         if(!(el instanceof Element)||host.contains(el))continue;
         const target=el.matches(collisionSelector)?el:el.closest(collisionSelector);
-        if(!(target instanceof Element)||host.contains(target))continue;
+        if(!(target instanceof Element)||host.contains(target)||checked.has(target))continue;
+        checked.add(target);
         const style=getComputedStyle(target),box=target.getBoundingClientRect();
         const visible=style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>.02&&box.width>0&&box.height>0;
         if(visible)return true;
@@ -79,7 +84,9 @@ function install(){
   }
   function updateContextSafety(source='runtime'){
     contextFrame=0;
-    collisionHidden=collidesWithInformation();
+    // Terminal visibility already guarantees the closed launcher is hidden.
+    // Re-evaluate collisions on exit; never retain a stale collision result.
+    collisionHidden=terminalHidden?false:collidesWithInformation();
     applyContextSafety(source);
   }
   function scheduleContextSafety(source='event'){
@@ -89,8 +96,13 @@ function install(){
   const terminalZones=[document.getElementById('resources'),document.querySelector('footer.site-footer')].filter(node=>node instanceof HTMLElement);
   if('IntersectionObserver' in window&&terminalZones.length){
     const terminalObserver=new IntersectionObserver(entries=>{
-      terminalHidden=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>.03);
-      scheduleContextSafety('terminal-intersection');
+      const wasHidden=terminalHidden;
+      for(const entry of entries){
+        if(entry.isIntersecting&&entry.intersectionRatio>.03)terminalVisible.add(entry.target);
+        else terminalVisible.delete(entry.target);
+      }
+      terminalHidden=terminalVisible.size>0;
+      if(wasHidden!==terminalHidden)scheduleContextSafety('terminal-intersection');
     },{threshold:[0,.03,.15],rootMargin:'0px 0px 0px 0px'});
     terminalZones.forEach(node=>terminalObserver.observe(node));
   }
