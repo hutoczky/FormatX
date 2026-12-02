@@ -158,7 +158,7 @@
     if (!(rail instanceof HTMLElement)) {
       rail = document.createElement('div');
       rail.className = 'fx-reference-rail fx-reference-rail-r264';
-      rail.innerHTML = '<button class="fx-reference-ask" type="button" aria-label="Kérdezz"><i aria-hidden="true"></i><span>KÉRDEZZ</span></button><button class="fx-reference-pause" type="button" aria-label="Animáció szüneteltetése" data-paused="false">Ⅱ</button>';
+      rail.innerHTML = '<button class="fx-reference-ask" type="button" aria-label="Kérdezz"><i aria-hidden="true"></i><span>KÉRDEZZ</span></button>';
     } else {
       addClass(rail,'fx-reference-rail-r264');
     }
@@ -176,7 +176,7 @@
     return { heading, proof, live, rail, controls, sound };
   }
 
-  // r408: CSS/r268 owns SOUND | ASK | PAUSE geometry. Never write inline
+  // r408: CSS/r268 owns SOUND | ASK geometry. Never write inline
   // position/display/size here; repeated real3d/mobile events must be idempotent.
   function applyControlLayout(nodes, mobile) {
     void mobile;

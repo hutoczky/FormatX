@@ -27,12 +27,14 @@ function syncButton(){
   const b=button();
   if(!(b instanceof HTMLButtonElement))return;
   const lang=language();
-  b.dataset.fxCoreShape='organism';
-  b.dataset.fxLivingResponseR1717='single-organism';
-  b.setAttribute('aria-label',lang==='en'
-    ? 'CORE living organism. Activate a physiological response.'
-    : 'MAG élő organizmus. Aktiváld az élő reakciót.');
-  b.title=lang==='en' ? 'CORE · living response' : 'MAG · élő reakció';
+  // R2511: r244 and r268 own the same accessible name. Reflected
+  // attributes are written only on actual change, including language.
+  if(b.dataset.fxCoreShape!=='organism')b.dataset.fxCoreShape='organism';
+  if(b.dataset.fxLivingResponseR1717!=='single-organism')b.dataset.fxLivingResponseR1717='single-organism';
+  const label=lang==='en'?'Activate a living core response':'Az élő MAG reakciójának aktiválása';
+  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
+  const title=lang==='en'?'CORE · living response':'MAG · élő reakció';
+  if(b.title!==title)b.title=title;
 }
 function apply(nextIndex,source){
   index=(nextIndex+SHAPES.length)%SHAPES.length;

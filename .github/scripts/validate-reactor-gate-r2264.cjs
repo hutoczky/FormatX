@@ -1072,3 +1072,27 @@ assert(source.includes("setData(root,'fxKeyboardNavigationR425','true')"));
 assert(source.includes("setData(root,'fxKeyboardNavigationR425','false')"));
 console.log('R2510 canonical header owner and 6000 label reconciliations: PASS');
 }
+
+// R2511: the physiological controller must preserve the canonical accessible
+// name and never rewrite identical reflected attributes on readiness bursts.
+{
+const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-core-shapeshifter-r337.js','utf8');
+const reference=fs.readFileSync('docs/scifi-ui/scripts/formatx-reference-production-r244.js','utf8');
+const owner=fs.readFileSync('docs/scifi-ui/scripts/formatx-control-owner-r268.js','utf8');
+const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+assert(!reference.includes('<button class="fx-reference-pause"'));
+assert(!html.includes('<button class="fx-reference-pause"'));
+assert(owner.includes("!controls.querySelector('.fx-reference-pause')"));
+const a=source.indexOf('function syncButton()'),b=source.indexOf('function apply(',a);
+let writes=0,lang='hu',label='',title='';
+class Button{constructor(){this.dataset=new Proxy({}, {set(o,k,v){writes++;o[k]=v;return true;}});}getAttribute(){return label;}setAttribute(n,v){writes++;label=v;}get title(){return title;}set title(v){writes++;title=v;}}
+const target=new Button();
+const sync=new Function('button','language','HTMLButtonElement',source.slice(a,b)+'return syncButton;')(()=>target,()=>lang,Button);
+sync();assert.equal(writes,4);
+for(let i=0;i<1000;i++)sync();assert.equal(writes,4);
+lang='en';sync();assert.equal(writes,6);assert.equal(label,'Activate a living core response');
+for(let i=0;i<1000;i++)sync();assert.equal(writes,6);
+lang='hu';sync();assert.equal(writes,8);assert.equal(label,'Az élő MAG reakciójának aktiválása');
+assert(owner.includes(label)&&reference.includes(label));
+console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological control syncs: PASS');
+}
