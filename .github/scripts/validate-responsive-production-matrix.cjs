@@ -328,7 +328,10 @@ async function verifyMagChapters(browser, spec) {
           const css=trigger?getComputedStyle(trigger):null;
           const visible=!!trigger && trigger.textContent.trim().length>3 && box.width>120 && box.height>44 &&
             css.display!=='none' && css.visibility!=='hidden' && Number(css.opacity)>.6;
-          return {section:section.id||section.className,visible,width:box?.width||0,height:box?.height||0};
+          return {section:section.id||section.className,visible,width:box?.width||0,height:box?.height||0,
+            display:css?.display||'',visibility:css?.visibility||'',opacity:css?.opacity||'',
+            animation:css?.animationName||'',transform:css?.transform||'',
+            textLength:trigger?.textContent.trim().length||0};
         }),
         hiddenBodies:rows.filter(section=>section.id!=='pricing').every(section=>Array.from(section.querySelectorAll(
           '[data-fx-mag-route]:not(h2) > :not([data-fx-mag-route])'

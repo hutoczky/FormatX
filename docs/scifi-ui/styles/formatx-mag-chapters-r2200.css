@@ -665,3 +665,19 @@ html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter[data-fx-ex
    animation:fx-mag-section-unseal-mobile .4s cubic-bezier(.14,.7,.2,1) both;
  }
 }
+
+/* R2499: the reduced-motion chapter trigger must never inherit an old
+   reveal owner's opacity or hidden state. Only the original visible title
+   route is affected; folded content and active cinema ownership are intact. */
+@media(prefers-reduced-motion:reduce){
+ html:root:root:root:root:root:root:root:root.fx-mag-chapters-ready:not([data-fx-archive-cinema="active"])
+ body.living-architecture main#main-content > section.fx-mag-chapter[data-fx-expanded="false"]
+ h2[data-fx-mag-route] > .fx-mag-chapter-title{
+   visibility:visible!important;
+   opacity:1!important;
+   animation:none!important;
+   transition:none!important;
+   transform:none!important;
+   translate:none!important;
+ }
+}
