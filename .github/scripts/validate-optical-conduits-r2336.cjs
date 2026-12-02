@@ -48,3 +48,24 @@ for(const strands of [1,2,3])for(let strand=0;strand<strands;strand++)for(let p=
 }
 assert.ok(s.includes('segments*strands<=18'));
 console.log('R2494 bounded spatial energy wave: PASS '+waveSamples);
+
+// R2497: opposite-phase 3D strands, fixed endpoints, four physical bridges.
+const helixStart=s.indexOf('  function transferHelix('),helixEnd=s.indexOf('  class MAGScene',helixStart);
+const helix=new Function(s.slice(helixStart,helixEnd)+'return transferHelix;')();
+let helixSamples=0;
+for(const [from,to] of [[[0,0,0],[1,1,2]],[[0,0,0],[0,2,0]],[[-.16,.02,.56],[1,.1,2.24]]]){
+ const axis=to.map((x,j)=>x-from[j]);
+ for(let p=0;p<=100;p++)for(let i=0;i<=100;i++){
+  const q=i/100,a=helix(from,to,q,p/100,0),b=helix(from,to,q,p/100,1);
+  const mid=from.map((x,j)=>x+axis[j]*q),d=a.map((x,j)=>x-mid[j]);
+  assert.ok(a.every(Number.isFinite)&&b.every(Number.isFinite));
+  assert.ok(Math.hypot(...d)<=.14500001);
+  assert.ok(Math.abs(d.reduce((sum,x,j)=>sum+x*axis[j],0))<1e-10);
+  assert.ok(a.every((x,j)=>Math.abs((x+b[j])*.5-mid[j])<1e-10));
+  if(i===0||i===100)assert.ok(Math.hypot(...d)<1e-12);
+  helixSamples++;
+ }
+}
+assert.equal(2*7+4,18);
+assert.ok(s.includes('this.packFilament(filamentCount++,filamentPose(a,b,.007),.007,alpha*.42)'));
+console.log('R2497 paired physical DNA transfer: PASS '+helixSamples);

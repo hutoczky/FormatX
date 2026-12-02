@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1198,6 +1198,20 @@
     const angle=2*Math.PI*(t*1.25-phase)+(strands>1?strand*2*Math.PI/strands:0);
     return [Math.sin(angle)*.095*envelope,Math.cos(angle)*.065*envelope];
   }
+  // R2497: build paired 3D strands around the physical transfer axis.
+  // The helix opens from the MAG and converges on the same native folio.
+  // Its phase is driven by document progress, never a competing RAF clock.
+  function transferHelix(from,to,t,phase,strand){
+    const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];
+    const length=Math.hypot(dx,dy,dz)||1;
+    const axis=[dx/length,dy/length,dz/length];
+    const horizontal=Math.hypot(axis[0],axis[2]);
+    const u=horizontal>1e-6?[-axis[2]/horizontal,0,axis[0]/horizontal]:[1,0,0];
+    const v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];
+    const radius=.145*Math.sin(Math.PI*t)**2;
+    const angle=2*Math.PI*(t*1.25-phase)+strand*Math.PI;
+    return from.map((x,j)=>x+(to[j]-x)*t+radius*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle)));
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1940,8 +1954,9 @@ void main(){
         // filament geometry; higher tiers get subpixel-stable refinement.
         {
           const from=[-.16,.02,.56],to=[x-.13,y+.02,z-.06];
-          const segments=quality==='high'?(mobile()?6:6):(mobile()?3:3);
-          const strands=quality==='high'?(mobile()?2:3):1;
+          const dnaTransfer=scene.key==='systems'&&quality==='high'&&typeof gl.drawArraysInstanced==='function';
+          const segments=dnaTransfer?7:quality==='high'?6:3;
+          const strands=dnaTransfer?2:quality==='high'?(mobile()?2:3):1;
           const bezier=(a,b,d,e,t)=>{
             const q=1-t;
             return q*q*q*a+3*q*q*t*b+3*q*t*t*d+t*t*t*e;
@@ -1954,7 +1969,8 @@ void main(){
             for(let k=0;k<=segments;k++){
               const sample=samples[k],t=sample.t;
               const wave=filamentWave(t,transmission[0]+travel*.35,strand,strands);
-              const point=[sample.x+wave[0],
+              const point=dnaTransfer?transferHelix(from,to,t,transmission[0]+travel*.35,strand):
+                [sample.x+wave[0],
                 bezier(from[1]+dy,from[1]+dy+.27,to[1]+dy+.31,to[1]+dy,t)+wave[1],sample.z];
               if(prev){
                 const thickness=.010+strand*.001;
@@ -1965,6 +1981,15 @@ void main(){
                 filamentCount++;
               }
               prev=point;
+            }
+          }
+          // Four real transverse base bridges complete the double helix.
+          // 2*7+4=18 instances: the existing single draw and buffer budget.
+          if(dnaTransfer){
+            for(const q of [.2,.4,.6,.8]){
+              const phase=transmission[0]+travel*.35;
+              const a=transferHelix(from,to,q,phase,0),b=transferHelix(from,to,q,phase,1);
+              this.packFilament(filamentCount++,filamentPose(a,b,.007),.007,alpha*.42);
             }
           }
           if(batched)this.drawFilaments(filamentCount,hue,cam);
