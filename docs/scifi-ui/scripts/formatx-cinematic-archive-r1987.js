@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1296,6 +1296,26 @@
     for(let i=0;i<sides;i++)pieces.push(tube(point(i),point(i+1),.035,.85));
     return pieces;
   }
+  // R2507: bounded, renderer-local exact geometry cache. Camera, opacity
+  // and uniforms remain live; neither the scroll phase nor position is rounded.
+  function hologramGeometryCache(){
+    let center=null,phase=null,detail=null,batches=null,projector=null;
+    return {
+      get(x,y,z,nextPhase,nextDetail){
+        const moved=!center||center[0]!==x||center[1]!==y||center[2]!==z;
+        if(moved){
+          center=[x,y,z];
+          projector=hologramProjector(center);
+        }
+        if(moved||phase!==nextPhase||detail!==nextDetail||!batches){
+          batches=hologramChamber(center,nextPhase,nextDetail);
+          phase=nextPhase;detail=nextDetail;
+        }
+        return {batches,projector};
+      },
+      clear(){center=phase=detail=batches=projector=null;}
+    };
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1310,6 +1330,7 @@
       this.filament=this.buffer(filamentTubeGeometry());
       this.filamentPositions=new Float32Array(18*4);
       this.filamentTransforms=new Float32Array(18*4);
+      this.hologramGeometry=hologramGeometryCache();
       this.uniform={};
       for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
         this.uniform[name]=gl.getUniformLocation(this.program,name);
@@ -2032,7 +2053,7 @@ void main(){
             // R2500: match the reference's left-of-centre, elevated chamber in portrait.
             const cx=mobile()?-.95:side*2.05,cy=mobile()?1.02:.08,cz=.54;
             const phase=pro*.75+travel*.65;
-            const batches=hologramChamber([cx,cy,cz],phase,quality==='high');
+            const {batches,projector}=this.hologramGeometry.get(cx,cy,cz,phase,detail);
             for(const batch of (quality==='high'?batches:batches.slice(0,5))){
               let count=0;
               for(const tube of batch.tubes)this.packFilament(count++,tube.pose,tube.width,tube.alpha*sourceOpacity);
@@ -2040,7 +2061,6 @@ void main(){
             }
             // The concentric emitter and its cyan ring are world-space solids,
             // not a flat overlay. Reuse the same 18-instance upload and VAO.
-            const projector=hologramProjector([cx,cy,cz]);
             for(let i=0;i<projector.length;i++){
               const part=projector[i];
               this.packFilament(i,part.pose,part.width,part.alpha*sourceOpacity);
@@ -2185,6 +2205,7 @@ void main(){
       gl.deleteBuffer(this.shadowPanel.buffer);
       gl.deleteBuffer(this.filament.buffer);
       for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
+      this.hologramGeometry.clear();
       this.meshVaos.clear();this.scalarCache.clear();this.vectorCache.clear();gl.deleteProgram(this.program);
     }
   }

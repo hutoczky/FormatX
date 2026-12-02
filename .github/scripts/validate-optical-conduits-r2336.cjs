@@ -119,3 +119,28 @@ for(const center of [[-.87,.98,.54],[2.05,.08,.54],[-2.05,.08,.54],[0,0,0]]){
 }
 assert.ok(s.includes('this.drawFilaments(projector.length,[.25,.87,1],cam)'));
 console.log('R2501 physical circular projector: PASS '+projectorParts+' parts');
+
+// R2507: cached and uncached geometry must remain exactly identical, not
+// merely close. Validate phase, quality, resize/orientation and disposal.
+const cacheStart=s.indexOf('  function hologramGeometryCache(');
+const makeCache=new Function('hologramChamber','hologramProjector',s.slice(cacheStart,s.indexOf('  class MAGScene',cacheStart))+'return hologramGeometryCache;')(chamber,projector);
+const cache=makeCache();let exactSamples=0;
+for(const center of [[-.95,1.02,.54],[2.05,.08,.54],[-2.05,.08,.54]]){
+ for(const detail of [true,false,true]){
+  let previous=null;
+  for(let i=0;i<=100;i++){
+   const phase=i/100;
+   const a=cache.get(...center,phase,detail),b=cache.get(...center,phase,detail);
+   assert.equal(a.batches,b.batches);assert.equal(a.projector,b.projector);
+   assert.deepEqual(a.batches,chamber(center,phase,detail));
+   assert.deepEqual(a.projector,projector(center));
+   if(previous){assert.equal(a.projector,previous.projector);assert.ok(a.batches!==previous.batches);}
+   previous=a;exactSamples++;
+  }
+ }
+}
+const old=cache.get(0,0,0,0,true);cache.clear();const fresh=cache.get(0,0,0,0,true);
+assert.ok(old.batches!==fresh.batches&&old.projector!==fresh.projector);
+assert.deepEqual(old,fresh);
+assert.ok(s.includes('this.hologramGeometry.clear()'));
+console.log('R2507 exact hologram cache parity: PASS '+exactSamples+' samples');
