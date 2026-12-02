@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1493,7 +1493,10 @@ void main(){
       tint=vec3(.075,.104,.128)*(.55+.45*key)+bounce*.75
         +vec3(.22,.31,.38)*strip*(1.0-distanceFog*.65);
     }
-    vec3 lamp=mix(uColor*(.65+.30*(1.0-distanceFog)),mix(uColor,vec3(.76,.92,1.0),.48),packet*.85);
+    // R2493: cyan practical lights and energy-coupled wall wash in the actual 3D corridor.
+    vec3 practical=mix(vec3(.24,.76,.98),uColor,.22);
+    tint+=practical*(.075+.13*packet)*pool*contact*(1.0-.78*distanceFog)*(.40+.60*sidePlane);
+    vec3 lamp=mix(practical*(.80+.20*(1.0-distanceFog)),vec3(.75,.95,1.0),.30+.55*packet);
     vec3 material=mix(tint,lamp,step(.70,vUv.x));
     // The terminal chamber has a separate alloy and a faceted luminous
     // receiver. Its light is depth-tested, not a floating HUD element.

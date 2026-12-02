@@ -1568,3 +1568,21 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cine
 }
 html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(h2,h3,.section-heading > p,.section-heading > .eyebrow,p.lead,article > p,.release-layout > div > p){opacity:1!important;translate:none!important;transform:none!important;}
 }
+
+/* R2493: reference-film HUD finish, native content only; no animated filters. */
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+ background:linear-gradient(155deg,#102c3e 0%,#091e2c 38%,#071722 100%)!important;
+ border:1px solid #78cce7!important;
+ box-shadow:inset 0 0 0 1px rgba(139,220,246,.13),inset 0 0 22px rgba(46,156,198,.10),0 0 12px rgba(50,168,213,.19)!important;
+ color:#e4f4fb!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(.fx-mag-chapter-title,h2,h3){
+ color:#eafaff!important;text-shadow:0 1px 5px rgba(35,164,215,.27)!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .price-card{
+ background:linear-gradient(145deg,#102e40,#081b28)!important;
+ border-color:#589fb9!important;
+ box-shadow:inset 0 0 18px rgba(47,152,196,.11)!important;
+}
+}
