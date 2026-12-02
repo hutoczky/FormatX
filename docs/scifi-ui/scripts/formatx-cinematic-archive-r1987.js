@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1260,6 +1260,20 @@
     }
     return batches;
   }
+  // R2501: physical circular hologram projector, based on the 3.62s film frame.
+  // One instanced submission replaces the rectangular pedestal; 18 slots max.
+  function hologramProjector(center){
+    const [x,y,z]=center,base=y-1.17;
+    const tube=(a,b,width,alpha)=>({pose:filamentPose(a,b,width),width,alpha});
+    const pieces=[
+      tube([x,base-.12,z],[x,base,z],1.54,.42),
+      tube([x,base,z],[x,base+.045,z],1.12,.98)
+    ];
+    const sides=16,radius=.84;
+    const point=i=>[x+radius*Math.cos(i*2*Math.PI/sides),base+.015,z+radius*Math.sin(i*2*Math.PI/sides)];
+    for(let i=0;i<sides;i++)pieces.push(tube(point(i),point(i+1),.035,.85));
+    return pieces;
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1960,7 +1974,14 @@ void main(){
               for(const tube of batch.tubes)this.packFilament(count++,tube.pose,tube.width,tube.alpha*sourceOpacity);
               this.drawFilaments(count,batch.hue,cam);
             }
-            box(cx,cy-1.10,cz,1.35,.10,.88,[.26,.83,.94],0,.88,true);
+            // The concentric emitter and its cyan ring are world-space solids,
+            // not a flat overlay. Reuse the same 18-instance upload and VAO.
+            const projector=hologramProjector([cx,cy,cz]);
+            for(let i=0;i<projector.length;i++){
+              const part=projector[i];
+              this.packFilament(i,part.pose,part.width,part.alpha*sourceOpacity);
+            }
+            this.drawFilaments(projector.length,[.25,.87,1],cam);
             setData(root,'fxArchiveHologramR2498','paired-dna-orbital-cage');
           }else{
             for(let j=0;j<5;j++){let t=j*Math.PI*.4+pro*1.7;box(sx+Math.sin(t)*.65,Math.cos(t)*.55,sz,.38,.045,.35,metal,t,.82);}

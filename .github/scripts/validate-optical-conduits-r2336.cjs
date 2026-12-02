@@ -87,3 +87,28 @@ for(const detail of [false,true])for(let i=0;i<=200;i++){
  }
 }
 console.log('R2498 physical hologram chamber: PASS '+chamberSegments+' segments');
+
+// R2501: execute the actual projector geometry, verify circular closure,
+// physical axis, nonzero dimensions and the existing 18-instance limit.
+const projectorStart=s.indexOf('  function hologramProjector('),projectorEnd=s.indexOf('  class MAGScene',projectorStart);
+const projector=new Function('filamentPose',s.slice(projectorStart,projectorEnd)+'return hologramProjector;')(filamentPose);
+let projectorParts=0;
+for(const center of [[-.87,.98,.54],[2.05,.08,.54],[-2.05,.08,.54],[0,0,0]]){
+ const parts=projector(center);
+ assert.equal(parts.length,18);
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i],m=p.pose.midpoint;
+  assert.ok([...m,p.pose.length,p.pose.rotation,p.pose.tilt,p.width,p.alpha].every(Number.isFinite));
+  assert.ok(p.pose.length>0&&p.width>0&&p.alpha>0&&p.alpha<=1);
+  if(i<2){
+   assert.ok(Math.abs(m[0]-center[0])<1e-10&&Math.abs(m[2]-center[2])<1e-10);
+   assert.ok(Math.abs(p.pose.tilt+Math.PI/2)<1e-10);
+  }else{
+   assert.ok(Math.abs(Math.hypot(m[0]-center[0],m[2]-center[2])-.84*Math.cos(Math.PI/16))<1e-10);
+   assert.ok(Math.abs(m[1]-(center[1]-1.155))<1e-10);
+  }
+  projectorParts++;
+ }
+}
+assert.ok(s.includes('this.drawFilaments(projector.length,[.25,.87,1],cam)'));
+console.log('R2501 physical circular projector: PASS '+projectorParts+' parts');
