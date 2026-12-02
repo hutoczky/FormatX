@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1216,7 +1216,7 @@
   // Three-dimensional opposite-phase strands, base bridges and orbital cage
   // share the existing instanced optical tube. Phase is absolute scroll state.
   function hologramChamber(center,phase,detail){
-    const steps=detail?18:12,bridgeCount=detail?14:8;
+    const steps=detail?18:12,bridgeCount=detail?10:6;
     const point=(q,strand)=>{
       const a=2*Math.PI*(q*1.85+phase)+strand*Math.PI;
       return [center[0]+.48*Math.cos(a),center[1]+(q-.5)*1.94,center[2]+.48*Math.sin(a)];
@@ -1249,9 +1249,9 @@
     // R2502: one constellation batch plus one physical system HUD. The HUD
     // replaces the second sparkle batch, preserving draw and instance budgets.
     const golden=Math.PI*(3-Math.sqrt(5));
-    // R2504: a denser, deterministic spherical particle cage, with each
-    // submission respecting the existing 18-instance uniform capacity.
-    const groups=detail?4:1,total=groups*18;
+    // R2506: retain the original one-batch constellation budget. Use
+    // variable luminous particle sizes and a deterministic spherical distribution.
+    const groups=1,total=18;
     for(let group=0;group<groups;group++){
       const sparks=[];
       for(let j=0;j<18;j++){
@@ -1261,7 +1261,7 @@
         const size=.012+.014*(.5+.5*Math.sin(i*7.19));
         sparks.push(tube(p,[p[0],p[1]+size,p[2]],size,.60+.30*Math.cos(a)**2));
       }
-      batches.push({hue:group===3?[.66,.47,1]:[.25,.87,1],tubes:sparks,role:'constellation'});
+      batches.push({hue:[.25,.87,1],tubes:sparks,role:'constellation'});
     }
     const inward=center[0]<0?1:-1,z=center[2]+.40;
     const x0=center[0]+inward*.64,x1=center[0]+inward*.90,y0=center[1]-.36,y1=center[1]+.36;
@@ -1291,21 +1291,10 @@
       tube([x,base-.18,z],[x,base-.04,z],1.66,.58),
       tube([x,base-.04,z],[x,base+.045,z],1.18,1)
     ];
-    const sides=16,radius=.89;
+    const sides=16,radius=.84;
     const point=i=>[x+radius*Math.cos(i*2*Math.PI/sides),base+.015,z+radius*Math.sin(i*2*Math.PI/sides)];
     for(let i=0;i<sides;i++)pieces.push(tube(point(i),point(i+1),.035,.85));
     return pieces;
-  }
-  // Segmented outer ring and illuminated radial slots: one bounded batch.
-  function hologramProjectorOuter(center){
-    const [x,y,z]=center,base=y-1.17,parts=[];
-    const p=(a,r)=>[x+r*Math.cos(a),base+.01,z+r*Math.sin(a)];
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4,b=a+Math.PI*.19;
-      parts.push({pose:filamentPose(p(a,.99),p(b,.99),.055),width:.055,alpha:.82});
-      parts.push({pose:filamentPose(p(a,1.02),p(a,1.16),.035),width:.035,alpha:.86});
-    }
-    return parts;
   }
   class MAGScene {
     constructor(gl){
@@ -1629,6 +1618,23 @@ void main(){
       float halo=(1.0-smoothstep(.025,.11+aa,d))*.22;
       vec3 trace=mix(vec3(.04,.54,.73),vec3(.55,.94,1.0),.42+.40*packet);
       material=mix(material+trace*halo,trace,coverage);
+    }
+    // R2506: cyan circuit traces on the physical side panels, as in the
+    // reference's hologram chamber. Same immutable room mesh and draw call.
+    if(vUv.x<.31 && abs(N.x)>.70 && abs(local.y)<1.70){
+      float y=local.y,z=bay*1.88;
+      float aa=max(max(fwidth(local.y),fwidth(local.z)),.002);
+      float bus=min(abs(y-.90),abs(y+.86));
+      float riser=max(abs(z-.39),max(-.22-y,y-.90));
+      float spur=max(abs(y+.22),max(.39-z,z-1.10));
+      float elbow=max(abs(z-1.10),max(-.86-y,y+.22));
+      float d=min(bus,min(riser,min(spur,elbow)));
+      float dotD=min(length(vec2(y+.22,z-.39)),length(vec2(y+.86,z-1.10)));
+      float mask=1.0-smoothstep(.018,.018+aa,d);
+      float node=1.0-smoothstep(.040,.040+aa,dotD);
+      float fade=1.0-smoothstep(.055,.20,aa);
+      vec3 trace=mix(vec3(.025,.39,.53),vec3(.48,.94,1.0),.48+.38*packet);
+      material=mix(material+trace*(1.0-smoothstep(.025,.09+aa,d))*.16,trace,max(mask,node)*fade);
     }
     // Suspended light appearance on the existing ceiling panels.
     if(vUv.x<.31 && N.y<-.95 && local.y>2.45){
@@ -2039,15 +2045,7 @@ void main(){
               const part=projector[i];
               this.packFilament(i,part.pose,part.width,part.alpha*sourceOpacity);
             }
-            this.drawFilaments(projector.length,[.25,.93,1],cam);
-            if(quality==='high'){
-              const outer=hologramProjectorOuter([cx,cy,cz]);
-              for(let i=0;i<outer.length;i++){
-                const part=outer[i];
-                this.packFilament(i,part.pose,part.width,part.alpha*sourceOpacity);
-              }
-              this.drawFilaments(outer.length,[.22,.84,1],cam);
-            }
+            this.drawFilaments(projector.length,[.25,.87,1],cam);
             setData(root,'fxArchiveHologramR2498','paired-dna-orbital-cage-system-hud');
             setData(root,'fxArchiveVideoReferenceR2504','native-world-cyan-circuits-dna-particle-cage');
           }else{
