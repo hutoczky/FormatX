@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1330,7 +1330,8 @@
       this.filament=this.buffer(filamentTubeGeometry());
       this.filamentPositions=new Float32Array(18*4);
       this.filamentTransforms=new Float32Array(18*4);
-      this.hologramGeometry=hologramGeometryCache();
+      // R2508: no hologram allocation until the first actual rotor draw.
+      this.hologramGeometry=null;
       this.uniform={};
       for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
         this.uniform[name]=gl.getUniformLocation(this.program,name);
@@ -2053,6 +2054,7 @@ void main(){
             // R2500: match the reference's left-of-centre, elevated chamber in portrait.
             const cx=mobile()?-.95:side*2.05,cy=mobile()?1.02:.08,cz=.54;
             const phase=pro*.75+travel*.65;
+            if(!this.hologramGeometry)this.hologramGeometry=hologramGeometryCache();
             const {batches,projector}=this.hologramGeometry.get(cx,cy,cz,phase,detail);
             for(const batch of (quality==='high'?batches:batches.slice(0,5))){
               let count=0;
@@ -2205,7 +2207,8 @@ void main(){
       gl.deleteBuffer(this.shadowPanel.buffer);
       gl.deleteBuffer(this.filament.buffer);
       for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
-      this.hologramGeometry.clear();
+      if(this.hologramGeometry)this.hologramGeometry.clear();
+      this.hologramGeometry=null;
       this.meshVaos.clear();this.scalarCache.clear();this.vectorCache.clear();gl.deleteProgram(this.program);
     }
   }

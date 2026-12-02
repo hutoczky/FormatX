@@ -23,6 +23,7 @@ function fakeGL(failAt=0){
  return {gl,calls,layouts,priorVao,priorBuffer,state:()=>({vao,buffer})};
 }
 let f=fakeGL(),s=new Scene(f.gl);
+assert.equal(s.hologramGeometry,null,'no cache on initial scene construction');
 assert.equal(s.meshVaos.size,6);assert.equal(f.calls.pointer,18);
 assert.equal(f.state().vao,f.priorVao);assert.equal(f.state().buffer,f.priorBuffer);
 for(const [mesh,vao] of s.meshVaos){const layout=f.layouts.get(vao);assert.equal(layout.length,3);for(const x of layout)assert.equal(x.buffer,mesh.buffer);assert.deepEqual(layout.map(x=>x.offset),[0,12,24]);}
@@ -33,7 +34,8 @@ for(let frame=0;frame<100;frame++){
 }
 assert.equal(f.calls.draw,600);assert.equal(f.calls.pointer,18);
 assert.equal(s.attributeSetups,600);
-s.dispose();assert.equal(f.calls.deletedVao,6);assert.equal(f.calls.deletedBuffer,6);assert.equal(f.calls.deletedProgram,1);
+let cacheClears=0;s.hologramGeometry={clear(){cacheClears++;}};
+s.dispose();assert.equal(cacheClears,1);assert.equal(s.hologramGeometry,null);assert.equal(f.calls.deletedVao,6);assert.equal(f.calls.deletedBuffer,6);assert.equal(f.calls.deletedProgram,1);
 f=fakeGL(4);assert.throws(()=>new Scene(f.gl),/VAO unavailable/);
 assert.equal(f.calls.deletedVao,3);assert.equal(f.calls.deletedBuffer,6);assert.equal(f.calls.deletedProgram,1);
 assert.equal(f.state().vao,f.priorVao);assert.equal(f.state().buffer,f.priorBuffer);
