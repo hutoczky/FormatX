@@ -326,7 +326,9 @@ async function verifyMagChapters(browser, spec) {
           const trigger=section.querySelector('h2 .fx-mag-chapter-title');
           const box=trigger?.getBoundingClientRect();
           const css=trigger?getComputedStyle(trigger):null;
-          const visible=!!trigger && trigger.textContent.trim().length>3 && box.width>120 && box.height>44 &&
+          const titleText=trigger?.textContent.trim()||'';
+          // The intentional three-letter MAG keyword is verified exactly below.
+          const visible=!!trigger && (titleText.length>3 || (section.id==='experience'&&titleText==='MAG')) && box.width>120 && box.height>44 &&
             css.display!=='none' && css.visibility!=='hidden' && Number(css.opacity)>.6;
           return {section:section.id||section.className,visible,width:box?.width||0,height:box?.height||0,
             display:css?.display||'',visibility:css?.visibility||'',opacity:css?.opacity||'',

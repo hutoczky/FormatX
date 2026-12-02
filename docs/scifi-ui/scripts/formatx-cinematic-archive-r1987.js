@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1234,16 +1234,30 @@
       bridges.push(tube(point(q,0),point(q,1),.023,.86));
     }
     batches.push({hue:[.72,.60,1],tubes:bridges});
-    const cage=[],sides=9;
+    const sides=18;
     for(let ring=0;ring<2;ring++){
       const tilt=(ring?-.67:.67),r=1.04;
+      const ringTubes=[];
       const orbit=q=>{
         const a=2*Math.PI*q+phase*.6,x=r*Math.cos(a),y=r*Math.sin(a);
         return [center[0]+x,center[1]+y*Math.cos(tilt),center[2]+y*Math.sin(tilt)];
       };
-      for(let i=0;i<sides;i++)cage.push(tube(orbit(i/sides),orbit((i+1)/sides),.012,.52));
+      for(let i=0;i<sides;i++)ringTubes.push(tube(orbit(i/sides),orbit((i+1)/sides),.012,.60));
+      batches.push({hue:[.20,.83,1],tubes:ringTubes});
     }
-    batches.push({hue:[.20,.83,1],tubes:cage});
+    // R2500: a sparse spherical constellation, deterministic and depth-tested.
+    // Two batches of 18 samples, no point-sprite texture or extra context.
+    const golden=Math.PI*(3-Math.sqrt(5));
+    for(let batch=0;batch<2;batch++){
+      const sparks=[];
+      for(let j=0;j<18;j++){
+        const i=batch*18+j,y=1-2*(i+.5)/36,r=Math.sqrt(1-y*y),a=i*golden+phase*1.2;
+        const p=[center[0]+1.04*r*Math.cos(a),center[1]+1.04*y,center[2]+1.04*r*Math.sin(a)];
+        const b=[p[0],p[1]+.028,p[2]];
+        sparks.push(tube(p,b,.025,.66+.22*Math.cos(a)));
+      }
+      batches.push({hue:[.30,.88,1],tubes:sparks});
+    }
     return batches;
   }
   class MAGScene {
@@ -1937,10 +1951,11 @@ void main(){
           // Replace six disconnected rack boxes with four instanced batches
           // and a physical lit pedestal; do not allocate another GL context.
           if(typeof gl.drawArraysInstanced==='function'){
-            const cx=side*(mobile()?2.10:2.05),cy=.08,cz=.54;
+            // R2500: match the reference's left-of-centre, elevated chamber in portrait.
+            const cx=mobile()?-.87:side*2.05,cy=mobile()?.98:.08,cz=.54;
             const phase=pro*.75+travel*.65;
             const batches=hologramChamber([cx,cy,cz],phase,quality==='high');
-            for(const batch of batches){
+            for(const batch of (quality==='high'?batches:batches.slice(0,5))){
               let count=0;
               for(const tube of batch.tubes)this.packFilament(count++,tube.pose,tube.width,tube.alpha*sourceOpacity);
               this.drawFilaments(count,batch.hue,cam);

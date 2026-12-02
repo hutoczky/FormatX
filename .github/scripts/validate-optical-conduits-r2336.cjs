@@ -76,8 +76,8 @@ const chamber=new Function('filamentPose',s.slice(chamberStart,chamberEnd)+'retu
 let chamberSegments=0;
 for(const detail of [false,true])for(let i=0;i<=200;i++){
  const center=[2.1,.08,.54],batches=chamber(center,i/100,detail);
- assert.equal(batches.length,4);
- assert.deepEqual(batches.map(b=>b.tubes.length),detail?[18,18,10,18]:[12,12,6,18]);
+ assert.equal(batches.length,7);
+ assert.deepEqual(batches.map(b=>b.tubes.length),detail?[18,18,10,18,18,18,18]:[12,12,6,18,18,18,18]);
  for(const b of batches)for(const tube of b.tubes){
   const p=tube.pose;
   assert.ok([...p.midpoint,p.length,p.rotation,p.tilt,tube.width,tube.alpha].every(Number.isFinite));
