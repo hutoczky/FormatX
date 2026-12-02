@@ -93,12 +93,6 @@
       const compensate=closedEarlier&&!root.classList.contains('fx-seamless-loop-transfer');
       const before=compensate?button.getBoundingClientRect().top:0;
       for(const other of others)finishClose(other,'another-chapter');
-      if(compensate){
-        const delta=button.getBoundingClientRect().top-before;
-        if(Number.isFinite(delta)&&Math.abs(delta)>1){
-          window.scrollBy({top:delta,left:0,behavior:'instant'});
-        }
-      }
       section.dataset.fxMagPhase=reduced?'open':'opening';
       section.dataset.fxExpanded='true';
       button.setAttribute('aria-expanded','true');
@@ -110,6 +104,14 @@
         },OPEN_MS);
       }
       notify(section,true,origin);
+      // R2503: measure after BOTH disclosure mutations and their synchronous
+      // listeners. Measuring only the collapse misses the opening layout shift.
+      if(compensate){
+        const delta=button.getBoundingClientRect().top-before;
+        if(Number.isFinite(delta)&&Math.abs(delta)>1){
+          window.scrollBy({top:delta,left:0,behavior:'instant'});
+        }
+      }
     }else{
       button.setAttribute('aria-expanded','false');
       if(origin==='button'&&previous&&!reduced&&!document.hidden){
