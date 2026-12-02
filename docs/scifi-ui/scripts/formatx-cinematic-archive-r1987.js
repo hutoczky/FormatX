@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1192,6 +1192,12 @@
       rotation:Math.atan2(dx,dz),tilt:-Math.atan2(dy,Math.hypot(dx,dz))};
   }
   function filamentStrandOffset(strand,strands){return (strand-(strands-1)*.5)*.073;}
+  // R2494: paired spatial energy waves, reversible with scroll, fixed endpoints.
+  function filamentWave(t,phase,strand,strands){
+    const envelope=Math.sin(Math.PI*t)**2;
+    const angle=2*Math.PI*(t*1.25-phase)+(strands>1?strand*2*Math.PI/strands:0);
+    return [Math.sin(angle)*.095*envelope,Math.cos(angle)*.065*envelope];
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1934,8 +1940,8 @@ void main(){
         // filament geometry; higher tiers get subpixel-stable refinement.
         {
           const from=[-.16,.02,.56],to=[x-.13,y+.02,z-.06];
-          const segments=quality==='high'?(mobile()?4:6):(mobile()?2:3);
-          const strands=quality==='high'&&!mobile()?3:1;
+          const segments=quality==='high'?(mobile()?6:6):(mobile()?3:3);
+          const strands=quality==='high'?(mobile()?2:3):1;
           const bezier=(a,b,d,e,t)=>{
             const q=1-t;
             return q*q*q*a+3*q*q*t*b+3*q*t*t*d+t*t*t*e;
@@ -1947,8 +1953,9 @@ void main(){
             let prev=null;
             for(let k=0;k<=segments;k++){
               const sample=samples[k],t=sample.t;
-              const point=[sample.x,
-                bezier(from[1]+dy,from[1]+dy+.27,to[1]+dy+.31,to[1]+dy,t),sample.z];
+              const wave=filamentWave(t,transmission[0]+travel*.35,strand,strands);
+              const point=[sample.x+wave[0],
+                bezier(from[1]+dy,from[1]+dy+.27,to[1]+dy+.31,to[1]+dy,t)+wave[1],sample.z];
               if(prev){
                 const thickness=.010+strand*.001;
                 const pose=filamentPose(prev,point,thickness);

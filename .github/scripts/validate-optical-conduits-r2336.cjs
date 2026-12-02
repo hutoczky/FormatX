@@ -35,3 +35,16 @@ for(let i=0;i<=2000;i++){
 assert.ok(s.includes('this.mesh(this.filament,pose.midpoint'));
 assert.ok(s.includes('gl.deleteBuffer(this.filament.buffer);'));
 console.log('R2336 optical conduit geometry, centered strand and axis alignment: PASS '+count);
+
+// R2494: production wave is bounded and keeps physical attachment endpoints.
+const waveStart=s.indexOf('  function filamentWave('),waveEnd=s.indexOf('  class MAGScene',waveStart);
+const wave=new Function(s.slice(waveStart,waveEnd)+'return filamentWave;')();
+let waveSamples=0;
+for(const strands of [1,2,3])for(let strand=0;strand<strands;strand++)for(let p=0;p<=100;p++)for(let i=0;i<=100;i++){
+ const v=wave(i/100,p/100,strand,strands);
+ assert.ok(v.every(Number.isFinite)&&Math.abs(v[0])<=.09500001&&Math.abs(v[1])<=.06500001);
+ if(i===0||i===100)assert.ok(Math.hypot(...v)<1e-12);
+ waveSamples++;
+}
+assert.ok(s.includes('segments*strands<=18'));
+console.log('R2494 bounded spatial energy wave: PASS '+waveSamples);
