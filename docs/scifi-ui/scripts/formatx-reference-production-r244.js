@@ -17,10 +17,10 @@
     root.dataset.fxKeyboardNavigationInstalledR425 = 'true';
     root.dataset.fxKeyboardNavigationR425 = 'false';
     addEventListener('keydown', event => {
-      if (event.key === 'Tab') root.dataset.fxKeyboardNavigationR425 = 'true';
+      if (event.key === 'Tab') setData(root,'fxKeyboardNavigationR425','true');
     }, true);
     addEventListener('pointerdown', () => {
-      root.dataset.fxKeyboardNavigationR425 = 'false';
+      setData(root,'fxKeyboardNavigationR425','false');
       const skip = document.querySelector('.skip-link');
       if (skip === document.activeElement) skip.blur();
     }, { capture: true, passive: true });
@@ -54,8 +54,17 @@
   function setData(node,name,value){if(node&&node.dataset[name]!==value)node.dataset[name]=value;}
   function addClass(node,name){if(node&&!node.classList.contains(name))node.classList.add(name);}
 
+  // R2510: the compatibility layer and r268 must select the same branded
+  // owner, otherwise readiness events can move controls between topbars.
+  function referenceTopbar(bars) {
+    return bars.find(bar=>bar.querySelector(':scope > .brand'))||
+      bars.find(bar=>bar.querySelector('.brand'))||bars[0]||null;
+  }
+  function referenceMagLabel(lang) {
+    return lang==='en'?'Activate a living core response':'Az élő MAG reakciójának aktiválása';
+  }
   function ensureHeaderControls() {
-    const bar = document.querySelector('.topbar');
+    const bar = referenceTopbar(Array.from(document.querySelectorAll('.topbar')).filter(node=>node instanceof HTMLElement));
     if (!(bar instanceof HTMLElement)) return {};
 
     let mag = document.querySelector('.fx-reference-mag-button');
@@ -87,7 +96,7 @@
 
     const magText = root.lang === 'en' ? 'CORE' : 'MAG';
     if (mag.textContent !== magText) mag.textContent = magText;
-    setAttr(mag,'aria-label',root.lang === 'en' ? 'Focus the living core' : 'Az élő mag fókuszálása');
+    setAttr(mag,'aria-label',referenceMagLabel(root.lang));
     setAttr(menu,'aria-label',root.lang === 'en' ? 'Menu' : 'Menü');
 
     return { bar, mag, language, menu };

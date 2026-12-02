@@ -1041,3 +1041,34 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert(css.includes('.fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]::after'));
  console.log('R2338_SETTLED_PERIMETER_PASS '+JSON.stringify({samples,desktopWidthFactor:.82,mobileWidthFactor:.92,settledLight:.14,checkoutStatic:true,extraDrawCalls:0}));
  }
+
+// R2510: canonical header selection and label must agree with r268, even
+// when a legacy unbranded header is first in document order.
+{
+const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-reference-production-r244.js','utf8');
+const owner=fs.readFileSync('docs/scifi-ui/scripts/formatx-control-owner-r268.js','utf8');
+const a=source.indexOf('  function referenceTopbar('),b=source.indexOf('  function ensureHeaderControls(',a);
+const {referenceTopbar,referenceMagLabel}=new Function(source.slice(a,b)+'return {referenceTopbar,referenceMagLabel};')();
+const node=(direct,nested)=>({querySelector:selector=>selector===':scope > .brand'?(direct?{}:null):(direct||nested?{}:null)});
+const legacy=node(false,false),nested=node(false,true),branded=node(true,true);
+assert.equal(referenceTopbar([legacy,nested,branded]),branded);
+assert.equal(referenceTopbar([legacy,nested]),nested);
+assert.equal(referenceTopbar([legacy]),legacy);
+assert.equal(referenceTopbar([]),null);
+let label='',writes=0;
+const target={getAttribute:()=>label,setAttribute:(_,v)=>{label=v;writes++;}};
+const p=source.indexOf('  function setText('),q=source.indexOf('  function referenceTopbar(',p);
+const setAttr=new Function(source.slice(p,q)+'return setAttr;')();
+for(const lang of ['hu','en','hu']){
+ const expected=referenceMagLabel(lang);
+ assert(owner.includes("'"+expected+"'"));
+ for(let i=0;i<1000;i++){
+  setAttr(target,'aria-label',expected);
+  setAttr(target,'aria-label',referenceMagLabel(lang));
+ }
+}
+assert.equal(writes,3);
+assert(source.includes("setData(root,'fxKeyboardNavigationR425','true')"));
+assert(source.includes("setData(root,'fxKeyboardNavigationR425','false')"));
+console.log('R2510 canonical header owner and 6000 label reconciliations: PASS');
+}
