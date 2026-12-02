@@ -370,44 +370,20 @@
         [vertices[1], vertices[2]] = [vertices[2], vertices[1]];
         crystalNormal = crystalNormal.map(value => -value);
       }
-      const barycentric = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-      /* R1941e — two-sided closed shell no longer needs per-triangle expansion.
-         Removing overlap also removes software/mobile z-fighting speckles. */
-      const bodySeamOverlap=0;
-      const sphereCentre=bodySeamOverlap?[0,1,2].map(axis=>
-        (vertices[0].sphere[axis]+vertices[1].sphere[axis]+vertices[2].sphere[axis])/3
-      ):null;
-      vertices.forEach((item, index) => {
-        if(bodySeamOverlap){
-          const k=1+bodySeamOverlap;
-          sphere.push(
-            sphereCentre[0]+(item.sphere[0]-sphereCentre[0])*k,
-            sphereCentre[1]+(item.sphere[1]-sphereCentre[1])*k,
-            sphereCentre[2]+(item.sphere[2]-sphereCentre[2])*k
-          );
-          crystal.push(
-            centre[0]+(item.crystal[0]-centre[0])*k,
-            centre[1]+(item.crystal[1]-centre[1])*k,
-            centre[2]+(item.crystal[2]-centre[2])*k
-          );
-        }else{
-          sphere.push(...item.sphere);
-          crystal.push(...item.crystal);
-        }
+      // R2516: material weights are constant over a triangle. Emit the
+      // existing zero-overlap streams directly, without per-vertex closures
+      // or per-triangle temporary barycentric arrays.
+      const metalFacet=facet>=5.0&&facet<6.0;
+      const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):
+        (facet<2.0?(mobile?.985:(software?.94:.90)):
+        (software?.95:(mobile?.985:(constrained?.972:.978))));
+      const faceWeight=1-smoothWeight;
+      for(let index=0;index<3;index++){
+        const item=vertices[index];
+        sphere.push(...item.sphere);
+        crystal.push(...item.crystal);
         sphereNormals.push(...item.sphereNormal);
         const smoothNormal=item.crystalNormal||crystalNormal;
-        /* R1941f — the signature body keeps authored sharp silhouette geometry,
-           but uses the analytical smooth normal exclusively. Auxiliary geometry
-           may still retain a small face-normal contribution. */
-        // R2144: the machined raised armour is truly bevelled. A controlled
-        // contribution from its 3D face normal reveals the roof planes without
-        // the fully flat, per-triangle checkerboarding of earlier builds.
-        const metalFacet=facet>=5.0&&facet<6.0;
-        // R2177: avoid jagged per-triangle metal shading on the phone.
-        const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):
-          (facet<2.0?(mobile?.985:(software?.94:.90)):
-          (software?.95:(mobile?.985:(constrained?.972:.978))));
-        const faceWeight=1-smoothWeight;
         const hybridNormal=normalize([
           smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,
           smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,
@@ -415,9 +391,9 @@
         ]);
         crystalNormals.push(...hybridNormal);
         uvs.push(...item.uv);
-        barycentrics.push(...barycentric[index]);
+        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);
         facets.push(facet);
-      });
+      }
     }
 
     /* R1931 — clean P0-derived body topology.
@@ -2109,8 +2085,14 @@
       ? 'software-cortical-tissue-membrane-cartilage-energy-organ'
       : 'hardware-photographic-material-preserved';
 
+    const bootTimingStart=performance.now();
+    const publishBootTiming=(name,start)=>{
+      root.dataset[name]=(performance.now()-start).toFixed(2);
+    };
     let pendingProgram;
-    try { pendingProgram=beginProgram(gl,vertexSource,fragmentSource); }
+    try { pendingProgram=beginProgram(gl,vertexSource,fragmentSource);
+      publishBootTiming('fxMagShaderSubmitMsR2516',bootTimingStart);
+    }
     catch(error){
       console.warn('FormatX crystal organism unavailable:',error);
       stage.remove();
@@ -2140,13 +2122,17 @@
         return;
       }
       root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-ready' : 'sync-ready';
+      publishBootTiming('fxMagShaderReadyMsR2516',bootTimingStart);
       finishBoot(program);
     }
     finishWhenReady();
     return;
 
     function finishBoot(program) {
+    const geometryStart=performance.now();
     const geometry=buildOrganismGeometry(softwareRenderer);
+    publishBootTiming('fxMagGeometryBuildMsR2516',geometryStart);
+    const uploadStart=performance.now();
     root.dataset.fxCoreGeometryProfileR1603=softwareRenderer
       ? 'software-lite-photographic'
       : (mobile?'mobile-normal-photographic':'hardware-full-photographic');
@@ -2173,6 +2159,7 @@
     gl.uniform1f(uniforms.uLayer,0);
     let lastUploadedAspect=NaN;
     buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]));
+    publishBootTiming('fxMagBufferSetupMsR2516',uploadStart);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
@@ -2610,6 +2597,7 @@
         catch(error){scenePasses.delete(pass);console.warn('FormatX scene pass disabled:',error);}
       }
       if(root.dataset.fxCoreFirstFrameR1913!=='painted'){
+        publishBootTiming('fxMagFirstDrawSubmitMsR2516',begin);
         {const value=String('painted');if(root.dataset.fxCoreFirstFrameR1913!==value)root.dataset.fxCoreFirstFrameR1913='painted';}
         {const value=String('painted');if(stage.dataset.firstFrame!==value)stage.dataset.firstFrame='painted';}
       }

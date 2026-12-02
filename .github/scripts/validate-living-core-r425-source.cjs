@@ -187,3 +187,28 @@ for(const p of profiles){
 }
 console.log('R2515 exact vertex-stream parity: PASS '+profiles.length+' profiles, '+bytes+' bytes');
 }
+
+// R2516: preserve exact float32 output of the original triangle emitter.
+{
+const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+const optimized=renderer.slice(start,end);
+const anchor="      // R2516: material weights are constant over a triangle. Emit the\n      // existing zero-overlap streams directly, without per-vertex closures\n      // or per-triangle temporary barycentric arrays.\n      const metalFacet=facet>=5.0&&facet<6.0;\n      const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):\n        (facet<2.0?(mobile?.985:(software?.94:.90)):\n        (software?.95:(mobile?.985:(constrained?.972:.978))));\n      const faceWeight=1-smoothWeight;\n      for(let index=0;index<3;index++){\n        const item=vertices[index];\n        sphere.push(...item.sphere);\n        crystal.push(...item.crystal);\n        sphereNormals.push(...item.sphereNormal);\n        const smoothNormal=item.crystalNormal||crystalNormal;\n        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(...hybridNormal);\n        uvs.push(...item.uv);\n        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);\n        facets.push(facet);\n      }";
+const former="      const barycentric = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];\n      /* R1941e — two-sided closed shell no longer needs per-triangle expansion.\n         Removing overlap also removes software/mobile z-fighting speckles. */\n      const bodySeamOverlap=0;\n      const sphereCentre=bodySeamOverlap?[0,1,2].map(axis=>\n        (vertices[0].sphere[axis]+vertices[1].sphere[axis]+vertices[2].sphere[axis])/3\n      ):null;\n      vertices.forEach((item, index) => {\n        if(bodySeamOverlap){\n          const k=1+bodySeamOverlap;\n          sphere.push(\n            sphereCentre[0]+(item.sphere[0]-sphereCentre[0])*k,\n            sphereCentre[1]+(item.sphere[1]-sphereCentre[1])*k,\n            sphereCentre[2]+(item.sphere[2]-sphereCentre[2])*k\n          );\n          crystal.push(\n            centre[0]+(item.crystal[0]-centre[0])*k,\n            centre[1]+(item.crystal[1]-centre[1])*k,\n            centre[2]+(item.crystal[2]-centre[2])*k\n          );\n        }else{\n          sphere.push(...item.sphere);\n          crystal.push(...item.crystal);\n        }\n        sphereNormals.push(...item.sphereNormal);\n        const smoothNormal=item.crystalNormal||crystalNormal;\n        /* R1941f — the signature body keeps authored sharp silhouette geometry,\n           but uses the analytical smooth normal exclusively. Auxiliary geometry\n           may still retain a small face-normal contribution. */\n        // R2144: the machined raised armour is truly bevelled. A controlled\n        // contribution from its 3D face normal reveals the roof planes without\n        // the fully flat, per-triangle checkerboarding of earlier builds.\n        const metalFacet=facet>=5.0&&facet<6.0;\n        // R2177: avoid jagged per-triangle metal shading on the phone.\n        const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):\n          (facet<2.0?(mobile?.985:(software?.94:.90)):\n          (software?.95:(mobile?.985:(constrained?.972:.978))));\n        const faceWeight=1-smoothWeight;\n        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(...hybridNormal);\n        uvs.push(...item.uv);\n        barycentrics.push(...barycentric[index]);\n        facets.push(facet);\n      });";
+assert.ok(optimized.includes(anchor));
+const baseline=optimized.replace(anchor,former);
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false]];
+const build=(source,p)=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+let bytes=0;
+for(const p of profiles){
+ const a=build(baseline,p),b=build(optimized,p);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.microFibers,b.microFibers);assert.deepEqual(a.sizes,b.sizes);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2516 geometry bit mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+}
+for(const key of ['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516'])assert.ok(renderer.includes(key));
+console.log('R2516 triangle stream parity and boot stage timing: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
