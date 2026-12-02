@@ -5,10 +5,15 @@ assert.doesNotThrow(()=>new Function(s));
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t,host={};
+// R2490: resolve the production easing dependency in the isolated test scope.
+const easing=s.match(/^\s*const gateEase=([^\n]+);\s*$/m);
+assert.ok(easing,'Missing production gate easing');
+const gateEase=new Function('clamp','return ('+easing[1]+');')(clamp);
+assert.equal(gateEase(0),0);assert.equal(gateEase(1),1);
 const a=s.indexOf('  function cubeGeometry()'),b=s.indexOf('  function panelGeometry(',a);
 const {entryTransitProgress,corridorTransitProgress}=new Function('clamp','mix','smooth','entryReactorHost',s.slice(a,b)+'return {entryTransitProgress,corridorTransitProgress};')(clamp,mix,smooth,host);
 const x=s.indexOf('  function typographyHandoff('),y=s.indexOf('  function syncCinema(',x);
-const {typographyHandoff:reveal,typographyTransfer:transfer,holographicAssembly:assemble}=new Function('clamp','smooth','entryReactorHost','entryTransitProgress','corridorTransitProgress',s.slice(x,y)+'return {typographyHandoff,typographyTransfer,holographicAssembly};')(clamp,smooth,host,entryTransitProgress,corridorTransitProgress);
+const {typographyHandoff:reveal,typographyTransfer:transfer,holographicAssembly:assemble}=new Function('clamp','smooth','gateEase','entryReactorHost','entryTransitProgress','corridorTransitProgress',s.slice(x,y)+'return {typographyHandoff,typographyTransfer,holographicAssembly};')(clamp,smooth,gateEase,host,entryTransitProgress,corridorTransitProgress);
 let count=0;
 for(const limited of [false,true])for(const phone of [false,true])for(const scene of [{key:'systems',cinemaHost:host},{key:'diagnostics',cinemaHost:{}},{key:'licensing',cinemaHost:{}}]){
  let previous=[0,0,0];
