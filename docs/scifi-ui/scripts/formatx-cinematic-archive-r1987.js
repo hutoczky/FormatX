@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1246,18 +1246,33 @@
       batches.push({hue:[.20,.83,1],tubes:ringTubes});
     }
     // R2500: a sparse spherical constellation, deterministic and depth-tested.
-    // Two batches of 18 samples, no point-sprite texture or extra context.
+    // R2502: one constellation batch plus one physical system HUD. The HUD
+    // replaces the second sparkle batch, preserving draw and instance budgets.
     const golden=Math.PI*(3-Math.sqrt(5));
-    for(let batch=0;batch<2;batch++){
-      const sparks=[];
-      for(let j=0;j<18;j++){
-        const i=batch*18+j,y=1-2*(i+.5)/36,r=Math.sqrt(1-y*y),a=i*golden+phase*1.2;
-        const p=[center[0]+1.04*r*Math.cos(a),center[1]+1.04*y,center[2]+1.04*r*Math.sin(a)];
-        const b=[p[0],p[1]+.028,p[2]];
-        sparks.push(tube(p,b,.025,.66+.22*Math.cos(a)));
-      }
-      batches.push({hue:[.30,.88,1],tubes:sparks});
+    const sparks=[];
+    for(let j=0;j<18;j++){
+      const i=j*2,y=1-2*(i+.5)/36,r=Math.sqrt(1-y*y),a=i*golden+phase*1.2;
+      const p=[center[0]+1.04*r*Math.cos(a),center[1]+1.04*y,center[2]+1.04*r*Math.sin(a)];
+      sparks.push(tube(p,[p[0],p[1]+.028,p[2]],.025,.66+.22*Math.cos(a)));
     }
+    batches.push({hue:[.30,.88,1],tubes:sparks,role:'constellation'});
+    const inward=center[0]<0?1:-1,z=center[2]+.40;
+    const x0=center[0]+inward*.64,x1=center[0]+inward*.90,y0=center[1]-.36,y1=center[1]+.36;
+    const hud=[
+      tube([x0,y0,z],[x1,y0,z],.016,.78),tube([x1,y0,z],[x1,y1,z],.016,.78),
+      tube([x1,y1,z],[x0,y1,z],.016,.78),tube([x0,y1,z],[x0,y0,z],.016,.78)
+    ];
+    const corner=.07;
+    for(const [x,y,dx,dy] of [[x0,y0,inward,1],[x1,y0,-inward,1],[x1,y1,-inward,-1],[x0,y1,inward,-1]]){
+      hud.push(tube([x,y,z+.012],[x+dx*corner,y,z+.012],.024,.94));
+      hud.push(tube([x,y,z+.012],[x,y+dy*corner,z+.012],.024,.94));
+    }
+    for(let row=0;row<3;row++){
+      const y=center[1]+.19-row*.19,pulse=.15+.055*(1+Math.sin(phase*4.2+row*1.7));
+      hud.push(tube([x0+inward*.045,y,z+.018],[x0+inward*pulse,y,z+.018],.020,.86));
+      hud.push(tube([x1-inward*.052,y-.055,z+.018],[x1-inward*.018,y-.055,z+.018],.030,.96));
+    }
+    batches.push({hue:[.16,.92,1],tubes:hud,role:'system-hud'});
     return batches;
   }
   // R2501: physical circular hologram projector, based on the 3.62s film frame.
@@ -1962,7 +1977,7 @@ void main(){
           box(-2.30+.32*reveal,-.18,.05,.60,.055,.54,hue,.16,.8);break;
         case 'rotor':
           // The reference film visits a separate DNA instrument chamber.
-          // Replace six disconnected rack boxes with four instanced batches
+          // Replace disconnected rack boxes with instanced physical batches
           // and a physical lit pedestal; do not allocate another GL context.
           if(typeof gl.drawArraysInstanced==='function'){
             // R2500: match the reference's left-of-centre, elevated chamber in portrait.
@@ -1982,7 +1997,7 @@ void main(){
               this.packFilament(i,part.pose,part.width,part.alpha*sourceOpacity);
             }
             this.drawFilaments(projector.length,[.25,.87,1],cam);
-            setData(root,'fxArchiveHologramR2498','paired-dna-orbital-cage');
+            setData(root,'fxArchiveHologramR2498','paired-dna-orbital-cage-system-hud');
           }else{
             for(let j=0;j<5;j++){let t=j*Math.PI*.4+pro*1.7;box(sx+Math.sin(t)*.65,Math.cos(t)*.55,sz,.38,.045,.35,metal,t,.82);}
             box(sx,-.9,-.1,.12,2.3,.12,edge,pro*.35,.45);

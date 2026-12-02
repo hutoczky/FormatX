@@ -78,6 +78,8 @@ for(const detail of [false,true])for(let i=0;i<=200;i++){
  const center=[2.1,.08,.54],batches=chamber(center,i/100,detail);
  assert.equal(batches.length,7);
  assert.deepEqual(batches.map(b=>b.tubes.length),detail?[18,18,10,18,18,18,18]:[12,12,6,18,18,18,18]);
+ assert.equal(batches[5].role,'constellation');
+ assert.equal(batches[6].role,'system-hud');
  for(const b of batches)for(const tube of b.tubes){
   const p=tube.pose;
   assert.ok([...p.midpoint,p.length,p.rotation,p.tilt,tube.width,tube.alpha].every(Number.isFinite));
@@ -86,6 +88,11 @@ for(const detail of [false,true])for(let i=0;i<=200;i++){
   chamberSegments++;
  }
 }
+const lowChamber=chamber([-.87,.98,.54],.4,false);
+assert.deepEqual(lowChamber.slice(0,5).map(b=>b.tubes.length),[12,12,6,18,18]);
+assert.ok(lowChamber[6].tubes.every(t=>t.width>=.016&&t.width<=.030));
+assert.ok(s.includes("quality==='high'?batches:batches.slice(0,5)"));
+assert.ok(s.includes("paired-dna-orbital-cage-system-hud"));
 console.log('R2498 physical hologram chamber: PASS '+chamberSegments+' segments');
 
 // R2501: execute the actual projector geometry, verify circular closure,
