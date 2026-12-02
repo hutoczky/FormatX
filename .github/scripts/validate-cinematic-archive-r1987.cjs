@@ -564,6 +564,13 @@ async function evaluate(viewport,isMobile,browser){
   });
   assert.equal(scrollMetrics.sampleCount,32,'Scroll input benchmark must exercise real synchronous composition');
   console.log('ARCHIVE_SCROLL_INPUT_PROFILE_R2053',JSON.stringify({mode:isMobile?'mobile':'desktop',...scrollMetrics}));
+  const bootTiming=await page.evaluate(()=>{
+    const d=document.documentElement.dataset;
+    const keys=['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516'];
+    return Object.fromEntries(keys.map(key=>[key,d[key]===undefined?null:Number(d[key])]));
+  });
+  assert.ok(Object.values(bootTiming).every(value=>Number.isFinite(value)&&value>=0),'Native MAG boot timing missing or invalid: '+JSON.stringify(bootTiming));
+  console.log('MAG_BOOT_STAGE_TIMING_R2517',JSON.stringify({mode:isMobile?'mobile':'desktop',...bootTiming}));
   console.log('ARCHIVE_PASS',JSON.stringify({mode:isMobile?'mobile':'desktop',init,passed,coverage,native,restored}));
   await context.close();
 }

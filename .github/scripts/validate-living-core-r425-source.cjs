@@ -212,3 +212,25 @@ for(const p of profiles){
 for(const key of ['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516'])assert.ok(renderer.includes(key));
 console.log('R2516 triangle stream parity and boot stage timing: PASS '+profiles.length+' profiles, '+bytes+' bytes');
 }
+
+// R2517: exact scalar face-normal/centroid arithmetic parity.
+{
+const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+const optimized=renderer.slice(start,end),anchor="      // R2517: scalar edge and centroid arithmetic preserves the exact\n      // evaluation order while avoiding temporary edge/centroid arrays.\n      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;\n      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];\n      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;\n      const length=Math.hypot(nx,ny,nz)||1;\n      const crystalNormal=[nx/length,ny/length,nz/length];\n      const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;\n      /* R1556: retain outward winding as well as the corrected normal. */\n      if(crystalNormal[0]*cx+crystalNormal[1]*cy+crystalNormal[2]*cz<0){\n        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];\n        crystalNormal[0]=-crystalNormal[0];\n        crystalNormal[1]=-crystalNormal[1];\n        crystalNormal[2]=-crystalNormal[2];\n      }\n",former="      let crystalNormal = normalize(cross(\n        subtract(vertices[1].crystal, vertices[0].crystal),\n        subtract(vertices[2].crystal, vertices[0].crystal)\n      ));\n      const centre = [0, 1, 2].map(index => (\n        vertices[0].crystal[index] + vertices[1].crystal[index] + vertices[2].crystal[index]\n      ) / 3);\n      /* R1556 — normal correction alone was not enough: BACK-face culling uses\n         vertex winding, not the supplied normal. Reverse inward triangles so the\n         closed mineral shell cannot develop the black pin-holes seen in real\n         mobile captures. */\n      if (dot(crystalNormal, centre) < 0) {\n        [vertices[1], vertices[2]] = [vertices[2], vertices[1]];\n        crystalNormal = crystalNormal.map(value => -value);\n      }\n";
+assert.ok(optimized.includes(anchor));
+const baseline=optimized.replace(anchor,former);
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false]];
+const build=(source,p)=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+let bytes=0;
+for(const p of profiles){
+ const a=build(baseline,p),b=build(optimized,p);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.microFibers,b.microFibers);assert.deepEqual(a.sizes,b.sizes);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2517 geometry bit mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+}
+console.log('R2517 exact face-normal parity: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}

@@ -355,20 +355,21 @@
     }
 
     function triangle(vertices, facet) {
-      let crystalNormal = normalize(cross(
-        subtract(vertices[1].crystal, vertices[0].crystal),
-        subtract(vertices[2].crystal, vertices[0].crystal)
-      ));
-      const centre = [0, 1, 2].map(index => (
-        vertices[0].crystal[index] + vertices[1].crystal[index] + vertices[2].crystal[index]
-      ) / 3);
-      /* R1556 — normal correction alone was not enough: BACK-face culling uses
-         vertex winding, not the supplied normal. Reverse inward triangles so the
-         closed mineral shell cannot develop the black pin-holes seen in real
-         mobile captures. */
-      if (dot(crystalNormal, centre) < 0) {
-        [vertices[1], vertices[2]] = [vertices[2], vertices[1]];
-        crystalNormal = crystalNormal.map(value => -value);
+      // R2517: scalar edge and centroid arithmetic preserves the exact
+      // evaluation order while avoiding temporary edge/centroid arrays.
+      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const length=Math.hypot(nx,ny,nz)||1;
+      const crystalNormal=[nx/length,ny/length,nz/length];
+      const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;
+      /* R1556: retain outward winding as well as the corrected normal. */
+      if(crystalNormal[0]*cx+crystalNormal[1]*cy+crystalNormal[2]*cz<0){
+        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];
+        crystalNormal[0]=-crystalNormal[0];
+        crystalNormal[1]=-crystalNormal[1];
+        crystalNormal[2]=-crystalNormal[2];
       }
       // R2516: material weights are constant over a triangle. Emit the
       // existing zero-overlap streams directly, without per-vertex closures
