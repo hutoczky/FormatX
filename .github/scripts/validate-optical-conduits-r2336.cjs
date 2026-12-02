@@ -69,3 +69,21 @@ for(const [from,to] of [[[0,0,0],[1,1,2]],[[0,0,0],[0,2,0]],[[-.16,.02,.56],[1,.
 assert.equal(2*7+4,18);
 assert.ok(s.includes('this.packFilament(filamentCount++,filamentPose(a,b,.007),.007,alpha*.42)'));
 console.log('R2497 paired physical DNA transfer: PASS '+helixSamples);
+
+// R2498: actual chamber batches fit the existing 18-instance upload.
+const chamberStart=s.indexOf('  function hologramChamber('),chamberEnd=s.indexOf('  class MAGScene',chamberStart);
+const chamber=new Function('filamentPose',s.slice(chamberStart,chamberEnd)+'return hologramChamber;')(filamentPose);
+let chamberSegments=0;
+for(const detail of [false,true])for(let i=0;i<=200;i++){
+ const center=[2.1,.08,.54],batches=chamber(center,i/100,detail);
+ assert.equal(batches.length,4);
+ assert.deepEqual(batches.map(b=>b.tubes.length),detail?[18,18,10,18]:[12,12,6,18]);
+ for(const b of batches)for(const tube of b.tubes){
+  const p=tube.pose;
+  assert.ok([...p.midpoint,p.length,p.rotation,p.tilt,tube.width,tube.alpha].every(Number.isFinite));
+  assert.ok(p.length>0&&tube.alpha>=0&&tube.alpha<=1);
+  assert.ok(Math.hypot(...p.midpoint.map((x,j)=>x-center[j]))<=1.2);
+  chamberSegments++;
+ }
+}
+console.log('R2498 physical hologram chamber: PASS '+chamberSegments+' segments');

@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1212,6 +1212,40 @@
     const angle=2*Math.PI*(t*1.25-phase)+strand*Math.PI;
     return from.map((x,j)=>x+(to[j]-x)*t+radius*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle)));
   }
+  // R2498: an independent holographic DNA chamber, not a short transfer cable.
+  // Three-dimensional opposite-phase strands, base bridges and orbital cage
+  // share the existing instanced optical tube. Phase is absolute scroll state.
+  function hologramChamber(center,phase,detail){
+    const steps=detail?18:12,bridgeCount=detail?10:6;
+    const point=(q,strand)=>{
+      const a=2*Math.PI*(q*1.65+phase)+strand*Math.PI;
+      return [center[0]+.43*Math.cos(a),center[1]+(q-.5)*1.84,center[2]+.43*Math.sin(a)];
+    };
+    const tube=(a,b,width,alpha)=>({pose:filamentPose(a,b,width),width,alpha});
+    const batches=[];
+    for(let strand=0;strand<2;strand++){
+      const tubes=[];
+      for(let i=0;i<steps;i++)tubes.push(tube(point(i/steps,strand),point((i+1)/steps,strand),.043,.96));
+      batches.push({hue:[.69,.42,1],tubes});
+    }
+    const bridges=[];
+    for(let i=1;i<=bridgeCount;i++){
+      const q=i/(bridgeCount+1);
+      bridges.push(tube(point(q,0),point(q,1),.023,.86));
+    }
+    batches.push({hue:[.72,.60,1],tubes:bridges});
+    const cage=[],sides=9;
+    for(let ring=0;ring<2;ring++){
+      const tilt=(ring?-.67:.67),r=1.04;
+      const orbit=q=>{
+        const a=2*Math.PI*q+phase*.6,x=r*Math.cos(a),y=r*Math.sin(a);
+        return [center[0]+x,center[1]+y*Math.cos(tilt),center[2]+y*Math.sin(tilt)];
+      };
+      for(let i=0;i<sides;i++)cage.push(tube(orbit(i/sides),orbit((i+1)/sides),.012,.52));
+    }
+    batches.push({hue:[.20,.83,1],tubes:cage});
+    return batches;
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1893,13 +1927,32 @@ void main(){
       // its own mechanisms. On reverse-scroll it settles back into storage.
       sourceOpacity=.20+.80*smooth(pro/.30)*(1-.78*smooth((pro-.86)/.14));
       // Eight distinct physical retrieval sources; geometry and trajectories differ.
+      if(scene.source!=='rotor')setData(root,'fxArchiveHologramR2498','clear');
       switch(scene.source){
         case 'left-shelf':
           for(let j=0;j<3;j++){box(-2.15+j*.26,-.17,-.15,.11,1.35,.19,metal,-.13*j,.63);}
           box(-2.30+.32*reveal,-.18,.05,.60,.055,.54,hue,.16,.8);break;
         case 'rotor':
-          for(let j=0;j<5;j++){let t=j*Math.PI*.4+pro*1.7;box(sx+Math.sin(t)*.65,Math.cos(t)*.55,sz,.38,.045,.35,metal,t,.82);}
-          box(sx,-.9,-.1,.12,2.3,.12,edge,pro*.35,.45);break;
+          // The reference film visits a separate DNA instrument chamber.
+          // Replace six disconnected rack boxes with four instanced batches
+          // and a physical lit pedestal; do not allocate another GL context.
+          if(typeof gl.drawArraysInstanced==='function'){
+            const cx=side*(mobile()?2.10:2.05),cy=.08,cz=.54;
+            const phase=pro*.75+travel*.65;
+            const batches=hologramChamber([cx,cy,cz],phase,quality==='high');
+            for(const batch of batches){
+              let count=0;
+              for(const tube of batch.tubes)this.packFilament(count++,tube.pose,tube.width,tube.alpha*sourceOpacity);
+              this.drawFilaments(count,batch.hue,cam);
+            }
+            box(cx,cy-1.10,cz,1.35,.10,.88,[.26,.83,.94],0,.88,true);
+            setData(root,'fxArchiveHologramR2498','paired-dna-orbital-cage');
+          }else{
+            for(let j=0;j<5;j++){let t=j*Math.PI*.4+pro*1.7;box(sx+Math.sin(t)*.65,Math.cos(t)*.55,sz,.38,.045,.35,metal,t,.82);}
+            box(sx,-.9,-.1,.12,2.3,.12,edge,pro*.35,.45);
+            setData(root,'fxArchiveHologramR2498','rack-fallback');
+          }
+          break;
         case 'bottom-drawer':
           box(sx,-1.05,-.45,1.2,.48,.70,metal,.12,.75);
           box(sx,-.94+reveal*.46,.10,1.02,.035,.62,hue,-.08,.9);
