@@ -1770,6 +1770,12 @@
         titanium+=studioMetal*(1.0-.65*armorRecess);
         titanium*=1.0-.16*armorRecess*(1.0-fill);
         machinedSilver+=studioMetal*.65;
+        // R2495: cyan practical reflections on the existing titanium planes.
+        // Recesses stay dark; only the real polished inlay receives the stronger edge light.
+        float practicalRim=metalRim*metalRim*(.25+.75*metalSideSpec);
+        float practicalDepth=1.0-.78*armorRecess;
+        titanium+=vec3(.045,.20,.27)*practicalRim*practicalDepth;
+        machinedSilver+=vec3(.09,.32,.40)*(.40*practicalRim+.16*softboxB)*practicalDepth;
         titanium=mix(titanium,machinedSilver,polishedRib*.90);
         c=mix(c,titanium,machinedArmor*.99);
 
