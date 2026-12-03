@@ -40,7 +40,8 @@ function workAttribution(audits){
   })).sort((a,b)=>(b.durationMs??-1)-(a.durationMs??-1)).slice(0,20);
   const requests=items('network-requests').map(x=>({
     url:typeof x.url==='string'?x.url:null,
-    startMs:number(x.startTime),endMs:number(x.endTime),
+    startMs:number(x.networkRequestTime)??number(x.startTime),
+    endMs:number(x.networkEndTime)??number(x.endTime),
     transferBytes:number(x.transferSize),resourceBytes:number(x.resourceSize),
     resourceType:x.resourceType??null
   })).filter(x=>/^(Script|Stylesheet|Document)$/i.test(x.resourceType||''))
@@ -51,10 +52,49 @@ function workAttribution(audits){
     bootup:boot,longTasks:tasks,lateCriticalRequests:requests};
 }
 
+// R2530: report measured score loss and actionable asset-level evidence.
+function performanceEvidence(lhr){
+  const audits=lhr.audits||{};
+  const number=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const refs=lhr.categories?.performance?.auditRefs||[];
+  const weighted=refs.filter(r=>number(r.weight)>0&&number(audits[r.id]?.score)!==null);
+  const total=weighted.reduce((sum,r)=>sum+r.weight,0);
+  const scoreLoss=weighted.map(r=>({
+    id:r.id,weight:r.weight,score:audits[r.id].score,
+    pointsLost:100*r.weight*(1-audits[r.id].score)/total
+  })).sort((a,b)=>b.pointsLost-a.pointsLost);
+  const findNode=details=>{
+    const queue=[details];
+    while(queue.length){
+      const value=queue.shift();
+      if(!value||typeof value!=='object')continue;
+      if(value.type==='node'&&(typeof value.selector==='string'||typeof value.snippet==='string'))return value;
+      if(value.node&&typeof value.node==='object'&&(typeof value.node.selector==='string'||typeof value.node.snippet==='string'))return value.node;
+      for(const key of ['items','subItems','details','value'])if(value[key])queue.push(value[key]);
+      if(Array.isArray(value))queue.push(...value);
+    }
+    return null;
+  };
+  const legacy=audits['largest-contentful-paint-element']?.details;
+  const insight=audits['lcp-breakdown-insight']?.details;
+  const node=findNode(legacy)||findNode(insight);
+  const assetOpportunities=['unused-css-rules','unminified-css','unminified-javascript','unused-javascript','uses-responsive-images'].flatMap(id=>{
+    const items=audits[id]?.details?.items;
+    if(!Array.isArray(items))return [];
+    return items.filter(x=>typeof x.url==='string').map(x=>({
+      audit:id,url:x.url,wastedBytes:number(x.wastedBytes),wastedMs:number(x.wastedMs),totalBytes:number(x.totalBytes)
+    }));
+  }).sort((a,b)=>(b.wastedBytes??-1)-(a.wastedBytes??-1)).slice(0,30);
+  return {lighthouseVersion:lhr.lighthouseVersion??null,
+    lcpElement:node?.snippet??null,lcpSelector:node?.selector??null,
+    lcpNodeLabel:node?.nodeLabel??null,
+    lcpAuditError:audits['largest-contentful-paint-element']?.errorMessage??null,
+    scoreLoss,assetOpportunities};
+}
 const paintDetails=files.map((file,index)=>{
   const lhr=JSON.parse(fs.readFileSync(`${dir}/${file}`,'utf8'));
   const audits=lhr.audits||{};
-  const node=audits['largest-contentful-paint-element']?.details?.items?.[0]?.node;
+  const evidence=performanceEvidence(lhr);
   const opportunities=Object.values(audits).filter(a=>a?.details?.type==='opportunity')
     .map(a=>({id:a.id,title:a.title,ms:a.details?.overallSavingsMs||0,
       bytes:a.details?.overallSavingsBytes||0}))
@@ -65,7 +105,7 @@ const paintDetails=files.map((file,index)=>{
       savingsMs:a.details?.overallSavingsMs||0}))
     .sort((a,b)=>(b.savingsMs-a.savingsMs)||(a.score-b.score)).slice(0,13);
   const result={profile,run:index+1,
-    lcpElement:node?.snippet||null,lcpSelector:node?.selector||null,
+    ...evidence,
     lcpBreakdown:audits['lcp-breakdown-insight']?.details?.items?.slice(0,3)||[],
     lcpDiscovery:audits['lcp-discovery-insight']?.details?.items?.slice(0,2)||[],
     mainThread:audits['mainthread-work-breakdown']?.details?.items?.slice(0,8)||[],
@@ -80,6 +120,7 @@ const paintDetails=files.map((file,index)=>{
   };
   console.log('LIGHTHOUSE_DIAG '+JSON.stringify(result));
   console.log('LIGHTHOUSE_WORK_ATTRIBUTION '+JSON.stringify({profile,run:index+1,...result.workAttribution}));
+  console.log('LIGHTHOUSE_OPTIMIZATION_EVIDENCE '+JSON.stringify({profile,run:index+1,...evidence}));
   return result;
 });
 fs.writeFileSync(`${dir}/paint-diagnostics.json`,JSON.stringify({profile,paintDetails},null,2)+'\n');

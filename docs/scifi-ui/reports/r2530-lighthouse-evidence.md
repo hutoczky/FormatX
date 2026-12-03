@@ -1,0 +1,5 @@
+# R2530 — actionable Lighthouse evidence
+
+R2529 production, domains, archive WebGL and web performance contracts passed; Lighthouse failed desktop. Desktop median 91, LCP 1871.337ms, TBT 4.5ms. Mobile median 96, LCP 1355.945ms, TBT 125.756ms. Unused CSS opportunities 70,748–76,034 bytes on mobile, minifiable CSS 21,213 bytes, JS 29,100 bytes; estimated savings are not proven speedups. Existing LCP node fields and network timestamps were null in the reported logs.
+
+Read modern networkRequestTime/networkEndTime with legacy fallback, preserving real zero and unknown values; resolve nested LCP node evidence when present; expose category-weighted point losses and top 30 measured asset opportunities. Unknown nodes remain unknown. Add parser regression tests to the actual Lighthouse workflow before installation and preserve existing real-experience measurement gates. Existing and new fixture tests pass in isolated V8. No runtime, graphics, scoring thresholds or audit settings modified. No performance gain or pixel parity claimed; actual CI validation pending.

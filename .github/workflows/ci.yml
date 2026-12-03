@@ -9,6 +9,7 @@ on:
       - 'lighthouserc.mobile.json'
       - '.github/workflows/ci.yml'
       - '.github/scripts/report-lighthouse-metrics.cjs'
+      - '.github/scripts/validate-lighthouse-attribution-r2512.cjs'
   push:
     branches: [master]
     paths:
@@ -17,6 +18,7 @@ on:
       - 'lighthouserc.mobile.json'
       - '.github/workflows/ci.yml'
       - '.github/scripts/report-lighthouse-metrics.cjs'
+      - '.github/scripts/validate-lighthouse-attribution-r2512.cjs'
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+
+      - name: Validate Lighthouse diagnostic parser
+        run: node .github/scripts/validate-lighthouse-attribution-r2512.cjs
 
       - name: Install dependencies
         run: npm install -g @lhci/cli@0.13.x
