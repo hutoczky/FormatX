@@ -290,8 +290,19 @@
       }catch(error){finished=true;iterator.return();onAbort(error);return;}
       const elapsed=now()-start;
       cpuMs+=elapsed;maxSliceMs=Math.max(maxSliceMs,elapsed);sliceCount++;
-      if(step.done){finished=true;onReady(step.value,cpuMs,{maxSliceMs,sliceCount});}
-      else enqueue(slice);
+      if(step.done){
+        finished=true;
+        const completedAt=now();
+        // R2526: isolate the final CPU mesh unit from GPU initialization.
+        // Keep ownership until the next real task, rechecking cancellation.
+        let delivered=false;
+        enqueue(()=>{
+          if(delivered)return;
+          delivered=true;
+          if(!isAlive()){onAbort();return;}
+          onReady(step.value,cpuMs,{maxSliceMs,sliceCount,completedAt,handoffMs:Math.max(0,now()-completedAt)});
+        });
+      }else enqueue(slice);
     }
     enqueue(slice);
   }
@@ -2190,7 +2201,8 @@
       runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),
         ()=>stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
-          publishBootTiming('fxMagGeometryBuildMsR2516',geometryStart);
+          root.dataset.fxMagGeometryBuildMsR2516=Math.max(0,stats.completedAt-geometryStart).toFixed(2);
+          root.dataset.fxMagGeometryHandoffMsR2526=stats.handoffMs.toFixed(2);
           root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
           root.dataset.fxMagGeometryMaxSliceMsR2525=stats.maxSliceMs.toFixed(2);
           root.dataset.fxMagGeometrySliceCountR2525=String(stats.sliceCount);

@@ -398,3 +398,19 @@ for(const p of profiles){
 assert.ok(renderer.includes('values.length=0;\n      yield;'));
 console.log('R2525 exact sliced geometry and per-slice timing: PASS');
 }
+
+// R2526: CPU completion and GPU ownership transfer must be separate tasks.
+{
+const a=renderer.indexOf('  function runGeometrySlices('),b=renderer.indexOf('  function* buildOrganismGeometrySteps(',a);
+assert.ok(a>=0&&b>a);
+const run=new Function(renderer.slice(a,b)+'return runGeometrySlices;')();
+let clock=0,queue=[],ready=0,aborted=0,alive=true,stats;
+function* mesh(){clock+=4;yield;clock+=2;return 'complete';}
+const start=()=>run(mesh(),()=>alive,(value,cpu,info)=>{assert.equal(value,'complete');assert.equal(cpu,6);stats=info;ready++;},()=>{aborted++;},()=>clock,fn=>queue.push(fn));
+start();assert.equal(queue.length,1);queue.shift()();assert.equal(ready,0);assert.equal(queue.length,1);
+clock+=5;const handoff=queue.shift();handoff();handoff();assert.equal(ready,1);assert.equal(aborted,0);assert.equal(stats.completedAt,6);assert.equal(stats.handoffMs,5);assert.equal(stats.maxSliceMs,6);assert.equal(stats.sliceCount,1);
+clock=0;queue=[];start();queue.shift()();alive=false;const cancel=queue.shift();cancel();cancel();assert.equal(ready,1);assert.equal(aborted,1);assert.equal(queue.length,0);
+assert.ok(renderer.includes('fxMagGeometryHandoffMsR2526'));
+assert.ok(renderer.includes('stats.completedAt-geometryStart'));
+console.log('R2526 isolated GPU handoff, exact-once ownership and cancellation: PASS');
+}

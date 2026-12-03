@@ -1,0 +1,5 @@
+# R2526 — isolate complete mesh from GPU initialization
+
+R2525 production, domains, archive WebGL and web performance contracts passed. Lighthouse median desktop 91, mobile 97; desktop TBT median 17ms (one 882ms outlier), mobile 4.663ms (one 241.603ms outlier). Browser archive geometry wall/CPU/longest slice desktop 82.3/58.8/15.9ms, mobile 43.4/24/8ms; GPU setup desktop 1.9ms, mobile 94.4ms. These are isolated samples, not causal evidence.
+
+Separate final mesh processing from GPU initialization using the existing real task scheduler, with a liveness recheck and exactly-once handoff. No partial geometry, quality or audit-specific changes. Keep geometry wall time measured to completion; export handoff wait separately through browser proof. Existing R2515–R2525 regressions and new deterministic handoff checks executed in isolated V8: 11 PASS entries; frozen ten-profile comparison remains byte-identical. Additional task can increase wall-clock startup time and cannot guarantee shorter individual GPU driver calls. Full browser CI, deployment, actual performance impact and video pixel parity remain unverified.
