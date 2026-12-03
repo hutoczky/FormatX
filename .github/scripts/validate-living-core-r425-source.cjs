@@ -414,3 +414,31 @@ assert.ok(renderer.includes('fxMagGeometryHandoffMsR2526'));
 assert.ok(renderer.includes('stats.completedAt-geometryStart'));
 console.log('R2526 isolated GPU handoff, exact-once ownership and cancellation: PASS');
 }
+
+// R2527: identical language notifications must not replace text nodes.
+{
+const from=mini.indexOf('const COPY='),to=mini.indexOf('function addStyle()',from);
+const start=mini.indexOf('  function syncCopy(){'),end=mini.indexOf('\n  launcher.addEventListener',start);
+assert.ok(from>=0&&to>from&&start>=0&&end>start);
+let writes=0;
+const dataset=new Proxy({}, {set(o,k,v){writes++;o[k]=v;return true;}});
+const root={lang:'hu',dataset};
+function element(){
+ let content='',title='',attrs={};
+ return {get textContent(){return content;},set textContent(v){writes++;content=v;},
+  get title(){return title;},set title(v){writes++;title=v;},
+  getAttribute:k=>attrs[k]??null,setAttribute(k,v){writes++;attrs[k]=v;}};
+}
+function button(key,type){const span=element(),b=element();return {dataset:{[type]:key},querySelector:k=>k==='span'?span:b,span,b};}
+const actions=['ask','menu','sound','language','shape'].map(k=>button(k,'action'));
+const nav=['hero','experience','capabilities','pricing','system','resources'].map(k=>button(k,'section'));
+const launcher=element(),title=element(),subtitle=element(),close=element(),controlLabel=element(),navLabel=element(),foot=element();
+const sync=new Function('root','launcher','title','subtitle','close','controlLabel','navLabel','foot','actions','nav',mini.slice(from,to)+mini.slice(start,end)+'return syncCopy;')(root,launcher,title,subtitle,close,controlLabel,navLabel,foot,{querySelectorAll:()=>actions},{querySelectorAll:()=>nav});
+sync();const initial=writes;assert.ok(initial>0);assert.equal(root.dataset.fxMiniMagLanguageR459,'hu');assert.equal(actions[0].b.textContent,'Kérdezz');
+for(let i=0;i<2000;i++)sync();assert.equal(writes,initial);
+root.lang='en';sync();assert.equal(root.dataset.fxMiniMagLanguageR459,'en');assert.equal(actions[0].b.textContent,'Ask');assert.equal(nav[0].b.textContent,'Home');
+const english=writes;sync();assert.equal(writes,english);
+nav[0].b.textContent='wrong';sync();assert.equal(nav[0].b.textContent,'Home');assert.equal(writes,english+2);
+root.lang='hu';sync();assert.equal(actions[0].b.textContent,'Kérdezz');assert.equal(nav[0].b.textContent,'Kezdőlap');
+console.log('R2527 Mini MAG copy reconciliation: PASS 2000 unchanged events, bilingual round trip and repair');
+}

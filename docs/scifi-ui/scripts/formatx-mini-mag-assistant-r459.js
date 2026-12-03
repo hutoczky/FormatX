@@ -14,7 +14,7 @@ const COPY={
 };
 function language(){return root.lang==='en'?'en':'hu';}
 function node(tag,className){const el=document.createElement(tag);if(className)el.className=className;return el;}
-function setPair(button,pair){const over=button.querySelector('span'),main=button.querySelector('b');if(over)over.textContent=pair[0];if(main)main.textContent=pair[1];}
+function setPair(button,pair){const over=button.querySelector('span'),main=button.querySelector('b');if(over&&over.textContent!==pair[0])over.textContent=pair[0];if(main&&main.textContent!==pair[1])main.textContent=pair[1];}
 function addStyle(){if(document.querySelector('link[data-fx-mini-mag-assistant-r459]'))return;const link=document.createElement('link');link.rel='stylesheet';link.href=STYLE;link.dataset.fxMiniMagAssistantR459='true';document.head.appendChild(link);}
 function visibleButton(selector){return Array.from(document.querySelectorAll(selector)).find(item=>{if(!(item instanceof HTMLButtonElement))return false;const style=getComputedStyle(item),rect=item.getBoundingClientRect();return !item.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>.02&&rect.width>0&&rect.height>0;})||document.querySelector(selector);}
 function clickButton(selector){const target=visibleButton(selector);if(target instanceof HTMLButtonElement){target.click();return true;}return false;}
@@ -40,7 +40,21 @@ function install(){
   const navLabel=node('span','fx-mini-mag-section-label-r459'),nav=node('div','fx-mini-mag-nav-r459');for(const id of SECTION_IDS)nav.appendChild(buildNav(id));const foot=node('div','fx-mini-mag-foot-r459');
   panel.append(head,controlLabel,actions,navLabel,nav,foot);host.append(panel,launcher);document.body.appendChild(host);
   function setOpen(open,focusPanel=false){host.dataset.open=open?'true':'false';launcher.setAttribute('aria-expanded',String(open));panel.setAttribute('aria-hidden',String(!open));root.dataset.fxMiniMagPanelR459=open?'open':'closed';if(open){window.FormatXCoreMobileV69?.pulse?.({phase:'mini-mag-open',x:.18,y:-.12});if(focusPanel)close.focus({preventScroll:true});}else if(document.activeElement&&panel.contains(document.activeElement))launcher.focus({preventScroll:true});scheduleContextSafety('panel-state');}
-  function syncCopy(){const c=COPY[language()];launcher.setAttribute('aria-label',c.launcher);launcher.title=c.launcher;title.textContent=c.title;subtitle.textContent=c.subtitle;close.setAttribute('aria-label',c.close);close.title=c.close;controlLabel.textContent=c.controls;navLabel.textContent=c.navigation;foot.textContent=c.foot;actions.querySelectorAll('[data-action]').forEach(button=>setPair(button,c[button.dataset.action]));nav.querySelectorAll('[data-section]').forEach(button=>setPair(button,c[button.dataset.section]));root.dataset.fxMiniMagLanguageR459=language();}
+  // R2527: language events and BFCache restoration may repeat the current
+  // language. Keep the existing DOM nodes and avoid unnecessary text writes.
+  function syncCopy(){
+    const lang=language(),c=COPY[lang];
+    const attr=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value);};
+    const text=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+    const tooltip=(el,value)=>{if(el.title!==value)el.title=value;};
+    attr(launcher,'aria-label',c.launcher);tooltip(launcher,c.launcher);
+    text(title,c.title);text(subtitle,c.subtitle);
+    attr(close,'aria-label',c.close);tooltip(close,c.close);
+    text(controlLabel,c.controls);text(navLabel,c.navigation);text(foot,c.foot);
+    actions.querySelectorAll('[data-action]').forEach(button=>setPair(button,c[button.dataset.action]));
+    nav.querySelectorAll('[data-section]').forEach(button=>setPair(button,c[button.dataset.section]));
+    if(root.dataset.fxMiniMagLanguageR459!==lang)root.dataset.fxMiniMagLanguageR459=lang;
+  }
   launcher.addEventListener('click',()=>setOpen(host.dataset.open!=='true',true));close.addEventListener('click',()=>setOpen(false));
   actions.addEventListener('click',event=>{const button=event.target instanceof Element?event.target.closest('[data-action]'):null;if(!(button instanceof HTMLButtonElement))return;const action=button.dataset.action;let handled=false;if(action==='ask')handled=openAsk();else if(action==='menu')handled=toggleMenu();else if(action==='sound')handled=toggleSound();else if(action==='language')handled=toggleLanguage();else if(action==='shape')handled=triggerLivingResponse();root.dataset.fxMiniMagLastActionR459=handled?String(action):`${action}-unavailable`;if(action==='ask'||action==='menu')setOpen(false);});
   nav.addEventListener('click',event=>{const button=event.target instanceof Element?event.target.closest('[data-section]'):null;if(!(button instanceof HTMLButtonElement))return;if(scrollToSection(button.dataset.section||''))setOpen(false);});
