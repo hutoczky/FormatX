@@ -566,10 +566,12 @@ async function evaluate(viewport,isMobile,browser){
   console.log('ARCHIVE_SCROLL_INPUT_PROFILE_R2053',JSON.stringify({mode:isMobile?'mobile':'desktop',...scrollMetrics}));
   const bootTiming=await page.evaluate(()=>{
     const d=document.documentElement.dataset;
-    const keys=['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516'];
+    const keys=['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516','fxMagGeometryCpuMsR2523','fxMagGeometryMaxSliceMsR2525','fxMagGeometrySliceCountR2525'];
     return Object.fromEntries(keys.map(key=>[key,d[key]===undefined?null:Number(d[key])]));
   });
   assert.ok(Object.values(bootTiming).every(value=>Number.isFinite(value)&&value>=0),'Native MAG boot timing missing or invalid: '+JSON.stringify(bootTiming));
+  assert.ok(Number.isInteger(bootTiming.fxMagGeometrySliceCountR2525)&&bootTiming.fxMagGeometrySliceCountR2525>=1,'Invalid slice count');
+  assert.ok(bootTiming.fxMagGeometryMaxSliceMsR2525<=bootTiming.fxMagGeometryCpuMsR2523+.01,'Slice exceeds accumulated CPU duration');
   console.log('MAG_BOOT_STAGE_TIMING_R2517',JSON.stringify({mode:isMobile?'mobile':'desktop',...bootTiming}));
   console.log('ARCHIVE_PASS',JSON.stringify({mode:isMobile?'mobile':'desktop',init,passed,coverage,native,restored}));
   await context.close();

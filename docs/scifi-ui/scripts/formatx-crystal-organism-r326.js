@@ -279,7 +279,7 @@
   // R2523: the production path cooperatively yields between complete mesh
   // units. The synchronous drain remains available for exact geometry tests.
   function runGeometrySlices(iterator,isAlive,onReady,onAbort,now,enqueue){
-    let cpuMs=0,finished=false;
+    let cpuMs=0,maxSliceMs=0,sliceCount=0,finished=false;
     function slice(){
       if(finished)return;
       if(!isAlive()){finished=true;iterator.return();onAbort();return;}
@@ -288,8 +288,9 @@
       try{
         do{step=iterator.next();}while(!step.done&&now()-start<8);
       }catch(error){finished=true;iterator.return();onAbort(error);return;}
-      cpuMs+=now()-start;
-      if(step.done){finished=true;onReady(step.value,cpuMs);}
+      const elapsed=now()-start;
+      cpuMs+=elapsed;maxSliceMs=Math.max(maxSliceMs,elapsed);sliceCount++;
+      if(step.done){finished=true;onReady(step.value,cpuMs,{maxSliceMs,sliceCount});}
       else enqueue(slice);
     }
     enqueue(slice);
@@ -968,11 +969,18 @@
       }
     }
 
+    // R2525: convert and release each completed CPU stream independently.
+    // Yield at stream boundaries; never expose a partially built mesh.
+    const count=facets.length,arrays=[];
+    for(const values of [sphere, crystal, sphereNormals, crystalNormals, uvs, barycentrics, facets]){
+      arrays.push(new Float32Array(values));
+      values.length=0;
+      yield;
+    }
     return {
-      arrays: [sphere, crystal, sphereNormals, crystalNormals, uvs, barycentrics, facets]
-        .map(values => new Float32Array(values)),
+      arrays,
       sizes: [3, 3, 3, 3, 2, 3, 1],
-      count: facets.length,
+      count,
       tendrils: tendrilCount,
       microFibers: microFiberCount,
       topology: `${latitudeSegments}x${longitudeSegments}-cortical-organic-core-plus-${tendrilCount}-native-tendrils-r1723`
@@ -2181,9 +2189,11 @@
       const geometryStart=performance.now();
       runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),
         ()=>stage.isConnected&&!gl.isContextLost(),
-        (geometry,cpuMs)=>{
+        (geometry,cpuMs,stats)=>{
           publishBootTiming('fxMagGeometryBuildMsR2516',geometryStart);
           root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
+          root.dataset.fxMagGeometryMaxSliceMsR2525=stats.maxSliceMs.toFixed(2);
+          root.dataset.fxMagGeometrySliceCountR2525=String(stats.sliceCount);
           finishBoot(program,geometry);
         },
         error=>{

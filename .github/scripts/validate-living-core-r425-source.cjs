@@ -367,3 +367,34 @@ assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwa
 assert.ok(renderer.includes('fxMagGeometryCpuMsR2523'));
 console.log('R2523 cooperative geometry scheduling, cancellation and failure: PASS');
 }
+
+// R2525: timing statistics and actual sliced output against the frozen baseline.
+{
+const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
+assert.ok(from>=0&&to>from);
+const factory=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',renderer.slice(from,to)+'return {runGeometrySlices,buildOrganismGeometrySteps};');
+const reference=require('./fixtures/mag-geometry-r2514.cjs');
+const profiles=[[false,false,false,false,false],[true,true,true,false,true]];
+for(const p of profiles){
+ const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+ const api=factory(...args),iterator=api.buildOrganismGeometrySteps(p[4]);
+ let clock=0,queued=[],result=null;
+ const timed={next(){clock+=3;return iterator.next();},return(){return iterator.return();}};
+ api.runGeometrySlices(timed,()=>true,(value,ms,stats)=>{result={value,ms,stats};},()=>{throw Error('unexpected abort');},()=>clock,fn=>queued.push(fn));
+ assert.equal(result,null);
+ while(queued.length)queued.shift()();
+ assert.ok(result.stats.sliceCount>1);
+ assert.equal(result.stats.maxSliceMs,9);
+ assert.equal(result.ms,clock);
+ const a=reference(...args)(p[4]),b=result.value;
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.microFibers,b.microFibers);assert.equal(a.tendrils,b.tendrils);
+ assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2525 sliced output mismatch '+p+' '+i+' '+k);
+ }
+}
+assert.ok(renderer.includes('values.length=0;\n      yield;'));
+console.log('R2525 exact sliced geometry and per-slice timing: PASS');
+}
