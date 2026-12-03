@@ -56,3 +56,47 @@ assert.equal(restoreDesktop(),true);
 assert.equal(layoutRoot.dataset.fxReferenceHeaderScope,'desktop-canonical-owner-r2524');
 assert.deepEqual(queries,['.fx-reference-menu-button','script[data-fx-control-owner-r268]']);
 console.log('R2524 canonical desktop header guard and visible owner health; R2509 audio observer PASS');
+
+// R2529: compare the previous and current health predicate without weakening
+// visibility, size, parent ownership or retired-control requirements.
+{
+const from=controls.indexOf('function visibleControl(node)'),to=controls.indexOf('function bindControlObserver(',from);
+assert.ok(from>=0&&to>from);
+const before="function visibleControl(node){if(!(node instanceof HTMLElement)||node.hidden||node.getAttribute('aria-hidden')==='true')return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>.02&&rect.width>=40&&rect.height>=40;}\nfunction healthy(hero,mobile){const topbar=canonicalTopbar(),currentMenu=document.getElementById('menu-toggle'),mag=topbar?.querySelector(':scope > .fx-reference-mag-button'),lang=topbar?.querySelector(':scope > .fx-language-toggle'),controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264'),grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space'),sound=controls?.querySelector(':scope > .fx-three-sound'),ask=controls?.querySelector('.fx-reference-ask');return topbar instanceof HTMLElement&&Boolean(topbar.querySelector('.brand'))&&mag instanceof HTMLButtonElement&&mag.parentElement===topbar&&visibleControl(mag)&&lang instanceof HTMLButtonElement&&lang.parentElement===topbar&&visibleControl(lang)&&currentMenu instanceof HTMLButtonElement&&currentMenu.classList.contains('fx-reference-menu-button')&&currentMenu.parentElement===topbar&&visibleControl(currentMenu)&&controls instanceof HTMLElement&&controls.parentElement===space&&(mobile||visibleControl(sound))&&visibleControl(ask)&&!controls.querySelector('.fx-reference-pause');}\n";
+const after=controls.slice(from,to);
+let styleReads=0,rectReads=0;
+class E{
+ constructor(){this.hidden=false;this.parentElement=null;this.styleState={display:'block',visibility:'visible',opacity:'1'};this.rect={width:44,height:44};this.attrs={};this.nodes={};this.classList={contains:()=>true};}
+ querySelector(key){return this.nodes[key]||null;}
+ getAttribute(key){return this.attrs[key]??null;}
+ getBoundingClientRect(){rectReads++;return this.rect;}
+}
+class B extends E{}
+function setup(){
+ const topbar=new E(),hero=new E(),grid=new E(),space=new E(),group=new E(),mag=new B(),lang=new B(),menu=new B(),sound=new B(),ask=new B();
+ topbar.nodes={'.brand':new E(),':scope > .fx-reference-mag-button':mag,':scope > .fx-language-toggle':lang};
+ mag.parentElement=lang.parentElement=menu.parentElement=topbar;
+ hero.nodes={'.fx-reference-controls-r204.fx-reference-controls-r264':group,':scope > .hero-grid':grid};
+ grid.nodes[':scope > .hero-space']=space;group.parentElement=space;
+ group.nodes={':scope > .fx-three-sound':sound,'.fx-reference-ask':ask};
+ return {topbar,hero,grid,space,group,mag,lang,menu,sound,ask};
+}
+function run(source,state,mobile){
+ styleReads=rectReads=0;
+ const fn=new Function('HTMLElement','HTMLButtonElement','canonicalTopbar','document','getComputedStyle',source+'return healthy;')(E,B,()=>state.topbar,{getElementById:()=>state.menu},node=>{styleReads++;return node.styleState;});
+ const result=fn(state.hero,mobile);
+ return {result,styleReads,rectReads};
+}
+let cases=0,saved=0;
+const mutations=[s=>{},s=>{s.menu.parentElement=null;},s=>{s.group.parentElement=null;},s=>{s.group.nodes['.fx-reference-pause']=new E();},s=>{s.mag.hidden=true;},s=>{s.lang.attrs['aria-hidden']='true';},s=>{s.menu.styleState.display='none';},s=>{s.sound.styleState.visibility='hidden';},s=>{s.ask.styleState.opacity='.01';},s=>{s.ask.rect.width=39;},s=>{s.mag.styleState.opacity='bad';},s=>{s.topbar.nodes['.brand']=null;},s=>{s.group.nodes['.fx-reference-ask']=null;}];
+for(const mobile of [false,true])for(const mutate of mutations){
+ const state=setup();mutate(state);
+ const a=run(before,state,mobile),b=run(after,state,mobile);
+ assert.equal(a.result,b.result);assert.ok(b.styleReads<=a.styleReads);assert.ok(b.rectReads<=a.rectReads);
+ saved+=a.rectReads-b.rectReads;cases++;
+}
+assert.ok(saved>0);
+const missing=setup();missing.group.nodes['.fx-reference-pause']=new E();
+assert.deepEqual(run(after,missing,false),{result:false,styleReads:0,rectReads:0});
+console.log('R2529 equivalent header health: PASS '+cases+' scenarios, '+saved+' unnecessary rect reads eliminated in fixture');
+}
