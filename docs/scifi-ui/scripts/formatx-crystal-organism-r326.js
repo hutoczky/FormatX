@@ -762,34 +762,35 @@
     yield;
 
     function guardianTriangle(vertices,facet,origin=[0,0,0]){
-      let faceNormal=normalize(cross(
-        subtract(vertices[1].crystal,vertices[0].crystal),
-        subtract(vertices[2].crystal,vertices[0].crystal)
-      ));
-      const centre=[0,1,2].map(axis=>
-        (vertices[0].crystal[axis]+vertices[1].crystal[axis]+vertices[2].crystal[axis])/3
-      );
-      const localCentre=subtract(centre,origin);
-      if(dot(faceNormal,localCentre)<0){
+      // R2532: scalar optical surface emission. Preserve the previous
+      // outward-facing winding and exact normalization arithmetic.
+      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const length=Math.hypot(nx,ny,nz)||1;
+      nx/=length;ny/=length;nz/=length;
+      const cx=(a[0]+b[0]+c[0])/3-origin[0];
+      const cy=(a[1]+b[1]+c[1])/3-origin[1];
+      const cz=(a[2]+b[2]+c[2])/3-origin[2];
+      if(nx*cx+ny*cy+nz*cz<0){
         [vertices[1],vertices[2]]=[vertices[2],vertices[1]];
-        faceNormal=faceNormal.map(value=>-value);
+        nx=-nx;ny=-ny;nz=-nz;
       }
-      const barycentric=[[1,0,0],[0,1,0],[0,0,1]];
-      vertices.forEach((item,index)=>{
-        sphere.push(...item.sphere);
-        crystal.push(...item.crystal);
-        sphereNormals.push(...item.sphereNormal);
-        const smoothNormal=item.crystalNormal||faceNormal;
-        const hybridNormal=normalize([
-          smoothNormal[0]*.78+faceNormal[0]*.22,
-          smoothNormal[1]*.78+faceNormal[1]*.22,
-          smoothNormal[2]*.78+faceNormal[2]*.22
-        ]);
-        crystalNormals.push(...hybridNormal);
-        uvs.push(...item.uv);
-        barycentrics.push(...barycentric[index]);
+      for(let index=0;index<3;index++){
+        const item=vertices[index],smooth=item.crystalNormal;
+        sphere.push(item.sphere[0],item.sphere[1],item.sphere[2]);
+        crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);
+        sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);
+        const hx=(smooth?smooth[0]:nx)*.78+nx*.22;
+        const hy=(smooth?smooth[1]:ny)*.78+ny*.22;
+        const hz=(smooth?smooth[2]:nz)*.78+nz*.22;
+        const hLength=Math.hypot(hx,hy,hz)||1;
+        crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);
+        uvs.push(item.uv[0],item.uv[1]);
+        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);
         facets.push(facet);
-      });
+      }
     }
     function appendEllipsoid(center,radii,facetBase=.72,latSteps=8,lonSteps=14,rotZ=0){
       const [cx,cy,cz]=center,[rx0,ry0,rz0]=radii;

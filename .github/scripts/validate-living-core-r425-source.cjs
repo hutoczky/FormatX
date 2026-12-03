@@ -502,3 +502,29 @@ for(const p of profiles){
 }
 console.log('R2531 exact cell subdivisions: PASS '+profiles.length+' profiles, '+added+' additional yield boundaries, '+bytes+' bytes');
 }
+
+// R2532: the active recessed optical ellipsoid keeps all seven streams exact.
+{
+const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
+assert.ok(from>=0&&to>from);
+const current=renderer.slice(from,to);
+const anchor="    function guardianTriangle(vertices,facet,origin=[0,0,0]){\n      // R2532: scalar optical surface emission. Preserve the previous\n      // outward-facing winding and exact normalization arithmetic.\n      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;\n      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];\n      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;\n      const length=Math.hypot(nx,ny,nz)||1;\n      nx/=length;ny/=length;nz/=length;\n      const cx=(a[0]+b[0]+c[0])/3-origin[0];\n      const cy=(a[1]+b[1]+c[1])/3-origin[1];\n      const cz=(a[2]+b[2]+c[2])/3-origin[2];\n      if(nx*cx+ny*cy+nz*cz<0){\n        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];\n        nx=-nx;ny=-ny;nz=-nz;\n      }\n      for(let index=0;index<3;index++){\n        const item=vertices[index],smooth=item.crystalNormal;\n        sphere.push(item.sphere[0],item.sphere[1],item.sphere[2]);\n        crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);\n        sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);\n        const hx=(smooth?smooth[0]:nx)*.78+nx*.22;\n        const hy=(smooth?smooth[1]:ny)*.78+ny*.22;\n        const hz=(smooth?smooth[2]:nz)*.78+nz*.22;\n        const hLength=Math.hypot(hx,hy,hz)||1;\n        crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);\n        uvs.push(item.uv[0],item.uv[1]);\n        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);\n        facets.push(facet);\n      }\n    }\n",former="    function guardianTriangle(vertices,facet,origin=[0,0,0]){\n      let faceNormal=normalize(cross(\n        subtract(vertices[1].crystal,vertices[0].crystal),\n        subtract(vertices[2].crystal,vertices[0].crystal)\n      ));\n      const centre=[0,1,2].map(axis=>\n        (vertices[0].crystal[axis]+vertices[1].crystal[axis]+vertices[2].crystal[axis])/3\n      );\n      const localCentre=subtract(centre,origin);\n      if(dot(faceNormal,localCentre)<0){\n        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];\n        faceNormal=faceNormal.map(value=>-value);\n      }\n      const barycentric=[[1,0,0],[0,1,0],[0,0,1]];\n      vertices.forEach((item,index)=>{\n        sphere.push(...item.sphere);\n        crystal.push(...item.crystal);\n        sphereNormals.push(...item.sphereNormal);\n        const smoothNormal=item.crystalNormal||faceNormal;\n        const hybridNormal=normalize([\n          smoothNormal[0]*.78+faceNormal[0]*.22,\n          smoothNormal[1]*.78+faceNormal[1]*.22,\n          smoothNormal[2]*.78+faceNormal[2]*.22\n        ]);\n        crystalNormals.push(...hybridNormal);\n        uvs.push(...item.uv);\n        barycentrics.push(...barycentric[index]);\n        facets.push(facet);\n      });\n    }\n";
+assert.ok(current.includes(anchor));
+const previous=current.replace(anchor,former);
+const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;');
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+let bytes=0,vertices=0;
+for(const p of profiles){
+ const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+ const a=build(previous)(...args)(p[4]),b=build(current)(...args)(p[4]);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.tendrils,b.tendrils);assert.equal(a.microFibers,b.microFibers);assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2532 optical stream mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+ vertices+=a.count;
+}
+console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}
