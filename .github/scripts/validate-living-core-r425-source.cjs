@@ -442,3 +442,32 @@ nav[0].b.textContent='wrong';sync();assert.equal(nav[0].b.textContent,'Home');as
 root.lang='hu';sync();assert.equal(actions[0].b.textContent,'Kérdezz');assert.equal(nav[0].b.textContent,'Kezdőlap');
 console.log('R2527 Mini MAG copy reconciliation: PASS 2000 unchanged events, bilingual round trip and repair');
 }
+
+// R2528: execute actual boot visual/context setup on detached DOM mocks.
+{
+const from=renderer.indexOf("    const stage = document.createElement('div');"),to=renderer.indexOf("    const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');",from);
+assert.ok(from>=0&&to>from);
+const code=renderer.slice(from,to);
+const boot=new Function('document','root','host','VERSION','REVISION','mobile','reduced','matchMedia','constrained','devicePixelRatio','mobileVisualProof','surfaceEnergyFunctionalCheck','HTMLElement','dispatchEvent','CustomEvent',code+'return {stage,canvas,gl,webgl2,releaseBootVisuals};');
+for(const [mobile,reduce,mode,birth] of [[false,false,'webgl2',false],[true,false,'webgl2',true],[true,true,'webgl',false],[true,false,'none',true],[false,false,'none',false]]){
+ let connected=false,mounts=0,animations=0,cancels=0,removals=0,subscribes=0,unsubscribes=0,fallbacks=0;
+ const root={dataset:{fxMagBirthLiveR533:birth?'active':'idle'},getAttribute:()=>null};
+ const styles=()=>{const values={};return {values,setProperty(k,v){assert.equal(connected,false,'style applied after mount');values[k]=v;},removeProperty(k){delete values[k];}};};
+ const canvas={style:styles(),setAttribute(){},getContext(type){assert.equal(connected,false);return type===mode?{type}:null;},animate(){assert.ok(connected);animations++;return {cancel(){cancels++;}};}};
+ const stage={style:styles(),dataset:{},setAttribute(){},appendChild(n){assert.equal(n,canvas);assert.equal(connected,false);},remove(){removals++;connected=false;}};
+ const document={createElement:n=>n==='div'?stage:canvas,querySelector:()=>null};
+ const host={prepend(n){assert.equal(n,stage);assert.ok(stage.style.values.background);assert.ok(canvas.style.values.filter);assert.equal(connected,false);connected=true;mounts++;}};
+ const preference={matches:reduce,addEventListener(){subscribes++;},removeEventListener(){unsubscribes++;}};
+ const result=boot(document,root,host,'test','test',mobile,{matches:reduce},()=>preference,false,2,false,false,class{},()=>{fallbacks++;},class{});
+ if(mode==='none'){
+  assert.equal(result,undefined);assert.equal(mounts,0);assert.equal(animations,0);assert.equal(fallbacks,1);assert.equal(removals,1);
+ }else{
+  assert.equal(result.gl.type,mode);assert.equal(result.webgl2,mode==='webgl2');assert.equal(mounts,1);assert.equal(animations,reduce?0:1);assert.equal(fallbacks,0);
+  if(birth)assert.equal(stage.style.values.opacity,'0');
+  result.releaseBootVisuals();result.releaseBootVisuals();
+  assert.equal(removals,1);assert.equal(cancels,reduce?0:1);
+ }
+ assert.equal(subscribes,mobile?1:0);assert.equal(unsubscribes,subscribes);
+}
+console.log('R2528 detached native stage, WebGL fallback and animation ownership: PASS five profiles');
+}

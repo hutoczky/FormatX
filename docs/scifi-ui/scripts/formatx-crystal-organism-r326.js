@@ -1024,7 +1024,6 @@
       stage.style.setProperty('opacity','0','important');
       stage.dataset.fxBirthDeferredR2173='true';
     }
-    host.prepend(stage);
     stage.style.setProperty('background','radial-gradient(ellipse 44% 38% at 50% 47%,rgba(90,206,216,.125) 0%,rgba(40,92,98,.055) 42%,rgba(0,0,0,0) 76%),radial-gradient(ellipse 78% 66% at 50% 52%,rgba(6,18,23,.24),rgba(0,0,0,0) 82%)','important');
 
     const canvas = document.createElement('canvas');
@@ -1073,29 +1072,6 @@
     }
     if(mobile)root.dataset.fxMagMobileBreathBindingR2045='inline-important-registered-compositor';
 
-    /* R1930 — one slow compositor breath on every capable screen.
-       No idle JS RAF is introduced; reduced-motion remains fully respected. */
-    if(!reduced.matches && typeof canvas.animate==='function'){
-      const livingTimeline=canvas.animate(
-        [
-          {opacity:.985,transform:'scale(.996)',offset:0},
-          {opacity:1,transform:'scale(1.004)',offset:.48},
-          {opacity:.990,transform:'scale(.999)',offset:.76},
-          {opacity:.985,transform:'scale(.996)',offset:1}
-        ],
-        {
-          duration:6800,
-          iterations:Infinity,
-          easing:'cubic-bezier(.37,0,.20,1)',
-          fill:'both'
-        }
-      );
-      livingTimeline.id='fx-primary-mag-living-breath-r1930';
-      bootAnimation=livingTimeline;
-      root.dataset.fxNativeMagDesktopLifeR1902='waapi-compositor-opacity-no-raf';
-      root.dataset.fxNativeMagBreathR1930='all-screen-compositor-breath-no-idle-raf';
-    }
-
     const options = {
       alpha:true,
       /* R1626: mobile/coarse displays get temporal smoothness from native
@@ -1129,6 +1105,32 @@
       }
       dispatchEvent(new CustomEvent('formatx:core3dfallback',{detail:{reason:'r326-webgl-unavailable',fallback:'semantic-live-os'}}));
       return;
+    }
+
+    // R2528: configure the complete detached visual tree first. A failed
+    // context must never insert a transient stage or create an animation.
+    host.prepend(stage);
+    /* R1930 — one slow compositor breath on every capable screen.
+       No idle JS RAF is introduced; reduced-motion remains fully respected. */
+    if(!reduced.matches && typeof canvas.animate==='function'){
+      const livingTimeline=canvas.animate(
+        [
+          {opacity:.985,transform:'scale(.996)',offset:0},
+          {opacity:1,transform:'scale(1.004)',offset:.48},
+          {opacity:.990,transform:'scale(.999)',offset:.76},
+          {opacity:.985,transform:'scale(.996)',offset:1}
+        ],
+        {
+          duration:6800,
+          iterations:Infinity,
+          easing:'cubic-bezier(.37,0,.20,1)',
+          fill:'both'
+        }
+      );
+      livingTimeline.id='fx-primary-mag-living-breath-r1930';
+      bootAnimation=livingTimeline;
+      root.dataset.fxNativeMagDesktopLifeR1902='waapi-compositor-opacity-no-raf';
+      root.dataset.fxNativeMagBreathR1930='all-screen-compositor-breath-no-idle-raf';
     }
 
     const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
