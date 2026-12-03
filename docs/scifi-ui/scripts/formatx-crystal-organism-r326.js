@@ -2162,6 +2162,10 @@
     gl.uniform1f(uniforms.uLayer,0);
     let lastUploadedAspect=NaN;
     buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]));
+    // R2521: bufferData copies the source into WebGL-owned storage. The
+    // renderer only needs topology/count metadata after these seven uploads.
+    // On context restoration boot() builds a fresh geometry, as before.
+    geometry.arrays.length=0;
     publishBootTiming('fxMagBufferSetupMsR2516',uploadStart);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);

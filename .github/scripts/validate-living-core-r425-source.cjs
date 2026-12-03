@@ -294,3 +294,31 @@ for(const p of profiles){
 }
 console.log('R2520 frozen R2514 reference parity: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
+
+ // R2521: retain the exact GPU upload order, release CPU ownership only
+ // after all uploads complete, and retain geometry metadata for rendering.
+{
+const from=renderer.indexOf('    buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index]');
+const to=renderer.indexOf("    publishBootTiming('fxMagBufferSetupMsR2516'",from);
+assert.ok(from>=0&&to>from);
+const transfer=new Function('buffers','upload','geometry','attributes',renderer.slice(from,to));
+const widths=[3,3,3,3,2,3,1],attributes=[0,1,2,3,4,5,6];
+const create=()=>({arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths.slice(),count:3,topology:'test',tendrils:0,microFibers:7});
+const geometry=create(),buffers=attributes.map(i=>({i})),copies=[];
+const expected=geometry.arrays.map(x=>Array.from(x));
+transfer(buffers,(buffer,data,index,size)=>{
+ assert.equal(geometry.arrays.length,7);
+ assert.equal(buffer.i,index);assert.equal(size,widths[index]);
+ copies.push(Array.from(data));
+},geometry,attributes);
+assert.deepEqual(copies,expected);
+assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
+assert.deepEqual(geometry.sizes,widths);assert.equal(geometry.topology,'test');
+assert.equal(geometry.microFibers,7);
+const failure=create();let caught=false;
+try{transfer(buffers,(_,data,index)=>{if(index===4)throw Error('upload interrupted');},failure,attributes);}catch(e){caught=e.message==='upload interrupted';}
+assert.ok(caught);assert.equal(failure.arrays.length,7);
+assert.equal((renderer.match(/geometry\.arrays/g)||[]).length,3);
+assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
+console.log('R2521 seven exact GPU transfers, CPU ownership release and restore contract: PASS');
+}
