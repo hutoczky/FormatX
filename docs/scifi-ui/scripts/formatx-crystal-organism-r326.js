@@ -1010,6 +1010,16 @@
     };
     syncMobileBreathOpacity();
     mobileBreathPreference?.addEventListener?.('change',syncMobileBreathOpacity);
+    // R2522: early boot and the live renderer own the same visual lifetime.
+    let bootAnimation=null,bootVisualsReleased=false;
+    function releaseBootVisuals(){
+      if(bootVisualsReleased)return;
+      bootVisualsReleased=true;
+      mobileBreathPreference?.removeEventListener?.('change',syncMobileBreathOpacity);
+      bootAnimation?.cancel();
+      bootAnimation=null;
+      stage.remove();
+    }
     if(mobile)root.dataset.fxMagMobileBreathBindingR2045='inline-important-registered-compositor';
 
     /* R1930 — one slow compositor breath on every capable screen.
@@ -1030,6 +1040,7 @@
         }
       );
       livingTimeline.id='fx-primary-mag-living-breath-r1930';
+      bootAnimation=livingTimeline;
       root.dataset.fxNativeMagDesktopLifeR1902='waapi-compositor-opacity-no-raf';
       root.dataset.fxNativeMagBreathR1930='all-screen-compositor-breath-no-idle-raf';
     }
@@ -1051,7 +1062,7 @@
     const webgl2 = Boolean(gl);
     if (!gl) gl = canvas.getContext('webgl', options);
     if (!gl) {
-      stage.remove();
+      releaseBootVisuals();
       root.dataset.fxCrystalOrganismR326 = 'context-unavailable';
       root.dataset.fxCoreReal3d = 'context-unavailable';
       root.dataset.fxCoreFallbackR1666 = 'semantic-live-os-command-restored';
@@ -2098,7 +2109,7 @@
     }
     catch(error){
       console.warn('FormatX crystal organism unavailable:',error);
-      stage.remove();
+      releaseBootVisuals();
       root.dataset.fxCrystalOrganismR326='shader-failed';
       root.dataset.fxCoreReal3d='shader-failed';
       return;
@@ -2106,26 +2117,35 @@
 
     root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-pending' : 'sync-pending';
     let shaderPollCount = 0;
+    function discardPendingProgram(){
+      if(!pendingProgram)return;
+      const {program,vertex,fragment}=pendingProgram;
+      pendingProgram=null;
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
+      gl.deleteProgram(program);
+    }
     function failShader(error) {
       console.warn('FormatX crystal organism unavailable:',error);
-      if(stage.isConnected)stage.remove();
+      releaseBootVisuals();
       root.dataset.fxCoreShaderCompileR600='failed';
       root.dataset.fxCrystalOrganismR326='shader-failed';
       root.dataset.fxCoreReal3d='shader-failed';
     }
     function finishWhenReady() {
-      if(!stage.isConnected)return;
+      if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}
       let program;
       try { program=finishProgram(gl,pendingProgram); }
       catch(error){ failShader(error); return; }
       if(!program){
         shaderPollCount+=1;
-        if(shaderPollCount>750){failShader(new Error('crystal organism parallel shader compile timeout'));return;}
+        if(shaderPollCount>750){discardPendingProgram();failShader(new Error('crystal organism parallel shader compile timeout'));return;}
         setTimeout(finishWhenReady,16);
         return;
       }
       root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-ready' : 'sync-ready';
       publishBootTiming('fxMagShaderReadyMsR2516',bootTimingStart);
+      pendingProgram=null; // ownership passes to the live renderer
       finishBoot(program);
     }
     finishWhenReady();
@@ -3151,7 +3171,6 @@
 
     function destroy(){
       if(disposed)return;disposed=true;
-      mobileBreathPreference?.removeEventListener?.('change',syncMobileBreathOpacity);
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
       if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);
       raf=0;scrollTransitPermit=false;
@@ -3159,7 +3178,7 @@
       controller.abort();ro.disconnect();io.disconnect();organObserver.disconnect();
       if(!contextLost){buffers.forEach(buffer=>gl.deleteBuffer(buffer));gl.deleteProgram(program);}
       for(const pass of scenePasses){try{pass.dispose?.();}catch(_){}}scenePasses.clear();
-      stage.remove();
+      releaseBootVisuals();
       if(window.FormatXCoreMobileV69?.destroy===destroy)delete window.FormatXCoreMobileV69;
       if(window.FormatXLivingCore?.destroy===destroy)delete window.FormatXLivingCore;
     }

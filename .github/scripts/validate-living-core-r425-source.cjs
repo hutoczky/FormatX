@@ -322,3 +322,25 @@ assert.equal((renderer.match(/geometry\.arrays/g)||[]).length,3);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
 console.log('R2521 seven exact GPU transfers, CPU ownership release and restore contract: PASS');
 }
+
+// R2522: execute the real cleanup closures, including repeated invocation.
+{
+const a=renderer.indexOf('    let bootAnimation=null,bootVisualsReleased=false;'),b=renderer.indexOf("    if(mobile)root.dataset.fxMagMobileBreathBindingR2045",a);
+assert.ok(a>=0&&b>a);
+let removed=0,cancelled=0,unsubscribed=0;
+const sync=()=>{};
+const cleanup=new Function('stage','mobileBreathPreference','syncMobileBreathOpacity',renderer.slice(a,b)+'return {releaseBootVisuals,setAnimation:a=>{bootAnimation=a;}};')({remove(){removed++;}},{removeEventListener(name,fn){assert.equal(name,'change');assert.equal(fn,sync);unsubscribed++;}},sync);
+cleanup.setAnimation({cancel(){cancelled++;}});cleanup.releaseBootVisuals();cleanup.releaseBootVisuals();
+assert.equal(removed,1);assert.equal(cancelled,1);assert.equal(unsubscribed,1);
+const c=renderer.indexOf('    function discardPendingProgram(){'),d=renderer.indexOf('    function failShader(error)',c);
+assert.ok(c>=0&&d>c);
+const calls=[],gl={deleteShader:s=>calls.push(s),deleteProgram:p=>calls.push(p)};
+const discard=new Function('gl','pendingProgram',renderer.slice(c,d)+'return discardPendingProgram;')(gl,{vertex:'vertex',fragment:'fragment',program:'program'});
+discard();discard();assert.deepEqual(calls,['vertex','fragment','program']);
+assert.ok(renderer.includes('if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}'));
+assert.ok(renderer.includes('if(shaderPollCount>750){discardPendingProgram();failShader('));
+assert.ok(renderer.includes('pendingProgram=null; // ownership passes to the live renderer'));
+assert.ok(renderer.includes('if (!gl) {\n      releaseBootVisuals();'));
+assert.ok(renderer.includes('releaseBootVisuals();\n      if(window.FormatXCoreMobileV69?.destroy===destroy)'));
+console.log('R2522 idempotent native visual and pending shader cleanup: PASS');
+}
