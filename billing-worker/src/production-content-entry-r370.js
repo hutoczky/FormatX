@@ -11,7 +11,7 @@ import productionBase from './production-content-entry-r369-base.js';
   cleanLegacyReleaseCopy
   Cache-Control', 'no-store
   formatx-first-paint-r206.css?v=20260818-r206-stable-hero
-  formatx-mobile-reference-layout-v1.js?v=20260824-native-orb-r250
+  formatx-mobile-reference-layout-v1.js?v=20261203-r2524-canonical-header-visibility
   formatx-mobile-layout-r207.css?v=20260824-native-orb-r250
   formatx-mobile-layout-r207.js?v=20260824-native-orb-r250
   STARTUP_REVISION = '20260818-r208-flicker-free-owner'

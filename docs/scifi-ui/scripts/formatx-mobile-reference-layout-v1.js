@@ -36,6 +36,10 @@ function pulse(){window.FormatXCoreMobileV69?.pulse?.()}
 function syncMenuState(){const reference=document.querySelector('.fx-reference-menu-button'),nav=document.getElementById('main-nav');if(!(reference instanceof HTMLButtonElement)||!(nav instanceof HTMLElement))return;const open=nav.classList.contains('open');reference.setAttribute('aria-expanded',String(open));reference.classList.toggle('open',open)}
 function restoreDesktopMenu(){
  const reference=document.querySelector('.fx-reference-menu-button');
+ /* R2524: the canonical control owner owns every desktop header control.
+    This legacy responsive bridge must not hide its MAG/menu controls after
+    the owner has already published a healthy header. */
+ if(document.querySelector('script[data-fx-control-owner-r268]')){root.dataset.fxReferenceHeaderScope='desktop-canonical-owner-r2524';return Boolean(reference instanceof HTMLButtonElement)}
  const original=legacyMenu instanceof HTMLButtonElement?legacyMenu:document.querySelector('#fx-reference-legacy-menu, #menu-toggle.fx-organism-system-toggle, #menu-toggle.menu-toggle, .menu-toggle:not(.fx-reference-menu-button), .fx-organism-system-toggle:not(.fx-reference-menu-button)');
  if(root.dataset.fxReferenceProductionR244==='desktop'){
   if(original instanceof HTMLButtonElement&&!original.classList.contains('fx-reference-menu-button')){legacyMenu=original;original.hidden=true;original.setAttribute('aria-hidden','true');original.setAttribute('tabindex','-1');original.style.setProperty('display','none','important');original.style.setProperty('visibility','hidden','important');original.style.setProperty('pointer-events','none','important')}

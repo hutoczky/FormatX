@@ -164,7 +164,7 @@
     }
     if (document.querySelector('script[data-fx-mobile-reference-layout]')) return;
     const script=document.createElement('script');
-    script.src='/scifi-ui/scripts/formatx-mobile-reference-layout-v1.js?v=20260824-native-orb-r250';
+    script.src='/scifi-ui/scripts/formatx-mobile-reference-layout-v1.js?v=20261203-r2524-canonical-header-visibility';
     script.async=false;
     script.dataset.fxMobileReferenceLayout='true';
     document.head.appendChild(script);

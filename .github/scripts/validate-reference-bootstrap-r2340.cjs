@@ -2,6 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const s=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+const layout=fs.readFileSync('docs/scifi-ui/scripts/formatx-mobile-reference-layout-v1.js','utf8');
 const a=s.indexOf('function injectReferenceModeBoot('),b=s.indexOf('function injectCriticalFirstPaint(',a);
 const constant=s.split('\n').find(l=>l.startsWith('const REFERENCE_MODE_BOOT_SCRIPT ='));
 const inject=new Function(constant+'\n'+s.slice(a,b)+'return injectReferenceModeBoot;')();
@@ -41,4 +42,17 @@ audioRoot.dataset.fxAudioState='off';audioRoot.dataset.fxAudioOwner='new';callba
 for(let i=0;i<1000;i++)callbacks[0]([]);
 assert.equal(scheduled.length,0);
 assert.ok(controls.includes('&&healthy(hero,mobile)'));
-console.log('R2509 audio observer 2000 unchanged callbacks skipped; state and owner recovery routes PASS');
+assert.ok(controls.includes('visibleControl(mag)'));
+assert.ok(controls.includes('visibleControl(currentMenu)'));
+assert.ok(layout.includes("script[data-fx-control-owner-r268]"));
+assert.ok(layout.includes("desktop-canonical-owner-r2524"));
+const restoreStart=layout.indexOf('function restoreDesktopMenu()'),restoreEnd=layout.indexOf('function adoptLegacyMenu()',restoreStart);
+assert.ok(restoreStart>=0&&restoreEnd>restoreStart);
+class Button{}
+const reference=new Button(),layoutRoot={dataset:{}},queries=[];
+const layoutDocument={querySelector(selector){queries.push(selector);return selector==='.fx-reference-menu-button'?reference:selector==='script[data-fx-control-owner-r268]'?{}:null;}};
+const restoreDesktop=new Function('document','root','HTMLButtonElement','HTMLElement','let legacyMenu=null;'+layout.slice(restoreStart,restoreEnd)+'return restoreDesktopMenu;')(layoutDocument,layoutRoot,Button,Button);
+assert.equal(restoreDesktop(),true);
+assert.equal(layoutRoot.dataset.fxReferenceHeaderScope,'desktop-canonical-owner-r2524');
+assert.deepEqual(queries,['.fx-reference-menu-button','script[data-fx-control-owner-r268]']);
+console.log('R2524 canonical desktop header guard and visible owner health; R2509 audio observer PASS');

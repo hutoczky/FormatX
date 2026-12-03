@@ -8,7 +8,7 @@
   const CORE_MEDIA = '(prefers-reduced-motion: no-preference)';
   const STYLE_URL = '/scifi-ui/styles/formatx-mobile-regression-r310.css?v=20260824-r327-organic-core-morph';
   const REFERENCE_LAYOUT_STYLE_URL = '/scifi-ui/styles/formatx-mobile-reference-layout-v1.css?v=20260818-r207-preloaded';
-  const REFERENCE_LAYOUT_SCRIPT_URL = '/scifi-ui/scripts/formatx-mobile-reference-layout-v1.js?v=20260830-r458-static-first-paint-owner';
+  const REFERENCE_LAYOUT_SCRIPT_URL = '/scifi-ui/scripts/formatx-mobile-reference-layout-v1.js?v=20261203-r2524-canonical-header-visibility';
   const LANGUAGE_OWNER_URL = '/scifi-ui/scripts/formatx-language-query-owner-r329.js?v=20260824-r331-startup-query-authority';
   const WDA_R310_STYLE_CONTRACT = 'formatx-mobile-regression-r310.css?v=20260823-r310-live-mobile-regressions';
   const DESKTOP_LOOP_QUERY = matchMedia('(min-width: 901px)');
