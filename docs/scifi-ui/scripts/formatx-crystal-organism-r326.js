@@ -387,12 +387,12 @@
         crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);
         sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);
         const smoothNormal=item.crystalNormal||crystalNormal;
-        const hybridNormal=normalize([
-          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,
-          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,
-          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight
-        ]);
-        crystalNormals.push(hybridNormal[0],hybridNormal[1],hybridNormal[2]);
+        // R2519: same normalization, no temporary hybrid vectors.
+        const hx=smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight;
+        const hy=smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight;
+        const hz=smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight;
+        const hLength=Math.hypot(hx,hy,hz)||1;
+        crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);
         uvs.push(item.uv[0],item.uv[1]);
         barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);
         facets.push(facet);

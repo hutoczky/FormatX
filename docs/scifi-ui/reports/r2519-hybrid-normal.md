@@ -1,0 +1,5 @@
+# R2519 — allocation-free exact hybrid normal
+
+R2518 production, both domains and archive WebGL passed. Lighthouse median desktop 92, mobile 90, mobile TBT 320.363ms. Browser archive native startup: desktop geometry 62.1ms, buffers 2.2ms, first draw submission 7ms; mobile geometry 41.5ms, buffers 1.9ms, first draw submission 4.9ms. These are CPU wall times, not GPU completion times. Lighthouse remains failing.
+
+Rejected a growable Float32 writer: bit-identical but slower in all ten tested isolated JS profiles (5 alternating measurements per implementation). Retain array storage. Instead eliminate temporary hybrid normal vectors while preserving arithmetic and all seven float32 streams. Exact comparison: 10 profiles, 295932 vertices, 21307104 bytes identical. Isolated alternating three-run medians improved in nine profiles, one regressed (45 to 48ms); these are not browser performance measurements. No shader, topology, graphics quality or audit gating changes. Full CI and pixel parity remain unverified.

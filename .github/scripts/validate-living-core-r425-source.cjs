@@ -242,3 +242,25 @@ for(const spread of ['sphere.push(...item.sphere)','crystal.push(...item.crystal
 }
 console.log('R2518 fixed-width scalar stream emission: PASS');
 }
+
+// R2519: direct scalar hybrid normals retain the complete previous stream.
+{
+const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+const optimized=renderer.slice(start,end),anchor="        // R2519: same normalization, no temporary hybrid vectors.\n        const hx=smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight;\n        const hy=smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight;\n        const hz=smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight;\n        const hLength=Math.hypot(hx,hy,hz)||1;\n        crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);",former="        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(hybridNormal[0],hybridNormal[1],hybridNormal[2]);";
+assert.ok(optimized.includes(anchor));
+const baseline=optimized.replace(anchor,former);
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+const build=(source,p)=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+let bytes=0;
+for(const p of profiles){
+ const a=build(baseline,p),b=build(optimized,p);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.microFibers,b.microFibers);assert.deepEqual(a.sizes,b.sizes);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2519 geometry bit mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+}
+console.log('R2519 exact hybrid-normal parity: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
