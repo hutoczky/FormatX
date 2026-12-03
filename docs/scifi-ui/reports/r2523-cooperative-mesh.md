@@ -1,0 +1,5 @@
+# R2523 — cooperative exact native mesh construction
+
+R2522 production, domains, archive WebGL and web performance contracts passed; Lighthouse median desktop 91, mobile 86, mobile TBT 457.319ms. Archive geometry build 82.5ms desktop, 34.6ms mobile; mobile long tasks 222–244ms. Causality is unproven.
+
+Use a single geometry generator with synchronous drain for parity tests and production task slices targeting 8ms between complete mesh units. No audit-specific behavior or quality changes. Publish only the complete original mesh; cancellation on detached stage/context loss releases the pending program. Retain wall-time measurement and add accumulated CPU-side geometry time; individual indivisible units can exceed the target. Existing R2515–R2522 regression blocks and new scheduler mock tests executed in isolated V8: 9 PASS entries, frozen ten-profile comparison remains byte-identical. Full browser CI and actual TBT impact remain unverified. Yielding may increase wall-clock startup time; no FPS or pixel-parity claim.

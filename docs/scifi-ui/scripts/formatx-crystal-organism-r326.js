@@ -270,6 +270,32 @@
      the silhouette and morph remain fully 3D, but the larger native facets need
      fewer fragment invocations and also avoid the razor-fine edge impression. */
   function buildOrganismGeometry(software=false) {
+    const iterator=buildOrganismGeometrySteps(software);
+    let step;
+    do{step=iterator.next();}while(!step.done);
+    return step.value;
+  }
+
+  // R2523: the production path cooperatively yields between complete mesh
+  // units. The synchronous drain remains available for exact geometry tests.
+  function runGeometrySlices(iterator,isAlive,onReady,onAbort,now,enqueue){
+    let cpuMs=0,finished=false;
+    function slice(){
+      if(finished)return;
+      if(!isAlive()){finished=true;iterator.return();onAbort();return;}
+      const start=now();
+      let step;
+      try{
+        do{step=iterator.next();}while(!step.done&&now()-start<8);
+      }catch(error){finished=true;iterator.return();onAbort(error);return;}
+      cpuMs+=now()-start;
+      if(step.done){finished=true;onReady(step.value,cpuMs);}
+      else enqueue(slice);
+    }
+    enqueue(slice);
+  }
+
+  function* buildOrganismGeometrySteps(software=false) {
     /* R1950 — desktop silhouette tessellation.
        The sharpened Signature MAG exposes contour faceting at 44x88, so desktop
        gets a denser body mesh. Mobile topology remains unchanged. */
@@ -419,6 +445,7 @@
         if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);
       }
       upper=lower;
+      yield;
     }
 
     /* R1982 — real microfibril geometry.
@@ -475,6 +502,7 @@
         makeFiberVertex(right,[1,0]),
         makeFiberVertex(tip,[.5,1])
       ],1.72+.20*random(index*89+1,index*97+3));
+      if((index&15)===15)yield;
     }
 
     /* The reference's cable/tentacle silhouette is still one native R326 draw.
@@ -647,6 +675,7 @@
       armorQuad(first.left,first.underLeft,first.underRight,first.right,5.72);
       armorTri(last.left,last.crown,last.right,5.31);
       armorQuad(last.left,last.right,last.underRight,last.underLeft,5.72);
+      yield;
     }
     /* R2194 — continuous polished titanium vein inlays. Two tapered
        optically raised strips are machined into EACH of the four actual
@@ -678,6 +707,7 @@
           previous=next;
         }
       }
+      yield;
     }
     /* The centre is not a painted circle. A shallow, machined 48-facet
        silver bezel and eight optical iris vanes occupy the same WebGL mesh. */
@@ -696,6 +726,7 @@
                 opticPoint(.203,b,.035),outerB,5.72);
       armorQuad(opticPoint(.143,a,.035),innerA,
                 innerB,opticPoint(.143,b,.035),5.72);
+      if((j&7)===7)yield;
     }
     for(let j=0;j<8;j++){
       const angle=j*Math.PI/4+.10;
@@ -713,6 +744,7 @@
     const opticalCentreZ=magSkinZ(0,0)-.073;
     appendEllipsoid([0,0,opticalCentreZ],[.135,.135,.055],
       6.43,12,32);
+    yield;
 
     function guardianTriangle(vertices,facet,origin=[0,0,0]){
       let faceNormal=normalize(cross(
@@ -2146,15 +2178,25 @@
       root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-ready' : 'sync-ready';
       publishBootTiming('fxMagShaderReadyMsR2516',bootTimingStart);
       pendingProgram=null; // ownership passes to the live renderer
-      finishBoot(program);
+      const geometryStart=performance.now();
+      runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),
+        ()=>stage.isConnected&&!gl.isContextLost(),
+        (geometry,cpuMs)=>{
+          publishBootTiming('fxMagGeometryBuildMsR2516',geometryStart);
+          root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
+          finishBoot(program,geometry);
+        },
+        error=>{
+          gl.deleteProgram(program);
+          if(error)failShader(error);
+          else{releaseBootVisuals();root.dataset.fxCrystalOrganismR326='boot-aborted';root.dataset.fxCoreReal3d='boot-aborted';}
+        },
+        ()=>performance.now(),fn=>setTimeout(fn,0));
     }
     finishWhenReady();
     return;
 
-    function finishBoot(program) {
-    const geometryStart=performance.now();
-    const geometry=buildOrganismGeometry(softwareRenderer);
-    publishBootTiming('fxMagGeometryBuildMsR2516',geometryStart);
+    function finishBoot(program,geometry) {
     const uploadStart=performance.now();
     root.dataset.fxCoreGeometryProfileR1603=softwareRenderer
       ? 'software-lite-photographic'

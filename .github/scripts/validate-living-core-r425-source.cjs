@@ -344,3 +344,26 @@ assert.ok(renderer.includes('if (!gl) {\n      releaseBootVisuals();'));
 assert.ok(renderer.includes('releaseBootVisuals();\n      if(window.FormatXCoreMobileV69?.destroy===destroy)'));
 console.log('R2522 idempotent native visual and pending shader cleanup: PASS');
 }
+
+// R2523: exercise the exact cooperative scheduler with deterministic clocks.
+{
+const a=renderer.indexOf('  function runGeometrySlices('),b=renderer.indexOf('  function* buildOrganismGeometrySteps(',a);
+assert.ok(a>=0&&b>a);
+const run=new Function(renderer.slice(a,b)+'return runGeometrySlices;')();
+let clock=0,queued=[],result=null,aborts=0,steps=0;
+function* work(){for(let i=0;i<20;i++){steps++;clock+=3;yield;}return 'mesh';}
+run(work(),()=>true,(value,ms)=>{result={value,ms};},()=>{aborts++;},()=>clock,fn=>queued.push(fn));
+assert.equal(steps,0);assert.equal(queued.length,1);
+queued.shift()();assert.equal(steps,3);assert.equal(result,null);
+while(queued.length)queued.shift()();assert.deepEqual(result,{value:'mesh',ms:60});assert.equal(aborts,0);
+let alive=true,closed=0;clock=0;queued=[];result=null;
+function* cancellable(){try{for(let i=0;i<20;i++){clock+=3;yield;}}finally{closed++;}}
+run(cancellable(),()=>alive,()=>{throw Error('cancelled mesh published');},()=>{aborts++;},()=>clock,fn=>queued.push(fn));
+queued.shift()();alive=false;queued.shift()();assert.equal(closed,1);assert.equal(aborts,1);assert.equal(queued.length,0);
+function* bad(){throw Error('mesh failure');}
+run(bad(),()=>true,()=>{throw Error('failed mesh published');},e=>{assert.equal(e.message,'mesh failure');aborts++;},()=>clock,fn=>queued.push(fn));
+queued.shift()();assert.equal(aborts,2);assert.equal(queued.length,0);
+assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),'));
+assert.ok(renderer.includes('fxMagGeometryCpuMsR2523'));
+console.log('R2523 cooperative geometry scheduling, cancellation and failure: PASS');
+}
