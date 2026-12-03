@@ -471,3 +471,34 @@ for(const [mobile,reduce,mode,birth] of [[false,false,'webgl2',false],[true,fals
 }
 console.log('R2528 detached native stage, WebGL fallback and animation ownership: PASS five profiles');
 }
+
+// R2531: subdivide body rows without changing any emitted vertex or stream.
+{
+const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
+assert.ok(from>=0&&to>from);
+const current=renderer.slice(from,to);
+const anchor="        if(lat>0)triangle([a,b,c],facet);\n        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);\n        // R2531: a dense latitude row is not an indivisible work unit.\n        // Yield only after a complete cell; retain the exact triangle order.\n        if((lon&31)===31&&lon+1<longitudeSegments)yield;\n      }\n      upper=lower;\n      yield;",former="        if(lat>0)triangle([a,b,c],facet);\n        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);\n      }\n      upper=lower;\n      yield;";
+assert.ok(current.includes(anchor));
+const previous=current.replace(anchor,former);
+const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;');
+const profiles=[[false,false,false,false,false,72,144],[true,false,false,false,false,40,80],[true,true,true,false,false,30,60],[false,true,false,false,false,48,96],[true,true,true,true,true,28,56],[false,true,false,true,true,28,56],[true,false,false,true,false,40,80],[false,false,false,true,false,72,144],[true,false,false,false,true,28,56],[false,false,false,false,true,28,56]];
+const drain=iterator=>{let step,yields=0;while(!(step=iterator.next()).done)yields++;return {geometry:step.value,yields};};
+let added=0,bytes=0;
+for(const p of profiles){
+ const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+ const a=drain(build(previous)(...args)(p[4])),b=drain(build(current)(...args)(p[4]));
+ const expected=p[5]*Math.floor((p[6]-1)/32);
+ assert.equal(b.yields-a.yields,expected);
+ assert.equal(a.geometry.count,b.geometry.count);assert.equal(a.geometry.topology,b.geometry.topology);assert.equal(a.geometry.tendrils,b.geometry.tendrils);assert.equal(a.geometry.microFibers,b.geometry.microFibers);
+ assert.deepEqual(a.geometry.sizes,b.geometry.sizes);
+ assert.equal(a.geometry.arrays.length,b.geometry.arrays.length);
+ for(let i=0;i<a.geometry.arrays.length;i++){
+  const x=new Uint32Array(a.geometry.arrays[i].buffer),y=new Uint32Array(b.geometry.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2531 cell-sliced stream mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+ added+=expected;
+}
+console.log('R2531 exact cell subdivisions: PASS '+profiles.length+' profiles, '+added+' additional yield boundaries, '+bytes+' bytes');
+}

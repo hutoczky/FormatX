@@ -455,6 +455,9 @@
         const facet=.12+.28*random(lon+lat*17,lat*31+lon);
         if(lat>0)triangle([a,b,c],facet);
         if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);
+        // R2531: a dense latitude row is not an indivisible work unit.
+        // Yield only after a complete cell; retain the exact triangle order.
+        if((lon&31)===31&&lon+1<longitudeSegments)yield;
       }
       upper=lower;
       yield;
