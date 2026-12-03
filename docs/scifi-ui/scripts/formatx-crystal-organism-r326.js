@@ -381,17 +381,19 @@
       const faceWeight=1-smoothWeight;
       for(let index=0;index<3;index++){
         const item=vertices[index];
-        sphere.push(...item.sphere);
-        crystal.push(...item.crystal);
-        sphereNormals.push(...item.sphereNormal);
+        // R2518: fixed-width scalar emission avoids spread iterators in the
+        // hottest triangle path while preserving exact stream order.
+        sphere.push(item.sphere[0],item.sphere[1],item.sphere[2]);
+        crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);
+        sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);
         const smoothNormal=item.crystalNormal||crystalNormal;
         const hybridNormal=normalize([
           smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,
           smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,
           smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight
         ]);
-        crystalNormals.push(...hybridNormal);
-        uvs.push(...item.uv);
+        crystalNormals.push(hybridNormal[0],hybridNormal[1],hybridNormal[2]);
+        uvs.push(item.uv[0],item.uv[1]);
         barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);
         facets.push(facet);
       }
