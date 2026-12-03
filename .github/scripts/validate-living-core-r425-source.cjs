@@ -192,7 +192,13 @@ console.log('R2515 exact vertex-stream parity: PASS '+profiles.length+' profiles
 {
 const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
 const optimized=renderer.slice(start,end);
-const anchor="      // R2516: material weights are constant over a triangle. Emit the\n      // existing zero-overlap streams directly, without per-vertex closures\n      // or per-triangle temporary barycentric arrays.\n      const metalFacet=facet>=5.0&&facet<6.0;\n      const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):\n        (facet<2.0?(mobile?.985:(software?.94:.90)):\n        (software?.95:(mobile?.985:(constrained?.972:.978))));\n      const faceWeight=1-smoothWeight;\n      for(let index=0;index<3;index++){\n        const item=vertices[index];\n        // R2518: fixed-width scalar emission avoids spread iterators in the\n        // hottest triangle path while preserving exact stream order.\n        sphere.push(item.sphere[0],item.sphere[1],item.sphere[2]);\n        crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);\n        sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);\n        const smoothNormal=item.crystalNormal||crystalNormal;\n        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(hybridNormal[0],hybridNormal[1],hybridNormal[2]);\n        uvs.push(item.uv[0],item.uv[1]);\n        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);\n        facets.push(facet);\n      }";
+// Bound the current emitter by stable structural markers rather than
+// requiring the entire body to equal an obsolete implementation.
+const emitterStart=optimized.indexOf('      // R2516: material weights');
+const emitterEnd=optimized.indexOf('\n    }\n\n    /* R1931',emitterStart);
+assert.ok(emitterStart>=0&&emitterEnd>emitterStart,'R2516 triangle emitter boundary missing');
+const anchor=optimized.slice(emitterStart,emitterEnd);
+assert.ok(anchor.includes('facets.push(facet);')&&anchor.includes('barycentrics.push('),'R2516 stream emission missing');
 const former="      const barycentric = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];\n      /* R1941e — two-sided closed shell no longer needs per-triangle expansion.\n         Removing overlap also removes software/mobile z-fighting speckles. */\n      const bodySeamOverlap=0;\n      const sphereCentre=bodySeamOverlap?[0,1,2].map(axis=>\n        (vertices[0].sphere[axis]+vertices[1].sphere[axis]+vertices[2].sphere[axis])/3\n      ):null;\n      vertices.forEach((item, index) => {\n        if(bodySeamOverlap){\n          const k=1+bodySeamOverlap;\n          sphere.push(\n            sphereCentre[0]+(item.sphere[0]-sphereCentre[0])*k,\n            sphereCentre[1]+(item.sphere[1]-sphereCentre[1])*k,\n            sphereCentre[2]+(item.sphere[2]-sphereCentre[2])*k\n          );\n          crystal.push(\n            centre[0]+(item.crystal[0]-centre[0])*k,\n            centre[1]+(item.crystal[1]-centre[1])*k,\n            centre[2]+(item.crystal[2]-centre[2])*k\n          );\n        }else{\n          sphere.push(...item.sphere);\n          crystal.push(...item.crystal);\n        }\n        sphereNormals.push(...item.sphereNormal);\n        const smoothNormal=item.crystalNormal||crystalNormal;\n        /* R1941f — the signature body keeps authored sharp silhouette geometry,\n           but uses the analytical smooth normal exclusively. Auxiliary geometry\n           may still retain a small face-normal contribution. */\n        // R2144: the machined raised armour is truly bevelled. A controlled\n        // contribution from its 3D face normal reveals the roof planes without\n        // the fully flat, per-triangle checkerboarding of earlier builds.\n        const metalFacet=facet>=5.0&&facet<6.0;\n        // R2177: avoid jagged per-triangle metal shading on the phone.\n        const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):\n          (facet<2.0?(mobile?.985:(software?.94:.90)):\n          (software?.95:(mobile?.985:(constrained?.972:.978))));\n        const faceWeight=1-smoothWeight;\n        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(...hybridNormal);\n        uvs.push(...item.uv);\n        barycentrics.push(...barycentric[index]);\n        facets.push(facet);\n      });";
 assert.ok(optimized.includes(anchor));
 const baseline=optimized.replace(anchor,former);
@@ -263,4 +269,28 @@ for(const p of profiles){
  }
 }
 console.log('R2519 exact hybrid-normal parity: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
+
+// R2520: a frozen independent pre-optimization reference prevents cumulative
+// regressions and keeps the contract useful when the implementation evolves.
+{
+const reference=require('./fixtures/mag-geometry-r2514.cjs');
+const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+assert.ok(start>=0&&end>start);
+const build=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',renderer.slice(start,end)+'return buildOrganismGeometry;');
+const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+let vertices=0,bytes=0;
+for(const p of profiles){
+ const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+ const a=reference(...args)(p[4]),b=build(...args)(p[4]);
+ assert.equal(a.count,b.count);assert.equal(a.topology,b.topology);assert.equal(a.tendrils,b.tendrils);assert.equal(a.microFibers,b.microFibers);assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+ for(let i=0;i<a.arrays.length;i++){
+  const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+  assert.equal(x.length,y.length);
+  for(let k=0;k<x.length;k++)if(x[k]!==y[k])throw Error('R2520 frozen reference mismatch '+p+' '+i+' '+k);
+  bytes+=x.byteLength;
+ }
+ vertices+=a.count;
+}
+console.log('R2520 frozen R2514 reference parity: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }

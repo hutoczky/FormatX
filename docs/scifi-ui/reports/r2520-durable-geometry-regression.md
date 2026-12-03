@@ -1,0 +1,5 @@
+# R2520 — durable geometry regression gate
+
+R2519 failed production at validate-living-core-r425-source.cjs:197 because the R2516 regression anchor still embedded the obsolete R2518 hybrid normal body. Archive WebGL and both-domain checks passed, but the candidate did not pass production validation. Lighthouse median desktop 90, mobile 80, mobile TBT 673.816ms. Archive browser geometry construction measured desktop 53.2ms and mobile 21.0ms; prior R2518 was 62.1ms and 41.5ms. Measurements vary and do not establish causal overall speed gains.
+
+Use stable emitter boundaries for the existing R2516 comparison, preserving all prior per-word float32 assertions and the legacy baseline. Add a frozen independent R2514 geometry fixture extracted verbatim from commit b74c70ab470f4f626bb27fe079d45b6d932dd46f; compare current output for ten profiles, including stream dimensions and metadata. No runtime, shader, quality or audit-gating changes. Full living-core source suite executed in isolated V8 with read-only fs/path/assert shims over 14 files from the exact head; 8 PASS log entries. Real GitHub CI/deployment still required.
