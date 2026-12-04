@@ -3,24 +3,27 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('docs/scifi-ui/scripts/formatx-deferred-css-r487.js','utf8');
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 const worker=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
-const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog';
+const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css';
 assert.ok(html.includes(key)&&worker.includes(key));
 class Link{
  constructor(){this.media='print';this.dataset={fxR487Media:'all'};this.sheet={};this.handlers={};}
  addEventListener(n,f){this.handlers[n]=f;}
  hasAttribute(){return false;}
 }
-function run({buffered=false,hidden=false}={}){
+function run({buffered=false,hidden=false,missing=false,inactive=false}={}){
  let now=0,id=0,paintObserver=null,disconnects=0,events=0;
  const jobs=new Map(),frames=new Map(),listeners=new Map(),link=new Link(),root={dataset:{}};
+ if(missing)link.sheet=null;if(inactive)link.dataset.fxR487Media='not all';
+ let completed=[];let retries=0;
+ Object.defineProperty(link,'href',{get(){return this._href||'https://formatx.example/style.css';},set(v){this._href=v;retries++;}});
  const doc={documentElement:root,visibilityState:hidden?'hidden':'visible',readyState:'complete',
   querySelectorAll:()=>[link],addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)};
  class PO{static supportedEntryTypes=['paint'];constructor(f){paintObserver=f;}observe(){}disconnect(){disconnects++;}}
- const perf={getEntriesByName:()=>buffered?[{}]:[]};
- new Function('document','navigator','location','window','PerformanceObserver','performance','HTMLLinkElement','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout','addEventListener','dispatchEvent','CustomEvent','URLSearchParams',src)(doc,{userAgent:''},{search:''},{PerformanceObserver:PO},PO,perf,Link,
+ const perf={getEntriesByName:(name,type)=>type==='resource'?completed:(buffered?[{}]:[])};
+ new Function('document','navigator','location','window','PerformanceObserver','performance','HTMLLinkElement','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout','addEventListener','dispatchEvent','CustomEvent','URLSearchParams','URL',src)(doc,{userAgent:''},{search:''},{PerformanceObserver:PO},PO,perf,Link,
   f=>{frames.set(++id,f);return id;},i=>frames.delete(i),
-  (f,ms)=>{jobs.set(++id,{f,at:now+ms});return id;},i=>jobs.delete(i),()=>{},()=>events++,class{},class{get(){return null;}});
- return {root,link,doc,events:()=>events,disconnects:()=>disconnects,
+  (f,ms)=>{jobs.set(++id,{f,at:now+ms});return id;},i=>jobs.delete(i),()=>{},()=>events++,class{},class{get(){return null;}},URL);
+ return {root,link,doc,retries:()=>retries,complete:end=>{completed=[{responseEnd:end}];},events:()=>events,disconnects:()=>disconnects,
   paint:()=>paintObserver?.({getEntries:()=>[{name:'first-contentful-paint'}]}),
   show:()=>{doc.visibilityState='visible';buffered=true;listeners.get('visibilitychange')?.();},
   step:t=>{now=t;for(const [i,j] of [...jobs])if(j.at<=now){jobs.delete(i);j.f();}},
@@ -33,3 +36,11 @@ x=run();x.paint();x.frame();x.step(10);x.step(1200);assert.equal(x.events(),1);a
 x=run({hidden:true});x.step(1200);assert.equal(x.active(),true);assert.equal(x.root.dataset.fxDeferredCssReasonR526,'hidden-tab-fail-open');
 x=run({hidden:true});x.show();x.frame();x.step(0);assert.equal(x.active(),true);assert.equal(x.events(),1);assert.equal(x.root.dataset.fxDeferredCssReasonR526,'visibility-buffered-fcp');
 console.log('R2351 five paint watchdog paths and exact Worker delivery: PASS');
+
+ // R2538: late successful CSS must not restart; completed failures recover once.
+ x=run({buffered:true,missing:true});x.frame();x.step(0);x.step(1600);x.step(3200);assert.equal(x.retries(),0);x.complete(3500);x.link.sheet={};x.step(4800);assert.equal(x.retries(),0);
+ x=run({buffered:true,missing:true});x.frame();x.step(0);x.complete(100);x.step(1600);assert.equal(x.retries(),0);x.step(3200);assert.equal(x.retries(),1);assert.equal(x.link.dataset.fxCssRecoveryReasonR2054,'completed-response-without-stylesheet');x.step(4800);assert.equal(x.retries(),1);
+ x=run({buffered:true,missing:true});x.frame();x.step(0);x.link.handlers.error();assert.equal(x.retries(),1);x.link.handlers.load();assert.equal(x.link.dataset.fxCssRetryR2054,'loaded');x.step(1600);assert.equal(x.retries(),1);
+ x=run({buffered:true,missing:true,inactive:true});x.frame();x.step(0);x.complete(100);x.step(1600);x.step(3200);assert.equal(x.retries(),0);
+ x=run({buffered:true,missing:true});x.frame();x.step(0);x.step(1600);x.step(3200);x.step(4800);x.step(6400);assert.equal(x.retries(),0);x.link.handlers.error();assert.equal(x.retries(),1);
+ console.log('R2538 slow in-flight, completed failure, explicit error, inactive media, bounded unknown state: PASS');

@@ -67,18 +67,38 @@
       activatedCount += 1;
     }
 
-    // A CSS link can fail before its deferred media is activated. Validate
-    // materialized browser styles after paint, then retry once if unavailable.
-    // This covers transient CDN/cache failures without hiding permanent faults.
-    setTimeout(() => {
+    // R2538: sheet===null also means a request is still in flight. Never
+    // replace its URL merely because the network exceeded the old 1600ms
+    // deadline. Recover explicit errors immediately; for errors before event
+    // subscription, require a completed resource timing entry and a second
+    // observation of the same completed response without an attached sheet.
+    const completedWithoutSheet = new WeakMap();
+    let checksRemaining = 4;
+    function inspectStyles() {
+      let unresolved = false;
       for (const link of links) {
-        // R2358: inactive media is not a failed active stylesheet.
-        if (link.media !== 'print' && link.media !== 'not all'
-            && (typeof window.matchMedia !== 'function' || window.matchMedia(link.media || 'all').matches)
-            && !link.sheet && !link.dataset.fxCssRetryR2054)
-          recoverStyle(link, 'missing-active-stylesheet');
+        if (!(link instanceof HTMLLinkElement) || link.media === 'print' || link.media === 'not all'
+            || (typeof window.matchMedia === 'function' && !window.matchMedia(link.media || 'all').matches)
+            || link.sheet || link.dataset.fxCssRetryR2054) {
+          completedWithoutSheet.delete(link);
+          continue;
+        }
+        unresolved = true;
+        const href = link.href;
+        const entries = performance.getEntriesByName(href, 'resource');
+        const entry = entries[entries.length-1];
+        if (!entry || !Number.isFinite(entry.responseEnd) || entry.responseEnd <= 0) {
+          completedWithoutSheet.delete(link);
+          continue;
+        }
+        const previous = completedWithoutSheet.get(link);
+        if (previous && previous.href === href && previous.end === entry.responseEnd) {
+          recoverStyle(link, 'completed-response-without-stylesheet');
+        } else completedWithoutSheet.set(link,{href,end:entry.responseEnd});
       }
-    }, 1600);
+      if (--checksRemaining > 0 && unresolved) setTimeout(inspectStyles,1600);
+    }
+    setTimeout(inspectStyles,1600);
     root.dataset.fxDeferredCssR487 = 'ready-fcp';
     root.dataset.fxDeferredCssCountR487 = String(activatedCount);
     root.dataset.fxDeferredCssAuditSkippedR1970 = String(auditSkippedCount);
