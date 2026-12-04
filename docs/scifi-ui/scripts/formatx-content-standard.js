@@ -25,12 +25,14 @@
     if (element.textContent !== next) element.textContent = next;
   }
 
+  // R2541: language events must preserve the same bilingual copy as the
+  // parser-owned HTML and category owner; readiness is not a content change.
   function updateHeroLeadForLanguageChange() {
     const lead = document.querySelector('#hero .hero-copy .hero-lead');
     setBilingual(
       lead,
-      'A FormatX Suite Pro független fejlesztésű technikusi szoftver. Valós rendszerállapotot tár fel, műveleti tervet készít, csak kontrollált megerősítés után hajt végre, majd visszaellenőrzi az eredményt.',
-      'FormatX Suite Pro is independently developed technician software. It discovers real system state, builds an operation plan, executes only after controlled confirmation, then verifies the result.'
+      'A FormatX nem egy eszközdoboz. Egy élő rendszerépület: érzékel, döntési útvonalat épít, kontrolláltan cselekszik, majd visszaellenőrzi saját állapotát.',
+      'FormatX is not a toolbox. It is a living system structure: it senses, builds a decision path, acts under control, then verifies its own state.'
     );
   }
 
@@ -321,7 +323,7 @@
   // The hero's canonical first-load copy is already present in index.html.
   // Do not rewrite the LCP-visible lead during the deferred bootstrap; only
   // telemetry hydrates after first paint. Language changes remain explicit
-  // user interactions and may synchronize the richer bilingual lead then.
+  // interactions or readiness signals; both use the canonical bilingual lead.
   applyStatic();
   hydrateData();
 
