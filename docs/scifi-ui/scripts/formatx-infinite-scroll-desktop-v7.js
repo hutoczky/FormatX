@@ -954,6 +954,11 @@
   }
 
   function onScroll() {
+    /* R2535: scrollTo() inside finishLanding is the loop transfer itself, not a
+       new visitor gesture. Feeding those synthetic landing scroll events back
+       into the native idle pipeline arms a delayed no-boundary commit which
+       overwrites the verified `settled` state with `native-desktop`. */
+    if(root.classList.contains('fx-seamless-loop-transfer'))return;
     /* R1742 — WebDriver validation scrolls directly to the live bridge offset.
        Capture that visible coordinate before lazy tail materialisation can move
        the bridge. This branch is automation-only and never changes real input. */
@@ -1100,6 +1105,13 @@
       mobileSettleTimer = window.setTimeout(commitMobileTransfer, 0);
       return;
     }
+
+    /* A delayed scrollend for our completed programmatic landing can arrive
+       after the transfer class has been removed. With no new gesture snapshot
+       or pending relative position it must leave the settled landing intact. */
+    if(root.dataset.fxLoopLandingState==='settled'
+      && !Number.isFinite(pendingDesktopRelative)
+      && !Number.isFinite(desktopGestureAnchorY))return;
 
     /* R1724 — desktop browsers expose scrollend as the strongest signal that
        the native scroll gesture has really settled. Re-sample geometry here,

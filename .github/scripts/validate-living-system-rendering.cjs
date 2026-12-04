@@ -22,7 +22,7 @@ for (const token of [
   "navigator.connection",
   "requestAnimationFrame(sampleFrame)",
   "sampleCount < 12",
-  "fxLivingFrameSampleR2534",
+  "fxLivingFrameSampleR2535",
   "event-driven-isolated-real-frame-sample",
   "formatx:organismsemanticstate",
   "formatx:organismstatechange",
@@ -94,7 +94,17 @@ sampler.requestFrameSample(true);
 for(let index=0;frames.length&&index<30;index+=1){clock=index*16.7;frames.shift()(clock);}
 if(frames.length)fail('Bounded frame sampler left a permanent RAF loop');
 if(!(sampleState.fps>59&&sampleState.fps<61))fail('Bounded frame sampler did not measure 60 Hz cadence');
-if(sampleData.fxLivingFrameSampleR2534!=='12-frames-bounded')fail('Bounded frame sample count is wrong');
+if(sampleData.fxLivingFrameSampleR2535!=='12-frames-bounded-after-core-ready')fail('Bounded frame sample count is wrong');
 if(sampleData.fxLivingFps!=='60'||sampleData.fxLivingFrameMs!=='16.7'||sampleData.fxLivingRenderPressure!=='0.001')fail('Measured cadence was not published without global visual-state work');
+
+const initStart=living.indexOf('  function init()');
+const coreReady=living.indexOf("addEventListener('formatx:core3dready'",initStart);
+const visibility=living.indexOf("document.addEventListener('visibilitychange'",coreReady);
+const pageShow=living.indexOf("addEventListener('pageshow'",visibility);
+const initPrefix=living.slice(initStart,coreReady);
+const pageShowBlock=living.slice(pageShow,living.indexOf("setData('fxLivingSystemRenderingState'",pageShow));
+if(initPrefix.includes('requestFrameSample('))fail('Cadence sampling must not compete with startup');
+if(pageShowBlock.includes('requestFrameSample('))fail('Cadence sampling must not compete with pageshow recovery');
+if(!living.slice(coreReady,visibility).includes('requestFrameSample(true)'))fail('Core-ready cadence sample is missing');
 
 console.log('Living System Rendering validation passed.');

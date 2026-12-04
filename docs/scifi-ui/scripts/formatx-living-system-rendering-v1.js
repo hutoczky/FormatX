@@ -2,7 +2,7 @@
   'use strict';
 
   const root = document.documentElement;
-  const VERSION = 'living-system-rendering-r2534-isolated-cadence-sample';
+  const VERSION = 'living-system-rendering-r2535-ready-cadence-sample';
   const STYLE_URL = '/scifi-ui/styles/formatx-living-system-rendering-v1.css?v=20260812-award-r1';
   const AWAKEN_KEY = 'formatx-core-awakening-v1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -151,9 +151,9 @@
     dispatchEvent(new CustomEvent('formatx:systemstate', { detail: { reason, state: snapshot() } }));
   }
 
-  // R2534: report measured display cadence without installing a permanent
-  // animation loop. A short sample runs at boot and after a real resume/core
-  // handoff, then releases its RAF ownership completely.
+  // R2535: report measured display cadence without installing a permanent
+  // animation loop. Sampling begins only after the real 3D core is ready or
+  // resumes from hidden state, then releases its RAF ownership completely.
   function sampleFrame(now) {
     sampleRaf = 0;
     if (document.hidden) return;
@@ -176,7 +176,7 @@
     state.frameMs = sampleTotalMs / sampleCount;
     state.fps = clamp(1000 / state.frameMs, 1, 240);
     state.renderPressure = clamp((state.frameMs - 16.67) / 33.33, 0, 1);
-    setData('fxLivingFrameSampleR2534', sampleCount + '-frames-bounded');
+    setData('fxLivingFrameSampleR2535', sampleCount + '-frames-bounded-after-core-ready');
     setData('fxLivingFps', Math.round(state.fps));
     setData('fxLivingFrameMs', state.frameMs.toFixed(1));
     setData('fxLivingRenderPressure', state.renderPressure.toFixed(3));
@@ -385,7 +385,6 @@
     installSceneObserver();
     applyState();
     notify('init');
-    requestFrameSample(true);
 
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     connection?.addEventListener?.('change', () => { readConnection(); notify('network-change'); });
@@ -428,7 +427,7 @@
       notify(document.hidden ? 'hidden' : 'visible');
     }, { passive: true });
     addEventListener('pageshow', () => {
-      ensureLayer(); readConnection(); installSceneObserver(); scheduleState(); requestFrameSample(); notify('pageshow');
+      ensureLayer(); readConnection(); installSceneObserver(); scheduleState(); notify('pageshow');
     }, { passive: true });
 
     setData('fxLivingSystemRenderingState', 'ready');
