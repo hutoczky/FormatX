@@ -227,13 +227,10 @@
   function finishProgram(gl, pending) {
     const { program, vertex, fragment, parallel } = pending;
     if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return null;
-    // R2544: successful linking already proves shader compatibility.
-    // Avoid two synchronous driver status queries on the successful path.
-    // Preserve per-shader diagnostics and cleanup when linking fails.
+    const vertexOk = gl.getShaderParameter(vertex, gl.COMPILE_STATUS);
+    const fragmentOk = gl.getShaderParameter(fragment, gl.COMPILE_STATUS);
     const linkOk = gl.getProgramParameter(program, gl.LINK_STATUS);
-    if (!linkOk) {
-      const vertexOk = gl.getShaderParameter(vertex, gl.COMPILE_STATUS);
-      const fragmentOk = gl.getShaderParameter(fragment, gl.COMPILE_STATUS);
+    if (!vertexOk || !fragmentOk || !linkOk) {
       const message = (!vertexOk && gl.getShaderInfoLog(vertex))
         || (!fragmentOk && gl.getShaderInfoLog(fragment))
         || gl.getProgramInfoLog(program)

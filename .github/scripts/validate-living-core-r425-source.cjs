@@ -692,7 +692,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  console.log('R2543 platform hero: PASS 1000 zero-write reconciliations, bilingual round trip; phase attribution boundaries PASS');
 }
 
- // R2544: actual finishProgram success and error paths, with/without KHR.
+ // R2545: restored finishProgram success and error paths, with/without KHR.
 {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
  const start=source.indexOf('  function finishProgram('),end=source.indexOf('  function normalize(',start);
@@ -713,12 +713,26 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  let r=test(true,false,false,false,false,{});
  assert.equal(r.result,null);assert.deepEqual(r.calls,['complete']);
- r=test(true,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['complete','link','delete:v','delete:f']);
- r=test(false,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['link','delete:v','delete:f']);
+ r=test(true,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['complete','compile:v','compile:f','link','delete:v','delete:f']);
+ r=test(false,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['compile:v','compile:f','link','delete:v','delete:f']);
  for(const [v,f,logs,msg] of [[false,true,{v:'vertex failed'},'vertex failed'],[true,false,{f:'fragment failed'},'fragment failed'],[true,true,{p:'link failed'},'link failed'],[false,false,{},'crystal organism shader compile/link failed']]){
   r=test(true,true,false,v,f,logs);assert.equal(r.error,msg);
-  assert.deepEqual(r.calls.slice(0,4),['complete','link','compile:v','compile:f']);
+  assert.deepEqual(r.calls.slice(0,4),['complete','compile:v','compile:f','link']);
   assert.deepEqual(r.calls.slice(-3),['delete:v','delete:f','delete:p']);
  }
- console.log('R2544 shader finish: PASS 7 cases, two fewer synchronous status queries on successful link, failure diagnostics and cleanup retained');
+ console.log('R2545 restored shader finish: PASS 7 cases, original driver validation order and cleanup retained');
+}
+
+ // R2545: distinguish missing boot telemetry from actual zero duration.
+{
+ const source=fs.readFileSync('.github/scripts/measure-web-performance.cjs','utf8');
+ const start=source.indexOf('      magBootDiagnosticsR2545: (() => {'),end=source.indexOf('      contentVisible:',start);
+ assert.ok(start>=0&&end>start);
+ const collect=new Function('document','return ({'+source.slice(start,end)+'}).magBootDiagnosticsR2545;');
+ let result=collect({documentElement:{dataset:{}}});
+ assert.equal(result.state,null);assert.ok(Object.values(result.timings).every(v=>v===null));
+ result=collect({documentElement:{dataset:{fxCrystalOrganismR326:'ready',fxMagShaderSubmitMsR2516:'0',fxMagShaderReadyMsR2516:'153.5',fxMagGeometryCpuMsR2523:'NaN',fxMagGeometryBuildMsR2516:'',fxMagGeometryHandoffMsR2526:'   '}}});
+ assert.equal(result.state,'ready');assert.equal(result.timings.fxMagShaderSubmitMsR2516,0);assert.equal(result.timings.fxMagShaderReadyMsR2516,153.5);
+ assert.equal(result.timings.fxMagGeometryCpuMsR2523,null);assert.equal(result.timings.fxMagGeometryBuildMsR2516,null);assert.equal(result.timings.fxMagGeometryHandoffMsR2526,null);
+ console.log('R2545 boot telemetry: PASS missing, zero, invalid and measured values');
 }

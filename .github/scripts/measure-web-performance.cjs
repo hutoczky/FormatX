@@ -298,6 +298,12 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
       introComplete: window.__fxPerf.introComplete,
       renderer: document.documentElement.dataset.fxRenderer || null,
       mobileCoreState: document.documentElement.dataset.fxMobileCore || null,
+      magBootDiagnosticsR2545: (() => {
+        const d=document.documentElement.dataset;
+        const keys=['fxMagShaderSubmitMsR2516','fxMagShaderReadyMsR2516','fxMagGeometryBuildMsR2516','fxMagGeometryHandoffMsR2526','fxMagGeometryCpuMsR2523','fxMagGeometryMaxSliceMsR2525','fxMagGeometrySliceCountR2525','fxMagBufferSetupMsR2516','fxMagFirstDrawSubmitMsR2516'];
+        const timings=Object.fromEntries(keys.map(key=>{const value=d[key];return [key,value!==undefined&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null];}));
+        return {state:d.fxCrystalOrganismR326||null,shaderState:d.fxCoreShaderCompileR600||null,rendererClass:d.fxCoreRendererClassR1541||null,timings,note:'Existing production boot telemetry; null means unavailable, timings have different phase origins.'};
+      })(),
       contentVisible: Boolean(document.querySelector('#hero-title')?.getClientRects().length),
       geometryTimelineR1968c: window.__fxPerf.geometryTimelineR1968c,
       memory,
