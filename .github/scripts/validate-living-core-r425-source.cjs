@@ -691,3 +691,34 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(phase({__fxPerf:{phaseMarksR2543:[],lcpCandidatesR2540:[]}}).startupLast,null);
  console.log('R2543 platform hero: PASS 1000 zero-write reconciliations, bilingual round trip; phase attribution boundaries PASS');
 }
+
+ // R2544: actual finishProgram success and error paths, with/without KHR.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function finishProgram('),end=source.indexOf('  function normalize(',start);
+ assert.ok(start>=0&&end>start);
+ const finish=new Function(source.slice(start,end)+'return finishProgram;')();
+ function test(parallel,complete,linked,vertexOk,fragmentOk,logs){
+  const calls=[];
+  const gl={LINK_STATUS:'link',COMPILE_STATUS:'compile',
+   getProgramParameter(p,k){calls.push(k);return k==='complete'?complete:linked;},
+   getShaderParameter(s,k){calls.push(k+':'+s);return s==='v'?vertexOk:fragmentOk;},
+   getShaderInfoLog(s){calls.push('log:'+s);return logs[s]||'';},
+   getProgramInfoLog(){calls.push('log:p');return logs.p||'';},
+   deleteShader(s){calls.push('delete:'+s);},deleteProgram(p){calls.push('delete:'+p);}};
+  const pending={program:'p',vertex:'v',fragment:'f',parallel:parallel?{COMPLETION_STATUS_KHR:'complete'}:null};
+  let result,error;
+  try{result=finish(gl,pending);}catch(e){error=e.message;}
+  return {calls,result,error};
+ }
+ let r=test(true,false,false,false,false,{});
+ assert.equal(r.result,null);assert.deepEqual(r.calls,['complete']);
+ r=test(true,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['complete','link','delete:v','delete:f']);
+ r=test(false,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['link','delete:v','delete:f']);
+ for(const [v,f,logs,msg] of [[false,true,{v:'vertex failed'},'vertex failed'],[true,false,{f:'fragment failed'},'fragment failed'],[true,true,{p:'link failed'},'link failed'],[false,false,{},'crystal organism shader compile/link failed']]){
+  r=test(true,true,false,v,f,logs);assert.equal(r.error,msg);
+  assert.deepEqual(r.calls.slice(0,4),['complete','link','compile:v','compile:f']);
+  assert.deepEqual(r.calls.slice(-3),['delete:v','delete:f','delete:p']);
+ }
+ console.log('R2544 shader finish: PASS 7 cases, two fewer synchronous status queries on successful link, failure diagnostics and cleanup retained');
+}

@@ -1,0 +1,5 @@
+# R2544 — link-first shader validation
+
+R2543 release, award and performance contracts passed; desktop Lighthouse median 91 (LCP 1785.637ms, TBT median 0ms, one run 838ms), mobile 98 (LCP 1342.724ms, TBT 0ms all runs). The separate Chromium phase probe establishes title at 232ms startup and hero lead at 5224ms after viewport change at 4742ms; do not compare full-session LCP directly with startup. The desktop outlier included renderer 471ms, index 306ms, living architecture 247ms, solid glass 145ms and net speed 128ms tasks; no single proven cause. Following MDN WebGL best practices and Khronos KHR_parallel_shader_compile specification, query individual shader compile status only on failed link. Seven extracted function mock cases pass: pending, parallel/synchronous success and four failure paths. Two fewer status queries on success, unchanged shader source, geometry, draw path and diagnostics. Actual latency gain and live browser visual quality remain unverified.
+
+References: https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices ; https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/
