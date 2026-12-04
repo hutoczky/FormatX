@@ -13,7 +13,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(() => {
     try { localStorage.setItem('formatx:intro-seen-v1', '1'); } catch (_) {}
-    window.__fxPerf = { lcp: null, cls: 0, longTaskMs: 0, introComplete: null, shifts: [], geometryTimelineR1968c: [] };
+    window.__fxPerf = { lcp: null, cls: 0, longTaskMs: 0, introComplete: null, shifts: [], geometryTimelineR1968c: [], lcpCandidatesR2540: [] };
     try {
       let lastKey='', frames=0;
       const tick = now => {
@@ -53,6 +53,18 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
         const entries = list.getEntries();
         const last = entries[entries.length - 1];
         if (last) window.__fxPerf.lcp = last.startTime;
+        // R2540: preserve candidate identity and browser-reported times.
+        // No extra geometry reads, DOM mutations or runtime production probes.
+        for(const entry of entries){
+          const el=entry.element;
+          const selector=el instanceof Element
+            ? (el.id?'#'+el.id:el.tagName.toLowerCase()+[...el.classList].slice(0,3).map(c=>'.'+c).join(''))
+            : null;
+          window.__fxPerf.lcpCandidatesR2540.push({
+            startTime:entry.startTime,renderTime:entry.renderTime,loadTime:entry.loadTime,
+            size:entry.size,selector,id:entry.id||null,url:entry.url||null
+          });
+        }
       }).observe({ type: 'largest-contentful-paint', buffered: true });
     } catch (_) {}
     try {
@@ -263,6 +275,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
       } : null,
       firstContentfulPaint: paint['first-contentful-paint'] ?? null,
       largestContentfulPaint: window.__fxPerf.lcp,
+      lcpCandidatesR2540: window.__fxPerf.lcpCandidatesR2540,
       cumulativeLayoutShift: window.__fxPerf.cls,
       layoutShifts: window.__fxPerf.shifts,
       totalLongTaskMs: window.__fxPerf.longTaskMs,

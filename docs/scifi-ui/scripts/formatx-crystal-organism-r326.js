@@ -769,7 +769,7 @@
     // The .203 titanium bezel remains the physical lens housing.
     // Mobile and desktop use the same recessed optical depth proportion.
     const opticalCentreZ=magSkinZ(0,0)-.073;
-    appendEllipsoid([0,0,opticalCentreZ],[.135,.135,.055],
+    yield* appendEllipsoid([0,0,opticalCentreZ],[.135,.135,.055],
       6.43,12,32);
     yield;
 
@@ -804,9 +804,15 @@
         facets.push(facet);
       }
     }
-    function appendEllipsoid(center,radii,facetBase=.72,latSteps=8,lonSteps=14,rotZ=0){
+    function* appendEllipsoid(center,radii,facetBase=.72,latSteps=8,lonSteps=14,rotZ=0){
       const [cx,cy,cz]=center,[rx0,ry0,rz0]=radii;
       const czr=Math.cos(rotZ),szr=Math.sin(rotZ);
+      // R2540: cache exact longitude trig and radii divisors once.
+      const longitude=Array.from({length:lonSteps},(_,ix)=>{
+        const u=ix/lonSteps,th=u*Math.PI*2;
+        return [u,Math.cos(th),Math.sin(th)];
+      });
+      const dx=Math.max(.001,rx0),dy=Math.max(.001,ry0),dz=Math.max(.001,rz0);
       const grid=[];
       for(let iy=0;iy<=latSteps;iy++){
         const v=iy/latSteps;
@@ -814,18 +820,17 @@
         const sp=Math.sin(phi),cp=Math.cos(phi);
         const row=[];
         for(let ix=0;ix<lonSteps;ix++){
-          const u=ix/lonSteps;
-          const th=u*Math.PI*2;
-          const lx=Math.cos(th)*sp*rx0;
+          const [u,cosTh,sinTh]=longitude[ix];
+          const lx=cosTh*sp*rx0;
           const ly=cp*ry0;
-          const lz=Math.sin(th)*sp*rz0;
+          const lz=sinTh*sp*rz0;
           const x=cx+lx*czr-ly*szr;
           const y=cy+lx*szr+ly*czr;
           const z=cz+lz;
           const nLocal=normalize([
-            (Math.cos(th)*sp)/Math.max(.001,rx0),
-            cp/Math.max(.001,ry0),
-            (Math.sin(th)*sp)/Math.max(.001,rz0)
+            (cosTh*sp)/dx,
+            cp/dy,
+            (sinTh*sp)/dz
           ]);
           const nx=nLocal[0]*czr-nLocal[1]*szr;
           const ny=nLocal[0]*szr+nLocal[1]*czr;
@@ -840,6 +845,7 @@
           });
         }
         grid.push(row);
+        yield;
       }
       for(let iy=0;iy<latSteps;iy++){
         for(let ix=0;ix<lonSteps;ix++){
@@ -848,6 +854,9 @@
           guardianTriangle([grid[iy][ix],grid[iy][nx],grid[iy+1][ix]],facet,center);
           guardianTriangle([grid[iy][nx],grid[iy+1][nx],grid[iy+1][ix]],facet+.007,center);
         }
+        // Keep every triangle in its original order, but make each optical
+        // ring independently schedulable by the existing 8ms CPU governor.
+        yield;
       }
     }
     function appendLimb(start,end,r0,r1,facetBase=.86,segments=7,sides=8){
@@ -911,10 +920,10 @@
        Auxiliary lobes/fins are desktop-only; on phones the single hand-cut body
        owns the silhouette and saves geometry/overdraw at the same time. */
     if(false&&!mobile&&!software){
-      appendEllipsoid([-.28,.30,.060],[.17,.26,.15],.74,8,14,.34);
-      appendEllipsoid([ .31,.22,.070],[.18,.24,.16],.70,8,14,-.28);
-      appendEllipsoid([-.25,-.27,.030],[.16,.22,.14],.78,8,14,-.22);
-      appendEllipsoid([ .27,-.31,.040],[.16,.21,.14],.76,8,14,.26);
+      yield* appendEllipsoid([-.28,.30,.060],[.17,.26,.15],.74,8,14,.34);
+      yield* appendEllipsoid([ .31,.22,.070],[.18,.24,.16],.70,8,14,-.28);
+      yield* appendEllipsoid([-.25,-.27,.030],[.16,.22,.14],.78,8,14,-.22);
+      yield* appendEllipsoid([ .27,-.31,.040],[.16,.21,.14],.76,8,14,.26);
 
       appendMembraneTri([-.18,.66,-.04],[-.34,.94,-.08],[-.02,.80,.05],4.34);
       appendMembraneTri([ .14,.69,.02],[ .31,.92,-.04],[ .04,.82,.07],4.38);

@@ -591,3 +591,33 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(renderer.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
  console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 127/847 scalar submissions');
 }
+
+ // R2540: exact optical ring work units and independent frozen baseline.
+{
+ const renderer=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(start,end);
+ const cached="    function* appendEllipsoid(center,radii,facetBase=.72,latSteps=8,lonSteps=14,rotZ=0){\n      const [cx,cy,cz]=center,[rx0,ry0,rz0]=radii;\n      const czr=Math.cos(rotZ),szr=Math.sin(rotZ);\n      // R2540: cache exact longitude trig and radii divisors once.\n      const longitude=Array.from({length:lonSteps},(_,ix)=>{\n        const u=ix/lonSteps,th=u*Math.PI*2;\n        return [u,Math.cos(th),Math.sin(th)];\n      });\n      const dx=Math.max(.001,rx0),dy=Math.max(.001,ry0),dz=Math.max(.001,rz0);\n      const grid=[];\n      for(let iy=0;iy<=latSteps;iy++){\n        const v=iy/latSteps;\n        const phi=v*Math.PI;\n        const sp=Math.sin(phi),cp=Math.cos(phi);\n        const row=[];\n        for(let ix=0;ix<lonSteps;ix++){\n          const [u,cosTh,sinTh]=longitude[ix];\n          const lx=cosTh*sp*rx0;\n          const ly=cp*ry0;\n          const lz=sinTh*sp*rz0;\n          const x=cx+lx*czr-ly*szr;\n          const y=cy+lx*szr+ly*czr;\n          const z=cz+lz;\n          const nLocal=normalize([\n            (cosTh*sp)/dx,\n            cp/dy,\n            (sinTh*sp)/dz\n          ]);\n          const nx=nLocal[0]*czr-nLocal[1]*szr;\n          const ny=nLocal[0]*szr+nLocal[1]*czr;\n          const normal=normalize([nx,ny,nLocal[2]]);\n          const dir=normalize([x,y,z]);\n          row.push({\n            sphere:dir.map(value=>value*.88),\n            crystal:[x,y,z],\n            sphereNormal:dir,\n            crystalNormal:normal,\n            uv:[u,v]\n          });\n        }\n        grid.push(row);\n        yield;\n      }\n      for(let iy=0;iy<latSteps;iy++){\n        for(let ix=0;ix<lonSteps;ix++){\n          const nx=(ix+1)%lonSteps;\n          const facet=facetBase+.18*random(ix+iy*13,iy*29+ix);\n          guardianTriangle([grid[iy][ix],grid[iy][nx],grid[iy+1][ix]],facet,center);\n          guardianTriangle([grid[iy][nx],grid[iy+1][nx],grid[iy+1][ix]],facet+.007,center);\n        }\n        // Keep every triangle in its original order, but make each optical\n        // ring independently schedulable by the existing 8ms CPU governor.\n        yield;\n      }\n    }\n",uncached="    function appendEllipsoid(center,radii,facetBase=.72,latSteps=8,lonSteps=14,rotZ=0){\n      const [cx,cy,cz]=center,[rx0,ry0,rz0]=radii;\n      const czr=Math.cos(rotZ),szr=Math.sin(rotZ);\n      const grid=[];\n      for(let iy=0;iy<=latSteps;iy++){\n        const v=iy/latSteps;\n        const phi=v*Math.PI;\n        const sp=Math.sin(phi),cp=Math.cos(phi);\n        const row=[];\n        for(let ix=0;ix<lonSteps;ix++){\n          const u=ix/lonSteps;\n          const th=u*Math.PI*2;\n          const lx=Math.cos(th)*sp*rx0;\n          const ly=cp*ry0;\n          const lz=Math.sin(th)*sp*rz0;\n          const x=cx+lx*czr-ly*szr;\n          const y=cy+lx*szr+ly*czr;\n          const z=cz+lz;\n          const nLocal=normalize([\n            (Math.cos(th)*sp)/Math.max(.001,rx0),\n            cp/Math.max(.001,ry0),\n            (Math.sin(th)*sp)/Math.max(.001,rz0)\n          ]);\n          const nx=nLocal[0]*czr-nLocal[1]*szr;\n          const ny=nLocal[0]*szr+nLocal[1]*czr;\n          const normal=normalize([nx,ny,nLocal[2]]);\n          const dir=normalize([x,y,z]);\n          row.push({\n            sphere:dir.map(value=>value*.88),\n            crystal:[x,y,z],\n            sphereNormal:dir,\n            crystalNormal:normal,\n            uv:[u,v]\n          });\n        }\n        grid.push(row);\n      }\n      for(let iy=0;iy<latSteps;iy++){\n        for(let ix=0;ix<lonSteps;ix++){\n          const nx=(ix+1)%lonSteps;\n          const facet=facetBase+.18*random(ix+iy*13,iy*29+ix);\n          guardianTriangle([grid[iy][ix],grid[iy][nx],grid[iy+1][ix]],facet,center);\n          guardianTriangle([grid[iy][nx],grid[iy+1][nx],grid[iy+1][ix]],facet+.007,center);\n        }\n      }\n    }\n";
+ assert.ok(current.includes(cached));
+ const previous=current.replace(cached,uncached).replace(/yield\* appendEllipsoid\(/g,'appendEllipsoid(');
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;');
+ const reference=require('./fixtures/mag-geometry-r2514.cjs');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function drain(it){let step,yields=0;while(!(step=it.next()).done)yields++;return {g:step.value,yields};}
+ let bytes=0,vertices=0,added=0;
+ for(const p of profiles){
+  const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+  const a=drain(build(previous)(...args)(p[4])),b=drain(build(current)(...args)(p[4])),frozen=reference(...args)(p[4]);
+  assert.equal(b.yields-a.yields,25);added+=b.yields-a.yields;
+  for(const key of ['count','topology','tendrils','microFibers']){assert.equal(a.g[key],b.g[key]);assert.equal(frozen[key],b.g[key]);}
+  assert.deepEqual(a.g.sizes,b.g.sizes);assert.deepEqual(frozen.sizes,b.g.sizes);
+  for(let i=0;i<7;i++){
+   const x=new Uint32Array(a.g.arrays[i].buffer),y=new Uint32Array(b.g.arrays[i].buffer),z=new Uint32Array(frozen.arrays[i].buffer);
+   assert.equal(x.length,y.length);assert.equal(z.length,y.length);
+   for(let j=0;j<x.length;j++)if(x[j]!==y[j]||z[j]!==y[j])throw Error('R2540 optical ring bit mismatch '+p+' '+i+' '+j);
+   bytes+=x.byteLength;
+  }
+  vertices+=b.g.count;
+ }
+ console.log('R2540 exact optical rings: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes, '+added+' additional yield boundaries');
+}
