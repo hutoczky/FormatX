@@ -814,3 +814,30 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  for(const token of tokens){const at=code.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
  console.log('R2549 boot subphase order and readiness ownership: PASS');
 }
+
+ // R2550: exercise the real intro viewport lifecycle, including late callbacks.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function installIntroViewportListeners(');
+ const end=source.indexOf('  const stopIntroViewportListeners=',start);
+ assert.ok(start>=0&&end>start);
+ const install=new Function(source.slice(start,end)+'return installIntroViewportListeners;')();
+ let aborted=0,ready=0,resize=0,orientation=0,sequence=0;
+ const listeners=new Map(),pending=new Map(),cancelled=[];
+ const controller={signal:{},abort(){aborted++;}};
+ const target={addEventListener(name,fn,opts){assert.equal(opts.signal,controller.signal);assert.equal(opts.passive,true);listeners.set(name,fn);}};
+ const enqueue=(fn,ms)=>{assert.equal(ms,120);pending.set(++sequence,fn);return sequence;};
+ const cancel=id=>{cancelled.push(id);pending.delete(id);};
+ const stop=install(target,controller,enqueue,cancel,()=>ready++,()=>resize++,()=>orientation++);
+ listeners.get('formatx:real3dready')();listeners.get('resize')();
+ listeners.get('orientationchange')();listeners.get('orientationchange')();
+ const first=pending.get(1);pending.delete(1);first();
+ assert.deepEqual([ready,resize,orientation],[1,1,1]);
+ const late=pending.get(2);stop();stop();
+ assert.equal(aborted,1);assert.deepEqual(cancelled,[2]);assert.equal(pending.size,0);
+ for(const fn of listeners.values())fn();late();
+ assert.deepEqual([ready,resize,orientation],[1,1,1]);assert.equal(pending.size,0);
+ assert.ok(source.includes('function safeTeardownOverlay(source) {\n    try { stopIntroViewportListeners(); }'));
+ assert.ok(source.includes("()=>{if(!document.hidden)semanticInteraction('visibility-return',.38);},interactionOptions);"));
+ console.log('R2550 intro viewport lifecycle: PASS active handoff, orientation timers, idempotent cleanup and late callback suppression');
+}
