@@ -448,7 +448,10 @@ console.log('R2527 Mini MAG copy reconciliation: PASS 2000 unchanged events, bil
 const from=renderer.indexOf("    const stage = document.createElement('div');"),to=renderer.indexOf("    const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');",from);
 assert.ok(from>=0&&to>from);
 const code=renderer.slice(from,to);
-const boot=new Function('document','root','host','VERSION','REVISION','mobile','reduced','matchMedia','constrained','devicePixelRatio','mobileVisualProof','surfaceEnergyFunctionalCheck','HTMLElement','dispatchEvent','CustomEvent',code+'return {stage,canvas,gl,webgl2,releaseBootVisuals};');
+// R2549: extracted boot code must retain its actual timing dependency.
+const timingFrom=renderer.indexOf('  function recordBootPhase('),timingTo=renderer.indexOf('  function boot(attempt=0)',timingFrom);
+assert.ok(timingFrom>=0&&timingTo>timingFrom);
+const boot=new Function('document','root','host','VERSION','REVISION','mobile','reduced','matchMedia','constrained','devicePixelRatio','mobileVisualProof','surfaceEnergyFunctionalCheck','HTMLElement','dispatchEvent','CustomEvent','performance',renderer.slice(timingFrom,timingTo)+code+'return {stage,canvas,gl,webgl2,releaseBootVisuals};');
 for(const [mobile,reduce,mode,birth] of [[false,false,'webgl2',false],[true,false,'webgl2',true],[true,true,'webgl',false],[true,false,'none',true],[false,false,'none',false]]){
  let connected=false,mounts=0,animations=0,cancels=0,removals=0,subscribes=0,unsubscribes=0,fallbacks=0;
  const root={dataset:{fxMagBirthLiveR533:birth?'active':'idle'},getAttribute:()=>null};
@@ -458,7 +461,11 @@ for(const [mobile,reduce,mode,birth] of [[false,false,'webgl2',false],[true,fals
  const document={createElement:n=>n==='div'?stage:canvas,querySelector:()=>null};
  const host={prepend(n){assert.equal(n,stage);assert.ok(stage.style.values.background);assert.ok(canvas.style.values.filter);assert.equal(connected,false);connected=true;mounts++;}};
  const preference={matches:reduce,addEventListener(){subscribes++;},removeEventListener(){unsubscribes++;}};
- const result=boot(document,root,host,'test','test',mobile,{matches:reduce},()=>preference,false,2,false,false,class{},()=>{fallbacks++;},class{});
+ let clock=0;const measures=new Map();
+ const performance={now:()=>++clock,clearMeasures:key=>measures.delete(key),measure:(key,range)=>measures.set(key,range)};
+ const result=boot(document,root,host,'test','test',mobile,{matches:reduce},()=>preference,false,2,false,false,class{},()=>{fallbacks++;},class{},performance);
+ assert.equal(measures.size,1);
+ assert.deepEqual(measures.get('fx-mag-boot-r2548:context-create'),{start:1,end:2});
  if(mode==='none'){
   assert.equal(result,undefined);assert.equal(mounts,0);assert.equal(animations,0);assert.equal(fallbacks,1);assert.equal(removals,1);
  }else{
@@ -793,4 +800,17 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.deepEqual(parse({'user-timings':{details:{items:[{name:'other',startTime:1,duration:2},{name:'fx-mag-boot-r2548:test',startTime:0,duration:0,timingType:'Measure'},{name:'fx-mag-boot-r2548:unknown'}]}}}),
  {available:true,measures:[{name:'fx-mag-boot-r2548:test',startMs:0,durationMs:0,timingType:'Measure'},{name:'fx-mag-boot-r2548:unknown',startMs:null,durationMs:null,timingType:null}]});
  console.log('R2548 boot timeline: PASS bounded repeated measure, unsupported API, invalid timestamps, missing audit and genuine zero');
+}
+
+ // R2549: verify the additional boot phase boundaries preserve execution order.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('    function finishBoot(program,geometry) {');
+ const end=source.indexOf("    recordBootPhase('finish-boot',",start);
+ assert.ok(start>=0&&end>start);
+ const code=source.slice(start,end);
+ const tokens=["const listenersStart=performance.now();","const controller=new AbortController();","const resizeStart=performance.now();","recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);","    resize();","const apiStart=performance.now();","recordBootPhase('initial-resize',resizeStart,apiStart);","const publicApi={","window.FormatXLivingCore=publicApi;","const metadataStart=performance.now();","recordBootPhase('public-api-install',apiStart,metadataStart);","root.dataset.fxCrystalOrganismR326='ready';","const scheduleStart=performance.now();","recordBootPhase('ready-metadata',metadataStart,scheduleStart);","publishShape('initial');","scheduleAutonomousMorph();","const eventStart=performance.now();","recordBootPhase('initial-scheduling',scheduleStart,eventStart);","dispatchEvent(new CustomEvent('formatx:real3dready'","const eventEnd=performance.now();","recordBootPhase('ready-event-listeners',eventStart,eventEnd);","listen(window,'pagehide',onPageHide,{passive:true});"];
+ let cursor=0;
+ for(const token of tokens){const at=code.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
+ console.log('R2549 boot subphase order and readiness ownership: PASS');
 }

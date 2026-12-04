@@ -2337,6 +2337,7 @@
     gl.cullFace(gl.BACK);
     gl.clearColor(0,0,0,0);
 
+    const listenersStart=performance.now();
     const controller=new AbortController();
     const listen=(target,type,handler,options={})=>target.addEventListener(type,handler,{...options,signal:controller.signal});
     const delayed=new Set();
@@ -3326,7 +3327,11 @@
       if(window.FormatXLivingCore?.destroy===destroy)delete window.FormatXLivingCore;
     }
 
+    const resizeStart=performance.now();
+    recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);
     resize();
+    const apiStart=performance.now();
+    recordBootPhase('initial-resize',resizeStart,apiStart);
     const publicApi={
       version:VERSION,
       revision:REVISION,
@@ -3390,6 +3395,8 @@
     window.FormatXCoreMobileV69=publicApi;
     window.FormatXLivingCore=publicApi;
 
+    const metadataStart=performance.now();
+    recordBootPhase('public-api-install',apiStart,metadataStart);
     root.dataset.fxCrystalOrganismR326='ready';
     root.dataset.fxLivingOrganicCoreR413='ready';
     root.dataset.fxLivingOrganicCoreR454='luminous-electric-single-webgl-ready';
@@ -3567,15 +3574,21 @@
     root.dataset.fxCoreReal3dFps='60';
     root.dataset.fxCoreSoftwareBudgetR1545=softwareRenderer?'190k-r1671-crisp-start-governor-can-shed':'hardware-budget-unchanged';
 
+    const scheduleStart=performance.now();
+    recordBootPhase('ready-metadata',metadataStart,scheduleStart);
     publishShape('initial');
     schedule(1);
     scheduleHeartbeat();
     scheduleSurfacePulse();
     scheduleAutonomousMorph();
+    const eventStart=performance.now();
+    recordBootPhase('initial-scheduling',scheduleStart,eventStart);
     dispatchEvent(new CustomEvent('formatx:real3dready',{detail:{
       version:'r413',renderer:VERSION,revision:REVISION,context:webgl2?'webgl2':'webgl1',
       geometry:'single-fixed-living-3d-volume',morph:'disabled-single-organism-r1711',interactive:true,organism:true,legacyFallback:false
     }}));
+    const eventEnd=performance.now();
+    recordBootPhase('ready-event-listeners',eventStart,eventEnd);
     listen(window,'pagehide',onPageHide,{passive:true});
     recordBootPhase('finish-boot',uploadStart,performance.now());
     }
