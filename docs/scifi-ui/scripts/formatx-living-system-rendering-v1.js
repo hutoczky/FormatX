@@ -2,7 +2,7 @@
   'use strict';
 
   const root = document.documentElement;
-  const VERSION = 'living-system-rendering-r2533-bounded-real-frame-sample';
+  const VERSION = 'living-system-rendering-r2534-isolated-cadence-sample';
   const STYLE_URL = '/scifi-ui/styles/formatx-living-system-rendering-v1.css?v=20260812-award-r1';
   const AWAKEN_KEY = 'formatx-core-awakening-v1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,7 +12,7 @@
   if (root.dataset.fxLivingSystemRendering === VERSION) return;
   root.dataset.fxLivingSystemRendering = VERSION;
   root.dataset.fxLivingTelemetry = 'browser-runtime-real-data';
-  root.dataset.fxLivingSystemSchedulerR283 = 'event-driven-bounded-real-frame-sample';
+  root.dataset.fxLivingSystemSchedulerR283 = 'event-driven-isolated-real-frame-sample';
 
   const state = {
     phase: 'discover', scene: 0, fps: 0, frameMs: 0, renderPressure: 0,
@@ -151,7 +151,7 @@
     dispatchEvent(new CustomEvent('formatx:systemstate', { detail: { reason, state: snapshot() } }));
   }
 
-  // R2533: report measured display cadence without installing a permanent
+  // R2534: report measured display cadence without installing a permanent
   // animation loop. A short sample runs at boot and after a real resume/core
   // handoff, then releases its RAF ownership completely.
   function sampleFrame(now) {
@@ -176,9 +176,10 @@
     state.frameMs = sampleTotalMs / sampleCount;
     state.fps = clamp(1000 / state.frameMs, 1, 240);
     state.renderPressure = clamp((state.frameMs - 16.67) / 33.33, 0, 1);
-    setData('fxLivingFrameSampleR2533', sampleCount + '-frames-bounded');
-    scheduleState();
-    notify('frame-sample');
+    setData('fxLivingFrameSampleR2534', sampleCount + '-frames-bounded');
+    setData('fxLivingFps', Math.round(state.fps));
+    setData('fxLivingFrameMs', state.frameMs.toFixed(1));
+    setData('fxLivingRenderPressure', state.renderPressure.toFixed(3));
   }
 
   function requestFrameSample(force = false) {

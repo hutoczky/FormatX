@@ -22,8 +22,8 @@ for (const token of [
   "navigator.connection",
   "requestAnimationFrame(sampleFrame)",
   "sampleCount < 12",
-  "fxLivingFrameSampleR2533",
-  "event-driven-bounded-real-frame-sample",
+  "fxLivingFrameSampleR2534",
+  "event-driven-isolated-real-frame-sample",
   "formatx:organismsemanticstate",
   "formatx:organismstatechange",
   "formatx:organismcoreactivate",
@@ -82,19 +82,19 @@ for (const token of [
 const sampleStart=living.indexOf('  function sampleFrame(');
 const sampleEnd=living.indexOf('  function corePulse(',sampleStart);
 if(sampleStart<0||sampleEnd<=sampleStart)fail('Bounded frame sampler is not extractable');
-const frames=[],sampleState={fps:0,frameMs:0,renderPressure:0},sampleData={},notifications=[];
-let schedules=0,clock=0;
+const frames=[],sampleState={fps:0,frameMs:0,renderPressure:0},sampleData={};
+let clock=0;
 const sampler=new Function('document','performance','requestAnimationFrame','state','clamp','setData','scheduleState','notify',
   'let sampleRaf=0,sampleStartedAt=-1,sampleLastAt=0,sampleTotalMs=0,sampleCount=0,lastSampleRequestedAt=-Infinity;'+
   living.slice(sampleStart,sampleEnd)+'return {requestFrameSample};')(
     {hidden:false},{now:()=>clock},callback=>{frames.push(callback);return frames.length;},sampleState,
     (value,min,max)=>Math.max(min,Math.min(max,value)),(name,value)=>{sampleData[name]=String(value);},
-    ()=>{schedules+=1;},reason=>notifications.push(reason));
+    ()=>{throw new Error('cadence sample must not schedule global state');},()=>{throw new Error('cadence sample must not notify global visual state');});
 sampler.requestFrameSample(true);
 for(let index=0;frames.length&&index<30;index+=1){clock=index*16.7;frames.shift()(clock);}
 if(frames.length)fail('Bounded frame sampler left a permanent RAF loop');
 if(!(sampleState.fps>59&&sampleState.fps<61))fail('Bounded frame sampler did not measure 60 Hz cadence');
-if(sampleData.fxLivingFrameSampleR2533!=='12-frames-bounded')fail('Bounded frame sample count is wrong');
-if(schedules!==1||notifications.join(',')!=='frame-sample')fail('Bounded frame sample must publish once');
+if(sampleData.fxLivingFrameSampleR2534!=='12-frames-bounded')fail('Bounded frame sample count is wrong');
+if(sampleData.fxLivingFps!=='60'||sampleData.fxLivingFrameMs!=='16.7'||sampleData.fxLivingRenderPressure!=='0.001')fail('Measured cadence was not published without global visual-state work');
 
 console.log('Living System Rendering validation passed.');

@@ -9,7 +9,7 @@ const SHAPESHIFTER_URL='/scifi-ui/scripts/formatx-core-shapeshifter-r337.js?v=20
 if(root.dataset.fxControlOwnerR268==='ready')return;
 root.dataset.fxControlOwnerR268='booting';root.dataset.fxControlOwnerR264='booting';
 const mobileQuery=matchMedia('(max-width:900px)');
-let menu=null,queued=false,queuedForce=false,bootObserver=null,bootTimer=0,controlObserver=null,controlObserverTarget=null,headerObserver=null,headerObserverTarget=null,audioObserver=null,lastMobile=null,applying=false;
+let menu=null,queued=false,queuedForce=false,bootObserver=null,bootTimer=0,controlObserver=null,controlObserverTarget=null,audioObserver=null,lastMobile=null,applying=false;
 const language=()=>root.lang==='en'?'en':'hu';
 const isMobile=()=>mobileQuery.matches;
 function ensureReferenceStyle(){let link=document.querySelector('link[data-fx-native-orb-reference-r250]');if(!(link instanceof HTMLLinkElement)){link=document.createElement('link');link.rel='stylesheet';link.href=REFERENCE_STYLE;link.dataset.fxNativeOrbReferenceR250='true';document.head.appendChild(link);}else if(link.parentElement!==document.head)document.head.appendChild(link);setData(root,'fxNativeOrbReferenceStyleR250','ready-static-order-r340');}
@@ -57,21 +57,6 @@ function healthy(hero,mobile){
   return visibleControl(mag)&&visibleControl(lang)&&visibleControl(currentMenu)&&(mobile||visibleControl(sound))&&visibleControl(ask);
 }
 function bindControlObserver(hero){const controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264');if(!(controls instanceof HTMLElement)||controlObserverTarget===controls&&controlObserver)return;controlObserver?.disconnect();controlObserverTarget=controls;controlObserver=new MutationObserver(records=>{if(applying)return;if(records.some(record=>record.type==='childList'))schedule(true);});controlObserver.observe(controls,{childList:true});root.dataset.fxControlStabilityR321='direct-structure-observer-no-feedback';}
-// R2533: late compatibility owners may still move or hide a header control
-// after the first healthy frame. Observe only structural and visibility
-// ownership, then restore the same canonical nodes on the next frame.
-function bindHeaderObserver(){
-  const topbar=canonicalTopbar();
-  if(!(topbar instanceof HTMLElement)||headerObserverTarget===topbar&&headerObserver)return;
-  headerObserver?.disconnect();
-  headerObserverTarget=topbar;
-  headerObserver=new MutationObserver(records=>{
-    if(applying)return;
-    if(records.some(record=>record.type==='childList'||record.type==='attributes'))schedule(true);
-  });
-  headerObserver.observe(topbar,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-hidden','style']});
-  root.dataset.fxHeaderControlStabilityR2533='structural-visibility-owner-observer';
-}
 // R2509: state-only transitions retain the existing health check; an
 // actual owner change still requests the full canonical repair.
 function audioControlDecision(previous,next){
@@ -90,7 +75,7 @@ function bindAudioObserver(){
   audioObserver.observe(root,{attributes:true,attributeFilter:['data-fx-audio-owner','data-fx-audio-state']});
   root.dataset.fxAudioControlHandoffR321='state-only-no-level-feedback-r340';
 }
-function reconcile(force=false){queued=false;if(applying)return false;const hero=document.getElementById('hero');if(!(hero instanceof HTMLElement))return false;const mobile=isMobile();if(!force&&root.dataset.fxControlOwnerR268==='ready'&&mobile===lastMobile&&healthy(hero,mobile)){retireLegacyMenus();retireLegacyTopbars(canonicalTopbar());bindHeaderObserver();return true;}ensureReferenceStyle();ensureShapeshifter();applying=true;try{const headerReady=canonicalHeader(),controlsReady=canonicalControls(hero);if(headerReady&&controlsReady&&healthy(hero,mobile)){lastMobile=mobile;setData(root,'fxControlOwnerR264','ready');setData(root,'fxControlOwnerR268','ready');setData(root,'fxManualMagPauseR528','retired-product-contract');bindControlObserver(hero);bindHeaderObserver();bootObserver?.disconnect();bootObserver=null;if(bootTimer)clearTimeout(bootTimer);bootTimer=0;dispatchEvent(new CustomEvent('formatx:controlownerready',{detail:{mobile,revision:'r2533-living-core-header-stable'}}));return true;}return false;}finally{applying=false;}}
+function reconcile(force=false){queued=false;if(applying)return false;const hero=document.getElementById('hero');if(!(hero instanceof HTMLElement))return false;const mobile=isMobile();if(!force&&root.dataset.fxControlOwnerR268==='ready'&&mobile===lastMobile&&healthy(hero,mobile)){retireLegacyMenus();retireLegacyTopbars(canonicalTopbar());return true;}ensureReferenceStyle();ensureShapeshifter();applying=true;try{const headerReady=canonicalHeader(),controlsReady=canonicalControls(hero);if(headerReady&&controlsReady&&healthy(hero,mobile)){lastMobile=mobile;setData(root,'fxControlOwnerR264','ready');setData(root,'fxControlOwnerR268','ready');setData(root,'fxManualMagPauseR528','retired-product-contract');bindControlObserver(hero);bootObserver?.disconnect();bootObserver=null;if(bootTimer)clearTimeout(bootTimer);bootTimer=0;dispatchEvent(new CustomEvent('formatx:controlownerready',{detail:{mobile,revision:'r528-living-core-no-manual-pause'}}));return true;}return false;}finally{applying=false;}}
 function schedule(force=false){queuedForce=queuedForce||force;if(queued)return;queued=true;requestAnimationFrame(()=>{const requestedForce=queuedForce;queuedForce=false;reconcile(requestedForce);});}
 function boot(){ensureShapeshifter();bindAudioObserver();if(reconcile(true))return;if(bootObserver)return;const target=document.body||document.documentElement;bootObserver=new MutationObserver(()=>schedule(true));bootObserver.observe(target,{subtree:true,childList:true});bootTimer=setTimeout(()=>{bootObserver?.disconnect();bootObserver=null;bootTimer=0;reconcile(true);},4000);}
 let sectionLandingTimer=0,sectionLandingToken=0;
