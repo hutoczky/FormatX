@@ -17,6 +17,6 @@ for(const allow of [true,false]){
 }
 assert.ok(script.includes('function landingTarget(')&&script.includes('function commitDesktopTransfer('),'Seamless transfer must remain implemented');
 for(const p of ['docs/scifi-ui/scripts/formatx-infinite-scroll.js','docs/scifi-ui/scripts/formatx-return-state-recovery.js','billing-worker/src/production-entry.js']){
- assert.ok(fs.readFileSync(p,'utf8').includes('20261204-r2535-settled-loop-landing'));
+ assert.ok(fs.readFileSync(p,'utf8').includes('20261204-r2536-settled-loop-landing'));
 }
 console.log('R2295 native initial navigation regression: PASS');

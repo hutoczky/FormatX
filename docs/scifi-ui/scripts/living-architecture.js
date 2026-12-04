@@ -132,7 +132,7 @@
     }
     if (!document.querySelector('script[data-fx-cryosphere-script]')) {
       const script = document.createElement('script');
-      script.src = './scripts/igloo-parity.js?v=20261204-r2535-settled-loop-landing-igloo';
+      script.src = './scripts/igloo-parity.js?v=20261204-r2536-settled-loop-landing-igloo';
       script.defer = true;
       script.dataset.fxCryosphereScript = 'true';
       document.head.appendChild(script);

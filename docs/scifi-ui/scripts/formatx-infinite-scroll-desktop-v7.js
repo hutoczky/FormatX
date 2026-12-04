@@ -622,6 +622,8 @@
     landingFrame = requestAnimationFrame(() => {
       landAt(relative,sourceTopOverride);
       landingFrame = requestAnimationFrame(() => {
+        clearTimeout(desktopGuardRetryTimer);
+        desktopGuardRetryTimer = 0;
         root.classList.remove('fx-seamless-loop-transfer');
         root.dataset.fxInfiniteInput = 'native';
         root.dataset.fxLoopLandingState = 'settled';
@@ -729,6 +731,13 @@
 
   function commitDesktopTransfer() {
     if (isMobileFlow()) return;
+    /* R2536: scrollend can run during finishLanding and arm a guard retry.
+       Neither that callback nor any other idle callback may reinterpret the
+       transfer's own scrollTo() as a second visitor gesture. */
+    if(root.classList.contains('fx-seamless-loop-transfer'))return;
+    if(root.dataset.fxLoopLandingState==='settled'
+      && !Number.isFinite(pendingDesktopRelative)
+      && !Number.isFinite(desktopGestureAnchorY))return;
     if(root.classList.contains('fx-section-navigation-active')){
       pendingDesktopRelative=null;
       pendingDesktopSourceTop=null;

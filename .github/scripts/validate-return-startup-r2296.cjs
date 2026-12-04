@@ -14,5 +14,5 @@ listeners.load();
 assert.equal(calls,1,'normal navigation checks runtime only once');
 assert.match(script,/if \(restored\) recoverRestoredDocument/);
 assert.match(script,/function recoverRestoredDocument\(reason\) \{[\s\S]*?wakeScrollRuntime\(\);/);
-assert.ok(fs.readFileSync('docs/scifi-ui/scripts/formatx-mobile-unified.js','utf8').includes('formatx-return-state-recovery.js?v=20261204-r2535-settled-loop-landing-return'));
+assert.ok(fs.readFileSync('docs/scifi-ui/scripts/formatx-mobile-unified.js','utf8').includes('formatx-return-state-recovery.js?v=20261204-r2536-settled-loop-landing-return'));
 console.log('R2296 return-state startup contract: PASS');

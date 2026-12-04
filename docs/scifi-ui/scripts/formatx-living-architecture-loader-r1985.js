@@ -24,7 +24,7 @@
 
   root.dataset.fxLivingArchitectureLoaderR1985 = 'loading-normal-runtime';
   const script = document.createElement('script');
-  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261204-r2535-settled-loop-landing-parent';
+  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261204-r2536-settled-loop-landing-parent';
   script.async = false;
   script.dataset.fxLivingArchitectureRuntimeR1985 = 'true';
   script.addEventListener('load', () => {
