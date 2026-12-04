@@ -528,3 +528,31 @@ for(const p of profiles){
 }
 console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
+
+ // R2537: cached integer grid and fractional fibre samples retain exact bytes.
+{
+ const renderer=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(start,end);
+ const cached="    // R2537: cache exact integer-grid trigonometry; fractional fibre samples\n    // retain the original arithmetic and distinct seam endpoints.\n    const latitudeTrig=Array.from({length:latitudeSegments+1},(_,i)=>{\n      const phi=i/latitudeSegments*Math.PI;\n      return [Math.sin(phi),Math.cos(phi)];\n    });\n    const longitudeTrig=Array.from({length:longitudeSegments+1},(_,i)=>{\n      const theta=i/longitudeSegments*Math.PI*2;\n      return [Math.cos(theta),Math.sin(theta)];\n    });\n    function vertex(latitudeIndex, longitudeIndex) {\n      const latitude=latitudeIndex/latitudeSegments;\n      const longitude=longitudeIndex/longitudeSegments;\n      const phi=latitude*Math.PI;\n      const theta=longitude*Math.PI*2;\n      const latTrig=Number.isInteger(latitudeIndex)?latitudeTrig[latitudeIndex]:null;\n      const lonTrig=Number.isInteger(longitudeIndex)?longitudeTrig[longitudeIndex]:null;\n      const sinPhi=latTrig?latTrig[0]:Math.sin(phi);\n      const direction=[sinPhi*(lonTrig?lonTrig[0]:Math.cos(theta)),latTrig?latTrig[1]:Math.cos(phi),sinPhi*(lonTrig?lonTrig[1]:Math.sin(theta))];\n      const spherePosition=[direction[0]*.91,direction[1]*.91,direction[2]*.91];",uncached="    function vertex(latitudeIndex, longitudeIndex) {\n      const latitude=latitudeIndex/latitudeSegments;\n      const longitude=longitudeIndex/longitudeSegments;\n      const phi=latitude*Math.PI;\n      const theta=longitude*Math.PI*2;\n      const sinPhi=Math.sin(phi);\n      const direction=[sinPhi*Math.cos(theta),Math.cos(phi),sinPhi*Math.sin(theta)];\n      const spherePosition=direction.map(value=>value*.91);";
+ const oldPos="const crystalPosition=direction.map(value=>value*radial*organic);",newPos="const crystalPosition=[direction[0]*radial*organic,direction[1]*radial*organic,direction[2]*radial*organic];";
+ assert.ok(current.includes(cached)&&current.includes(newPos));
+ const previous=current.replace(cached,uncached).replace(newPos,oldPos);
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let bytes=0,vertices=0;
+ for(const p of profiles){
+  const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+  const a=build(previous)(...args)(p[4]),b=build(current)(...args)(p[4]);
+  for(const key of ['count','topology','tendrils','microFibers'])assert.equal(a[key],b[key]);
+  assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+  for(let i=0;i<a.arrays.length;i++){
+   const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+   assert.equal(x.length,y.length);
+   for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2537 exact grid mismatch '+p+' '+i+' '+j);
+   bytes+=x.byteLength;
+  }
+  vertices+=a.count;
+ }
+ console.log('R2537 exact grid trig cache: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}

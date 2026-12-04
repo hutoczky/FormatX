@@ -334,14 +334,26 @@
       return value - Math.floor(value);
     }
 
+    // R2537: cache exact integer-grid trigonometry; fractional fibre samples
+    // retain the original arithmetic and distinct seam endpoints.
+    const latitudeTrig=Array.from({length:latitudeSegments+1},(_,i)=>{
+      const phi=i/latitudeSegments*Math.PI;
+      return [Math.sin(phi),Math.cos(phi)];
+    });
+    const longitudeTrig=Array.from({length:longitudeSegments+1},(_,i)=>{
+      const theta=i/longitudeSegments*Math.PI*2;
+      return [Math.cos(theta),Math.sin(theta)];
+    });
     function vertex(latitudeIndex, longitudeIndex) {
       const latitude=latitudeIndex/latitudeSegments;
       const longitude=longitudeIndex/longitudeSegments;
       const phi=latitude*Math.PI;
       const theta=longitude*Math.PI*2;
-      const sinPhi=Math.sin(phi);
-      const direction=[sinPhi*Math.cos(theta),Math.cos(phi),sinPhi*Math.sin(theta)];
-      const spherePosition=direction.map(value=>value*.91);
+      const latTrig=Number.isInteger(latitudeIndex)?latitudeTrig[latitudeIndex]:null;
+      const lonTrig=Number.isInteger(longitudeIndex)?longitudeTrig[longitudeIndex]:null;
+      const sinPhi=latTrig?latTrig[0]:Math.sin(phi);
+      const direction=[sinPhi*(lonTrig?lonTrig[0]:Math.cos(theta)),latTrig?latTrig[1]:Math.cos(phi),sinPhi*(lonTrig?lonTrig[1]:Math.sin(theta))];
+      const spherePosition=[direction[0]*.91,direction[1]*.91,direction[2]*.91];
 
       /* R1941c — source-locked Signature MAG.
          Restore the exact R1934–R1936 P0 diamond grammar selected by the user:
@@ -373,7 +385,7 @@
         .020*Math.sin(theta*4+phi*1.7)*poleFade+
         .007*Math.sin(theta*7-phi*3.1)*poleFade;
 
-      const crystalPosition=direction.map(value=>value*radial*organic);
+      const crystalPosition=[direction[0]*radial*organic,direction[1]*radial*organic,direction[2]*radial*organic];
 
       /* Keep the original crystalline outline, but smooth the studio response.
          This prevents the four quadrants from reading as flat cardboard planes. */
