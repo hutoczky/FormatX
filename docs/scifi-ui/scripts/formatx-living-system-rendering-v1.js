@@ -2,7 +2,7 @@
   'use strict';
 
   const root = document.documentElement;
-  const VERSION = 'living-system-rendering-r283-event-driven';
+  const VERSION = 'living-system-rendering-r2533-bounded-real-frame-sample';
   const STYLE_URL = '/scifi-ui/styles/formatx-living-system-rendering-v1.css?v=20260812-award-r1';
   const AWAKEN_KEY = 'formatx-core-awakening-v1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,10 +12,10 @@
   if (root.dataset.fxLivingSystemRendering === VERSION) return;
   root.dataset.fxLivingSystemRendering = VERSION;
   root.dataset.fxLivingTelemetry = 'browser-runtime-real-data';
-  root.dataset.fxLivingSystemSchedulerR283 = 'event-driven-no-idle-loop';
+  root.dataset.fxLivingSystemSchedulerR283 = 'event-driven-bounded-real-frame-sample';
 
   const state = {
-    phase: 'discover', scene: 0, fps: 60, frameMs: 16.7, renderPressure: 0,
+    phase: 'discover', scene: 0, fps: 0, frameMs: 0, renderPressure: 0,
     latency: null, downlink: null, effectiveType: '',
     hardwareConcurrency: Number(navigator.hardwareConcurrency || 0),
     deviceMemory: Number(navigator.deviceMemory || 0), complexity: .65,
@@ -30,6 +30,12 @@
   let transitionTimer = 0;
   let stabilityTimer = 0;
   let gyroLast = 0;
+  let sampleRaf = 0;
+  let sampleStartedAt = -1;
+  let sampleLastAt = 0;
+  let sampleTotalMs = 0;
+  let sampleCount = 0;
+  let lastSampleRequestedAt = -Infinity;
   let activeSceneObserver = null;
   const lastRoot = new Map();
   const lastVars = new Map();
@@ -143,6 +149,47 @@
 
   function notify(reason) {
     dispatchEvent(new CustomEvent('formatx:systemstate', { detail: { reason, state: snapshot() } }));
+  }
+
+  // R2533: report measured display cadence without installing a permanent
+  // animation loop. A short sample runs at boot and after a real resume/core
+  // handoff, then releases its RAF ownership completely.
+  function sampleFrame(now) {
+    sampleRaf = 0;
+    if (document.hidden) return;
+    if (sampleStartedAt < 0) {
+      sampleStartedAt = now;
+      sampleLastAt = now;
+    } else {
+      const delta = now - sampleLastAt;
+      sampleLastAt = now;
+      if (delta > 0 && delta < 250) {
+        sampleTotalMs += delta;
+        sampleCount += 1;
+      }
+    }
+    if (sampleCount < 12 && now - sampleStartedAt < 500) {
+      sampleRaf = requestAnimationFrame(sampleFrame);
+      return;
+    }
+    if (!sampleCount) return;
+    state.frameMs = sampleTotalMs / sampleCount;
+    state.fps = clamp(1000 / state.frameMs, 1, 240);
+    state.renderPressure = clamp((state.frameMs - 16.67) / 33.33, 0, 1);
+    setData('fxLivingFrameSampleR2533', sampleCount + '-frames-bounded');
+    scheduleState();
+    notify('frame-sample');
+  }
+
+  function requestFrameSample(force = false) {
+    const now = performance.now();
+    if (document.hidden || sampleRaf || (!force && now - lastSampleRequestedAt < 5000)) return;
+    lastSampleRequestedAt = now;
+    sampleStartedAt = -1;
+    sampleLastAt = 0;
+    sampleTotalMs = 0;
+    sampleCount = 0;
+    sampleRaf = requestAnimationFrame(sampleFrame);
   }
 
   function corePulse(kind, intensity = .7, repetitions = 1, spacing = 70) {
@@ -337,6 +384,7 @@
     installSceneObserver();
     applyState();
     notify('init');
+    requestFrameSample(true);
 
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     connection?.addEventListener?.('change', () => { readConnection(); notify('network-change'); });
@@ -350,7 +398,7 @@
       if (!state.awakened) runAwakening();
     }, { passive: true });
     addEventListener('formatx:loop', () => { setPhase('discover', 'loop', 0); corePulse('loop-return', .56, 2, 95); }, { passive: true });
-    addEventListener('formatx:core3dready', () => corePulse('core-ready', .46, 1), { passive: true });
+    addEventListener('formatx:core3dready', () => { corePulse('core-ready', .46, 1); requestFrameSample(true); }, { passive: true });
     addEventListener('formatx:languagechange', () => notify('language-change'), { passive: true });
     addEventListener('error', () => reportInstability('runtime-error'));
     addEventListener('unhandledrejection', () => reportInstability('promise-rejection'));
@@ -374,10 +422,12 @@
     addEventListener('click', event => markInteraction(event, 'click'), { passive: true });
     document.addEventListener('visibilitychange', () => {
       state.visible = !document.hidden;
+      if (document.hidden && sampleRaf) { cancelAnimationFrame(sampleRaf); sampleRaf = 0; }
+      else if (!document.hidden) requestFrameSample(true);
       notify(document.hidden ? 'hidden' : 'visible');
     }, { passive: true });
     addEventListener('pageshow', () => {
-      ensureLayer(); readConnection(); installSceneObserver(); scheduleState(); notify('pageshow');
+      ensureLayer(); readConnection(); installSceneObserver(); scheduleState(); requestFrameSample(); notify('pageshow');
     }, { passive: true });
 
     setData('fxLivingSystemRenderingState', 'ready');

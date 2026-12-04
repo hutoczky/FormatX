@@ -20,7 +20,7 @@ const R206_BOOTSTRAP = [
   '<script defer data-fx-flow-first-r75="true" src="/scifi-ui/scripts/formatx-flow-first-r75.js?v=20260820-r248-reference-owner"></script>',
   '<script defer data-fx-mobile-layout-r207="true" src="/scifi-ui/scripts/formatx-mobile-layout-r207.js?v=20260824-native-orb-r250"></script>',
 ].join('\n  ');
-const STARTUP_REVISION = '20260818-r208-flicker-free-owner';
+const STARTUP_REVISION = '20261204-r2533-bounded-real-frame-sample';
 const STARTUP_COOKIE = /(?:^|;\s*)fx_startup_r208=1(?:;|$)/;
 const HOMEPAGE_LANGUAGE_META = {
   hu: {

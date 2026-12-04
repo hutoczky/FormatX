@@ -14,12 +14,16 @@ const bridge = read('docs/scifi-ui/scripts/formatx-living-telemetry-visual-bridg
 const interaction = read('docs/scifi-ui/scripts/formatx-core-direct-interaction.js');
 const bootstrap = read('docs/scifi-ui/scripts/formatx-core-real3d-v20.js');
 const css = read('docs/scifi-ui/styles/formatx-living-system-rendering-v1.css');
+const home = read('docs/scifi-ui/index.html');
 
 for (const token of [
   "navigator.hardwareConcurrency",
   "navigator.deviceMemory",
   "navigator.connection",
   "requestAnimationFrame(sampleFrame)",
+  "sampleCount < 12",
+  "fxLivingFrameSampleR2533",
+  "event-driven-bounded-real-frame-sample",
   "formatx:organismsemanticstate",
   "formatx:organismstatechange",
   "formatx:organismcoreactivate",
@@ -33,9 +37,13 @@ for (const token of [
 
 for (const token of [
   "A mag érzékel. A gerinc döntési utat épít.",
-  "Hat specializált szerv. Egyetlen élő rendszer.",
-  "hivatalos kiadási csatornán"
+  "Hat specializált szerv. Egyetlen élő rendszer."
 ]) requireToken(living, token, `Copy guard missing: ${token}`);
+
+for (const token of [
+  'A hivatalos teljes kiadások és kiadási információk',
+  'Official full releases and release information'
+]) requireToken(home, token, `Canonical release copy missing: ${token}`);
 
 for (const forbidden of [
   'preventDefault(',
@@ -70,5 +78,23 @@ for (const token of [
   '--fx-system-ring-glow',
   'formatx:systemstate'
 ]) requireToken(bridge, token, `Telemetry visual bridge missing: ${token}`);
+
+const sampleStart=living.indexOf('  function sampleFrame(');
+const sampleEnd=living.indexOf('  function corePulse(',sampleStart);
+if(sampleStart<0||sampleEnd<=sampleStart)fail('Bounded frame sampler is not extractable');
+const frames=[],sampleState={fps:0,frameMs:0,renderPressure:0},sampleData={},notifications=[];
+let schedules=0,clock=0;
+const sampler=new Function('document','performance','requestAnimationFrame','state','clamp','setData','scheduleState','notify',
+  'let sampleRaf=0,sampleStartedAt=-1,sampleLastAt=0,sampleTotalMs=0,sampleCount=0,lastSampleRequestedAt=-Infinity;'+
+  living.slice(sampleStart,sampleEnd)+'return {requestFrameSample};')(
+    {hidden:false},{now:()=>clock},callback=>{frames.push(callback);return frames.length;},sampleState,
+    (value,min,max)=>Math.max(min,Math.min(max,value)),(name,value)=>{sampleData[name]=String(value);},
+    ()=>{schedules+=1;},reason=>notifications.push(reason));
+sampler.requestFrameSample(true);
+for(let index=0;frames.length&&index<30;index+=1){clock=index*16.7;frames.shift()(clock);}
+if(frames.length)fail('Bounded frame sampler left a permanent RAF loop');
+if(!(sampleState.fps>59&&sampleState.fps<61))fail('Bounded frame sampler did not measure 60 Hz cadence');
+if(sampleData.fxLivingFrameSampleR2533!=='12-frames-bounded')fail('Bounded frame sample count is wrong');
+if(schedules!==1||notifications.join(',')!=='frame-sample')fail('Bounded frame sample must publish once');
 
 console.log('Living System Rendering validation passed.');

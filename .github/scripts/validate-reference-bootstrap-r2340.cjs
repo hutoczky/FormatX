@@ -55,6 +55,9 @@ const restoreDesktop=new Function('document','root','HTMLButtonElement','HTMLEle
 assert.equal(restoreDesktop(),true);
 assert.equal(layoutRoot.dataset.fxReferenceHeaderScope,'desktop-canonical-owner-r2524');
 assert.deepEqual(queries,['.fx-reference-menu-button','script[data-fx-control-owner-r268]']);
+assert.ok(controls.includes("attributeFilter:['hidden','aria-hidden','style']"));
+assert.ok(controls.includes("fxHeaderControlStabilityR2533='structural-visibility-owner-observer'"));
+assert.ok(controls.includes('bindHeaderObserver();'));
 console.log('R2524 canonical desktop header guard and visible owner health; R2509 audio observer PASS');
 
 // R2529: compare the previous and current health predicate without weakening
