@@ -649,3 +649,45 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  let cursor=0;for(const token of order){const at=main.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
  console.log('R2542 interaction asset warmup: PASS desktop/mobile, duplicate preload/existing script, no early execution and dependency order');
 }
+
+ // R2543: real platform hero reconciler must keep existing DOM on no-op events.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/platform-status.js','utf8');
+ const start=source.indexOf('  function installHeroState('),end=source.indexOf('  function installCheckoutNotice(',start);
+ assert.ok(start>=0&&end>start);
+ let writes=0,lang='hu';
+ const make=(initial={},copy='')=>{
+  let value=copy;
+  return {dataset:new Proxy(initial,{set(o,k,v){writes++;o[k]=v;return true;}}),
+    get textContent(){return value;},set textContent(v){writes++;value=v;}};
+ };
+ const root=make(),badge=make(),copy=make(),label=make(),state=make();
+ class Anchor{
+  constructor(){this.dataset=new Proxy({},{set(o,k,v){writes++;o[k]=v;return true;}});this.attrs={href:'/old',download:''};}
+  getAttribute(k){return this.attrs[k]??null;}
+  set href(v){writes++;this.attrs.href=v;}
+  hasAttribute(k){return Object.hasOwn(this.attrs,k);}
+  removeAttribute(k){writes++;delete this.attrs[k];}
+  querySelector(){return label;}
+ }
+ const download=new Anchor();
+ state.querySelector=s=>s==='.fx-platform-status-badge'?badge:copy;
+ const hero={closest:()=>({parentElement:{id:'main-content'}}),querySelector:()=>state};
+ const doc={querySelector:s=>s==='#hero .hero-copy'?hero:{},getElementById:()=>download};
+ const data={product_release:{status:'full'},status_labels:{full:{hu:'Teljes',en:'Full'}}};
+ const run=new Function('ROOT','document','language','text','HTMLAnchorElement',source.slice(start,end)+'return installHeroState;')(root,doc,()=>lang,(v,l)=>v[l],Anchor);
+ run(data);const initial=writes;assert.ok(initial>0);
+ for(let i=0;i<1000;i++)run(data);
+ assert.equal(writes,initial);
+ lang='en';run(data);assert.equal(writes,initial+3);assert.equal(label.textContent,'Full multiplatform version');
+ lang='hu';run(data);assert.equal(writes,initial+6);assert.equal(label.textContent,'Teljes multiplatform verzió');
+ assert.equal(root.dataset.fxHeroProductState,'canonical-reused');assert.equal(download.attrs.href,'./downloads/');assert.equal(download.hasAttribute('download'),false);
+ const p=fs.readFileSync('.github/scripts/measure-web-performance.cjs','utf8');
+ const a=p.indexOf('      lcpPhaseDiagnosticsR2543: (() => {'),b=p.indexOf('      cumulativeLayoutShift:',a);
+ assert.ok(a>=0&&b>a);
+ const phase=new Function('window','return ({'+p.slice(a,b)+'}).lcpPhaseDiagnosticsR2543;');
+ const m=phase({__fxPerf:{phaseMarksR2543:[{phase:'menu-interaction',at:100},{phase:'scroll',at:200},{phase:'viewport-change',at:300}],lcpCandidatesR2540:[{startTime:50},{startTime:100},{startTime:299},{startTime:300}]}});
+ assert.deepEqual(m.candidates.map(c=>c.phase),['startup','menu-interaction','scroll','viewport-change']);assert.equal(m.startupLast,50);
+ assert.equal(phase({__fxPerf:{phaseMarksR2543:[],lcpCandidatesR2540:[]}}).startupLast,null);
+ console.log('R2543 platform hero: PASS 1000 zero-write reconciliations, bilingual round trip; phase attribution boundaries PASS');
+}

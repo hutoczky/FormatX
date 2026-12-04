@@ -161,24 +161,32 @@
       }
     }
 
-    statusBadge.dataset.status = data.product_release.status;
-    statusBadge.textContent = text(data.status_labels[data.product_release.status], lang);
-    statusCopy.textContent = lang === 'en'
+    // R2543: preserve the existing text nodes and attributes on repeated
+    // readiness/language events. A semantic no-op must not repaint the hero.
+    const setData = (node,key,value) => {
+      if (node.dataset[key] !== value) node.dataset[key] = value;
+    };
+    const setText = (node,value) => {
+      if (node.textContent !== value) node.textContent = value;
+    };
+    setData(statusBadge,'status',data.product_release.status);
+    setText(statusBadge,text(data.status_labels[data.product_release.status], lang));
+    setText(statusCopy,lang === 'en'
       ? 'Bazzite/Linux primary · Windows supported · full version · 5-day trial licence'
-      : 'Bazzite/Linux elsődleges · Windows támogatott · teljes verzió · 5 napos próbalicenc';
-    state.dataset.fxHeroProductState = 'ready';
-    ROOT.dataset.fxHeroProductState = canonicalHome ? 'canonical-reused' : 'fallback-ready';
+      : 'Bazzite/Linux elsődleges · Windows támogatott · teljes verzió · 5 napos próbalicenc');
+    setData(state,'fxHeroProductState','ready');
+    setData(ROOT,'fxHeroProductState',canonicalHome ? 'canonical-reused' : 'fallback-ready');
 
     const download = document.getElementById('hero-download');
     if (download instanceof HTMLAnchorElement) {
-      download.href = './downloads/';
-      download.dataset.releaseDownload = 'multiplatform';
-      download.removeAttribute('download');
+      if (download.getAttribute('href') !== './downloads/') download.href = './downloads/';
+      setData(download,'releaseDownload','multiplatform');
+      if (download.hasAttribute('download')) download.removeAttribute('download');
       const label = download.querySelector('[data-release-download-label], span');
       if (label) {
-        label.textContent = lang === 'en'
+        setText(label,lang === 'en'
           ? 'Full multiplatform version'
-          : 'Teljes multiplatform verzió';
+          : 'Teljes multiplatform verzió');
       }
     }
   }

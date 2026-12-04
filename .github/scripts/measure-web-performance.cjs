@@ -13,7 +13,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(() => {
     try { localStorage.setItem('formatx:intro-seen-v1', '1'); } catch (_) {}
-    window.__fxPerf = { lcp: null, cls: 0, longTaskMs: 0, introComplete: null, shifts: [], geometryTimelineR1968c: [], lcpCandidatesR2540: [] };
+    window.__fxPerf = { lcp: null, cls: 0, longTaskMs: 0, introComplete: null, shifts: [], geometryTimelineR1968c: [], lcpCandidatesR2540: [], phaseMarksR2543: [] };
     try {
       let lastKey='', frames=0;
       const tick = now => {
@@ -203,6 +203,9 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
   await page.waitForSelector('#hero-title');
   await page.waitForTimeout(2380);
 
+  // R2543: preserve raw full-session metrics, but distinguish startup from
+  // scripted interaction, scrolling and viewport changes by actual timestamps.
+  await page.evaluate(() => window.__fxPerf.phaseMarksR2543.push({phase:'menu-interaction',at:performance.now()}));
   const interaction = await page.evaluate(async () => {
     const button = document.getElementById('menu-toggle');
     if (!button) return null;
@@ -214,6 +217,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
     return after - before;
   });
 
+  await page.evaluate(() => window.__fxPerf.phaseMarksR2543.push({phase:'scroll',at:performance.now()}));
   const scrollSample = await page.evaluate(async () => {
     let frames = 0;
     let previous = 0;
@@ -254,6 +258,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
   });
 
   const beforeResize = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth }));
+  await page.evaluate(() => window.__fxPerf.phaseMarksR2543.push({phase:'viewport-change',at:performance.now()}));
   await page.setViewportSize({ width: 900, height: 1440 });
   await page.waitForTimeout(350);
   const afterResize = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
@@ -276,6 +281,17 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
       firstContentfulPaint: paint['first-contentful-paint'] ?? null,
       largestContentfulPaint: window.__fxPerf.lcp,
       lcpCandidatesR2540: window.__fxPerf.lcpCandidatesR2540,
+      lcpPhaseDiagnosticsR2543: (() => {
+        const marks=window.__fxPerf.phaseMarksR2543;
+        const candidates=window.__fxPerf.lcpCandidatesR2540.map(candidate=>{
+          let phase='startup';
+          for(const mark of marks)if(candidate.startTime>=mark.at)phase=mark.phase;
+          return {...candidate,phase};
+        });
+        const startup=candidates.filter(candidate=>candidate.phase==='startup');
+        return {marks,candidates,startupLast:startup.at(-1)?.startTime??null,
+          note:'Fixed initial viewport until menu interaction; raw full-session LCP is retained separately.'};
+      })(),
       cumulativeLayoutShift: window.__fxPerf.cls,
       layoutShifts: window.__fxPerf.shifts,
       totalLongTaskMs: window.__fxPerf.longTaskMs,
