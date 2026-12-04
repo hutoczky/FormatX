@@ -621,3 +621,31 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2540 exact optical rings: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes, '+added+' additional yield boundaries');
 }
+
+ // R2542: request interaction dependencies early, never execute them early.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-current-mag-loader-r422.js','utf8');
+ const start=source.indexOf('function warmInteractionAssets()'),end=source.indexOf('function waitForRendererReady(',start);
+ assert.ok(start>=0&&end>start);
+ const constants=['MINI_ASSISTANT','NATIVE_TOUCH','TOUCH','GOVERNOR','LIFE'].map(k=>{
+  const match=source.match(new RegExp("const "+k+"='([^']+)';"));assert.ok(match,k);return match[1];
+ });
+ const names=['MINI_ASSISTANT','NATIVE_TOUCH','TOUCH','GOVERNOR','LIFE'];
+ const base='https://formatx.example/scifi-ui/';
+ const absolute=s=>new URL(s,base).href;
+ const build=new Function('document','mobile','URL',...names,source.slice(start,end)+'return warmInteractionAssets;');
+ function fixture(mobile,existing=[],scripts=[]){
+  const links=existing.map(href=>({href:absolute(href)})),appended=[];
+  const doc={baseURI:base,scripts:scripts.map(src=>({src:absolute(src)})),querySelectorAll:()=>links,
+   createElement(tag){assert.equal(tag,'link');return {dataset:{}};},
+   head:{appendChild(link){assert.equal(link.rel,'preload');assert.equal(link.as,'script');assert.equal(link.dataset.fxInteractionWarmR2542,'true');link.href=absolute(link.href);links.push(link);appended.push(link.href);}}};
+  return {warm:build(doc,mobile,URL,...constants),appended};
+ }
+ let f=fixture(true);f.warm();assert.deepEqual(f.appended,constants.map(absolute));f.warm();assert.equal(f.appended.length,5);
+ f=fixture(false);f.warm();assert.deepEqual(f.appended,constants.filter((_,i)=>i!==3).map(absolute));
+ f=fixture(true,[constants[0],constants[4]],[constants[1]]);f.warm();assert.deepEqual(f.appended,[constants[2],constants[3]].map(absolute));
+ const main=source.slice(source.indexOf('async function start()'));
+ const order=['const stylesReady=Promise.all(','warmInteractionAssets();','await stylesReady;','void addScript(MINI_ASSISTANT','const solidGlassPromise=addScript(SOLID_GLASS','await addScript(RENDERER,','await addScript(NATIVE_TOUCH,','await addScript(TOUCH,','const rendererReady=await waitForRendererReady();','if(mobile)await addScript(GOVERNOR,','await addScript(LIFE,'];
+ let cursor=0;for(const token of order){const at=main.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
+ console.log('R2542 interaction asset warmup: PASS desktop/mobile, duplicate preload/existing script, no early execution and dependency order');
+}

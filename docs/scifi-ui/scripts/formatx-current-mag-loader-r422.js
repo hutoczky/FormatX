@@ -21,7 +21,7 @@ const FINAL_HEADER='/scifi-ui/styles/formatx-mobile-header-final-r418.css?v=2026
 const MINI_STYLE='/scifi-ui/styles/formatx-mini-mag-assistant-r459.css?v=20260920-r560-context-collision-safe';
 const MINI_ASSISTANT='/scifi-ui/scripts/formatx-mini-mag-assistant-r459.js?v=20261202-r2513-five-point-collision-budget-r2514-terminal-visibility-r2527-copy-reconcile';
 const SOLID_GLASS='/scifi-ui/scripts/formatx-mobile-solid-glass-r456.js?v=20260831-r484-native-surface-filaments';
-const RENDERER='/scifi-ui/scripts/formatx-crystal-organism-r326.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings';
+const RENDERER='/scifi-ui/scripts/formatx-crystal-organism-r326.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings-r2542-interaction-prewarm';
 const TOUCH='/scifi-ui/scripts/formatx-core-touch-pulse-r99.js?v=20260830-r434-native-delegate';
 const NATIVE_TOUCH='/scifi-ui/scripts/formatx-native-mag-touch-r434.js?v=20260830-r460-controller-tap-drag-safe';
 // compatibility-contract: r484-bounded-surface-window
@@ -103,6 +103,22 @@ function addScript(src,attr){
     script.addEventListener('error',()=>resolve(script),{once:true});
     document.head.appendChild(script);
   });
+}
+
+// R2542: fetch downstream dependencies while the existing styles load.
+ // Preload is not execution; addScript retains the original dependency order.
+function warmInteractionAssets(){
+  const requested=new Set(Array.from(document.querySelectorAll('link[rel="preload"][as="script"]'),link=>link.href));
+  for(const script of document.scripts)if(script.src)requested.add(script.src);
+  for(const src of [MINI_ASSISTANT,NATIVE_TOUCH,TOUCH,...(mobile?[GOVERNOR]:[]),LIFE]){
+    const absolute=new URL(src,document.baseURI).href;
+    if(requested.has(absolute))continue;
+    requested.add(absolute);
+    const link=document.createElement('link');
+    link.rel='preload';link.as='script';link.href=src;
+    link.dataset.fxInteractionWarmR2542='true';
+    document.head.appendChild(link);
+  }
 }
 
 function waitForRendererReady(timeout=mobile?20000:12000){
@@ -195,13 +211,15 @@ async function start(){
   const introWarmup=Boolean(root.dataset.fxMagBirthCoreWarmupR618);
   const earlyRenderer=introWarmup?addScript(RENDERER,'data-fx-current-r326-r422'):null;
   if(introWarmup)root.dataset.fxCurrentMagWarmupR1588='renderer-requested-in-parallel-with-styles';
-  await Promise.all([
+  const stylesReady=Promise.all([
     addStyle(STYLE,'data-fx-current-mag-r422'),
     addStyle(OPTICS,'data-fx-core-shapeshifter-r337'),
     addStyle(FINAL_HEADER,'data-fx-mobile-header-final-r418'),
     addStyle(MINI_STYLE,'data-fx-mini-mag-assistant-r459'),
     addStyle(LIFE_STYLE,'data-fx-core-life-style-r455')
   ]);
+  warmInteractionAssets();
+  await stylesReady;
   root.dataset.fxMobileHeaderFinalR418=mobile?'loaded-last-mobile':'loaded-cross-device-desktop';
   root.dataset.fxCurrentMagStylesR423='ready';
   root.dataset.fxCurrentMagStartupR442='styles-ready-before-renderer';
