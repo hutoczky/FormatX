@@ -304,6 +304,7 @@ const output = process.env.FORMATX_PERF_FILE || 'artifacts/performance/ci-chromi
         const timings=Object.fromEntries(keys.map(key=>{const value=d[key];return [key,value!==undefined&&value.trim()!==''&&Number.isFinite(Number(value))?Number(value):null];}));
         return {state:d.fxCrystalOrganismR326||null,shaderState:d.fxCoreShaderCompileR600||null,rendererClass:d.fxCoreRendererClassR1541||null,timings,note:'Existing production boot telemetry; null means unavailable, timings have different phase origins.'};
       })(),
+      magBootTimelineR2548: performance.getEntriesByType('measure').filter(entry=>entry.name.startsWith('fx-mag-boot-r2548:')).map(entry=>({name:entry.name,startMs:entry.startTime,durationMs:entry.duration})),
       contentVisible: Boolean(document.querySelector('#hero-title')?.getClientRects().length),
       geometryTimelineR1968c: window.__fxPerf.geometryTimelineR1968c,
       memory,

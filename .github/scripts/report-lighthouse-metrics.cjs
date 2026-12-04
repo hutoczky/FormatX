@@ -91,6 +91,14 @@ function performanceEvidence(lhr){
     lcpAuditError:audits['largest-contentful-paint-element']?.errorMessage??null,
     scoreLoss,assetOpportunities};
 }
+// R2548: retain raw User Timing entries; absent audits are not zero time.
+function magBootTimeline(audits){
+  const items=audits['user-timings']?.details?.items;
+  const finite=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  return {available:Array.isArray(items),measures:(Array.isArray(items)?items:[])
+    .filter(x=>typeof x.name==='string'&&x.name.startsWith('fx-mag-boot-r2548:'))
+    .map(x=>({name:x.name,startMs:finite(x.startTime),durationMs:finite(x.duration),timingType:x.timingType??null}))};
+}
 const paintDetails=files.map((file,index)=>{
   const lhr=JSON.parse(fs.readFileSync(`${dir}/${file}`,'utf8'));
   const audits=lhr.audits||{};
@@ -116,9 +124,11 @@ const paintDetails=files.map((file,index)=>{
     layout:audits['layout-shift-elements']?.details?.items?.slice(0,8)
       .map(x=>({score:x.score,selector:x.node?.selector}))||[],
     workAttribution:workAttribution(audits),
+    magBootTimelineR2548:magBootTimeline(audits),
     opportunities,failing
   };
   console.log('LIGHTHOUSE_DIAG '+JSON.stringify(result));
+  console.log('LIGHTHOUSE_MAG_BOOT_TIMELINE '+JSON.stringify({profile,run:index+1,...result.magBootTimelineR2548}));
   console.log('LIGHTHOUSE_WORK_ATTRIBUTION '+JSON.stringify({profile,run:index+1,...result.workAttribution}));
   console.log('LIGHTHOUSE_OPTIMIZATION_EVIDENCE '+JSON.stringify({profile,run:index+1,...evidence}));
   return result;
