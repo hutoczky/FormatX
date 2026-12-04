@@ -1027,7 +1027,7 @@
   // unchanged scalar values without quantizing the simulation itself.
   // Cache lifetime is one linked program; external passes invalidate it.
   function createScalarUniformCache(gl){
-    const values=new Float32Array(7);
+    const values=new Float32Array(12);
     let valid=0;
     return {
       write(slot,location,value){
@@ -1037,6 +1037,20 @@
         values[slot]=bitsValue;
         valid|=mask;
         return true;
+      },
+      // R2546: cache pointer and rotation independently as exact float32 tuples.
+      // Any nonfinite component forces a submission; preserve signed zero.
+      writePointer(location,x,y){
+        const a=Math.fround(x),b=Math.fround(y),mask=1<<7;
+        if(Number.isFinite(a)&&Number.isFinite(b)&&(valid&mask)&&Object.is(values[7],a)&&Object.is(values[8],b))return false;
+        gl.uniform2f(location,x,y);
+        values[7]=a;values[8]=b;valid|=mask;return true;
+      },
+      writeRotation(location,x,y,z){
+        const a=Math.fround(x),b=Math.fround(y),c=Math.fround(z),mask=1<<8;
+        if(Number.isFinite(a)&&Number.isFinite(b)&&Number.isFinite(c)&&(valid&mask)&&Object.is(values[9],a)&&Object.is(values[10],b)&&Object.is(values[11],c))return false;
+        gl.uniform3f(location,x,y,z);
+        values[9]=a;values[10]=b;values[11]=c;valid|=mask;return true;
       },
       invalidate(){valid=0;}
     };
@@ -2707,8 +2721,8 @@
       scalarUniforms.write(1,uniforms.uEnergy,energy);
       scalarUniforms.write(2,uniforms.uBreath,breath);
       scalarUniforms.write(3,uniforms.uMorph,morph);
-      gl.uniform2f(uniforms.uPointer,px,py);
-      gl.uniform3f(uniforms.uRotation,rotationX+pointerTiltX,rotationY+pointerTiltY,rotationZ);
+      scalarUniforms.writePointer(uniforms.uPointer,px,py);
+      scalarUniforms.writeRotation(uniforms.uRotation,rotationX+pointerTiltX,rotationY+pointerTiltY,rotationZ);
       scalarUniforms.write(4,uniforms.uAspect,aspect);
       scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;

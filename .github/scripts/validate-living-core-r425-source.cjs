@@ -736,3 +736,37 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(result.timings.fxMagGeometryCpuMsR2523,null);assert.equal(result.timings.fxMagGeometryBuildMsR2516,null);assert.equal(result.timings.fxMagGeometryHandoffMsR2526,null);
  console.log('R2545 boot telemetry: PASS missing, zero, invalid and measured values');
 }
+
+ // R2546: actual render tuple submission and exact float32 state parity.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function createScalarUniformCache('),end=source.indexOf('  function boot(attempt=0)',start);
+ const first=source.indexOf('      scalarUniforms.writePointer('),last=source.indexOf('      scalarUniforms.write(4,',first);
+ assert.ok(start>=0&&end>start&&first>=0&&last>first);
+ const create=new Function(source.slice(start,end)+'return createScalarUniformCache;')();
+ const submit=new Function('scalarUniforms','uniforms','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',source.slice(first,last));
+ const state=new Map();let calls=0;
+ const gl={uniform2f:(k,...v)=>{calls++;state.set(k,v.map(Math.fround));},uniform3f:(k,...v)=>{calls++;state.set(k,v.map(Math.fround));}};
+ const uniforms={uPointer:'pointer',uRotation:'rotation'};
+ const cache=create(gl);
+ function frame(px,py,rx,tx,ry,ty,rz){
+  submit(cache,uniforms,px,py,rx,tx,ry,ty,rz);
+  assert.deepEqual(state.get('pointer'),[px,py].map(Math.fround));
+  assert.deepEqual(state.get('rotation'),[rx+tx,ry+ty,rz].map(Math.fround));
+ }
+ frame(0,0,.2,0,.3,0,.4);
+ for(let i=0;i<120;i++)frame(0,0,.2,0,.3,0,.4);
+ assert.equal(calls,2);
+ frame(0,0,.2,1e-10,.3,0,.4);assert.equal(calls,2);
+ frame(-0,0,.2,0,.3,0,.4);assert.ok(Object.is(state.get('pointer')[0],-0));assert.equal(calls,3);
+ frame(-0,0,.2,.1,.3,0,.4);assert.equal(calls,4);
+ frame(-0,0,.2,.1,.3,0,-0);assert.ok(Object.is(state.get('rotation')[2],-0));assert.equal(calls,5);
+ frame(Infinity,0,.2,.1,.3,0,NaN);assert.equal(calls,7);
+ frame(Infinity,0,.2,.1,.3,0,NaN);assert.equal(calls,9);
+ cache.invalidate();frame(0,0,.2,0,.3,0,.4);assert.equal(calls,11);
+ state.set('pointer',[99,99]);state.set('rotation',[99,99,99]);
+ cache.invalidate();frame(0,0,.2,0,.3,0,.4);assert.equal(calls,13);
+ const recreated=create(gl);assert.ok(recreated.writePointer('pointer',0,0));assert.ok(recreated.writeRotation('rotation',.2,.3,.4));
+ assert.ok(source.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
+ console.log('R2546 vector cache: PASS, exact tuple parity, 2/242 steady-state submissions, signed zero, nonfinite, external pass and program reset');
+}
