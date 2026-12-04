@@ -770,3 +770,31 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(source.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
  console.log('R2546 vector cache: PASS, exact tuple parity, 2/242 steady-state submissions, signed zero, nonfinite, external pass and program reset');
 }
+
+ // R2547: preserve every runtime telemetry string and the 250ms cadence.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('      if(now-lastRuntimeTelemetryAt>=250 || lastRuntimeTelemetryAt===-Infinity){');
+ const end=source.indexOf('    function settleAfterBurst()',start);
+ assert.ok(start>=0&&end>start);
+ const actual=source.slice(start,end).trimEnd().replace(/\n    }$/,'');
+ const reference="      if(now-lastRuntimeTelemetryAt>=250 || lastRuntimeTelemetryAt===-Infinity){\n        lastRuntimeTelemetryAt=now;\n      {const value=String(renderAverage.toFixed(2));if(root.dataset.fxCoreRenderMs!==value)root.dataset.fxCoreRenderMs=renderAverage.toFixed(2);}\n      {const value=String(dt.toFixed(2));if(root.dataset.fxCoreFrameMs!==value)root.dataset.fxCoreFrameMs=dt.toFixed(2);}\n      {const value=String(frameIntervalAverage.toFixed(2));if(root.dataset.fxCoreFrameIntervalR1602!==value)root.dataset.fxCoreFrameIntervalR1602=frameIntervalAverage.toFixed(2);}\n      {const value=String(renderPeak.toFixed(2));if(root.dataset.fxCoreRenderPeakR1626!==value)root.dataset.fxCoreRenderPeakR1626=renderPeak.toFixed(2);}\n      {const value=String(framePeak.toFixed(2));if(root.dataset.fxCoreFramePeakR1626!==value)root.dataset.fxCoreFramePeakR1626=framePeak.toFixed(2);}\n      {const value=String('60fps-hard-budget-quality-first-r1626');if(root.dataset.fxCoreReal3dTargetFps!==value)root.dataset.fxCoreReal3dTargetFps='60fps-hard-budget-quality-first-r1626';}\n      {const value=String('60fps-preemptive-headroom-quality-before-cadence');if(root.dataset.fxCoreReal3dTargetFpsR1642!==value)root.dataset.fxCoreReal3dTargetFpsR1642='60fps-preemptive-headroom-quality-before-cadence';}\n      {const value=String('lower-start-resolution-fast-shedding-slow-recovery-zero-idle');if(root.dataset.fxNativeMagPerformanceR1642!==value)root.dataset.fxNativeMagPerformanceR1642='lower-start-resolution-fast-shedding-slow-recovery-zero-idle';}\n      {const value=String('panic-lod-single-frame-spike-guard-minimum-60fps-target');if(root.dataset.fxNativeMagPerformanceR1660!==value)root.dataset.fxNativeMagPerformanceR1660='panic-lod-single-frame-spike-guard-minimum-60fps-target';}\n      {const value=String('lower-initial-resolution-recovery-only-after-sustained-60fps-headroom');if(root.dataset.fxNativeMagPerformanceR1670!==value)root.dataset.fxNativeMagPerformanceR1670='lower-initial-resolution-recovery-only-after-sustained-60fps-headroom';}\n      {const value=String('software-crisp-start-constrained-shader-governor-sheds-on-pressure');if(root.dataset.fxNativeMagPerformanceR1671!==value)root.dataset.fxNativeMagPerformanceR1671='software-crisp-start-constrained-shader-governor-sheds-on-pressure';}\n      {const value=String('preemptive-60fps-headroom-lighter-geometry-slow-recovery');if(root.dataset.fxNativeMagPerformanceR1676!==value)root.dataset.fxNativeMagPerformanceR1676='preemptive-60fps-headroom-lighter-geometry-slow-recovery';}\n      {const value=String('renderer-capability-first-software-lite-hardware-photoreal-60fps-target');if(root.dataset.fxNativeMagPerformanceR1694!==value)root.dataset.fxNativeMagPerformanceR1694='renderer-capability-first-software-lite-hardware-photoreal-60fps-target';}\n      {const value=String('software-static-habitat-native-mag-frame-budget-priority');if(root.dataset.fxNativeMagPerformanceR1701!==value)root.dataset.fxNativeMagPerformanceR1701='software-static-habitat-native-mag-frame-budget-priority';}\n      {const value=String('preemptive-60fps-mobile-lite-zero-idle-frame-budget');if(root.dataset.fxNativeMagPerformanceR1710!==value)root.dataset.fxNativeMagPerformanceR1710='preemptive-60fps-mobile-lite-zero-idle-frame-budget';}\n      {const value=String('absolute-pointer-tilt-coalesced-polling-rate-independent-bounded-raf');if(root.dataset.fxNativeMagDesktopInteractionR1944!==value)root.dataset.fxNativeMagDesktopInteractionR1944='absolute-pointer-tilt-coalesced-polling-rate-independent-bounded-raf';}\n      {const value=String('software-readable-resolution-floor-with-bounded-pixel-budget');if(root.dataset.fxNativeMagPerformanceR1696!==value)root.dataset.fxNativeMagPerformanceR1696='software-readable-resolution-floor-with-bounded-pixel-budget';}\n      {const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=qualityScale.toFixed(2);}\n      {const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage))));}\n      }";
+ const vars=['root','now','lastRuntimeTelemetryAt','renderAverage','dt','frameIntervalAverage','renderPeak','framePeak','qualityScale'];
+ function compile(s){return new Function(...vars,s+'\nreturn lastRuntimeTelemetryAt;');}
+ function simulate(fn){
+  let count=0,writes=0,last=-Infinity;
+  const dataset=new Proxy({},{set(o,k,v){writes++;o[k]=v;return true;}});
+  const number=v=>({toFixed(n){count++;return v.toFixed(n);},valueOf(){return v;}});
+  const records=[];
+  for(const [now,n] of [[0,1],[1,2],[249,3],[250,1],[500,2],[750,3],[1000,3]]){
+    last=fn({dataset},now,last,number(n+.25),number(16.67+n),number(17+n),number(2+n),number(18+n),number(.9-n*.01));
+    records.push({last,writes,dataset:{...dataset}});
+  }
+  return {count,writes,records};
+ }
+ const old=simulate(compile(reference)),current=simulate(compile(actual));
+ assert.deepEqual(current.records,old.records);
+ assert.equal(current.writes,old.writes);
+ assert.ok(current.count<old.count);
+ console.log('R2547 telemetry formatting: PASS; '+old.count+' -> '+current.count+' toFixed calls; exact strings, cadence and DOM writes');
+}

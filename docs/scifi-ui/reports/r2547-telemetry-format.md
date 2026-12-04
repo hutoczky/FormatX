@@ -1,0 +1,3 @@
+# R2547 — reuse formatted runtime telemetry
+
+R2546 release, award and performance contracts passed; Lighthouse median desktop 92 (LCP 1783.005ms, TBT 2ms), mobile 98 (LCP 1348.812ms, TBT 0ms; one run 114.709ms). Software-adaptive CI scroll sample 12.99fps versus R2545 16.64fps, not a physical GPU benchmark or demonstrated causation. R2547 reuses the already computed text for 19 telemetry assignments, removing duplicate numeric formatting on changed values. Actual extracted block tested against frozen R2546 with identical strings, timestamps, write count and 250ms cadence. No shader, geometry, draw path, governor or quality changes. Browser/live verification pending; no FPS gain claimed.

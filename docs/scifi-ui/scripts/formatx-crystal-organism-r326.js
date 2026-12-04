@@ -2828,25 +2828,25 @@
 
       if(now-lastRuntimeTelemetryAt>=250 || lastRuntimeTelemetryAt===-Infinity){
         lastRuntimeTelemetryAt=now;
-      {const value=String(renderAverage.toFixed(2));if(root.dataset.fxCoreRenderMs!==value)root.dataset.fxCoreRenderMs=renderAverage.toFixed(2);}
-      {const value=String(dt.toFixed(2));if(root.dataset.fxCoreFrameMs!==value)root.dataset.fxCoreFrameMs=dt.toFixed(2);}
-      {const value=String(frameIntervalAverage.toFixed(2));if(root.dataset.fxCoreFrameIntervalR1602!==value)root.dataset.fxCoreFrameIntervalR1602=frameIntervalAverage.toFixed(2);}
-      {const value=String(renderPeak.toFixed(2));if(root.dataset.fxCoreRenderPeakR1626!==value)root.dataset.fxCoreRenderPeakR1626=renderPeak.toFixed(2);}
-      {const value=String(framePeak.toFixed(2));if(root.dataset.fxCoreFramePeakR1626!==value)root.dataset.fxCoreFramePeakR1626=framePeak.toFixed(2);}
-      {const value=String('60fps-hard-budget-quality-first-r1626');if(root.dataset.fxCoreReal3dTargetFps!==value)root.dataset.fxCoreReal3dTargetFps='60fps-hard-budget-quality-first-r1626';}
-      {const value=String('60fps-preemptive-headroom-quality-before-cadence');if(root.dataset.fxCoreReal3dTargetFpsR1642!==value)root.dataset.fxCoreReal3dTargetFpsR1642='60fps-preemptive-headroom-quality-before-cadence';}
-      {const value=String('lower-start-resolution-fast-shedding-slow-recovery-zero-idle');if(root.dataset.fxNativeMagPerformanceR1642!==value)root.dataset.fxNativeMagPerformanceR1642='lower-start-resolution-fast-shedding-slow-recovery-zero-idle';}
-      {const value=String('panic-lod-single-frame-spike-guard-minimum-60fps-target');if(root.dataset.fxNativeMagPerformanceR1660!==value)root.dataset.fxNativeMagPerformanceR1660='panic-lod-single-frame-spike-guard-minimum-60fps-target';}
-      {const value=String('lower-initial-resolution-recovery-only-after-sustained-60fps-headroom');if(root.dataset.fxNativeMagPerformanceR1670!==value)root.dataset.fxNativeMagPerformanceR1670='lower-initial-resolution-recovery-only-after-sustained-60fps-headroom';}
-      {const value=String('software-crisp-start-constrained-shader-governor-sheds-on-pressure');if(root.dataset.fxNativeMagPerformanceR1671!==value)root.dataset.fxNativeMagPerformanceR1671='software-crisp-start-constrained-shader-governor-sheds-on-pressure';}
-      {const value=String('preemptive-60fps-headroom-lighter-geometry-slow-recovery');if(root.dataset.fxNativeMagPerformanceR1676!==value)root.dataset.fxNativeMagPerformanceR1676='preemptive-60fps-headroom-lighter-geometry-slow-recovery';}
-      {const value=String('renderer-capability-first-software-lite-hardware-photoreal-60fps-target');if(root.dataset.fxNativeMagPerformanceR1694!==value)root.dataset.fxNativeMagPerformanceR1694='renderer-capability-first-software-lite-hardware-photoreal-60fps-target';}
-      {const value=String('software-static-habitat-native-mag-frame-budget-priority');if(root.dataset.fxNativeMagPerformanceR1701!==value)root.dataset.fxNativeMagPerformanceR1701='software-static-habitat-native-mag-frame-budget-priority';}
-      {const value=String('preemptive-60fps-mobile-lite-zero-idle-frame-budget');if(root.dataset.fxNativeMagPerformanceR1710!==value)root.dataset.fxNativeMagPerformanceR1710='preemptive-60fps-mobile-lite-zero-idle-frame-budget';}
-      {const value=String('absolute-pointer-tilt-coalesced-polling-rate-independent-bounded-raf');if(root.dataset.fxNativeMagDesktopInteractionR1944!==value)root.dataset.fxNativeMagDesktopInteractionR1944='absolute-pointer-tilt-coalesced-polling-rate-independent-bounded-raf';}
-      {const value=String('software-readable-resolution-floor-with-bounded-pixel-budget');if(root.dataset.fxNativeMagPerformanceR1696!==value)root.dataset.fxNativeMagPerformanceR1696='software-readable-resolution-floor-with-bounded-pixel-budget';}
-      {const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=qualityScale.toFixed(2);}
-      {const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage))));}
+      {const value=String(renderAverage.toFixed(2));if(root.dataset.fxCoreRenderMs!==value)root.dataset.fxCoreRenderMs=value;}
+      {const value=String(dt.toFixed(2));if(root.dataset.fxCoreFrameMs!==value)root.dataset.fxCoreFrameMs=value;}
+      {const value=String(frameIntervalAverage.toFixed(2));if(root.dataset.fxCoreFrameIntervalR1602!==value)root.dataset.fxCoreFrameIntervalR1602=value;}
+      {const value=String(renderPeak.toFixed(2));if(root.dataset.fxCoreRenderPeakR1626!==value)root.dataset.fxCoreRenderPeakR1626=value;}
+      {const value=String(framePeak.toFixed(2));if(root.dataset.fxCoreFramePeakR1626!==value)root.dataset.fxCoreFramePeakR1626=value;}
+      {const value=String('60fps-hard-budget-quality-first-r1626');if(root.dataset.fxCoreReal3dTargetFps!==value)root.dataset.fxCoreReal3dTargetFps=value;}
+      {const value=String('60fps-preemptive-headroom-quality-before-cadence');if(root.dataset.fxCoreReal3dTargetFpsR1642!==value)root.dataset.fxCoreReal3dTargetFpsR1642=value;}
+      {const value=String('lower-start-resolution-fast-shedding-slow-recovery-zero-idle');if(root.dataset.fxNativeMagPerformanceR1642!==value)root.dataset.fxNativeMagPerformanceR1642=value;}
+      {const value=String('panic-lod-single-frame-spike-guard-minimum-60fps-target');if(root.dataset.fxNativeMagPerformanceR1660!==value)root.dataset.fxNativeMagPerformanceR1660=value;}
+      {const value=String('lower-initial-resolution-recovery-only-after-sustained-60fps-headroom');if(root.dataset.fxNativeMagPerformanceR1670!==value)root.dataset.fxNativeMagPerformanceR1670=value;}
+      {const value=String('software-crisp-start-constrained-shader-governor-sheds-on-pressure');if(root.dataset.fxNativeMagPerformanceR1671!==value)root.dataset.fxNativeMagPerformanceR1671=value;}
+      {const value=String('preemptive-60fps-headroom-lighter-geometry-slow-recovery');if(root.dataset.fxNativeMagPerformanceR1676!==value)root.dataset.fxNativeMagPerformanceR1676=value;}
+      {const value=String('renderer-capability-first-software-lite-hardware-photoreal-60fps-target');if(root.dataset.fxNativeMagPerformanceR1694!==value)root.dataset.fxNativeMagPerformanceR1694=value;}
+      {const value=String('software-static-habitat-native-mag-frame-budget-priority');if(root.dataset.fxNativeMagPerformanceR1701!==value)root.dataset.fxNativeMagPerformanceR1701=value;}
+      {const value=String('preemptive-60fps-mobile-lite-zero-idle-frame-budget');if(root.dataset.fxNativeMagPerformanceR1710!==value)root.dataset.fxNativeMagPerformanceR1710=value;}
+      {const value=String('absolute-pointer-tilt-coalesced-polling-rate-independent-bounded-raf');if(root.dataset.fxNativeMagDesktopInteractionR1944!==value)root.dataset.fxNativeMagDesktopInteractionR1944=value;}
+      {const value=String('software-readable-resolution-floor-with-bounded-pixel-budget');if(root.dataset.fxNativeMagPerformanceR1696!==value)root.dataset.fxNativeMagPerformanceR1696=value;}
+      {const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=value;}
+      {const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=value;}
       }
     }
 
