@@ -556,3 +556,38 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2537 exact grid trig cache: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
+
+ // R2539: compare the real cached render submission with the old shader state.
+{
+ const renderer=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=renderer.indexOf('  function createScalarUniformCache('),end=renderer.indexOf('  function boot(attempt=0)',start);
+ assert.ok(start>=0&&end>start);
+ const create=new Function(renderer.slice(start,end)+'return createScalarUniformCache;')();
+ const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse'];
+ const begin=renderer.indexOf('      scalarUniforms.write(0,'),finish=renderer.indexOf('      /* R1938',begin);
+ assert.ok(begin>=0&&finish>begin);
+ const submit=new Function('gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',renderer.slice(begin,finish));
+ const state=new Map();let calls=0;
+ const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
+ const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
+ uniforms.uPointer='uPointer';uniforms.uRotation='uRotation';
+ const cache=create(gl);
+ const frame=(time,energy,breath,morph,aspect,progress,now,pulse)=>{
+   submit(gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0);
+   const elapsed=(now-pulse)/1000;
+   const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1];
+   keys.forEach((key,i)=>assert.ok(Object.is(state.get(key),Math.fround(expected[i])),'shader state '+key));
+ };
+ frame(0,.43,.12,0,1.5,0,0,-Infinity);assert.equal(calls,7);
+ for(let i=1;i<=120;i++)frame(i/60,.43,.12,0,1.5,0,i*16,-Infinity);
+ assert.equal(calls,127);
+ const before=calls;frame(2,.43+1e-10,.12,0,1.5,0,2000,-Infinity);assert.equal(calls,before);
+ frame(2,.43,.12,-0,1.5,0,2000,-Infinity);assert.equal(calls,before+1);
+ frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,before+3);
+ for(const key of keys)state.set(key,999);
+ cache.invalidate();const dirty=calls;frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,dirty+7);
+ const restored=create(gl);assert.ok(restored.write(0,'uTime',2));
+ assert.ok(restored.write(0,'uTime',Infinity));assert.ok(restored.write(0,'uTime',Infinity));
+ assert.ok(renderer.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
+ console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 127/847 scalar submissions');
+}

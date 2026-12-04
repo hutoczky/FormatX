@@ -1014,6 +1014,25 @@
     };
   }
 
+  // R2539: uniforms are stored as float32 by WebGL. Avoid resubmitting
+  // unchanged scalar values without quantizing the simulation itself.
+  // Cache lifetime is one linked program; external passes invalidate it.
+  function createScalarUniformCache(gl){
+    const values=new Float32Array(7);
+    let valid=0;
+    return {
+      write(slot,location,value){
+        const bitsValue=Math.fround(value),mask=1<<slot;
+        if(Number.isFinite(bitsValue)&&(valid&mask)&&Object.is(values[slot],bitsValue))return false;
+        gl.uniform1f(location,value);
+        values[slot]=bitsValue;
+        valid|=mask;
+        return true;
+      },
+      invalidate(){valid=0;}
+    };
+  }
+
   function boot(attempt=0) {
     const hero = document.getElementById('hero');
     const host = hero?.querySelector('.hero-space');
@@ -2262,7 +2281,7 @@
     gl.useProgram(program);
     // R2448: uLayer is a constant of the opaque MAG program, not frame state.
     gl.uniform1f(uniforms.uLayer,0);
-    let lastUploadedAspect=NaN;
+    const scalarUniforms=createScalarUniformCache(gl);
     buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]));
     // R2521: bufferData copies the source into WebGL-owned storage. The
     // renderer only needs topology/count metadata after these seven uploads.
@@ -2675,20 +2694,17 @@
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
-      gl.uniform1f(uniforms.uTime,simulationTime);
-      gl.uniform1f(uniforms.uEnergy,energy);
-      gl.uniform1f(uniforms.uBreath,breath);
-      gl.uniform1f(uniforms.uMorph,morph);
+      scalarUniforms.write(0,uniforms.uTime,simulationTime);
+      scalarUniforms.write(1,uniforms.uEnergy,energy);
+      scalarUniforms.write(2,uniforms.uBreath,breath);
+      scalarUniforms.write(3,uniforms.uMorph,morph);
       gl.uniform2f(uniforms.uPointer,px,py);
       gl.uniform3f(uniforms.uRotation,rotationX+pointerTiltX,rotationY+pointerTiltY,rotationZ);
-      if(lastUploadedAspect!==aspect){
-        gl.uniform1f(uniforms.uAspect,aspect);
-        lastUploadedAspect=aspect;
-      }
-      gl.uniform1f(uniforms.uSiteProgress,siteProgress);
+      scalarUniforms.write(4,uniforms.uAspect,aspect);
+      scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
-      gl.uniform1f(uniforms.uSurfacePulse,surfacePulse);
+      scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
 
       /* R1938 — one opaque photographic pass.
          This removes the additive back-face wash that turned the living MAG into
@@ -2701,6 +2717,9 @@
       gl.drawArrays(gl.TRIANGLES,0,geometry.count);
       /* Draw external WebGL2 scene passes only after the original MAG. Modules
          must use their own VAO and restore GL state before returning. */
+      // Invalidate before invoking shared-context callbacks, including callbacks
+      // that throw or unregister themselves. Restore all scalar values next frame.
+      if(scenePasses.size)scalarUniforms.invalidate();
       for(const pass of scenePasses){
         try{pass({gl,canvas,stage,width,height,aspect,now,siteProgress});}
         catch(error){scenePasses.delete(pass);console.warn('FormatX scene pass disabled:',error);}
