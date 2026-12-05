@@ -1082,3 +1082,36 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(all.some(x=>x.includes('formatx-p0-first-paint-r490.css')&&x.includes('media="(min-width:901px)"')));
  console.log('R2575 responsive CSS priority parity: PASS matching high-priority hint, automatic stylesheet priority, unchanged media and href');
 }
+
+ // R2577: preserve every titanium hull and inlay vertex exactly.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
+ const current=source.slice(start,end);
+ const a=current.indexOf('    for(let axis=0;axis<4;axis++){'),b=current.indexOf('    /* The centre is not a painted circle.',a);
+ const previous=current.slice(0,a)+"    for(let axis=0;axis<4;axis++){\n      const angle=axis*Math.PI*.5;\n      const dx=Math.cos(angle),dy=Math.sin(angle);\n      const sx=-dy,sy=dx;\n      const tipRadius=axis===1?1.096:axis===3?1.045:1.075;\n      const sections=[];\n      const steps=14;\n      for(let j=0;j<=steps;j++){\n        const t=j/steps;\n        // R2178: after retiring the overlapping R2141 winglets, the ONE\n        // connected metal hull must now reach the central titanium socket.\n        // Radius .255 seats just beyond the .203 optical bezel; otherwise\n        // the previous .545 start left four metal tips detached in midair.\n        const rootRadius=.255;\n        const radius=rootRadius+(tipRadius-rootRadius)*t;\n        // One continuous tapered pair of bevel slopes, no intersecting\n        // duplicate blades, and no unpainted gap near the optic housing.\n        const eased=t*t*(3-2*t);\n        const halfWidth=(.110*(1-eased)+.006)*(1+.045*Math.sin(Math.PI*t));\n        const coreZ=magSkinZ(dx*radius,dy*radius);\n        const pt=(side,height)=>{\n          const x=dx*radius+sx*side,y=dy*radius+sy*side;\n          return [x,y,Math.max(coreZ,magSkinZ(x,y))+height];\n        };\n        sections.push({\n          left:pt(-halfWidth,.065+.032*Math.sin(Math.PI*t)),\n          crown:pt(0,.153+.057*Math.sin(Math.PI*t)),\n          right:pt(halfWidth,.065+.032*Math.sin(Math.PI*t)),\n          underLeft:pt(-halfWidth,.019),\n          underRight:pt(halfWidth,.019)\n        });\n      }\n      for(let j=0;j<steps;j++){\n        const a=sections[j],b=sections[j+1];\n        armorQuad(a.left,a.crown,b.crown,b.left,5.20+axis*.008);\n        armorQuad(a.crown,a.right,b.right,b.crown,5.24+axis*.008);\n        armorQuad(a.left,b.left,b.underLeft,a.underLeft,5.72);\n        armorQuad(a.right,a.underRight,b.underRight,b.right,5.72);\n        armorQuad(a.underLeft,b.underLeft,b.underRight,a.underRight,5.82);\n      }\n      const first=sections[0],last=sections[steps];\n      armorTri(first.left,first.right,first.crown,5.31);\n      armorQuad(first.left,first.underLeft,first.underRight,first.right,5.72);\n      armorTri(last.left,last.crown,last.right,5.31);\n      armorQuad(last.left,last.right,last.underRight,last.underLeft,5.72);\n      yield;\n    }\n    /* R2194 — continuous polished titanium vein inlays. Two tapered\n       optically raised strips are machined into EACH of the four actual\n       arm hulls. Their depth is derived from the SAME R2153 mathematical\n       shell, so no disconnected wings, no z-fighting and no new draw pass. */\n    for(let axis=0;axis<4;axis++){\n      const angle=axis*Math.PI*.5;\n      const dx=Math.cos(angle),dy=Math.sin(angle);\n      const sx=-dy,sy=dx;\n      const tipRadius=axis===1?1.096:axis===3?1.045:1.075;\n      for(const side of [-1,1]){\n        let previous=null;\n        for(let j=0;j<=20;j++){\n          const u=j/20;\n          const r=.275+(tipRadius-.31)*u;\n          const ease=u*u*(3-2*u);\n          const half=(.110*(1-ease)+.006)*(1+.045*Math.sin(Math.PI*u));\n          const lateral=side*half*.53;\n          const ribbonWidth=.008*(1-.50*u);\n          const top=magSkinZ(dx*r,dy*r)+.153+.057*Math.sin(Math.PI*u);\n          const edge=magSkinZ(dx*r+sx*lateral,dy*r+sy*lateral)+.065+.032*Math.sin(Math.PI*u);\n          const z=top*.44+edge*.56+.034;\n          const pt=(w)=>[dx*r+sx*(lateral+w),dy*r+sy*(lateral+w),z];\n          const next=[pt(-ribbonWidth),pt(ribbonWidth)];\n          if(previous){\n            // Thin polished inlay relief, physically above the matte hull.\n            armorQuad(previous[0],previous[1],next[1],next[0],5.46+axis*.003);\n          }\n          previous=next;\n        }\n      }\n      yield;\n    }\n"+current.slice(b);
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp','Math',source+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ const run=(source,p)=>{
+   let trig=0,powers=0;
+   const math=Object.create(Math);
+   math.sin=x=>{trig++;return Math.sin(x);};
+   math.pow=(x,y)=>{powers++;return Math.pow(x,y);};
+   return {mesh:build(source)(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)),math)(p[4]),trig,powers};
+ };
+ let vertices=0,bytes=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.mesh,y=b.mesh;
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2577 hull mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   assert.equal(a.trig-b.trig,516);assert.equal(a.powers-b.powers,360);
+   vertices+=x.count;
+ }
+ console.log('R2577 exact titanium hull: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided 516 sine and 360 power calls per mesh');
+}

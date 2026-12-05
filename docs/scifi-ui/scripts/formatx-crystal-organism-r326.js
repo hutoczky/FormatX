@@ -689,18 +689,23 @@
         // One continuous tapered pair of bevel slopes, no intersecting
         // duplicate blades, and no unpainted gap near the optic housing.
         const eased=t*t*(3-2*t);
-        const halfWidth=(.110*(1-eased)+.006)*(1+.045*Math.sin(Math.PI*t));
+        // R2577: identical lateral stations share their exact skin height.
+        const wave=Math.sin(Math.PI*t);
+        const halfWidth=(.110*(1-eased)+.006)*(1+.045*wave);
         const coreZ=magSkinZ(dx*radius,dy*radius);
-        const pt=(side,height)=>{
+        const pt=side=>{
           const x=dx*radius+sx*side,y=dy*radius+sy*side;
-          return [x,y,Math.max(coreZ,magSkinZ(x,y))+height];
+          return [x,y,Math.max(coreZ,magSkinZ(x,y))];
         };
+        const left=pt(-halfWidth),crown=pt(0),right=pt(halfWidth);
+        const elevated=(p,h)=>[p[0],p[1],p[2]+h];
+        const shoulder=.065+.032*wave;
         sections.push({
-          left:pt(-halfWidth,.065+.032*Math.sin(Math.PI*t)),
-          crown:pt(0,.153+.057*Math.sin(Math.PI*t)),
-          right:pt(halfWidth,.065+.032*Math.sin(Math.PI*t)),
-          underLeft:pt(-halfWidth,.019),
-          underRight:pt(halfWidth,.019)
+          left:elevated(left,shoulder),
+          crown:elevated(crown,.153+.057*wave),
+          right:elevated(right,shoulder),
+          underLeft:elevated(left,.019),
+          underRight:elevated(right,.019)
         });
       }
       for(let j=0;j<steps;j++){
@@ -733,11 +738,12 @@
           const u=j/20;
           const r=.275+(tipRadius-.31)*u;
           const ease=u*u*(3-2*u);
-          const half=(.110*(1-ease)+.006)*(1+.045*Math.sin(Math.PI*u));
+          const wave=Math.sin(Math.PI*u);
+          const half=(.110*(1-ease)+.006)*(1+.045*wave);
           const lateral=side*half*.53;
           const ribbonWidth=.008*(1-.50*u);
-          const top=magSkinZ(dx*r,dy*r)+.153+.057*Math.sin(Math.PI*u);
-          const edge=magSkinZ(dx*r+sx*lateral,dy*r+sy*lateral)+.065+.032*Math.sin(Math.PI*u);
+          const top=magSkinZ(dx*r,dy*r)+.153+.057*wave;
+          const edge=magSkinZ(dx*r+sx*lateral,dy*r+sy*lateral)+.065+.032*wave;
           const z=top*.44+edge*.56+.034;
           const pt=(w)=>[dx*r+sx*(lateral+w),dy*r+sy*(lateral+w),z];
           const next=[pt(-ribbonWidth),pt(ribbonWidth)];
