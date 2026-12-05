@@ -1078,11 +1078,23 @@
     return [1.32*charge*Math.sin(Math.PI*t),charge];
   }
   function corridorRoomGeometry(){
-    const data=[],cube=cubeGeometry();
+    const cube=cubeGeometry();
+    // R2557: 8 chamber sectors and 7 corridor bays, each with 8 edges.
+    // Allocate the final vertex stream directly; retain the exact emission order.
+    const sectorVertices=12+3+2*(cube.length/8)+6;
+    const bayVertices=8*(6+2*(cube.length/8))+4*2*(cube.length/8);
+    const data=new Float32Array((8*sectorVertices+7*bayVertices)*8);
+    let cursor=0;
+    const emit=(x,y,z,nx,ny,nz,material,tag)=>{
+      if(cursor+8>data.length)throw new Error('Corridor mesh capacity exceeded');
+      data[cursor++]=x;data[cursor++]=y;data[cursor++]=z;
+      data[cursor++]=nx;data[cursor++]=ny;data[cursor++]=nz;
+      data[cursor++]=material;data[cursor++]=tag;
+    };
     const corners=[[-3.65,-1.62],[-2.65,-2.62],[2.65,-2.62],[3.65,-1.62],
       [3.65,1.62],[2.65,2.62],[-2.65,2.62],[-3.65,1.62]];
     const quad=(a,b,c,d,n,material)=>{
-      for(const v of [a,b,c,a,c,d])data.push(...v,...n,material,-1);
+      for(const v of [a,b,c,a,c,d])emit(v[0],v[1],v[2],n[0],n[1],n[2],material,-1);
     };
     const solid=(center,size,angle,material)=>{
       const ca=Math.cos(angle),sa=Math.sin(angle);
@@ -1094,7 +1106,7 @@
         const tx=(nx*ca-ny*sa)/len,ty=(nx*sa+ny*ca)/len,tz=nz/len;
         for(let i=face;i<face+48;i+=8){
           const x=cube[i]*size[0],y=cube[i+1]*size[1];
-          data.push(center[0]+x*ca-y*sa,center[1]+x*sa+y*ca,center[2]+cube[i+2]*size[2],
+          emit(center[0]+x*ca-y*sa,center[1]+x*sa+y*ca,center[2]+cube[i+2]*size[2],
             tx,ty,tz,material,-1);
         }
       }
@@ -1118,7 +1130,7 @@
         const a=point(edge,section),b=point(next,section),c=point(next,section+1),d=point(edge,section+1);
         quad(a,b,c,d,normal(a,b,c),.61);
       }
-      for(const v of [[0,0,-18.4],point(edge,2),point(next,2)])data.push(...v,0,0,1,.12,-1);
+      for(const v of [[0,0,-18.4],point(edge,2),point(next,2)])emit(v[0],v[1],v[2],0,0,1,.12,-1);
       const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);
       const radius=1.36,span=2*radius*Math.tan(Math.PI/8);
       solid([ca*radius,sa*radius,-15.65],[span+.04,.25,.48],angle+Math.PI/2,.64);
@@ -1129,7 +1141,8 @@
       const q=[Math.cos(next*Math.PI/4)*.69,Math.sin(next*Math.PI/4)*.69,-16.05];
       for(const tip of [[0,0,-15.32],[0,0,-16.78]]){
         const n=normal(p,q,tip);
-        for(const v of [p,q,tip])data.push(...v,...(tip[2]>-16.05?n:n.map(x=>-x)),.93,-1);
+        const facing=tip[2]>-16.05?n:n.map(x=>-x);
+        for(const v of [p,q,tip])emit(v[0],v[1],v[2],facing[0],facing[1],facing[2],.93,-1);
       }
     }
     // R2556: every bay has the same eight cross-section edges.
@@ -1157,7 +1170,8 @@
         }
       }
     }
-    return new Float32Array(data);
+    if(cursor!==data.length)throw new Error('Corridor mesh vertex count mismatch');
+    return data;
   }
   function panelGeometry(detail,flat=false){
     // R2335: the analytical planar shadow only needs its four UV corners.

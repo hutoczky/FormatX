@@ -1,0 +1,3 @@
+# R2557 — direct native corridor vertex stream
+
+R2556 release, award and performance contracts passed; Lighthouse desktop median 91 (observed LCP 282ms, simulated LCP 1848.406ms, TBT 17.5ms), mobile 98 and TBT 0ms in all three runs. Desktop gate remains failed. R2557 replaces the room's growable Number array and final conversion with a single sized Float32Array, preserving emission order and original arithmetic. Capacity is derived from chamber and bay topology; overrun and incomplete emission fail explicitly. All 57,024 float32 elements compare bit-for-bit to previous implementation. R2555 and R2556 extracted regression tests also passed. No change to shaders, topology, materials, resolution or thresholds. Actual heap peak, speed and new full CI not yet verified.
