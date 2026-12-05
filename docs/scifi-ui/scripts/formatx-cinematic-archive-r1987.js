@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -2700,9 +2700,18 @@ void main(){
     // The first scroll still initiates the Igloo-style scene journey.
     const startJourney=event=>{
       if(journeyArmed||(event&&!event.isTrusted))return;
-      if(event?.type==='keydown'&&![
-        'ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Spacebar'
-      ].includes(event.key))return;
+      if(event?.type==='keydown'){
+        if(![
+          'ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Spacebar'
+        ].includes(event.key))return;
+        // R2568: native controls own their keys. Typing in ASK or activating
+        // a button with Space must never dock the entire cinematic world.
+        const target=event.target;
+        if(target&&typeof target.closest==='function'){
+          if(target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]'))return;
+          if((event.key===' '||event.key==='Spacebar')&&target.closest('button,a,[role="button"]'))return;
+        }
+      }
       journeyArmed=true;
       idleComposed=false;
       root.dataset.fxArchiveEngagementR2220='visitor-'+(event?.type||'navigation');
@@ -2715,10 +2724,13 @@ void main(){
       addEventListener('touchmove',startJourney,{passive:true,capture:true});
       addEventListener('keydown',startJourney,{passive:true,capture:true});
       addEventListener('pointerdown',event=>{
-        if(event.isTrusted &&
-           (event.target instanceof Element &&
-             (event.target.closest('button,a')||
-              event.clientX>=document.documentElement.clientWidth-20)))
+        // A button is not a scroll gesture. MAG/ASK/menu/language actions
+        // keep their original interaction owner; real hash navigation and
+        // explicit chapter controls are handled by their dedicated events.
+        const target=event.target;
+        if(event.isTrusted&&target&&typeof target.closest==='function'&&
+           !target.closest('button,a,input,textarea,select,[contenteditable="true"],[role="button"],[role="textbox"]')&&
+           event.clientX>=document.documentElement.clientWidth-20)
           startJourney(event);
       },{passive:true});
       addEventListener('hashchange',()=>startJourney(null),{passive:true});

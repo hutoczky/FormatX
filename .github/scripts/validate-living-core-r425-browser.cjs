@@ -194,8 +194,28 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
 
   const shapeBefore = state.magShape;
   assert.equal(shapeBefore,'organism',JSON.stringify(state));
-  await page.locator('.topbar > .fx-reference-mag-button').click();
-  await page.waitForTimeout(120);
+  const beforeClick=await page.evaluate(()=>({
+    token:document.documentElement.dataset.fxCoreLivingResponseTokenR1723||'0',
+    engagement:document.documentElement.dataset.fxArchiveEngagementR2220||'',
+    url:location.href
+  }));
+  const mainNavigations=[];
+  const onNavigation=frame=>{if(frame===page.mainFrame())mainNavigations.push(frame.url());};
+  page.on('framenavigated',onNavigation);
+  try{
+    // This semantic button is deliberately non-navigating. Require a real
+    // trusted click and observe its response token, not a navigation wait.
+    await page.locator('.topbar > .fx-reference-mag-button').click({noWaitAfter:true});
+    await page.waitForFunction(token=>Number(document.documentElement.dataset.fxCoreLivingResponseTokenR1723)>Number(token),beforeClick.token,{timeout:10000});
+    await page.waitForTimeout(120);
+    const afterClick=await page.evaluate(()=>({
+      engagement:document.documentElement.dataset.fxArchiveEngagementR2220||'',
+      url:location.href
+    }));
+    assert.equal(afterClick.url,beforeClick.url,'MAG reaction unexpectedly navigated');
+    assert.equal(afterClick.engagement,beforeClick.engagement,'MAG reaction unexpectedly armed cinematic navigation');
+    assert.deepEqual(mainNavigations,[],'MAG reaction triggered main frame navigation');
+  }finally{page.off('framenavigated',onNavigation);}
   const shapeAfter = await page.evaluate(() => ({
     primary: document.documentElement.dataset.fxCoreShapeR337 || '',
     mini: document.querySelector('.fx-mini-mag-glyph-r459')?.dataset.fxCoreShape || '',

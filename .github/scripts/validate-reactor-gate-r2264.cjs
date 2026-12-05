@@ -1168,3 +1168,38 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(src.slice(roomStart,roomEnd).includes('if(cursor!==data.length)'));
  console.log('R2557 native room stream: PASS '+(aa.length/8)+' vertices, '+(aa.length*4)+' bytes; direct allocation replaces growable output and final copy');
 }
+
+/* R2568: real local controls must not arm a scroll-driven archive. */
+{
+ const start=src.indexOf('    const startJourney=event=>{'),end=src.indexOf('    sceneObserver=new ResizeObserver',start);
+ const source=src.slice(start,end);
+ const create=()=>{
+   let count=0;const listeners=new Map(),root={dataset:{}};
+   const api=new Function('root','addEventListener','invalidate','document','let journeyArmed=false,idleComposed=true;'+source+'return {get armed(){return journeyArmed;}};')(root,(name,fn)=>listeners.set(name,fn),()=>count++,{documentElement:{clientWidth:1000}});
+   return {listeners,root,api,get count(){return count;}};
+ };
+ const control=kind=>({closest:selector=>selector.split(',').includes(kind)?{}:null});
+ let tests=0;
+ for(const kind of ['button','a','input','textarea','select','[contenteditable="true"]','[role="button"]','[role="textbox"]']){
+   const x=create();
+   for(const clientX of [500,999])x.listeners.get('pointerdown')({isTrusted:true,type:'pointerdown',target:control(kind),clientX});
+   assert.equal(x.api.armed,false);assert.equal(x.count,0);tests++;
+ }
+ for(const kind of ['button','a','input','textarea','select','[contenteditable="true"]','[role="button"]','[role="textbox"]']){
+   const x=create();x.listeners.get('keydown')({isTrusted:true,type:'keydown',key:' ',target:control(kind)});
+   assert.equal(x.api.armed,false);tests++;
+ }
+ for(const kind of ['input','textarea','select','[contenteditable="true"]','[role="textbox"]']){
+   const x=create();x.listeners.get('keydown')({isTrusted:true,type:'keydown',key:'ArrowDown',target:control(kind)});
+   assert.equal(x.api.armed,false);tests++;
+ }
+ for(const [type,key,target,clientX] of [['wheel',null,control('button'),500],['touchmove',null,control('button'),500],['keydown','PageDown',control('div'),500],['pointerdown',null,control('div'),999]]){
+   const x=create();x.listeners.get(type)({isTrusted:true,type,key,target,clientX});
+   assert.equal(x.api.armed,true);assert.equal(x.count,1);tests++;
+ }
+ for(const type of ['hashchange','formatx:mag-chapter-toggle']){
+   const x=create();x.listeners.get(type)();assert.equal(x.api.armed,true);assert.equal(x.count,1);tests++;
+ }
+ const x=create();x.listeners.get('pointerdown')({isTrusted:false,type:'pointerdown',target:control('div'),clientX:999});assert.equal(x.api.armed,false);tests++;
+ console.log('R2568 local control / trusted scroll intent: PASS '+tests+' cases');
+}
