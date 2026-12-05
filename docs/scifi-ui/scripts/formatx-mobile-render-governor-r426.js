@@ -7,22 +7,33 @@ const MOBILE=matchMedia('(max-width:900px),(pointer:coarse),(max-aspect-ratio:27
 if(!MOBILE.matches){root.dataset.fxMobileRenderGovernorR426='desktop-skip';return;}
 if(root.dataset.fxMobileRenderGovernorR426==='ready')return;
 root.dataset.fxMobileRenderGovernorR426='booting';
-let settleTimer=0,surfaceDeadline=0,armed=false;
+let settleTimer=0,surfaceDeadline=0,armed=false,surfaceSettleDue=0;
 const activeWindowMs=240,shapeProbeMs=150,shapeSettleDeadlineMs=2400;
 function renderer(){return window.FormatXCoreMobileV69;}
-function setRendererSuspended(suspended,source){const value=suspended?'true':'false';if(root.dataset.fxReferenceMotionPaused!==value)root.dataset.fxReferenceMotionPaused=value;root.dataset.fxMobileRenderPauseSourceR465=String(source||'governor-r528');return true;}
-function clearSettle(){if(settleTimer)clearTimeout(settleTimer);settleTimer=0;}
+// R2582: identical passive state must not invalidate CSS or restart a timer.
+function setData(key,value){if(root.dataset[key]!==value)root.dataset[key]=value;}
+function setRendererSuspended(suspended,source){const value=suspended?'true':'false';setData('fxReferenceMotionPaused',value);setData('fxMobileRenderPauseSourceR465',String(source||'governor-r528'));return true;}
+function clearSettle(){if(settleTimer)clearTimeout(settleTimer);settleTimer=0;surfaceSettleDue=0;}
 // R2357: the native archive owns bounded frame scheduling while docked.
 function archiveOwnsFrames(){return !document.hidden&&root.dataset.fxArchiveDock==='active';}
 function yieldToArchive(){
  if(!archiveOwnsFrames())return false;
  const wasSuspended=root.dataset.fxReferenceMotionPaused==='true';
  setRendererSuspended(false,'archive-active-r2357');
- root.dataset.fxMobileRenderGovernorR426='archive-frame-owner-r2357';
+ setData('fxMobileRenderGovernorR426','archive-frame-owner-r2357');
  if(wasSuspended)renderer()?.requestRender?.(1);
  return true;
 }
-function idle(source='idle-r528'){clearSettle();if(yieldToArchive())return;const remaining=surfaceDeadline-performance.now();if(remaining>0){settleTimer=setTimeout(()=>idle('surface-settled-r528'),remaining);return;}if(root.dataset.fxReferenceMotionPaused!=='true')setRendererSuspended(true,source);root.dataset.fxMobileRenderGovernorR426='idle-zero-frame';root.dataset.fxCoreMobileIdlePolicyR426='periodic-surface-bursts-between-zero-idle';}
+function idle(source='idle-r528'){
+ if(archiveOwnsFrames()){clearSettle();yieldToArchive();return;}
+ const remaining=surfaceDeadline-performance.now();
+ if(remaining>0&&settleTimer&&surfaceSettleDue===surfaceDeadline)return;
+ clearSettle();
+ if(remaining>0){surfaceSettleDue=surfaceDeadline;settleTimer=setTimeout(()=>idle('surface-settled-r528'),remaining);return;}
+ if(root.dataset.fxReferenceMotionPaused!=='true')setRendererSuspended(true,source);
+ setData('fxMobileRenderGovernorR426','idle-zero-frame');
+ setData('fxCoreMobileIdlePolicyR426','periodic-surface-bursts-between-zero-idle');
+}
 function shapeState(){const core=renderer();const target=root.dataset.fxCoreTargetShape||root.dataset.fxCoreShapeR337||core?.shape||'';const settled=root.dataset.fxCoreShape||'';const morph=Number(core?.morph);const targetMorph=target==='sphere'?1:(target==='crystal'||target==='organism'?0:NaN);return{core,target,settled,morph,targetMorph,ready:Boolean(core)&&Number.isFinite(morph)&&Number.isFinite(targetMorph)&&settled===target&&Math.abs(morph-targetMorph)<.015};}
 function userShapeSource(source){return /core-tap|mag-button|controller|keyboard|pointer|touch|user|api-(?:set|morph|toggle|rotate)/i.test(String(source||''));}
 function settleShape(source='shape-change-r528'){clearSettle();const started=performance.now();root.dataset.fxMobileRenderGovernorSettleR433='waiting-user-shape-r528';const probe=()=>{settleTimer=0;const state=shapeState();if(state.ready){root.dataset.fxMobileRenderGovernorSettleR433=`settled-${state.target}-r528`;idle('shape-settled-r528');return;}if(performance.now()-started>=shapeSettleDeadlineMs){root.dataset.fxMobileRenderGovernorSettleR433='deadline-idle-r528';idle('shape-deadline-r528');return;}setRendererSuspended(false,source);state.core?.requestRender?.(2);settleTimer=setTimeout(probe,shapeProbeMs);};settleTimer=setTimeout(probe,shapeProbeMs);}
