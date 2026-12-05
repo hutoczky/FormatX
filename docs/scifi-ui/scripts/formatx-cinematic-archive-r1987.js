@@ -1132,12 +1132,18 @@
         for(const v of [p,q,tip])data.push(...v,...(tip[2]>-16.05?n:n.map(x=>-x)),.93,-1);
       }
     }
+    // R2556: every bay has the same eight cross-section edges.
+    // Reuse their exact normals, lengths, midpoints and angles.
+    const bayEdges=corners.map((a,edge)=>{
+      const b=corners[(edge+1)%8],dx=b[0]-a[0],dy=b[1]-a[1];
+      const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+      const mx=(a[0]+b[0])*.5,my=(a[1]+b[1])*.5,angle=Math.atan2(dy,dx);
+      return {a,b,dx,dy,length,nx,ny,mx,my,angle};
+    });
     for(let bay=0;bay<7;bay++){
       const back=-13+bay*1.88,front=back+1.88;
       for(let edge=0;edge<8;edge++){
-        const a=corners[edge],b=corners[(edge+1)%8],dx=b[0]-a[0],dy=b[1]-a[1];
-        const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
-        const mx=(a[0]+b[0])*.5,my=(a[1]+b[1])*.5,angle=Math.atan2(dy,dx);
+        const {a,b,dx,dy,length,nx,ny,mx,my,angle}=bayEdges[edge];
         quad([a[0],a[1],back],[b[0],b[1],back],[b[0],b[1],front],[a[0],a[1],front],[nx,ny,0],.14);
         // Recessed structural panel, solid bulkhead rib, flush light rail.
         solid([mx+nx*.036,my+ny*.036,(back+front)*.5],[length*.84,.055,1.50],angle,.25);
