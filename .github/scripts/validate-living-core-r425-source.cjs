@@ -934,3 +934,46 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(last<2300,'first-paint discovery escaped early HTML prefix');
  console.log('R2571 early critical CSS discovery: PASS seven existing hints, viewport first, no duplicate URL');
 }
+
+ // R2572: execute the real life owner against a deterministic lifecycle.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-core-life-r455.js','utf8');
+ const listeners=()=>{const map=new Map();return {
+   addEventListener(n,f){if(!map.has(n))map.set(n,new Set());map.get(n).add(f);},
+   removeEventListener(n,f){map.get(n)?.delete(f);},
+   emit(n,e={}){for(const f of [...(map.get(n)||[])])f(e);},
+   count(n){return map.get(n)?.size||0;}
+ };};
+ const bus=listeners(),d=listeners(),timers=new Map(),micro=[],observers=[],pulses=[];
+ let id=0,now=5000;
+ class El {constructor(){Object.assign(this,listeners());this.isConnected=true;}closest(){return this;}}
+ const stage=new El(),hero=new El(),root={dataset:{}},win={};
+ Object.assign(d,{documentElement:root,hidden:false,readyState:'complete',querySelector:()=>win.FormatXLivingCore?stage:null,getElementById:()=>hero});
+ class IO {constructor(cb){this.cb=cb;this.disconnected=false;observers.push(this);}observe(el){this.el=el;}disconnect(){this.disconnected=true;}}
+ const run=new Function('document','window','HTMLElement','Element','IntersectionObserver','matchMedia','performance','setTimeout','clearTimeout','queueMicrotask','addEventListener','removeEventListener',source);
+ run(d,win,El,El,IO,()=>({matches:false}),{now:()=>now},f=>{timers.set(++id,f);return id;},n=>timers.delete(n),f=>micro.push(f),bus.addEventListener,bus.removeEventListener);
+ assert.equal(timers.size,1);
+ for(let i=0;i<20;i++)bus.emit('formatx:real3dready');
+ assert.equal(timers.size,1);
+ bus.emit('pagehide');assert.equal(timers.size,0);assert.equal(root.dataset.fxCoreLifeR455,'stopped');
+ bus.emit('formatx:real3dready');assert.equal(timers.size,0);
+ win.FormatXLivingCore={stage,surfacePulse:s=>{pulses.push(s);return true;}};
+ bus.emit('pageshow',{persisted:true});assert.equal(root.dataset.fxCoreLifeR455,'ready');assert.equal(timers.size,0);
+ assert.equal(observers.length,1);assert.equal(bus.count('formatx:coreinteraction'),1);assert.equal(stage.count('pointerdown'),1);assert.equal(d.count('keydown'),1);
+ for(let i=0;i<20;i++)bus.emit('formatx:real3dready');
+ assert.equal(observers.length,1);
+ observers[0].cb([{isIntersecting:true,intersectionRatio:.5}]);
+ stage.emit('pointerdown');assert.equal(micro.length,1);
+ bus.emit('pagehide');assert.ok(observers[0].disconnected);assert.equal(stage.count('pointerdown'),0);assert.equal(bus.count('formatx:coreinteraction'),0);assert.equal(d.count('keydown'),0);
+ bus.emit('pageshow',{persisted:true});assert.equal(observers.length,2);
+ observers[1].cb([{isIntersecting:true,intersectionRatio:.5}]);
+ micro.shift()();assert.equal(pulses.length,0);
+ observers[0].cb([{isIntersecting:false,intersectionRatio:0}]);
+ assert.equal(root.dataset.fxCoreLifeVisibilityR455,'visible');
+ bus.emit('formatx:coreinteraction',{detail:{phase:'activate'}});assert.equal(pulses.length,1);
+ now+=2300;stage.emit('pointerdown');micro.shift()();assert.equal(pulses.length,2);
+ for(let i=0;i<5;i++){bus.emit('pagehide');bus.emit('pageshow',{persisted:true});assert.equal(stage.count('pointerdown'),1);assert.equal(bus.count('formatx:coreinteraction'),1);assert.equal(d.count('keydown'),1);}
+ bus.emit('pagehide');assert.equal(timers.size,0);assert.equal(stage.count('pointerdown'),0);assert.equal(bus.count('formatx:coreinteraction'),0);
+ assert.equal(observers.filter(o=>!o.disconnected).length,0);
+ console.log('R2572 living MAG lifecycle: PASS single retry, repeated ready, six BFCache cycles, stale callback rejection, no residual listeners');
+}
