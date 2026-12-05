@@ -20,20 +20,20 @@ function live(){
 function normalize(){
   const {toggle,nav}=live();
   if(!(toggle instanceof HTMLButtonElement)||!(nav instanceof HTMLElement))return null;
-  toggle.classList.add('fx-reference-menu-button');
-  toggle.type='button';
-  toggle.setAttribute('aria-controls','main-nav');
+  // R2584: repair only actual differences; stable controls cause no DOM writes.
+  if(!toggle.classList.contains('fx-reference-menu-button'))toggle.classList.add('fx-reference-menu-button');
+  if(toggle.type!=='button')toggle.type='button';
+  if(toggle.getAttribute('aria-controls')!=='main-nav')toggle.setAttribute('aria-controls','main-nav');
   if(!toggle.hasAttribute('aria-expanded'))toggle.setAttribute('aria-expanded','false');
-  nav.classList.add('fx-organism-system-menu');
-  nav.hidden=false;
-  nav.removeAttribute('hidden');
+  if(!nav.classList.contains('fx-organism-system-menu'))nav.classList.add('fx-organism-system-menu');
+  if(nav.hidden)nav.hidden=false;
+  if(nav.hasAttribute('hidden'))nav.removeAttribute('hidden');
   if(document.body&&nav.parentElement!==document.body)document.body.appendChild(nav);
-  root.dataset.fxMenuOwnerR1956='ready';
+  if(root.dataset.fxMenuOwnerR1956==='installed')root.dataset.fxMenuOwnerR1956='ready';
   return {toggle,nav};
 }
 
-function setOpen(open,source){
-  const state=normalize();
+function setOpen(open,source,state=normalize()){
   if(!state)return false;
   const {toggle,nav}=state;
 
@@ -70,7 +70,7 @@ function toggleFromEvent(event){
   if(!state||button!==state.toggle)return false;
   event.preventDefault();
   event.stopImmediatePropagation();
-  setOpen(!state.nav.classList.contains('open'),'menu-owner-r1956-click');
+  setOpen(!state.nav.classList.contains('open'),'menu-owner-r1956-click',state);
   return true;
 }
 
@@ -124,19 +124,26 @@ addEventListener('keydown',event=>{
   if(event.key==='Escape')setOpen(false,'menu-owner-r1956-escape');
 },true);
 
-for(const eventName of ['formatx:controlownerready','formatx:organisminterfaceready','formatx:mobilelayoutready','formatx:languagechange']){
-  addEventListener(eventName,()=>queueMicrotask(()=>{
+let reconcileQueued=false;
+function queueReconcile(){
+  if(reconcileQueued)return;
+  reconcileQueued=true;
+  queueMicrotask(()=>{
+    reconcileQueued=false;
     const wasOpen=root.classList.contains('fx-organism-menu-open');
     const state=normalize();
-    if(wasOpen&&state&&!state.nav.classList.contains('open'))setOpen(true,'menu-owner-r1956-reconcile');
-  }),{passive:true});
+    if(wasOpen&&state&&!state.nav.classList.contains('open'))setOpen(true,'menu-owner-r1956-reconcile',state);
+  });
+}
+for(const eventName of ['formatx:controlownerready','formatx:organisminterfaceready','formatx:mobilelayoutready','formatx:languagechange']){
+  addEventListener(eventName,queueReconcile,{passive:true});
 }
 
 function boot(){
-  normalize();
-  if(!root.classList.contains('fx-organism-menu-open'))setOpen(false,'menu-owner-r1956-boot');
+  const state=normalize();
+  if(!root.classList.contains('fx-organism-menu-open'))setOpen(false,'menu-owner-r1956-boot',state);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
 else boot();
-addEventListener('pageshow',()=>{normalize();setOpen(false,'menu-owner-r1956-pageshow');},{passive:true});
+addEventListener('pageshow',()=>{setOpen(false,'menu-owner-r1956-pageshow');},{passive:true});
 }());

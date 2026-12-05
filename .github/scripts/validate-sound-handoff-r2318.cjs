@@ -34,3 +34,39 @@ const engine=new Function(`
 engine.request();engine.fail();assert.equal(engine.state().active,false);assert.equal(engine.state().root,'blocked');assert.equal(engine.state().button,'blocked');
 engine.request();assert.equal(engine.state().loads,2);
 console.log('R2318 sound ownership handoff and two failed-load retry paths: PASS');
+
+ // R2584: real navigation owner, burst reconciliation and live node replacement.
+{
+ let writes=0,queries=0;const emitted=[],tasks=[],listeners=new Map(),docListeners=new Map();
+ class Element{
+   constructor(){
+     const attrs=new Map(),classes=new Set();
+     this.classList={contains:k=>classes.has(k),add:k=>{writes++;classes.add(k);},remove:k=>{writes++;classes.delete(k);},toggle:(k,on)=>{writes++;if(on)classes.add(k);else classes.delete(k);}};
+     this.dataset=new Proxy({}, {set(o,k,v){writes++;o[k]=v;return true;}});
+     this.getAttribute=k=>attrs.get(k)??null;this.hasAttribute=k=>attrs.has(k);
+     this.setAttribute=(k,v)=>{writes++;attrs.set(k,v);};
+     this.removeAttribute=k=>{writes++;attrs.delete(k);};
+     Object.defineProperty(this,'hidden',{get:()=>attrs.has('hidden'),set:v=>{writes++;if(v)attrs.set('hidden','');else attrs.delete('hidden');}});
+     let type='submit';Object.defineProperty(this,'type',{get:()=>type,set:v=>{writes++;type=v;}});
+   }
+   closest(){return this;}
+ }
+ class Button extends Element{}
+ const root=new Element(),body=new Element();body.appendChild=n=>{writes++;n.parentElement=body;};
+ let button=new Button(),nav=new Element();
+ const doc={documentElement:root,body,readyState:'complete',getElementById:k=>{queries++;return k==='menu-toggle'?button:k==='main-nav'?nav:null;},addEventListener:(k,f)=>docListeners.set(k,f)};
+ const event=(n,f)=>listeners.set(n,f);
+ new Function('document','window','Element','HTMLElement','HTMLButtonElement','addEventListener','queueMicrotask','dispatchEvent','CustomEvent',menu)(doc,{addEventListener(){}},Element,Element,Button,event,f=>tasks.push(f),e=>emitted.push(e.detail),function(n,o){this.detail=o.detail;});
+ const burst=()=>{for(let i=0;i<1000;i++)listeners.get(['formatx:controlownerready','formatx:organisminterfaceready','formatx:mobilelayoutready','formatx:languagechange'][i%4])();};
+ let before=writes,q=queries;
+ burst();assert.equal(tasks.length,1);tasks.shift()();assert.equal(writes,before);assert.equal(queries-q,2);
+ const click=()=>docListeners.get('click')({target:button,preventDefault(){},stopImmediatePropagation(){}});
+ click();assert.equal(nav.classList.contains('open'),true);assert.equal(button.getAttribute('aria-expanded'),'true');
+ button=new Button();nav=new Element();burst();assert.equal(tasks.length,1);tasks.shift()();
+ assert.equal(nav.classList.contains('open'),true);assert.equal(button.getAttribute('aria-expanded'),'true');assert.equal(nav.parentElement,body);
+ before=writes;q=queries;burst();tasks.shift()();assert.equal(writes,before);assert.equal(queries-q,2);
+ click();assert.equal(nav.classList.contains('open'),false);assert.equal(button.getAttribute('aria-expanded'),'false');
+ assert.equal(root.dataset.fxMenuOwnerR1956,'closed');
+ assert.equal(emitted.filter(e=>e.open).length,2);
+ console.log('R2584 menu ownership: PASS 3000 ready events, three reconciliations, zero stable writes, replacement open-state recovery');
+}
