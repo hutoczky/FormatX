@@ -469,6 +469,13 @@
     /* R1931 — clean P0-derived body topology.
        Low, even facet density is intentional: the silhouette is authored by the
        continuous anisotropic field above, not by dozens of hand-pushed rings. */
+    // R2591: reuse one scratch triangle for the synchronous body emitter.
+    // Reset all slots because triangle() may reverse its winding in place.
+    const bodyTriangleSlots=[null,null,null];
+    function emitBodyTriangle(a,b,c,facet){
+      bodyTriangleSlots[0]=a;bodyTriangleSlots[1]=b;bodyTriangleSlots[2]=c;
+      triangle(bodyTriangleSlots,facet);
+    }
     // R2515: reuse immutable analytical vertices across adjacent cells.
     // Keep distinct seam endpoints (0 and longitudeSegments) and the original
     // triangle order, UVs, winding and normals. Only two latitude rows live.
@@ -482,8 +489,8 @@
         const c=lower[lon];
         const d=lower[lon+1];
         const facet=.12+.28*random(lon+lat*17,lat*31+lon);
-        if(lat>0)triangle([a,b,c],facet);
-        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);
+        if(lat>0)emitBodyTriangle(a,b,c,facet);
+        if(lat<latitudeSegments-1)emitBodyTriangle(b,d,c,facet+.004);
         // R2531: a dense latitude row is not an indivisible work unit.
         // Yield only after a complete cell; retain the exact triangle order.
         if((lon&31)===31&&lon+1<longitudeSegments)yield;

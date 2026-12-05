@@ -484,7 +484,7 @@ console.log('R2528 detached native stage, WebGL fallback and animation ownership
 const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
 assert.ok(from>=0&&to>from);
 const current=renderer.slice(from,to);
-const anchor="        if(lat>0)triangle([a,b,c],facet);\n        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);\n        // R2531: a dense latitude row is not an indivisible work unit.\n        // Yield only after a complete cell; retain the exact triangle order.\n        if((lon&31)===31&&lon+1<longitudeSegments)yield;\n      }\n      upper=lower;\n      yield;",former="        if(lat>0)triangle([a,b,c],facet);\n        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);\n      }\n      upper=lower;\n      yield;";
+const anchor="        if(lat>0)emitBodyTriangle(a,b,c,facet);\n        if(lat<latitudeSegments-1)emitBodyTriangle(b,d,c,facet+.004);\n        // R2531: a dense latitude row is not an indivisible work unit.\n        // Yield only after a complete cell; retain the exact triangle order.\n        if((lon&31)===31&&lon+1<longitudeSegments)yield;\n      }\n      upper=lower;\n      yield;",former="        if(lat>0)emitBodyTriangle(a,b,c,facet);\n        if(lat<latitudeSegments-1)emitBodyTriangle(b,d,c,facet+.004);\n      }\n      upper=lower;\n      yield;";
 assert.ok(current.includes(anchor));
 const previous=current.replace(anchor,former);
 const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;');
@@ -1357,4 +1357,36 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=x.count;
  }
  console.log('R2590 exact scalar vector scaling: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}
+
+ // R2591: body scratch slots never escape the synchronous emitter.
+{
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(start,end);
+ const pairs=[["    // R2591: reuse one scratch triangle for the synchronous body emitter.\n    // Reset all slots because triangle() may reverse its winding in place.\n    const bodyTriangleSlots=[null,null,null];\n    function emitBodyTriangle(a,b,c,facet){\n      bodyTriangleSlots[0]=a;bodyTriangleSlots[1]=b;bodyTriangleSlots[2]=c;\n      triangle(bodyTriangleSlots,facet);\n    }\n    // R2515: reuse immutable analytical vertices across adjacent cells.","    // R2515: reuse immutable analytical vertices across adjacent cells."],["        if(lat>0)emitBodyTriangle(a,b,c,facet);\n        if(lat<latitudeSegments-1)emitBodyTriangle(b,d,c,facet+.004);","        if(lat>0)triangle([a,b,c],facet);\n        if(lat<latitudeSegments-1)triangle([b,d,c],facet+.004);"]];
+ let previous=current;
+ for(const [newValue,oldValue] of pairs){
+   assert.equal(previous.split(newValue).length,2);
+   previous=previous.replace(newValue,oldValue);
+ }
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function run(source,p){
+   const it=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+   let yields=0,step;while(!(step=it.next()).done)yields++;return {g:step.value,yields};
+ }
+ let bytes=0,vertices=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.g,y=b.g;
+   assert.equal(a.yields,b.yields);
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2591 scratch triangle mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   vertices+=x.count;
+ }
+ console.log('R2591 scratch triangle reuse: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
