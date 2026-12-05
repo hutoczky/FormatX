@@ -30,8 +30,19 @@ const ROOT=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
     await page.goto(ROOT+'?r2054-normal-entry='+c.label,{
       waitUntil:'domcontentloaded',timeout:60000
     });
-    await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active',
-      null,{timeout:48000});
+    try {
+      await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active',
+        null,{timeout:48000});
+    } catch (error) {
+      const state=await page.evaluate(()=>({
+        archive:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([key])=>/^fxArchive|^fxCoreFirstFrame|^fxCrystalOrganism|^fxMagBirth/.test(key))),
+        scrollY, visibility:document.visibilityState,
+        renderer:window.FormatXCoreMobileV69?.renderState||null,
+        folios:document.querySelectorAll('.fx-archive-cinema-folio-r2030').length
+      })).catch(()=>null);
+      console.error('R2564_DEFAULT_ENTRY_DIAGNOSTIC',JSON.stringify({viewport:c.label,state,faults}));
+      throw error;
+    }
     await page.waitForTimeout(500);
     const sample=await page.evaluate(()=>{
       const root=document.documentElement;

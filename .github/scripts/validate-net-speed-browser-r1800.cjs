@@ -11,10 +11,13 @@ const TEST_URL=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/ind
   });
   const page=await context.newPage();
   const errors=[];
+  const failedResources=[];
   let apiRequests=0;
 
   page.on('pageerror',error=>errors.push(String(error)));
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());});
+  page.on('response',response=>{if(response.status()>=400)failedResources.push({status:response.status(),url:response.url(),type:response.request().resourceType()});});
+  page.on('requestfailed',request=>failedResources.push({url:request.url(),type:request.resourceType(),error:request.failure()?.errorText}));
 
   await page.route('**/api/net/**',async route=>{
     apiRequests+=1;
@@ -75,6 +78,7 @@ const TEST_URL=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/ind
   assert.match((await page.locator('[data-net-edge]').textContent()||''),/TEST/);
 
   const meaningful=errors.filter(x=>!/favicon|WebGL|WebGPU|GPU|Permissions policy/i.test(x));
+  if(meaningful.length)console.error('R2564_NET_RESOURCE_DIAGNOSTIC',JSON.stringify({errors:meaningful,failedResources}));
   assert.deepEqual(meaningful,[]);
 
   await context.close();

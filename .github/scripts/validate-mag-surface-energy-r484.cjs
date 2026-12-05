@@ -41,6 +41,8 @@ function instrumentNativeFrames() {
     observer.observe({type:'longtask',buffered:true});
   }catch(_){}
   const names = new WeakMap();
+  const programLocations = new WeakMap();
+  audit.capture = null;
   const states = new WeakMap();
   const stateFor = gl => {
     if (!states.has(gl)) states.set(gl, { layer: -1, phase: -1, depthWrite: true });
@@ -66,16 +68,14 @@ function instrumentNativeFrames() {
     const drawArrays = proto.drawArrays;
     proto.getUniformLocation = function(program, name) {
       const location = getUniformLocation.call(this, program, name);
-      if (location) names.set(location, name);
+      if (location) {
+        names.set(location, name);
+        if (!programLocations.has(program)) programLocations.set(program, new Map());
+        programLocations.get(program).set(name, location);
+      }
       return location;
     };
     proto.uniform1f = function(location, value) {
-      // Only the later screenshot pass pins uniforms; the autonomous timing
-      // pass above runs the unmodified production values and scheduler.
-      if (Number.isFinite(window.__magCapturePhase)) {
-        const fixed = { uSurfacePulse: window.__magCapturePhase, uTime: 0, uEnergy: .5, uBreath: .12 };
-        if (Object.hasOwn(fixed, names.get(location))) value = fixed[names.get(location)];
-      }
       const state = stateFor(this);
       if (names.get(location) === 'uLayer') state.layer = value;
       if (names.get(location) === 'uSurfacePulse') state.phase = value;
@@ -86,9 +86,33 @@ function instrumentNativeFrames() {
       return depthMask.call(this, enabled);
     };
     proto.drawArrays = function(...args) {
-      const result = drawArrays.apply(this, args);
       const state = stateFor(this);
-      if (this.canvas?.matches('#hero .fx-crystal-organism-r326-canvas') && state.layer === 0 && state.depthWrite) {
+      const nativeDraw = this.canvas?.matches('#hero .fx-crystal-organism-r326-canvas') && state.layer === 0 && state.depthWrite;
+      let result;
+      // R2564: the production float32 cache may skip uniform1f entirely.
+      // Pin the actual draw, then restore exact prior GPU values so the
+      // production cache and the autonomous timing pass remain untouched.
+      if (nativeDraw && Number.isFinite(window.__magCapturePhase)) {
+        const program = this.getParameter(this.CURRENT_PROGRAM);
+        const locations = programLocations.get(program);
+        const fixed = { uSurfacePulse: window.__magCapturePhase, uTime: 0, uEnergy: .5, uBreath: .12 };
+        const restore = [];
+        try {
+          for (const [name, value] of Object.entries(fixed)) {
+            const location = locations?.get(name);
+            if (!location) throw new Error('Missing capture uniform: ' + name);
+            restore.push([location, this.getUniform(program, location)]);
+            uniform1f.call(this, location, value);
+          }
+          result = drawArrays.apply(this, args);
+          audit.capture = { phase: window.__magCapturePhase, request: window.__magCaptureRequest, frame: audit.frames + 1 };
+        } finally {
+          for (const [location, value] of restore) uniform1f.call(this, location, value);
+        }
+      } else {
+        result = drawArrays.apply(this, args);
+      }
+      if (nativeDraw) {
         audit.frames++;
         const gap=audit.idleWindows[audit.idleWindows.length-1];
         // A native draw is idle work only if it occurs AFTER the previous
@@ -113,11 +137,18 @@ function instrumentNativeFrames() {
 }
 
 async function captureSurface(page, name, label, phase) {
-  await page.evaluate(phase => {
+  const request = await page.evaluate(phase => {
     window.__magCapturePhase = phase;
+    window.__magCaptureRequest = (window.__magCaptureRequest || 0) + 1;
     document.documentElement.dataset.fxReferenceMotionPaused = 'false';
     window.FormatXCoreMobileV69.requestRender(1);
+    return window.__magCaptureRequest;
   }, phase);
+  await page.waitForFunction(({phase, request}) =>
+    window.__magEnergyAudit.capture?.request === request &&
+    window.__magEnergyAudit.capture?.phase === phase,
+    {phase, request}, {timeout: 10000});
+  // Let the confirmed native frame reach the compositor before capture.
   await page.waitForTimeout(180);
   const box = await page.locator('#hero .fx-crystal-organism-r326-canvas').boundingBox();
   // Capture the actual compositor directly. Playwright's global animation
