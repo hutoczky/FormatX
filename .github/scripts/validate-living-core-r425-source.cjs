@@ -827,3 +827,25 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.deepEqual(measured,{available:true,observedFcpMs:200,observedLcpMs:400,observedSpeedIndexMs:650,observedTtfbMs:0,observedCls:null,simulatedFcpMs:480,simulatedLcpMs:1800});
  console.log('R2551 observed/simulated paint separation and missing data: PASS');
 }
+
+ // R2559: retain real throttling metadata, bounded early request ordering and missing values.
+{
+ const source=fs.readFileSync('.github/scripts/report-lighthouse-metrics.cjs','utf8');
+ const start=source.indexOf('function earlyNetworkEvidence('),end=source.indexOf('const paintDetails=',start);
+ assert.ok(start>=0&&end>start);
+ const parse=new Function(source.slice(start,end)+'return earlyNetworkEvidence;')();
+ const absent=parse({});assert.equal(absent.networkAuditAvailable,false);assert.equal(absent.throttlingMethod,null);
+ assert.equal(absent.throttling.rttMs,null);assert.deepEqual(absent.earlyRequests,[]);
+ const items=[{url:'late',resourceType:'Script',networkRequestTime:20,networkEndTime:30,transferSize:0,priority:'High'},
+ {url:'first',resourceType:'Document',startTime:0,endTime:1,protocol:'h2'},
+ {url:'unknown',resourceType:'Stylesheet',networkRequestTime:NaN},
+ {url:'ignore',resourceType:'XHR',startTime:0}];
+ const observed=parse({configSettings:{formFactor:'desktop',throttlingMethod:'simulate',throttling:{rttMs:40,cpuSlowdownMultiplier:1,throughputKbps:0}},audits:{'network-requests':{details:{items}}}});
+ assert.equal(observed.networkAuditAvailable,true);assert.equal(observed.eligibleCount,3);assert.equal(observed.unknownStartCount,1);
+ assert.equal(observed.throttling.throughputKbps,0);assert.equal(observed.throttling.requestLatencyMs,null);
+ assert.deepEqual(observed.earlyRequests.map(x=>x.url),['first','late']);
+ assert.equal(observed.earlyRequests[0].startMs,0);assert.equal(observed.earlyRequests[1].transferBytes,0);
+ const long=parse({audits:{'network-requests':{details:{items:Array.from({length:50},(_,i)=>({resourceType:'Script',startTime:50-i}))}}}});
+ assert.equal(long.earlyRequests.length,24);assert.equal(long.earlyRequests[0].startMs,1);
+ console.log('R2559 early network and throttle evidence: PASS missing data, zero, order and bounded output');
+}

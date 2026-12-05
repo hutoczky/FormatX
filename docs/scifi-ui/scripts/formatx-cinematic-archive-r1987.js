@@ -877,44 +877,28 @@
     return data;
   }
   function reactorGeometry(){
-    const cube=cubeGeometry();
-    // R2558: three rings, eight edges per ring, 28 housing triangles
-    // and one 36-vertex emissive cube per edge. Allocate the final stream.
-    const data=new Float32Array(3*8*(28*3*8+cube.length));
-    let cursor=0;
-    const emit=(x,y,z,nx,ny,nz,material,tag)=>{
-      if(cursor+8>data.length)throw new Error('Reactor mesh capacity exceeded');
-      data[cursor++]=x;data[cursor++]=y;data[cursor++]=z;
-      data[cursor++]=nx;data[cursor++]=ny;data[cursor++]=nz;
-      data[cursor++]=material;data[cursor++]=tag;
-    };
-    // Each ring uses the same eight exact angular transforms.
-    const transforms=Array.from({length:8},(_,edge)=>{
-      const angle=(edge+.5)*Math.PI/4;
-      return [Math.cos(angle),Math.sin(angle)];
-    });
+    const cube=cubeGeometry(),data=[];
     for(let ring=0;ring<3;ring++){
       const radius=2.26+ring*.12,z=-2.3+ring*1.05;
       // R2554: all eight edges of this ring share the exact same housing.
       const length=2*radius*Math.tan(Math.PI/8);
       const housing=reactorHousing(.19,length,.23,.035);
       for(let edge=0;edge<8;edge++){
-        const [ca,sa]=transforms[edge];
+        const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);
         for(let i=0;i<housing.length;i+=8){
           const x=housing[i]+radius,y=housing[i+1];
-          emit(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,
+          data.push(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,
             housing[i+3]*ca-housing[i+4]*sa,housing[i+3]*sa+housing[i+4]*ca,housing[i+5],.25,2+ring+edge/16);
         }
         // Separate emissive inlay, above the entry face of the solid metal.
         for(let i=0;i<cube.length;i+=8){
           const x=cube[i]*.035+radius-.045,y=cube[i+1]*length*.88;
-          emit(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,
+          data.push(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,
             cube[i+3]*ca-cube[i+4]*sa,cube[i+3]*sa+cube[i+4]*ca,cube[i+5],.85,2+ring+edge/16);
         }
       }
     }
-    if(cursor!==data.length)throw new Error('Reactor mesh vertex count mismatch');
-    return data;
+    return new Float32Array(data);
   }
   // Ring 2 fades first, then ring 1, then ring 0. They occupy contiguous
   // vertex ranges in reverse disappearance order. Never submit the rings

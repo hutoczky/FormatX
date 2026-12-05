@@ -113,6 +113,24 @@ function observedPaintMetrics(audits){
     simulatedFcpMs:finite(audits['first-contentful-paint']?.numericValue),
     simulatedLcpMs:finite(audits['largest-contentful-paint']?.numericValue)};
 }
+// R2559: report the actual audit configuration and early resource ordering.
+function earlyNetworkEvidence(lhr){
+  const settings=lhr.configSettings||{},throttle=settings.throttling||{};
+  const number=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const string=v=>typeof v==='string'?v:null;
+  const items=lhr.audits?.['network-requests']?.details?.items;
+  const requests=(Array.isArray(items)?items:[]).filter(x=>x&&/^(Document|Script|Stylesheet|Font|Image)$/i.test(x.resourceType||''))
+    .map(x=>({url:string(x.url),type:string(x.resourceType),
+      startMs:number(x.networkRequestTime)??number(x.startTime),
+      endMs:number(x.networkEndTime)??number(x.endTime),
+      transferBytes:number(x.transferSize),resourceBytes:number(x.resourceSize),
+      priority:string(x.priority),protocol:string(x.protocol)}));
+  const known=requests.filter(x=>x.startMs!==null).sort((a,b)=>a.startMs-b.startMs);
+  return {throttlingMethod:string(settings.throttlingMethod),formFactor:string(settings.formFactor),
+    throttling:{rttMs:number(throttle.rttMs),throughputKbps:number(throttle.throughputKbps),cpuSlowdownMultiplier:number(throttle.cpuSlowdownMultiplier),requestLatencyMs:number(throttle.requestLatencyMs),downloadThroughputKbps:number(throttle.downloadThroughputKbps),uploadThroughputKbps:number(throttle.uploadThroughputKbps)},
+    networkAuditAvailable:Array.isArray(items),eligibleCount:requests.length,
+    unknownStartCount:requests.length-known.length,earlyRequests:known.slice(0,24)};
+}
 const paintDetails=files.map((file,index)=>{
   const lhr=JSON.parse(fs.readFileSync(`${dir}/${file}`,'utf8'));
   const audits=lhr.audits||{};
@@ -140,9 +158,11 @@ const paintDetails=files.map((file,index)=>{
     workAttribution:workAttribution(audits),
     magBootTimelineR2548:magBootTimeline(audits),
     observedPaintR2551:observedPaintMetrics(audits),
+    earlyNetworkR2559:earlyNetworkEvidence(lhr),
     opportunities,failing
   };
   console.log('LIGHTHOUSE_DIAG '+JSON.stringify(result));
+  console.log('LIGHTHOUSE_EARLY_NETWORK '+JSON.stringify({profile,run:index+1,...result.earlyNetworkR2559}));
   console.log('LIGHTHOUSE_OBSERVED_PAINT '+JSON.stringify({profile,run:index+1,...result.observedPaintR2551}));
   console.log('LIGHTHOUSE_MAG_BOOT_TIMELINE '+JSON.stringify({profile,run:index+1,...result.magBootTimelineR2548}));
   console.log('LIGHTHOUSE_WORK_ATTRIBUTION '+JSON.stringify({profile,run:index+1,...result.workAttribution}));
