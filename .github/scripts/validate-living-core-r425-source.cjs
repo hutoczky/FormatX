@@ -849,3 +849,37 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(long.earlyRequests.length,24);assert.equal(long.earlyRequests[0].startMs,1);
  console.log('R2559 early network and throttle evidence: PASS missing data, zero, order and bounded output');
 }
+
+ // R2560: preload only the canonical desktop styles, without changing media or cascade.
+{
+ const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+ const worker=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
+ const head=html.slice(0,html.indexOf('</head>'));
+ const tags=head.match(/<link\b[^>]*>/gi)||[];
+ const attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]*)"','i'))?.[1];
+ const norm=s=>s.replace(/\s+/g,'');
+ const preloads=tags.filter(tag=>attr(tag,'data-fx-desktop-preload-r2560')==='true');
+ assert.equal(preloads.length,2);
+ for(const marker of ['data-fx-first-frame-stability-r500','data-fx-desktop-unified']){
+   const styles=tags.filter(tag=>attr(tag,'rel')==='stylesheet'&&attr(tag,marker)==='true');
+   assert.equal(styles.length,1);
+   const style=styles[0],href=attr(style,'href'),media=attr(style,'media');
+   const hints=tags.filter(tag=>attr(tag,'rel')==='preload'&&attr(tag,'href')===href);
+   assert.equal(hints.length,1);
+   const hint=hints[0];
+   assert.ok(preloads.includes(hint));
+   assert.equal(attr(hint,'as'),'style');
+   assert.equal(attr(hint,'media'),media);
+   assert.equal(attr(hint,'fetchpriority'),undefined);
+   assert.ok(media.includes('min-width: 901px')&&media.includes('pointer: fine'));
+   assert.ok(head.indexOf(hint)<head.indexOf(style));
+ }
+ const canonical=worker.match(/const FIRST_FRAME_STABILITY_LINK = '([^'\n]+)'/);
+ assert.ok(canonical);
+ const frame=preloads.find(t=>attr(t,'href').includes('formatx-first-frame-stability-r283.css'));
+ assert.equal(attr(frame,'href'),attr(canonical[1],'href'));
+ assert.equal(norm(attr(frame,'media')),norm(attr(canonical[1],'media')));
+ const deferred=worker.slice(worker.indexOf('const DEFERRED_STYLE_PATHS'),worker.indexOf(']);',worker.indexOf('const DEFERRED_STYLE_PATHS')));
+ assert.ok(!deferred.includes('formatx-first-frame-stability-r283.css')&&!deferred.includes('formatx-desktop-unified.css'));
+ console.log('R2560 desktop preload parity: PASS two canonical media-scoped hints, one stylesheet each, worker parity');
+}

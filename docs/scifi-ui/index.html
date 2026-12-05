@@ -56,6 +56,9 @@
   <!-- production-r2039-phone-critical-css-preload: same hrefs as actual stylesheets; keep cascade unchanged -->
   <link rel="preload" as="style" fetchpriority="high" media="(max-width: 900px), (pointer: coarse), (max-aspect-ratio: 27/25)" href="/scifi-ui/styles/formatx-mobile-first-paint-r358.css?v=20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-r2408-nav-flow">
   <link rel="preload" as="style" fetchpriority="high" media="all" href="./styles/formatx-mobile-brand-dedupe-r1952.css?v=20261026-r2197-one-fx-logo-desktop-mobile">
+  <!-- R2560: discover existing desktop first-paint styles earlier; leave cascade positions intact. -->
+  <link rel="preload" as="style" data-fx-desktop-preload-r2560="true" media="(prefers-reduced-motion: no-preference) and (min-width: 901px) and (pointer: fine)" href="/scifi-ui/styles/formatx-first-frame-stability-r283.css?v=20260923-r1666-source-production-parity-r2366-copy-anchor-r2371-action-flow-r2372-intrinsic-grid">
+  <link rel="preload" as="style" data-fx-desktop-preload-r2560="true" media="(min-width: 901px) and (hover: hover) and (pointer: fine)" href="./styles/formatx-desktop-unified.css?v=20261006-r1949-award-final-seal">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="description" content="FormatX Suite Pro — élő rendszerarchitektúraként bemutatott, interaktív technikusi platform meghajtókezeléshez, diagnosztikához, telepítéshez és biztonságos rendszerkarbantartáshoz.">
   <meta name="theme-color" content="#01040b">
