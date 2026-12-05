@@ -1203,3 +1203,30 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  const x=create();x.listeners.get('pointerdown')({isTrusted:false,type:'pointerdown',target:control('div'),clientX:999});assert.equal(x.api.armed,false);tests++;
  console.log('R2568 local control / trusted scroll intent: PASS '+tests+' cases');
 }
+
+/* R2570: actual reactor VBO must be bit-identical to the frozen former
+   growable stream. The per-ring/edge shader tags and vertex order remain. */
+{
+ const start=src.indexOf('  function cubeGeometry()'),end=src.indexOf('  // Ring 2 fades first',start);
+ const current=src.slice(start,end);
+ const reactorStart=current.indexOf('  function reactorGeometry(){');
+ const previous=current.slice(0,reactorStart)+"  function reactorGeometry(){\n    const cube=cubeGeometry(),data=[];\n    for(let ring=0;ring<3;ring++){\n      const radius=2.26+ring*.12,z=-2.3+ring*1.05;\n      // R2554: all eight edges of this ring share the exact same housing.\n      const length=2*radius*Math.tan(Math.PI/8);\n      const housing=reactorHousing(.19,length,.23,.035);\n      for(let edge=0;edge<8;edge++){\n        const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);\n        for(let i=0;i<housing.length;i+=8){\n          const x=housing[i]+radius,y=housing[i+1];\n          data.push(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,\n            housing[i+3]*ca-housing[i+4]*sa,housing[i+3]*sa+housing[i+4]*ca,housing[i+5],.25,2+ring+edge/16);\n        }\n        // Separate emissive inlay, above the entry face of the solid metal.\n        for(let i=0;i<cube.length;i+=8){\n          const x=cube[i]*.035+radius-.045,y=cube[i+1]*length*.88;\n          data.push(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,\n            cube[i+3]*ca-cube[i+4]*sa,cube[i+3]*sa+cube[i+4]*ca,cube[i+5],.85,2+ring+edge/16);\n        }\n      }\n    }\n    return new Float32Array(data);\n  }\n";
+ const run=source=>{
+   const allocations=[];
+   const F32=function(value){
+     allocations.push({kind:typeof value==='number'?'capacity':'copy',length:typeof value==='number'?value:value.length});
+     return new Float32Array(value);
+   };
+   const mesh=new Function('Float32Array',source+'return reactorGeometry();')(F32);
+   return {mesh,allocations};
+ };
+ const a=run(previous),b=run(current);
+ const aa=new Uint32Array(a.mesh.buffer),bb=new Uint32Array(b.mesh.buffer);
+ assert.equal(aa.length,23040);assert.equal(bb.length,aa.length);
+ for(let i=0;i<aa.length;i++)assert.equal(aa[i],bb[i],'R2570 bit mismatch '+i);
+ assert.deepEqual(a.allocations,[{kind:'copy',length:288},{kind:'copy',length:23040}]);
+ assert.deepEqual(b.allocations,[{kind:'copy',length:288},{kind:'capacity',length:23040}]);
+ assert.ok(!current.slice(reactorStart).includes('data.push'));
+ assert.ok(current.slice(reactorStart).includes('if(cursor!==data.length)'));
+ console.log('R2570 exact reactor stream: PASS '+aa.length/8+' vertices, '+aa.byteLength+' bytes; one full growable stream and copy removed');
+}

@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -885,7 +885,17 @@
     return data;
   }
   function reactorGeometry(){
-    const cube=cubeGeometry(),data=[];
+    const cube=cubeGeometry();
+    // R2570: each of the 24 housing/inlay pairs emits 84+36 vertices.
+    // Convert directly into the immutable GPU stream, without a growable
+    // JS number array or the final full Float32 copy.
+    const data=new Float32Array(3*8*(84*8+cube.length));
+    let cursor=0;
+    const emit=(x,y,z,nx,ny,nz,u,v)=>{
+      data[cursor++]=x;data[cursor++]=y;data[cursor++]=z;
+      data[cursor++]=nx;data[cursor++]=ny;data[cursor++]=nz;
+      data[cursor++]=u;data[cursor++]=v;
+    };
     for(let ring=0;ring<3;ring++){
       const radius=2.26+ring*.12,z=-2.3+ring*1.05;
       // R2554: all eight edges of this ring share the exact same housing.
@@ -895,18 +905,19 @@
         const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);
         for(let i=0;i<housing.length;i+=8){
           const x=housing[i]+radius,y=housing[i+1];
-          data.push(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,
+          emit(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,
             housing[i+3]*ca-housing[i+4]*sa,housing[i+3]*sa+housing[i+4]*ca,housing[i+5],.25,2+ring+edge/16);
         }
         // Separate emissive inlay, above the entry face of the solid metal.
         for(let i=0;i<cube.length;i+=8){
           const x=cube[i]*.035+radius-.045,y=cube[i+1]*length*.88;
-          data.push(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,
+          emit(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,
             cube[i+3]*ca-cube[i+4]*sa,cube[i+3]*sa+cube[i+4]*ca,cube[i+5],.85,2+ring+edge/16);
         }
       }
     }
-    return new Float32Array(data);
+    if(cursor!==data.length)throw new Error('Reactor mesh vertex count mismatch');
+    return data;
   }
   // Ring 2 fades first, then ring 1, then ring 0. They occupy contiguous
   // vertex ranges in reverse disappearance order. Never submit the rings
