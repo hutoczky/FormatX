@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#070c16">
+  <meta name="description" content="FormatX AI munkatér: feladatok előkészítése és biztonságos átadás a privát Hermes Desktop rendszerbe.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <link rel="canonical" href="https://formatxsuite.com/ai/">
+  <link rel="icon" href="../scifi-ui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./workspace.css">
+  <script defer src="./workspace.js"></script>
+  <title>FormatX AI | GamesTech AI Studio</title>
+</head>
+<body>
+  <a class="skip" href="#workspace">Ugrás a munkatérre</a>
+  <header class="top">
+    <a class="brand" href="../scifi-ui/"><span class="mark" aria-hidden="true">FX</span><span>FORMATX<small>AI WORKSPACE</small></span></a>
+    <nav aria-label="Navigáció"><a href="../scifi-ui/">Főoldal</a><a href="https://github.com/hutoczky/FormatX" rel="noopener noreferrer">GitHub</a></nav>
+  </header>
+  <main id="workspace">
+    <section class="intro" aria-labelledby="heading">
+      <div>
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span> PRIVÁT AI · HELYI FUTTATÁS</p>
+        <h1 id="heading">FormatX <span>AI.</span></h1>
+        <p class="lead">Mérnöki munkatér a GamesTech AI Studio és a Hermes Desktop számára. Készítsd elő a feladatot, majd add át a saját AI-rendszerednek.</p>
+        <p class="notice">Ez a nyilvános oldal nem futtat AI-modellt. A tényleges AI-válasz a saját, hitelesített Hermes rendszeredben készül.</p>
+      </div>
+      <div class="core" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="core-center">AI</div><span class="core-label">HERMES / LOCAL</span></div>
+    </section>
+    <div class="workspace-grid">
+      <section class="panel" aria-labelledby="task-title">
+        <p class="eyebrow">01 / FELADAT</p>
+        <h2 id="task-title">Új AI-feladat</h2>
+        <fieldset><legend>Feladattípus</legend>
+          <div class="modes">
+            <label><input type="radio" name="mode" value="general" checked><span>Általános</span></label>
+            <label><input type="radio" name="mode" value="code"><span>Fejlesztés</span></label>
+            <label><input type="radio" name="mode" value="diagnostic"><span>Hibakeresés</span></label>
+            <label><input type="radio" name="mode" value="research"><span>Kutatás</span></label>
+          </div>
+        </fieldset>
+        <label class="field-label" for="task">Mit szeretnél megoldani?</label>
+        <textarea id="task" rows="7" maxlength="16000" placeholder="Írd le a feladatot, a környezetet és az elvárt eredményt."></textarea>
+        <div class="count"><span>Ne adj meg jelszót vagy API-kulcsot.</span><output id="count" for="task">0 / 16 000</output></div>
+        <div class="actions"><button id="prepare" type="button">Feladat előkészítése</button><button id="clear" class="secondary" type="button">Törlés</button></div>
+        <label class="field-label" for="prepared">Átadható feladat</label>
+        <textarea id="prepared" rows="7" readonly placeholder="Az előkészített feladat itt jelenik meg."></textarea>
+        <div class="actions"><button id="copy" type="button" class="secondary" disabled>Másolás</button></div>
+        <p id="task-status" class="status" role="status" aria-live="polite">A feladat csak ebben a böngészőlapon található.</p>
+      </section>
+      <aside class="panel connection" aria-labelledby="connection-title">
+        <p class="eyebrow">02 / KAPCSOLAT</p>
+        <h2 id="connection-title">Hermes Desktop</h2>
+        <div class="connection-state"><span class="signal amber" aria-hidden="true"></span>Nincs ellenőrzött kapcsolat</div>
+        <p>Indítsd el a saját Hermes Desktop alkalmazásodat. Ha van beállított privát HTTPS-es mobilfelületed, nyisd meg innen.</p>
+        <label class="field-label" for="gateway">Saját privát Hermes HTTPS-cím</label>
+        <input id="gateway" type="url" autocomplete="off" spellcheck="false" placeholder="https://saját-privát-cím/">
+        <button id="open" type="button" disabled>Hermes megnyitása ↗</button>
+        <p id="gateway-status" class="status" role="status" aria-live="polite">A megadott címet nem mentjük és nem ellenőrizzük hálózaton.</p>
+        <ol class="steps"><li>Másold ki az előkészített feladatot.</li><li>Nyisd meg a saját Hermes felületedet, és jelentkezz be.</li><li>Illeszd be a feladatot a Hermes Chatbe.</li></ol>
+        <div class="privacy"><strong>Adatvédelem</strong><p>Nincs külső AI API, automatikus adattovábbítás, böngészős tárolás vagy nyilvános modellport. A kapcsolat megnyitása nem jelent sikeres hitelesítést.</p></div>
+      </aside>
+    </div>
+    <noscript><p class="notice">A feladat-előkészítéshez JavaScript szükséges. A Hermes alkalmazás ettől függetlenül használható.</p></noscript>
+  </main>
+  <footer><span>FORMATX · GAMESTECH AI STUDIO</span><a href="../scifi-ui/privacy.html">Adatvédelem</a><a href="https://github.com/hutoczky/FormatX/tree/master/docs/ai" rel="noopener noreferrer">Forráskód</a></footer>
+</body>
+</html>

@@ -162,6 +162,7 @@ jobs:
           node --input-type=module --check < billing-worker/src/feedback-schema.js
           node --input-type=module --check < billing-worker/src/pricing-v100-api.js
           node --check docs/account/account.js
+          node .github/scripts/validate-ai-workspace.cjs
           node --check docs/scifi-ui/scripts/formatx-event-horizon.js
           node --check docs/scifi-ui/scripts/living-architecture.js
           node --check docs/scifi-ui/scripts/igloo-parity.js
