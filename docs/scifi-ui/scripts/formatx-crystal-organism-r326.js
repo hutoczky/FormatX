@@ -2375,7 +2375,7 @@
     /* Archive extension passes share this native WebGL context and render loop.
        The canonical MAG owns the canvas, topology, renderer and frame budget. */
     const scenePasses=new Set();
-    let disposed=false,contextLost=false,visible=true,paused=false;
+    let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
     let ambientLastX=0,ambientLastY=0;
@@ -2469,7 +2469,7 @@
 
     function blocked(){
       const archiveLive=root.dataset.fxArchiveDock==='active';
-      return disposed||contextLost||document.hidden||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
+      return !readyPublished||disposed||contextLost||document.hidden||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
     }
     // R2291: preserve elapsed simulation time between consecutive rendered frames.
     // Reset only after real idle, not after every render or high-refresh divisor.
@@ -3416,8 +3416,17 @@
     window.FormatXCoreMobileV69=publicApi;
     window.FormatXLivingCore=publicApi;
 
+    // R2574: separate GPU upload/API installation from the synchronous
+    // ready-notification fanout. The public readiness state and its event
+    // are still committed together, before the first native frame.
+    const readyQueuedAt=performance.now();
+    recordBootPhase('public-api-install',apiStart,readyQueuedAt);
+    listen(window,'pagehide',onPageHide,{passive:true});
+    recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);
+    later(()=>{
+    if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;
     const metadataStart=performance.now();
-    recordBootPhase('public-api-install',apiStart,metadataStart);
+    recordBootPhase('ready-task-handoff',readyQueuedAt,metadataStart);
     root.dataset.fxCrystalOrganismR326='ready';
     root.dataset.fxLivingOrganicCoreR413='ready';
     root.dataset.fxLivingOrganicCoreR454='luminous-electric-single-webgl-ready';
@@ -3597,6 +3606,7 @@
 
     const scheduleStart=performance.now();
     recordBootPhase('ready-metadata',metadataStart,scheduleStart);
+    readyPublished=true;
     publishShape('initial');
     schedule(1);
     scheduleHeartbeat();
@@ -3610,8 +3620,8 @@
     }}));
     const eventEnd=performance.now();
     recordBootPhase('ready-event-listeners',eventStart,eventEnd);
-    listen(window,'pagehide',onPageHide,{passive:true});
     recordBootPhase('finish-boot',uploadStart,performance.now());
+    },0);
     }
   }
 

@@ -809,7 +809,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const end=source.indexOf("    recordBootPhase('finish-boot',",start);
  assert.ok(start>=0&&end>start);
  const code=source.slice(start,end);
- const tokens=["const listenersStart=performance.now();","const controller=new AbortController();","const resizeStart=performance.now();","recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);","    resize();","const apiStart=performance.now();","recordBootPhase('initial-resize',resizeStart,apiStart);","const publicApi={","window.FormatXLivingCore=publicApi;","const metadataStart=performance.now();","recordBootPhase('public-api-install',apiStart,metadataStart);","root.dataset.fxCrystalOrganismR326='ready';","const scheduleStart=performance.now();","recordBootPhase('ready-metadata',metadataStart,scheduleStart);","publishShape('initial');","scheduleAutonomousMorph();","const eventStart=performance.now();","recordBootPhase('initial-scheduling',scheduleStart,eventStart);","dispatchEvent(new CustomEvent('formatx:real3dready'","const eventEnd=performance.now();","recordBootPhase('ready-event-listeners',eventStart,eventEnd);","listen(window,'pagehide',onPageHide,{passive:true});"];
+ const tokens=["const listenersStart=performance.now();","const controller=new AbortController();","const resizeStart=performance.now();","recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);","    resize();","const apiStart=performance.now();","recordBootPhase('initial-resize',resizeStart,apiStart);","const publicApi={","window.FormatXLivingCore=publicApi;","const readyQueuedAt=performance.now();","recordBootPhase('public-api-install',apiStart,readyQueuedAt);","listen(window,'pagehide',onPageHide,{passive:true});","recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);","later(()=>{","if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;","const metadataStart=performance.now();","recordBootPhase('ready-task-handoff',readyQueuedAt,metadataStart);","root.dataset.fxCrystalOrganismR326='ready';","const scheduleStart=performance.now();","recordBootPhase('ready-metadata',metadataStart,scheduleStart);","readyPublished=true;","publishShape('initial');","scheduleAutonomousMorph();","const eventStart=performance.now();","recordBootPhase('initial-scheduling',scheduleStart,eventStart);","dispatchEvent(new CustomEvent('formatx:real3dready'","const eventEnd=performance.now();","recordBootPhase('ready-event-listeners',eventStart,eventEnd);"];
  let cursor=0;
  for(const token of tokens){const at=code.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
  console.log('R2549 boot subphase order and readiness ownership: PASS');
@@ -1010,4 +1010,50 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    trig+=a.trig-b.trig;powers+=a.powers-b.powers;vertices+=x.count;
  }
  console.log('R2573 exact optical bezel: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided '+trig+' trig and '+powers+' powers across profiles');
+}
+
+ // R2574: execute the actual scheduled readiness tail with a deterministic
+ // task queue. Never emit a ready event from a stale/lost/destroyed renderer.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('    const readyQueuedAt=performance.now();');
+ const end=source.indexOf('    },0);',start)+'    },0);'.length;
+ assert.ok(start>=0&&end>start);
+ const tail=source.slice(start,end);
+ const blockedStart=source.indexOf('    function blocked(){');
+ const blockedEnd=source.indexOf('    // R2291:',blockedStart);
+ const gate=source.slice(blockedStart,blockedEnd);
+ const create=new Function('scenario',[
+   "const root={dataset:{fxCrystalOrganismR326:'booting'}};",
+   "let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;",
+   "const document={hidden:false};const stage={isConnected:true};const publicApi={};const window={FormatXLivingCore:publicApi};",
+   "const VERSION='v',REVISION='r',READY='ready',mobile=false,webgl2=true,constrainedMobile=false,constrained=false,softwareRenderer=false,hardwareConcurrency=8,deviceMemory=8;",
+   "const geometry={count:42,topology:'native',tendrils:0,microFibers:0};",
+   "let now=0;const apiStart=0,uploadStart=0,performance={now:()=>++now};const calls=[],tasks=[];",
+   "const recordBootPhase=(name)=>calls.push(name);const listen=()=>calls.push('lifecycle-installed');const onPageHide=()=>{};const later=(fn,ms)=>{tasks.push(fn);calls.push('task:'+ms);};",
+   "const publishShape=()=>calls.push('shape');const schedule=()=>{if(!blocked())calls.push('frame');};const scheduleHeartbeat=()=>{};const scheduleSurfacePulse=()=>{};const scheduleAutonomousMorph=()=>{};",
+   "const CustomEvent=function(type,init){this.type=type;this.detail=init.detail;};const dispatchEvent=e=>{if(root.dataset.fxCrystalOrganismR326!=='ready'||blocked())throw Error('premature event');calls.push(e.type);};",
+   gate,tail,
+   "const before={state:root.dataset.fxCrystalOrganismR326,blocked:blocked(),calls:calls.slice(),tasks:tasks.length};",
+   "if(scenario==='disposed')disposed=true;if(scenario==='lost')contextLost=true;if(scenario==='detached')stage.isConnected=false;if(scenario==='replaced')window.FormatXLivingCore={};",
+   "tasks.shift()();return {before,state:root.dataset.fxCrystalOrganismR326,blocked:blocked(),calls};"
+ ].join('\n'));
+ for(const scenario of ['normal','disposed','lost','detached','replaced']){
+   const result=create(scenario);
+   assert.equal(result.before.state,'booting');
+   assert.equal(result.before.blocked,true);
+   assert.equal(result.before.tasks,1);
+   assert.ok(result.before.calls.includes('lifecycle-installed'));
+   assert.ok(!result.before.calls.includes('formatx:real3dready'));
+   if(scenario==='normal'){
+     assert.equal(result.state,'ready');assert.equal(result.blocked,false);
+     assert.equal(result.calls.filter(x=>x==='formatx:real3dready').length,1);
+     assert.ok(result.calls.indexOf('frame')<result.calls.indexOf('formatx:real3dready'));
+     assert.ok(result.calls.includes('ready-task-handoff'));
+   }else{
+     assert.equal(result.state,'booting');assert.equal(result.blocked,true);
+     assert.ok(!result.calls.includes('frame')&&!result.calls.includes('formatx:real3dready'));
+   }
+ }
+ console.log('R2574 isolated native readiness task: PASS 5 lifecycle scenarios');
 }
