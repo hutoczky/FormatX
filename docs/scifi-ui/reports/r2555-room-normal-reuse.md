@@ -1,0 +1,3 @@
+# R2555 — exact corridor face normal reuse
+
+R2554 release, award and performance contracts passed; Lighthouse desktop median 92 (observed LCP 233ms, simulated LCP 1815.344ms, TBT 1.5ms), mobile 98 (LCP 1390.173ms, TBT 0ms, one run 140.483ms). Mobile finish-boot median 74.3ms vs R2553 107.399ms; causation not established. R2555 transforms identical cube face normals once for each six consecutive vertices of the native corridor solids. Preserves exact operations, vertex order and float32 output, with extracted full corridor reference bit comparison and cube face contract. No shader, topology, resolution, materials or quality threshold changes. Actual browser timing impact and full CI pending.

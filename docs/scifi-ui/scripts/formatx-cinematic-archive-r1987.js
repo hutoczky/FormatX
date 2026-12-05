@@ -1086,12 +1086,17 @@
     };
     const solid=(center,size,angle,material)=>{
       const ca=Math.cos(angle),sa=Math.sin(angle);
-      for(let i=0;i<cube.length;i+=8){
-        const x=cube[i]*size[0],y=cube[i+1]*size[1];
-        const nx=cube[i+3]/size[0],ny=cube[i+4]/size[1],nz=cube[i+5]/size[2];
+      // R2555: cubeGeometry emits six consecutive vertices per face,
+      // with the same normal. Transform that normal once per face.
+      for(let face=0;face<cube.length;face+=48){
+        const nx=cube[face+3]/size[0],ny=cube[face+4]/size[1],nz=cube[face+5]/size[2];
         const len=Math.hypot(nx,ny,nz);
-        data.push(center[0]+x*ca-y*sa,center[1]+x*sa+y*ca,center[2]+cube[i+2]*size[2],
-          (nx*ca-ny*sa)/len,(nx*sa+ny*ca)/len,nz/len,material,-1);
+        const tx=(nx*ca-ny*sa)/len,ty=(nx*sa+ny*ca)/len,tz=nz/len;
+        for(let i=face;i<face+48;i+=8){
+          const x=cube[i]*size[0],y=cube[i+1]*size[1];
+          data.push(center[0]+x*ca-y*sa,center[1]+x*sa+y*ca,center[2]+cube[i+2]*size[2],
+            tx,ty,tz,material,-1);
+        }
       }
     };
     // R2302: a recessed reactor chamber replaces the flat rear closure.

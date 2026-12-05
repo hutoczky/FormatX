@@ -1096,3 +1096,28 @@ lang='hu';sync();assert.equal(writes,8);assert.equal(label,'Az élő MAG reakci�
 assert(owner.includes(label)&&reference.includes(label));
 console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological control syncs: PASS');
 }
+
+/* R2555: complete native room parity, including signed zero and material tags. */
+{
+ const cubeStart=src.indexOf('  function cubeGeometry()'),cubeEnd=src.indexOf('  // Three physical octagonal reactor bulkheads',cubeStart);
+ const roomStart=src.indexOf('  function corridorRoomGeometry(){'),roomEnd=src.indexOf('  function panelGeometry(',roomStart);
+ assert.ok(cubeStart>=0&&cubeEnd>cubeStart&&roomStart>=0&&roomEnd>roomStart);
+ const cubeSource=src.slice(cubeStart,cubeEnd),cube=new Function(cubeSource+'return cubeGeometry();')();
+ assert.equal(cube.length,288);
+ for(let face=0;face<cube.length;face+=48)for(let i=face;i<face+48;i+=8)
+   for(let j=3;j<=5;j++)assert.ok(Object.is(cube[i+j],cube[face+j]));
+ const reference="  function corridorRoomGeometry(){\n    const data=[],cube=cubeGeometry();\n    const corners=[[-3.65,-1.62],[-2.65,-2.62],[2.65,-2.62],[3.65,-1.62],\n      [3.65,1.62],[2.65,2.62],[-2.65,2.62],[-3.65,1.62]];\n    const quad=(a,b,c,d,n,material)=>{\n      for(const v of [a,b,c,a,c,d])data.push(...v,...n,material,-1);\n    };\n    const solid=(center,size,angle,material)=>{\n      const ca=Math.cos(angle),sa=Math.sin(angle);\n      for(let i=0;i<cube.length;i+=8){\n        const x=cube[i]*size[0],y=cube[i+1]*size[1];\n        const nx=cube[i+3]/size[0],ny=cube[i+4]/size[1],nz=cube[i+5]/size[2];\n        const len=Math.hypot(nx,ny,nz);\n        data.push(center[0]+x*ca-y*sa,center[1]+x*sa+y*ca,center[2]+cube[i+2]*size[2],\n          (nx*ca-ny*sa)/len,(nx*sa+ny*ca)/len,nz/len,material,-1);\n      }\n    };\n    // R2302: a recessed reactor chamber replaces the flat rear closure.\n    // The widened intermediate cross-section is joined to a narrower rear\n    // bulkhead. All surfaces and the reactor share the original room VBO.\n    const sections=[[-13,1],[-15.1,1.12],[-18.4,.78]];\n    const point=(edge,section)=>{\n      const [z,s]=sections[section],p=corners[edge];\n      return [p[0]*s,p[1]*s,z];\n    };\n    const normal=(a,b,c)=>{\n      const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);\n      const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n);\n      return n.map(x=>x/l);\n    };\n    for(let edge=0;edge<8;edge++){\n      const next=(edge+1)%8;\n      for(let section=0;section<2;section++){\n        const a=point(edge,section),b=point(next,section),c=point(next,section+1),d=point(edge,section+1);\n        quad(a,b,c,d,normal(a,b,c),.61);\n      }\n      for(const v of [[0,0,-18.4],point(edge,2),point(next,2)])data.push(...v,0,0,1,.12,-1);\n      const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);\n      const radius=1.36,span=2*radius*Math.tan(Math.PI/8);\n      solid([ca*radius,sa*radius,-15.65],[span+.04,.25,.48],angle+Math.PI/2,.64);\n      // R2304: independent outer rotor behind the first ring.\n      const outer=1.86;\n      solid([ca*outer,sa*outer,-16.50],[2*outer*Math.tan(Math.PI/8)*.89,.18,.27],angle+Math.PI/2,.67);\n      const p=[Math.cos(edge*Math.PI/4)*.69,Math.sin(edge*Math.PI/4)*.69,-16.05];\n      const q=[Math.cos(next*Math.PI/4)*.69,Math.sin(next*Math.PI/4)*.69,-16.05];\n      for(const tip of [[0,0,-15.32],[0,0,-16.78]]){\n        const n=normal(p,q,tip);\n        for(const v of [p,q,tip])data.push(...v,...(tip[2]>-16.05?n:n.map(x=>-x)),.93,-1);\n      }\n    }\n    for(let bay=0;bay<7;bay++){\n      const back=-13+bay*1.88,front=back+1.88;\n      for(let edge=0;edge<8;edge++){\n        const a=corners[edge],b=corners[(edge+1)%8],dx=b[0]-a[0],dy=b[1]-a[1];\n        const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;\n        const mx=(a[0]+b[0])*.5,my=(a[1]+b[1])*.5,angle=Math.atan2(dy,dx);\n        quad([a[0],a[1],back],[b[0],b[1],back],[b[0],b[1],front],[a[0],a[1],front],[nx,ny,0],.14);\n        // Recessed structural panel, solid bulkhead rib, flush light rail.\n        solid([mx+nx*.036,my+ny*.036,(back+front)*.5],[length*.84,.055,1.50],angle,.25);\n        solid([mx+nx*.115,my+ny*.115,front-.10],[length+.04,.34,.30],angle,.42);\n        if(edge%2===0){\n          solid([mx+nx*.125,my+ny*.125,(back+front)*.5],[.085,.045,1.36],angle,.85);\n          // R2297: physical armored conduits staggered across adjacent bays.\n          const side=bay%2===0?1:-1,shift=length*.28*side;\n          solid([mx+nx*.155+dx/length*shift,my+ny*.155+dy/length*shift,(back+front)*.5],\n            [.24,.21,1.48],angle,.53);\n        }\n      }\n    }\n    return new Float32Array(data);\n  }\n";
+ function run(code){
+   let count=0;
+   const measuredMath=Object.create(Math);
+   measuredMath.hypot=(...v)=>{count++;return Math.hypot(...v);};
+   const geometry=new Function('Math',cubeSource+code+'return corridorRoomGeometry();')(measuredMath);
+   return {geometry,count};
+ }
+ const previous=run(reference),current=run(src.slice(roomStart,roomEnd));
+ const aa=new Uint32Array(previous.geometry.buffer),bb=new Uint32Array(current.geometry.buffer);
+ assert.equal(aa.length,bb.length);
+ for(let i=0;i<aa.length;i++)assert.equal(aa[i],bb[i],'bit mismatch at '+i);
+ assert.ok(current.count<previous.count);
+ console.log('R2555 room mesh: PASS '+(aa.length/8)+' vertices, '+(aa.length*4)+' bytes; hypot '+previous.count+' -> '+current.count);
+}
