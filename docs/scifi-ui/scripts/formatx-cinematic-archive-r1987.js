@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1283,7 +1283,14 @@
     const batches=[];
     for(let strand=0;strand<2;strand++){
       const tubes=[];
-      for(let i=0;i<steps;i++)tubes.push(tube(point(i/steps,strand),point((i+1)/steps,strand),.043,.96));
+      // R2569: retain exact endpoint arithmetic and seam samples; each
+      // adjacent optical tube shares the same immutable endpoint.
+      let previous=point(0,strand);
+      for(let i=0;i<steps;i++){
+        const next=point((i+1)/steps,strand);
+        tubes.push(tube(previous,next,.043,.96));
+        previous=next;
+      }
       batches.push({hue:strand?[.72,.47,1]:[.58,.42,1],tubes});
     }
     const bridges=[];
@@ -1300,7 +1307,12 @@
         const a=2*Math.PI*q+phase*.6,x=r*Math.cos(a),y=r*Math.sin(a);
         return [center[0]+x,center[1]+y*Math.cos(tilt),center[2]+y*Math.sin(tilt)];
       };
-      for(let i=0;i<sides;i++)ringTubes.push(tube(orbit(i/sides),orbit((i+1)/sides),.012,.60));
+      let previous=orbit(0);
+      for(let i=0;i<sides;i++){
+        const next=orbit((i+1)/sides);
+        ringTubes.push(tube(previous,next,.012,.60));
+        previous=next;
+      }
       batches.push({hue:[.20,.83,1],tubes:ringTubes});
     }
     // R2500: a sparse spherical constellation, deterministic and depth-tested.
@@ -1351,7 +1363,12 @@
     ];
     const sides=16,radius=.84;
     const point=i=>[x+radius*Math.cos(i*2*Math.PI/sides),base+.015,z+radius*Math.sin(i*2*Math.PI/sides)];
-    for(let i=0;i<sides;i++)pieces.push(tube(point(i),point(i+1),.035,.85));
+    let previous=point(0);
+    for(let i=0;i<sides;i++){
+      const next=point(i+1);
+      pieces.push(tube(previous,next,.035,.85));
+      previous=next;
+    }
     return pieces;
   }
   // R2507: bounded, renderer-local exact geometry cache. Camera, opacity
