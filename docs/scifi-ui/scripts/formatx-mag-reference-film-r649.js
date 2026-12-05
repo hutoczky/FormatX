@@ -6,30 +6,39 @@
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
   const ease=v=>1-Math.pow(1-clamp(v),3);
   function mulberry32(a){return()=>{let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-  const rnd=mulberry32(0xF04A649);
-  const stars=Array.from({length:72},()=>({x:rnd()*W,y:rnd()*H,r:.45+rnd()*1.65,a:.12+rnd()*.72,d:.3+rnd()*1.5}));
-  const debris=Array.from({length:24},()=>({x:rnd()*W,y:rnd()*H,s:1+rnd()*5,a:.05+rnd()*.16,p:rnd()*TAU}));
-  const lobes=Array.from({length:22},(_,i)=>({a:i/22*TAU+(rnd()-.5)*.09,k:.72+rnd()*.34,q:.78+rnd()*.34,p:rnd()*TAU}));
-  const veins=Array.from({length:16},()=>({a:rnd()*TAU,len:.2+rnd()*.72,b:(rnd()-.5)*.8}));
-  const tentacles=Array.from({length:8},(_,i)=>({a:i/8*TAU+(rnd()-.5)*.14,len:.83+rnd()*.40,b:(rnd()-.5)*.85,w:1.6+rnd()*2.4,p:rnd()*TAU}));
-  const ecosystemBands=Array.from({length:9},(_,i)=>({
-    side:i%2?-1:1,y:.06+rnd()*.88,reach:.18+rnd()*.22,bend:.10+rnd()*.22,
-    width:34+rnd()*72,phase:rnd()*TAU,alpha:.08+rnd()*.08
-  }));
-  const ecosystemCells=Array.from({length:16},()=>({
-    x:rnd(),y:rnd(),r:12+rnd()*42,stretch:.65+rnd()*.65,
-    phase:rnd()*TAU,alpha:.10+rnd()*.16
-  }));
-  const dna=[
-    {x:192,y:92,l:610,a:57,r:-.34,p:.2,s:1.20,o:1},
-    {x:1005,y:81,l:570,a:50,r:.33,p:1.2,s:1.08,o:.92},
-    {x:384,y:270,l:720,a:61,r:.09,p:2.3,s:1.18,o:.98},
-    {x:820,y:252,l:700,a:56,r:-.10,p:3.0,s:1.10,o:.90},
-    {x:150,y:540,l:560,a:45,r:.25,p:4.2,s:.88,o:.65},
-    {x:1085,y:520,l:540,a:45,r:-.28,p:5.1,s:.90,o:.62},
-    {x:620,y:78,l:350,a:34,r:1.57,p:1.7,s:.72,o:.66},
-    {x:635,y:646,l:360,a:33,r:1.54,p:4.7,s:.70,o:.55}
-  ];
+  // R2586: initialize the deterministic fallback scene only on a real attach.
+  let stars,debris,lobes,veins,tentacles,ecosystemBands,ecosystemCells,dna,dnaLattice;
+  function ensureSceneSeed(){
+    if(dnaLattice)return;
+    const rnd=mulberry32(0xF04A649);
+    stars=Array.from({length:72},()=>({x:rnd()*W,y:rnd()*H,r:.45+rnd()*1.65,a:.12+rnd()*.72,d:.3+rnd()*1.5}));
+    debris=Array.from({length:24},()=>({x:rnd()*W,y:rnd()*H,s:1+rnd()*5,a:.05+rnd()*.16,p:rnd()*TAU}));
+    lobes=Array.from({length:22},(_,i)=>({a:i/22*TAU+(rnd()-.5)*.09,k:.72+rnd()*.34,q:.78+rnd()*.34,p:rnd()*TAU}));
+    veins=Array.from({length:16},()=>({a:rnd()*TAU,len:.2+rnd()*.72,b:(rnd()-.5)*.8}));
+    tentacles=Array.from({length:8},(_,i)=>({a:i/8*TAU+(rnd()-.5)*.14,len:.83+rnd()*.40,b:(rnd()-.5)*.85,w:1.6+rnd()*2.4,p:rnd()*TAU}));
+    ecosystemBands=Array.from({length:9},(_,i)=>({
+      side:i%2?-1:1,y:.06+rnd()*.88,reach:.18+rnd()*.22,bend:.10+rnd()*.22,
+      width:34+rnd()*72,phase:rnd()*TAU,alpha:.08+rnd()*.08
+    }));
+    ecosystemCells=Array.from({length:16},()=>({
+      x:rnd(),y:rnd(),r:12+rnd()*42,stretch:.65+rnd()*.65,
+      phase:rnd()*TAU,alpha:.10+rnd()*.16
+    }));
+    dna=[
+      {x:192,y:92,l:610,a:57,r:-.34,p:.2,s:1.20,o:1},
+      {x:1005,y:81,l:570,a:50,r:.33,p:1.2,s:1.08,o:.92},
+      {x:384,y:270,l:720,a:61,r:.09,p:2.3,s:1.18,o:.98},
+      {x:820,y:252,l:700,a:56,r:-.10,p:3.0,s:1.10,o:.90},
+      {x:150,y:540,l:560,a:45,r:.25,p:4.2,s:.88,o:.65},
+      {x:1085,y:520,l:540,a:45,r:-.28,p:5.1,s:.90,o:.62},
+      {x:620,y:78,l:350,a:34,r:1.57,p:1.7,s:.72,o:.66},
+      {x:635,y:646,l:360,a:33,r:1.54,p:4.7,s:.70,o:.55}
+    ];
+    dnaLattice=Array.from({length:109},(_,k)=>{
+      const u=k/108;
+      return [u-.5,u*TAU*3.28];
+    });
+  }
   function makeGradient(ctx,x0,y0,r0,x1,y1,r1,stops){
     const g=ctx.createRadialGradient(x0,y0,r0,x1,y1,r1);for(const [p,c] of stops)g.addColorStop(p,c);return g;
   }
@@ -53,14 +62,14 @@
     const samples=[[],[]];
     for(let lane=0;lane<2;lane++){
       for(let k=0;k<=N;k++){
-        const u=k/N;
-        const theta=u*TAU*3.28+phase+lane*Math.PI;
+        const [offset,basis]=dnaLattice[k];
+        const theta=basis+phase+lane*Math.PI;
         const y=Math.cos(theta)*A,z=Math.sin(theta)*A*.98;
         const projectedY=y*cy-z*sy;
         const depth=y*sy+z*cy;
         const perspective=1+depth/450;
         samples[lane].push({
-          x:(u-.5)*L*perspective,
+          x:offset*L*perspective,
           y:projectedY*perspective,
           depth,
           radius:perspective*(2.15+1.7*(depth/A+1)*.5)
@@ -768,6 +777,7 @@
 
   function attach(canvas,getTarget){
     if(!(canvas instanceof HTMLCanvasElement))return null;
+    ensureSceneSeed();
     let ctx=null,dpr=1,sw=0,sh=0,scale=1,ox=0,oy=0;
     const proofFrame=new URLSearchParams(location.search).has('introframe');
     const constrained=!proofFrame&&(

@@ -239,3 +239,47 @@ assert.ok(!core.includes('last=performance.now();raf=requestAnimationFrame(frame
 const lifecycleR2291=core.slice(core.indexOf('function onPageHide(event)'),core.indexOf("listen(window,'pageshow'"));
 assert.ok(lifecycleR2291.includes('ambientPointerFrame=0;pendingAmbientPointer=null;'), 'BFCache must clear pending pointer input');
 assert.ok(lifecycleR2291.includes('delayed.delete(surfaceFrameTimer);surfaceFrameTimer=0;'), 'BFCache must clear scheduled surface frame');
+
+ // R2586: deterministic fallback scene and Canvas command parity.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-reference-film-r649.js','utf8');
+ const begin=source.indexOf('  function mulberry32('),a=source.indexOf('  // R2586:',begin),b=source.indexOf('  function makeGradient(',a);
+ const d=source.indexOf('  function drawDNA('),e=source.indexOf('\n  function ',d+10);
+ const common='const W=1280,H=720,TAU=Math.PI*2;const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));'+source.slice(begin,a);
+ const keys=["stars","debris","lobes","veins","tentacles","ecosystemBands","ecosystemCells","dna"];
+ const oldSeed="  const rnd=mulberry32(0xF04A649);\n  const stars=Array.from({length:72},()=>({x:rnd()*W,y:rnd()*H,r:.45+rnd()*1.65,a:.12+rnd()*.72,d:.3+rnd()*1.5}));\n  const debris=Array.from({length:24},()=>({x:rnd()*W,y:rnd()*H,s:1+rnd()*5,a:.05+rnd()*.16,p:rnd()*TAU}));\n  const lobes=Array.from({length:22},(_,i)=>({a:i/22*TAU+(rnd()-.5)*.09,k:.72+rnd()*.34,q:.78+rnd()*.34,p:rnd()*TAU}));\n  const veins=Array.from({length:16},()=>({a:rnd()*TAU,len:.2+rnd()*.72,b:(rnd()-.5)*.8}));\n  const tentacles=Array.from({length:8},(_,i)=>({a:i/8*TAU+(rnd()-.5)*.14,len:.83+rnd()*.40,b:(rnd()-.5)*.85,w:1.6+rnd()*2.4,p:rnd()*TAU}));\n  const ecosystemBands=Array.from({length:9},(_,i)=>({\n    side:i%2?-1:1,y:.06+rnd()*.88,reach:.18+rnd()*.22,bend:.10+rnd()*.22,\n    width:34+rnd()*72,phase:rnd()*TAU,alpha:.08+rnd()*.08\n  }));\n  const ecosystemCells=Array.from({length:16},()=>({\n    x:rnd(),y:rnd(),r:12+rnd()*42,stretch:.65+rnd()*.65,\n    phase:rnd()*TAU,alpha:.10+rnd()*.16\n  }));\n  const dna=[\n    {x:192,y:92,l:610,a:57,r:-.34,p:.2,s:1.20,o:1},\n    {x:1005,y:81,l:570,a:50,r:.33,p:1.2,s:1.08,o:.92},\n    {x:384,y:270,l:720,a:61,r:.09,p:2.3,s:1.18,o:.98},\n    {x:820,y:252,l:700,a:56,r:-.10,p:3.0,s:1.10,o:.90},\n    {x:150,y:540,l:560,a:45,r:.25,p:4.2,s:.88,o:.65},\n    {x:1085,y:520,l:540,a:45,r:-.28,p:5.1,s:.90,o:.62},\n    {x:620,y:78,l:350,a:34,r:1.57,p:1.7,s:.72,o:.66},\n    {x:635,y:646,l:360,a:33,r:1.54,p:4.7,s:.70,o:.55}\n  ];\n";
+ const oldDraw="  function drawDNA(ctx,d,time,alpha,zoom){\n    if(alpha<=.002)return;\n    ctx.save();\n    ctx.translate(d.x,d.y);\n    ctx.rotate(d.r);\n    ctx.scale(d.s*zoom,d.s*zoom);\n    const L=d.l,A=d.a,phase=d.p+time*.00055;\n    const yaw=-.32+.24*Math.sin(time*.00026);\n    const cy=Math.cos(yaw),sy=Math.sin(yaw);\n    const N=108;\n    const samples=[[],[]];\n    for(let lane=0;lane<2;lane++){\n      for(let k=0;k<=N;k++){\n        const u=k/N;\n        const theta=u*TAU*3.28+phase+lane*Math.PI;\n        const y=Math.cos(theta)*A,z=Math.sin(theta)*A*.98;\n        const projectedY=y*cy-z*sy;\n        const depth=y*sy+z*cy;\n        const perspective=1+depth/450;\n        samples[lane].push({\n          x:(u-.5)*L*perspective,\n          y:projectedY*perspective,\n          depth,\n          radius:perspective*(2.15+1.7*(depth/A+1)*.5)\n        });\n      }\n    }\n    const elements=[];\n    // Nuclear base-pair bridges are part of the same rotating 3D lattice.\n    // Render by camera depth so the strands truly pass in front/behind.\n    for(let k=3;k<N-2;k+=5){\n      const a=samples[0][k],b=samples[1][k];\n      elements.push({type:'bridge',a,b,depth:(a.depth+b.depth)*.5});\n    }\n    for(let lane=0;lane<2;lane++){\n      for(let k=1;k<=N;k++){\n        const a=samples[lane][k-1],b=samples[lane][k];\n        elements.push({type:'strand',lane,a,b,depth:(a.depth+b.depth)*.5,k});\n      }\n    }\n    elements.sort((a,b)=>a.depth-b.depth);\n    ctx.lineCap='round';\n    ctx.lineJoin='round';\n    for(const item of elements){\n      const front=clamp(.5+.5*item.depth/A);\n      ctx.save();\n      ctx.globalAlpha=alpha;\n      ctx.beginPath();\n      ctx.moveTo(item.a.x,item.a.y);\n      ctx.lineTo(item.b.x,item.b.y);\n      if(item.type==='bridge'){\n        ctx.strokeStyle='rgba(147,198,211,'+(.26+.39*front).toFixed(3)+')';\n        ctx.lineWidth=.90+front*1.25;\n        ctx.stroke();\n        ctx.restore();\n        continue;\n      }\n      const cool=item.lane===0;\n      // Layered edge + bright specular center, sampled directly from helix\n      // depth, creates round strands without another canvas or image.\n      ctx.strokeStyle=cool\n        ?'rgba(13,62,83,'+(.48+.32*front).toFixed(3)+')'\n        :'rgba(35,28,82,'+(.48+.32*front).toFixed(3)+')';\n      ctx.lineWidth=4.5+2.1*front;\n      ctx.stroke();\n      ctx.strokeStyle=cool\n        ?'rgba(59,184,215,'+(.45+.52*front).toFixed(3)+')'\n        :'rgba(135,97,221,'+(.40+.53*front).toFixed(3)+')';\n      ctx.lineWidth=2.30+1.60*front;\n      ctx.stroke();\n      if(front>.52){\n        ctx.strokeStyle=cool?'rgba(205,254,253,.65)':'rgba(225,205,255,.55)';\n        ctx.lineWidth=.55+.72*front;\n        ctx.shadowColor=cool?'#55dfe9':'#a894ff';\n        ctx.shadowBlur=front*7;\n        ctx.stroke();\n      }\n      ctx.restore();\n    }\n    // Few physical nucleotides: soft glass beads at the camera-front turns.\n    for(let k=5;k<N;k+=8){\n      for(let lane=0;lane<2;lane++){\n        const p=samples[lane][k];\n        const front=clamp(.5+.5*p.depth/A);\n        if(front<.39)continue;\n        const radius=1.65+front*2.15;\n        const bead=ctx.createRadialGradient(p.x-radius*.25,p.y-radius*.33,.15,p.x,p.y,radius*1.55);\n        bead.addColorStop(0,'rgba(246,255,254,.98)');\n        bead.addColorStop(.32,lane===0?'rgba(106,231,241,.91)':'rgba(195,159,254,.88)');\n        bead.addColorStop(1,'rgba(11,28,49,0)');\n        ctx.globalAlpha=alpha*(.45+.55*front);\n        ctx.fillStyle=bead;\n        ctx.beginPath();ctx.arc(p.x,p.y,radius*1.55,0,TAU);ctx.fill();\n      }\n    }\n    ctx.restore();\n  }";
+ const current=new Function(common+source.slice(a,b)+source.slice(d,e)+'return {seed:ensureSceneSeed,draw:drawDNA,get:()=>['+keys.join(',')+'],lattice:()=>dnaLattice};')();
+ const previous=new Function(common+oldSeed+oldDraw+'return {draw:drawDNA,get:()=>['+keys.join(',')+']};')();
+ assert.ok(current.get().every(x=>x===undefined));
+ assert.equal(current.lattice(),undefined);
+ current.seed();
+ assert.deepEqual(current.get(),previous.get());
+ const first=current.get(),lattice=current.lattice();current.seed();
+ assert.ok(current.get().every((v,i)=>v===first[i]));assert.equal(current.lattice(),lattice);
+ assert.equal(first.reduce((n,x)=>n+x.length,0),175);
+ assert.equal(lattice.length,109);
+ assert.ok(source.includes('if(!(canvas instanceof HTMLCanvasElement))return null;\n    ensureSceneSeed();'));
+ const trace=(draw,d,time,alpha,zoom)=>{
+   const log=[];
+   const ctx=new Proxy({},{
+     get(o,k){
+       if(k==='createRadialGradient')return (...v)=>{log.push([k,...v]);return {addColorStop:(...v)=>log.push(['stop',...v])};};
+       return (...v)=>log.push([k,...v]);
+     },
+     set(o,k,v){log.push(['set',k,k==='fillStyle'&&typeof v==='object'?'gradient':v]);return true;}
+   });
+   draw(ctx,d,time,alpha,zoom);return log;
+ };
+ let calls=0,frames=0;
+ for(const d of [...first[7],{x:640,y:360,l:520,a:61,r:Math.PI/2,p:0,s:1,o:1}])for(const time of [0,233,1337,2750,5000,10000]){
+   const x=trace(previous.draw,d,time,.95,1.1),y=trace(current.draw,d,time,.95,1.1);
+   assert.equal(x.length,y.length);
+   for(let i=0;i<x.length;i++){
+     assert.equal(x[i].length,y[i].length);
+     for(let j=0;j<x[i].length;j++)if(!Object.is(x[i][j],y[i][j]))throw Error('R2586 Canvas command mismatch '+frames+' '+i+' '+j);
+   }
+   calls+=x.length;frames++;
+ }
+ console.log('R2586 lazy fallback seed and exact DNA lattice: PASS '+frames+' frames, '+calls+' identical Canvas operations, 175 deferred scene records');
+}
