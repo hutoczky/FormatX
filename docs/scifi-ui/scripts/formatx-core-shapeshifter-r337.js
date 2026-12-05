@@ -11,6 +11,10 @@ const LABELS={
   en:{organism:'living organism'}
 };
 let index=0,responseSequence=0;
+function existingResponseSequence(){
+  const value=Number(root.dataset.fxCoreLivingResponseTokenR1723||0);
+  return Number.isSafeInteger(value)&&value>=0?value:0;
+}
 
 function language(){return root.lang==='en'?'en':'hu';}
 function ensureStyle(){
@@ -54,6 +58,7 @@ function next(source){
   root.dataset.fxCoreShapeR337='organism';
   root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
   syncButton();
+  responseSequence=Math.max(responseSequence,existingResponseSequence());
   const token=String(++responseSequence);
   const responseSource=(source||'mag-button')+'-living-response-r1723-'+token;
   root.dataset.fxCoreLivingResponseTokenR1723=token;
@@ -76,7 +81,8 @@ root.dataset.fxCoreDefaultShapeR1404='organism';
 root.dataset.fxCoreControlR1666='deterministic-repeat-click-shape-confirm';
 root.dataset.fxCoreControlR1669='canonical-living-core-api-user-shape-priority';
 root.dataset.fxCoreCanonicalIdentityR1723='organism-only-physiology-control';
-root.dataset.fxCoreLivingResponseTokenR1723='0';
+responseSequence=existingResponseSequence();
+root.dataset.fxCoreLivingResponseTokenR1723=String(responseSequence);
 apply(index,'boot');
 
 document.addEventListener('click',event=>{

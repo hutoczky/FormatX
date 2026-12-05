@@ -1215,3 +1215,33 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2580 exact optical rim: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided 294 trig and 294 power calls per mesh');
 }
+
+ // R2585: real early response followed by lazy controller, monotonic token.
+{
+ const owner=fs.readFileSync('docs/scifi-ui/scripts/formatx-control-owner-r268.js','utf8');
+ const shape=fs.readFileSync('docs/scifi-ui/scripts/formatx-core-shapeshifter-r337.js','utf8');
+ const a=owner.indexOf('function activateMagResponse(){'),b=owner.indexOf('function canonicalHeader(){',a);
+ const x=shape.indexOf('function existingResponseSequence(){'),y=shape.indexOf('function language()',x);
+ const j=shape.indexOf('function next(source){'),k=shape.indexOf('ensureStyle();',j);
+ assert.ok(a>=0&&b>a&&x>=0&&y>x&&j>=0&&k>j);
+ const root={dataset:{}},window={},calls=[];
+ const early=new Function('root','window',owner.slice(a,b)+'return activateMagResponse;')(root,window);
+ early();assert.equal(root.dataset.fxCoreLivingResponseTokenR1723,undefined);
+ window.FormatXLivingCore={physiology:(...v)=>calls.push(v)};
+ for(let i=1;i<=5;i++){assert.equal(early(),'organism');assert.equal(root.dataset.fxCoreLivingResponseTokenR1723,String(i));}
+ assert.equal(calls.length,5);
+ const install=shape.slice(shape.indexOf('responseSequence=existingResponseSequence();'),shape.indexOf("apply(index,'boot');"));
+ assert.ok(install.includes('root.dataset.fxCoreLivingResponseTokenR1723=String(responseSequence);'));
+ const next=new Function('root','window','syncButton','let index=0,responseSequence=0;const SHAPES=["organism"];'+shape.slice(x,y)+shape.slice(j,k)+install+'return next;')(root,window,()=>{});
+ assert.equal(root.dataset.fxCoreLivingResponseTokenR1723,'5');
+ window.FormatXCoreShapeR337={next:()=>next('api')};
+ for(let i=6;i<=10;i++){assert.equal(early(),'organism');assert.equal(root.dataset.fxCoreLivingResponseTokenR1723,String(i));}
+ assert.equal(calls.length,10);
+ assert.ok(calls.every(v=>v[0]==='response'));
+ assert.equal(new Set(calls.map(v=>v[1])).size,10);
+ delete window.FormatXCoreShapeR337;delete window.FormatXLivingCore;
+ let surface=0,frames=0;
+ window.FormatXCoreMobileV69={surfacePulse:()=>surface++,requestRender:n=>frames+=n};
+ early();assert.equal(surface,1);assert.equal(frames,3);assert.equal(root.dataset.fxCoreLivingResponseTokenR1723,'11');
+ console.log('R2585 native early response and lazy controller handoff: PASS 11 real response calls, monotonic token, no duplicate delegation');
+}

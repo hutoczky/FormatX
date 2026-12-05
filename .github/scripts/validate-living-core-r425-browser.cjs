@@ -199,6 +199,23 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     engagement:document.documentElement.dataset.fxArchiveEngagementR2220||'',
     url:location.href
   }));
+  // R2585: capture actual pointer/click ownership before any runtime capture
+  // listener can consume it. Keep the existing strict response assertion.
+  await page.evaluate(()=>{
+    const trace=[];
+    const capture=event=>{
+      const target=event.target;
+      trace.push({type:event.type,trusted:event.isTrusted,tag:target?.tagName,
+        classes:typeof target?.className==='string'?target.className:'',
+        mag:Boolean(target?.closest?.('.fx-reference-mag-button')),
+        token:document.documentElement.dataset.fxCoreLivingResponseTokenR1723||'0',
+        x:event.clientX,y:event.clientY});
+      if(trace.length>16)trace.shift();
+    };
+    for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,capture,true);
+    window.__fxR2585ClickTrace=trace;
+    window.__fxR2585ClickCleanup=()=>{for(const type of ['pointerdown','pointerup','click'])window.removeEventListener(type,capture,true);};
+  });
   const mainNavigations=[];
   const onNavigation=frame=>{if(frame===page.mainFrame())mainNavigations.push(frame.url());};
   page.on('framenavigated',onNavigation);
@@ -215,7 +232,11 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     assert.equal(afterClick.url,beforeClick.url,'MAG reaction unexpectedly navigated');
     assert.equal(afterClick.engagement,beforeClick.engagement,'MAG reaction unexpectedly armed cinematic navigation');
     assert.deepEqual(mainNavigations,[],'MAG reaction triggered main frame navigation');
-  }finally{page.off('framenavigated',onNavigation);}
+  }catch(error){
+    const diagnostic=await page.evaluate(()=>({trace:window.__fxR2585ClickTrace||[],token:document.documentElement.dataset.fxCoreLivingResponseTokenR1723||'0',shapeController:typeof window.FormatXCoreShapeR337?.next,controllerState:document.documentElement.dataset.fxCoreShapeshifterR337,ownerState:document.documentElement.dataset.fxControlOwnerR268,renderer:typeof window.FormatXLivingCore?.physiology,buttonBound:document.querySelector('.topbar > .fx-reference-mag-button')?.dataset.fxControlMagBoundR268,scrollY:window.scrollY}));
+    console.error('R2585_MAG_CLICK_DIAGNOSTIC '+JSON.stringify({name,...diagnostic}));
+    throw error;
+  }finally{page.off('framenavigated',onNavigation);await page.evaluate(()=>window.__fxR2585ClickCleanup?.()).catch(()=>{});}
   const shapeAfter = await page.evaluate(() => ({
     primary: document.documentElement.dataset.fxCoreShapeR337 || '',
     mini: document.querySelector('.fx-mini-mag-glyph-r459')?.dataset.fxCoreShape || '',
