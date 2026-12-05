@@ -307,21 +307,25 @@
     // child. Interleaving host.getBoundingClientRect() with prior
     // appendChild()/height writes forced 7 expensive layout flushes.
     // One read phase + one write phase retains all original DOM nodes.
-    const originalHeights=new Map();
+    // R2553: resolve each scene host once, and each unique host's panel once.
+    // The following writes only move nodes within their original host.
+    const originalHeights=new Map(),sceneHosts=new Map(),hostPanels=new Map();
     for(const scene of scenes){
       const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
-      if(!(host instanceof HTMLElement)||originalHeights.has(host))continue;
-      if(!host.querySelector(':scope > .fx-archive-cinema-folio-r2030')){
-        originalHeights.set(host,Math.max(520,host.getBoundingClientRect().height||host.offsetHeight));
-      }
+      if(!(host instanceof HTMLElement))continue;
+      sceneHosts.set(scene,host);
+      if(hostPanels.has(host))continue;
+      const panel=host.querySelector(':scope > .fx-archive-cinema-folio-r2030');
+      hostPanels.set(host,panel);
+      if(!panel)originalHeights.set(host,Math.max(520,host.getBoundingClientRect().height||host.offsetHeight));
     }
     root.dataset.fxArchiveLayoutBatchR2230='read-before-write';
     root.dataset.fxArchiveLayoutReadCountR2230=String(originalHeights.size);
     for(const scene of scenes){
-      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
-      if(!(host instanceof HTMLElement))continue;
+      const host=sceneHosts.get(scene);
+      if(!host)continue;
       scene.cinemaHost=host;
-      let panel=host.querySelector(':scope > .fx-archive-cinema-folio-r2030');
+      let panel=hostPanels.get(host);
       if(!panel){
         const oldHeight=originalHeights.get(host)||520;
         panel=document.createElement('div');
@@ -333,6 +337,7 @@
         const nodes=Array.from(host.childNodes);
         for(const node of nodes)panel.appendChild(node);
         host.appendChild(panel);
+        hostPanels.set(host,panel);
         // The actual original HTML is the ONLY readable archive display.
         // One discreet physical source ID lives inside that same document,
         // never as a second overlapping card near the living MAG.

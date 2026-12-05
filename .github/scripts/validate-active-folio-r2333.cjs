@@ -121,3 +121,55 @@ assert.equal(selection.step(true,true,false),false);
 assert.equal(geometryReads,1);
 assert.deepEqual(selection.state(),{current:null,phase:'none'});
 console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without geometry reads');
+
+/* R2553: actual folio preparation versus frozen previous implementation. */
+{
+ const start=s.indexOf('  function prepareCinemaHosts(){'),end=s.indexOf('  const cinematicAnchorOverrides=',start);
+ assert.ok(start>=0&&end>start);
+ const reference="  function prepareCinemaHosts(){\n    // R2230: measure every unique native section BEFORE moving even one\n    // child. Interleaving host.getBoundingClientRect() with prior\n    // appendChild()/height writes forced 7 expensive layout flushes.\n    // One read phase + one write phase retains all original DOM nodes.\n    const originalHeights=new Map();\n    for(const scene of scenes){\n      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');\n      if(!(host instanceof HTMLElement)||originalHeights.has(host))continue;\n      if(!host.querySelector(':scope > .fx-archive-cinema-folio-r2030')){\n        originalHeights.set(host,Math.max(520,host.getBoundingClientRect().height||host.offsetHeight));\n      }\n    }\n    root.dataset.fxArchiveLayoutBatchR2230='read-before-write';\n    root.dataset.fxArchiveLayoutReadCountR2230=String(originalHeights.size);\n    for(const scene of scenes){\n      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');\n      if(!(host instanceof HTMLElement))continue;\n      scene.cinemaHost=host;\n      let panel=host.querySelector(':scope > .fx-archive-cinema-folio-r2030');\n      if(!panel){\n        const oldHeight=originalHeights.get(host)||520;\n        panel=document.createElement('div');\n        panel.className='fx-archive-cinema-folio-r2030';\n        panel.setAttribute('role','region');\n        panel.setAttribute('aria-label','FormatX MAG cinematic content');\n        // Adding one wrapper preserves the source section's layout anchor,\n        // its own events and all real interactive descendants.\n        const nodes=Array.from(host.childNodes);\n        for(const node of nodes)panel.appendChild(node);\n        host.appendChild(panel);\n        // The actual original HTML is the ONLY readable archive display.\n        // One discreet physical source ID lives inside that same document,\n        // never as a second overlapping card near the living MAG.\n        const sourceMarker=document.createElement('span');\n        sourceMarker.className='fx-mag-folio-origin-r2041';\n        sourceMarker.setAttribute('aria-hidden','true');\n        panel.prepend(sourceMarker);\n        // Inline important chapter sizing wins over older high-specificity\n        // content-visibility/intrinsic-height rules, which otherwise collapse\n        // mobile sections to ~62px during the DOM-to-paper handoff.\n        if(!host._fxArchiveOriginalHeights){\n          host._fxArchiveOriginalHeights=['min-height','height','max-height'].map(name=>[\n            name,host.style.getPropertyValue(name),host.style.getPropertyPriority(name)\n          ]);\n        }\n        host.style.setProperty('min-height','165dvh','important');\n        host.style.setProperty('height','165dvh','important');\n        host.style.setProperty('max-height','165dvh','important');\n        host.dataset.fxCinemaAnchorHeight=String(Math.round(oldHeight));\n      }\n      if(!cinemaHosts.includes(host))cinemaHosts.push(host);\n      scene.cinemaPanel=panel;\n    }\n    if(cinemaHosts.length){\n      // Actual document order, not the blueprint's editorial source order.\n      entryReactorHost=cinemaHosts.reduce((first,host)=>\n        !first||(host.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING)?host:first,null);\n      cinemaPrepared=true;\n      root.dataset.fxArchiveCinemaPrepared=String(cinemaHosts.length);\n      // R2377: preparation must not remove interactive content from the\n      // idle home layout. Transfer the originals only on archive entry.\n    }\n  }\n\n";
+ function simulate(code){
+   let closestCalls=0,queryCalls=0,layoutReads=0,writes=0,lateReads=0;
+   let serial=0;
+   const detach=node=>{if(node.parent){const i=node.parent.childNodes.indexOf(node);if(i>=0)node.parent.childNodes.splice(i,1);node.parent=null;}};
+   class Element{
+     constructor(name){this.name=name;this.id=++serial;this.parent=null;this.childNodes=[];this.dataset={};this.className='';this.attrs={};this.values=new Map();
+       this.style={getPropertyValue:k=>this.values.get(k)?.[0]||'',getPropertyPriority:k=>this.values.get(k)?.[1]||'',setProperty:(k,v,p)=>{writes++;this.values.set(k,[v,p]);}};
+     }
+     appendChild(node){writes++;detach(node);this.childNodes.push(node);node.parent=this;return node;}
+     prepend(node){writes++;detach(node);this.childNodes.unshift(node);node.parent=this;}
+     setAttribute(k,v){writes++;this.attrs[k]=v;}
+     querySelector(){queryCalls++;return this.childNodes.find(x=>x.className==='fx-archive-cinema-folio-r2030')||null;}
+     closest(){closestCalls++;let p=this;while(p&&!p.isHost)p=p.parent;return p;}
+     getBoundingClientRect(){layoutReads++;if(writes)lateReads++;return {height:this.height};}
+     compareDocumentPosition(other){return this.order<other.order?4:2;}
+   }
+   const hosts=[0,1,2].map(i=>{const h=new Element('host'+i);h.isHost=true;h.order=i;h.height=500+100*i;h.values.set('height',['33px','']);return h;});
+   const originals=hosts.map((h,i)=>[new Element('a'+i),new Element('b'+i)]);
+   for(let i=0;i<hosts.length;i++)for(const child of originals[i])hosts[i].appendChild(child);
+   const existing=new Element('existing');existing.className='fx-archive-cinema-folio-r2030';
+   for(const node of originals[2])existing.appendChild(node);
+   hosts[2].appendChild(existing);
+   const detached=new Element('detached');
+   const scenes=[{node:originals[1][0]},{node:originals[0][0]},{node:originals[1][1]},{node:originals[2][0]},{node:originals[2][1]},{node:detached}];
+   const root={dataset:{}},document={createElement:n=>new Element(n)},Node={DOCUMENT_POSITION_FOLLOWING:4};
+   writes=0;
+   const run=new Function('scenes','root','document','HTMLElement','Node','let cinemaHosts=[],entryReactorHost=null,cinemaPrepared=false;'+code+'prepareCinemaHosts();return {cinemaHosts,entryReactorHost,cinemaPrepared};');
+   const result=run(scenes,root,document,Element,Node);
+   for(let i=0;i<hosts.length;i++){
+     const panel=hosts[i].childNodes[0];
+     assert.ok(originals[i].every(node=>panel.childNodes.includes(node)));
+     assert.equal(panel===existing,i===2);
+   }
+   const snapshot=node=>({name:node.name,className:node.className,dataset:node.dataset,attrs:node.attrs,values:[...node.values],originalHeights:node._fxArchiveOriginalHeights||null,children:node.childNodes.map(snapshot)});
+   return {closestCalls,queryCalls,layoutReads,lateReads,writes,root:root.dataset,hosts:hosts.map(snapshot),
+     sceneHosts:scenes.map(scene=>scene.cinemaHost?.name||null),
+     scenePanels:scenes.map(scene=>scene.cinemaPanel?.name||null),
+     entry:result.entryReactorHost?.name,prepared:result.cinemaPrepared,order:result.cinemaHosts.map(h=>h.name)};
+ }
+ const previous=simulate(reference),current=simulate(s.slice(start,end));
+ for(const key of ['layoutReads','lateReads','writes','root','hosts','sceneHosts','scenePanels','entry','prepared','order'])assert.deepEqual(current[key],previous[key],key);
+ assert.equal(current.lateReads,0);
+ assert.equal(current.closestCalls,6);assert.equal(current.queryCalls,3);
+ assert.ok(current.closestCalls<previous.closestCalls&&current.queryCalls<previous.queryCalls);
+ console.log('R2553 folio host plan: PASS; closest '+previous.closestCalls+' -> '+current.closestCalls+', panel queries '+previous.queryCalls+' -> '+current.queryCalls+', identical layout reads, native node identities, DOM and state');
+}
