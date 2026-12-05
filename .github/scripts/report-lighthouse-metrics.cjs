@@ -99,6 +99,20 @@ function magBootTimeline(audits){
     .filter(x=>typeof x.name==='string'&&x.name.startsWith('fx-mag-boot-r2548:'))
     .map(x=>({name:x.name,startMs:finite(x.startTime),durationMs:finite(x.duration),timingType:x.timingType??null}))};
 }
+// R2551: Lighthouse simulated metrics and observed browser metrics differ.
+// Preserve both without silently substituting missing measurements.
+function observedPaintMetrics(audits){
+  const item=audits.metrics?.details?.items?.[0];
+  const finite=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  return {available:!!item,
+    observedFcpMs:finite(item?.observedFirstContentfulPaint),
+    observedLcpMs:finite(item?.observedLargestContentfulPaint),
+    observedSpeedIndexMs:finite(item?.observedSpeedIndex),
+    observedTtfbMs:finite(item?.observedTimeToFirstByte),
+    observedCls:finite(item?.observedCumulativeLayoutShift),
+    simulatedFcpMs:finite(audits['first-contentful-paint']?.numericValue),
+    simulatedLcpMs:finite(audits['largest-contentful-paint']?.numericValue)};
+}
 const paintDetails=files.map((file,index)=>{
   const lhr=JSON.parse(fs.readFileSync(`${dir}/${file}`,'utf8'));
   const audits=lhr.audits||{};
@@ -125,9 +139,11 @@ const paintDetails=files.map((file,index)=>{
       .map(x=>({score:x.score,selector:x.node?.selector}))||[],
     workAttribution:workAttribution(audits),
     magBootTimelineR2548:magBootTimeline(audits),
+    observedPaintR2551:observedPaintMetrics(audits),
     opportunities,failing
   };
   console.log('LIGHTHOUSE_DIAG '+JSON.stringify(result));
+  console.log('LIGHTHOUSE_OBSERVED_PAINT '+JSON.stringify({profile,run:index+1,...result.observedPaintR2551}));
   console.log('LIGHTHOUSE_MAG_BOOT_TIMELINE '+JSON.stringify({profile,run:index+1,...result.magBootTimelineR2548}));
   console.log('LIGHTHOUSE_WORK_ATTRIBUTION '+JSON.stringify({profile,run:index+1,...result.workAttribution}));
   console.log('LIGHTHOUSE_OPTIMIZATION_EVIDENCE '+JSON.stringify({profile,run:index+1,...evidence}));

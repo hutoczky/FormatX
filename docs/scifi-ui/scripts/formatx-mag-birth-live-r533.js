@@ -1025,7 +1025,6 @@
   }
 
   function safeTeardownOverlay(source) {
-    try { stopIntroViewportListeners(); } catch (_) {}
     try { releaseStageStyle(); } catch (_) {}
     try { ROOT.removeAttribute('data-fx-mag-birth-live'); } catch (_) {}
     try { ROOT.removeAttribute('data-fx-mag-birth-phase'); } catch (_) {}
@@ -1476,36 +1475,16 @@
   addEventListener('pointerleave',event=>feedInteraction('leave',event,{strength:.18}),interactionOptions);
   addEventListener('resize',()=>semanticInteraction('resize',.30),interactionOptions);
   addEventListener('orientationchange',()=>semanticInteraction('orientation',.52),interactionOptions);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)semanticInteraction('visibility-return',.38);},interactionOptions);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)semanticInteraction('visibility-return',.38);},{passive:true});
 
   skip.addEventListener('click',()=>finish('user-skip'));
-  // R2550: the intro keeps its geometry listeners during the exit animation,
-  // but must not measure or resize its detached overlay after teardown.
-  function installIntroViewportListeners(target,controller,enqueue,cancel,ready,resize,orientation){
-    let active=true;
-    const pending=new Set();
-    const options={passive:true,signal:controller.signal};
-    target.addEventListener('formatx:real3dready',()=>{if(active)ready();},options);
-    target.addEventListener('resize',()=>{if(active)resize();},options);
-    target.addEventListener('orientationchange',()=>{
-      if(!active)return;
-      const timer=enqueue(()=>{pending.delete(timer);if(active)orientation();},120);
-      pending.add(timer);
-    },options);
-    return ()=>{
-      if(!active)return;
-      active=false;
-      controller.abort();
-      for(const timer of pending)cancel(timer);
-      pending.clear();
-    };
-  }
-  const stopIntroViewportListeners=installIntroViewportListeners(
-    window,new AbortController(),setTimeout,clearTimeout,
-    ()=>{syncTarget(true);},
-    ()=>{sizeCanvas();syncTarget(true);},
-    ()=>syncTarget(true)
-  );
+  addEventListener('formatx:real3dready',()=>{
+    locateStage();
+    syncTarget(true);
+    coreApi=window.FormatXLivingCore||window.FormatXCoreMobileV69||coreApi;
+  },{passive:true});
+  addEventListener('resize',()=>{sizeCanvas();syncTarget(true);},{passive:true});
+  addEventListener('orientationchange',()=>setTimeout(()=>syncTarget(true),120),{passive:true});
   addEventListener('pagehide',()=>finish('pagehide'),{once:true});
 
   start();
