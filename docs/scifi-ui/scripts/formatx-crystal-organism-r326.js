@@ -534,7 +534,7 @@
       const makeFiberVertex=(position,uv)=>{
         const dir=normalize(position);
         return{
-          sphere:dir.map(value=>value*.91),
+          sphere:[dir[0]*.91,dir[1]*.91,dir[2]*.91],
           crystal:position,
           sphereNormal:dir,
           crystalNormal:normal,
@@ -621,7 +621,7 @@
     function surfaceVertex(position, normal=null, uv=[.5,.5], sphereRadius=.91) {
       const dir=normalize(position);
       const item={
-        sphere:dir.map(value=>value*sphereRadius),
+        sphere:[dir[0]*sphereRadius,dir[1]*sphereRadius,dir[2]*sphereRadius],
         crystal:position,
         sphereNormal:dir,
         uv

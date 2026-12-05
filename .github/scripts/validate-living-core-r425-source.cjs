@@ -1326,3 +1326,35 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2589 exact weighted face normals: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; '+(vertices*2)+' redundant scalar multiplications eliminated across test meshes');
 }
+
+ // R2590: fixed-width vector scaling avoids map callbacks without changing any stream.
+{
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(start,end);
+ const pairs=[["sphere:dir.map(value=>value*.91),","sphere:[dir[0]*.91,dir[1]*.91,dir[2]*.91],"],["sphere:dir.map(value=>value*sphereRadius),","sphere:[dir[0]*sphereRadius,dir[1]*sphereRadius,dir[2]*sphereRadius],"]];
+ let previous=current;
+ for(const [oldValue,newValue] of pairs){
+   assert.equal(previous.split(newValue).length,2);
+   previous=previous.replace(newValue,oldValue);
+ }
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function run(source,p){
+   const it=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+   let yields=0,step;while(!(step=it.next()).done)yields++;return {g:step.value,yields};
+ }
+ let bytes=0,vertices=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.g,y=b.g;
+   assert.equal(a.yields,b.yields);
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2590 vector scale mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   vertices+=x.count;
+ }
+ console.log('R2590 exact scalar vector scaling: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}
