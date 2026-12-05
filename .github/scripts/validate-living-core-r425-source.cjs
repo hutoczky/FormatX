@@ -1005,8 +1005,9 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2573 mesh mismatch '+p+' '+i+' '+j);
      bytes+=m.byteLength;
    }
-   assert.equal(a.trig-b.trig,1208);
-   assert.equal(a.powers-b.powers,564);
+   // R2580 extends the original R2573 saving by 294 trig and 294 powers.
+   assert.equal(a.trig-b.trig,1502);
+   assert.equal(a.powers-b.powers,858);
    trig+=a.trig-b.trig;powers+=a.powers-b.powers;vertices+=x.count;
  }
  console.log('R2573 exact optical bezel: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided '+trig+' trig and '+powers+' powers across profiles');
@@ -1176,4 +1177,41 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=x.count;
  }
  console.log('R2579 exact optical streaming: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; unchanged cooperative yield count');
+}
+
+ // R2580: incremental exact optical rim parity against R2579.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
+ const current=source.slice(start,end);
+ const a=current.indexOf('    // R2580: one angular basis'),b=current.indexOf('    let bezelPrevious=',a);
+ assert.ok(a>=0&&b>a);
+ const previous=current.slice(0,a)+"    const bezelStation=angle=>[\n      opticPoint(.143,angle,.118),opticPoint(.203,angle,.134),\n      opticPoint(.203,angle,.035),opticPoint(.143,angle,.035)\n    ];\n"+current.slice(b);
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp','Math',source+'return buildOrganismGeometrySteps;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function run(source,p){
+   let trig=0,powers=0,yields=0;
+   const math=Object.create(Math);
+   math.cos=x=>{trig++;return Math.cos(x);};math.sin=x=>{trig++;return Math.sin(x);};
+   math.pow=(x,y)=>{powers++;return Math.pow(x,y);};
+   const it=build(source)(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)),math)(p[4]);
+   let step;while(!(step=it.next()).done)yields++;
+   return {g:step.value,trig,powers,yields};
+ }
+ let vertices=0,bytes=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.g,y=b.g;
+   assert.equal(a.yields,b.yields);
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2580 rim mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   assert.equal(a.trig-b.trig,294);assert.equal(a.powers-b.powers,294);
+   vertices+=x.count;
+ }
+ console.log('R2580 exact optical rim: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided 294 trig and 294 power calls per mesh');
 }

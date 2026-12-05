@@ -772,10 +772,15 @@
     // Neighbouring wedges share the station, but not the seam at 2*PI.
     // R2144: raised 48-piece optical bezel now has a true sloped crown and
     // inner/outer machined side walls, not just a flat painted ring.
-    const bezelStation=angle=>[
-      opticPoint(.143,angle,.118),opticPoint(.203,angle,.134),
-      opticPoint(.203,angle,.035),opticPoint(.143,angle,.035)
-    ];
+    // R2580: one angular basis and two skin evaluations per station.
+    // Upper and lower rims differ only in their original depth offsets.
+    const bezelStation=angle=>{
+      const c=Math.cos(angle),s=Math.sin(angle);
+      const ix=.143*c,iy=.143*s,ox=.203*c,oy=.203*s;
+      const iz=magSkinZ(ix,iy),oz=magSkinZ(ox,oy);
+      return [[ix,iy,iz+.118],[ox,oy,oz+.134],
+              [ox,oy,oz+.035],[ix,iy,iz+.035]];
+    };
     let bezelPrevious=bezelStation(0);
     for(let j=0;j<48;j++){
       const b=(j+1)*Math.PI/24;
