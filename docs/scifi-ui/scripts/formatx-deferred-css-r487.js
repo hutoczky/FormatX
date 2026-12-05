@@ -74,31 +74,44 @@
     // observation of the same completed response without an attached sheet.
     const completedWithoutSheet = new WeakMap();
     let checksRemaining = 4;
+    // R2576: skip attached sheets before media evaluation. Share the media
+    // result within one inspection, never across viewport changes.
+    const needsInspection = link => link instanceof HTMLLinkElement &&
+      link.isConnected !== false && !link.sheet && !link.dataset.fxCssRetryR2054;
     function inspectStyles() {
+      const mediaMatches = new Map();
       let unresolved = false;
       for (const link of links) {
-        if (!(link instanceof HTMLLinkElement) || link.media === 'print' || link.media === 'not all'
-            || (typeof window.matchMedia === 'function' && !window.matchMedia(link.media || 'all').matches)
-            || link.sheet || link.dataset.fxCssRetryR2054) {
+        const media = link.media || 'all';
+        if (needsInspection(link) && media !== 'print' && media !== 'not all' && !mediaMatches.has(media)) {
+          mediaMatches.set(media, typeof window.matchMedia !== 'function' || window.matchMedia(media).matches);
+        }
+        if (!needsInspection(link) || !mediaMatches.get(media)) {
           completedWithoutSheet.delete(link);
           continue;
         }
-        unresolved = true;
         const href = link.href;
         const entries = performance.getEntriesByName(href, 'resource');
         const entry = entries[entries.length-1];
         if (!entry || !Number.isFinite(entry.responseEnd) || entry.responseEnd <= 0) {
           completedWithoutSheet.delete(link);
+          unresolved = true;
           continue;
         }
         const previous = completedWithoutSheet.get(link);
         if (previous && previous.href === href && previous.end === entry.responseEnd) {
           recoverStyle(link, 'completed-response-without-stylesheet');
-        } else completedWithoutSheet.set(link,{href,end:entry.responseEnd});
+        } else {
+          completedWithoutSheet.set(link,{href,end:entry.responseEnd});
+          unresolved = true;
+        }
       }
       if (--checksRemaining > 0 && unresolved) setTimeout(inspectStyles,1600);
     }
-    setTimeout(inspectStyles,1600);
+    // Keep the first delayed inspection for any missing sheet, even if its
+    // media is currently inactive: the viewport may change before inspection.
+    // Already attached styles need no recovery timer; error listeners remain.
+    if (links.some(needsInspection)) setTimeout(inspectStyles,1600);
     root.dataset.fxDeferredCssR487 = 'ready-fcp';
     root.dataset.fxDeferredCssCountR487 = String(activatedCount);
     root.dataset.fxDeferredCssAuditSkippedR1970 = String(auditSkippedCount);

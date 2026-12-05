@@ -3,27 +3,28 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('docs/scifi-ui/scripts/formatx-deferred-css-r487.js','utf8');
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 const worker=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
-const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css';
+const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css-r2576-pending-watchdog';
 assert.ok(html.includes(key)&&worker.includes(key));
 class Link{
  constructor(){this.media='print';this.dataset={fxR487Media:'all'};this.sheet={};this.handlers={};}
  addEventListener(n,f){this.handlers[n]=f;}
  hasAttribute(){return false;}
 }
-function run({buffered=false,hidden=false,missing=false,inactive=false}={}){
+function run({buffered=false,hidden=false,missing=false,inactive=false,copies=0}={}){
  let now=0,id=0,paintObserver=null,disconnects=0,events=0;
  const jobs=new Map(),frames=new Map(),listeners=new Map(),link=new Link(),root={dataset:{}};
  if(missing)link.sheet=null;if(inactive)link.dataset.fxR487Media='not all';
+ const links=[link,...Array.from({length:copies},()=>{const l=new Link();l.sheet=link.sheet;return l;})];let mediaChecks=0;
  let completed=[];let retries=0;
  Object.defineProperty(link,'href',{get(){return this._href||'https://formatx.example/style.css';},set(v){this._href=v;retries++;}});
  const doc={documentElement:root,visibilityState:hidden?'hidden':'visible',readyState:'complete',
-  querySelectorAll:()=>[link],addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)};
+  querySelectorAll:()=>links,addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)};
  class PO{static supportedEntryTypes=['paint'];constructor(f){paintObserver=f;}observe(){}disconnect(){disconnects++;}}
  const perf={getEntriesByName:(name,type)=>type==='resource'?completed:(buffered?[{}]:[])};
- new Function('document','navigator','location','window','PerformanceObserver','performance','HTMLLinkElement','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout','addEventListener','dispatchEvent','CustomEvent','URLSearchParams','URL',src)(doc,{userAgent:''},{search:''},{PerformanceObserver:PO},PO,perf,Link,
+ new Function('document','navigator','location','window','PerformanceObserver','performance','HTMLLinkElement','requestAnimationFrame','cancelAnimationFrame','setTimeout','clearTimeout','addEventListener','dispatchEvent','CustomEvent','URLSearchParams','URL',src)(doc,{userAgent:''},{search:''},{PerformanceObserver:PO,matchMedia:()=>{mediaChecks++;return {matches:true};}},PO,perf,Link,
   f=>{frames.set(++id,f);return id;},i=>frames.delete(i),
   (f,ms)=>{jobs.set(++id,{f,at:now+ms});return id;},i=>jobs.delete(i),()=>{},()=>events++,class{},class{get(){return null;}},URL);
- return {root,link,doc,retries:()=>retries,complete:end=>{completed=[{responseEnd:end}];},events:()=>events,disconnects:()=>disconnects,
+ return {root,link,doc,links,pending:()=>jobs.size,mediaChecks:()=>mediaChecks,retries:()=>retries,complete:end=>{completed=[{responseEnd:end}];},events:()=>events,disconnects:()=>disconnects,
   paint:()=>paintObserver?.({getEntries:()=>[{name:'first-contentful-paint'}]}),
   show:()=>{doc.visibilityState='visible';buffered=true;listeners.get('visibilitychange')?.();},
   step:t=>{now=t;for(const [i,j] of [...jobs])if(j.at<=now){jobs.delete(i);j.f();}},
@@ -44,3 +45,13 @@ console.log('R2351 five paint watchdog paths and exact Worker delivery: PASS');
  x=run({buffered:true,missing:true,inactive:true});x.frame();x.step(0);x.complete(100);x.step(1600);x.step(3200);assert.equal(x.retries(),0);
  x=run({buffered:true,missing:true});x.frame();x.step(0);x.step(1600);x.step(3200);x.step(4800);x.step(6400);assert.equal(x.retries(),0);x.link.handlers.error();assert.equal(x.retries(),1);
  console.log('R2538 slow in-flight, completed failure, explicit error, inactive media, bounded unknown state: PASS');
+
+ // R2576: attached styles never start recovery; shared media is checked once.
+ x=run({buffered:true,copies:19});x.frame();x.step(0);assert.equal(x.pending(),0);assert.equal(x.mediaChecks(),0);assert.equal(x.events(),1);
+ x=run({buffered:true,missing:true,copies:19});x.frame();x.step(0);assert.equal(x.pending(),1);assert.equal(x.mediaChecks(),0);
+ x.step(1600);assert.equal(x.mediaChecks(),1);assert.equal(x.pending(),1);
+ for(const link of x.links)link.sheet={};x.step(3200);assert.equal(x.pending(),0);assert.equal(x.mediaChecks(),1);
+ x=run({buffered:true,missing:true,inactive:true});x.frame();x.step(0);assert.equal(x.pending(),1);x.step(1600);assert.equal(x.pending(),0);assert.equal(x.mediaChecks(),0);
+ x=run({buffered:true,missing:true,inactive:true});x.frame();x.step(0);x.link.media='all';x.complete(100);x.step(1600);x.step(3200);assert.equal(x.retries(),1);assert.equal(x.pending(),0);
+ x=run({buffered:true,missing:true});x.frame();x.step(0);x.link.isConnected=false;x.step(1600);assert.equal(x.pending(),0);assert.equal(x.retries(),0);
+ console.log('R2576 recovery watchdog: PASS zero loaded-sheet timers, 20 shared media queries -> 1, viewport change and detached cleanup');
