@@ -1272,3 +1272,30 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2587 exact grid coordinate cache: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; unchanged cooperative yields');
 }
+
+ // R2588: test the actual control observer and reconciliation functions.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-control-owner-r268.js','utf8');
+ const a=source.indexOf('function acknowledgeControlRepair('),b=source.indexOf('// R2509:',a);
+ const c=source.indexOf('function reconcile(force=false)'),d=source.indexOf('function boot()',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const fixture=new Function('scenario',
+   "let queued=false,queuedForce=false,applying=false,lastMobile=true,controlObserver=null,controlObserverTarget=null,bootObserver=null,bootTimer=0;"+
+   "class HTMLElement{};const hero=new HTMLElement(),root={dataset:{fxControlOwnerR268:'ready'}};let controls=new HTMLElement();hero.querySelector=()=>controls;"+
+   "const document={getElementById:()=>hero},queue=[],events=[],observers=[];let repairs=0,checks=0,healthyState=true;"+
+   "class MutationObserver{constructor(fn){this.fn=fn;this.records=[];this.connected=true;observers.push(this);}observe(target){this.target=target;}disconnect(){this.connected=false;this.records=[];}takeRecords(){return this.records.splice(0);}}"+
+   "const isMobile=()=>true,healthy=()=>{checks++;return healthyState;},retireLegacyMenus=()=>{},retireLegacyTopbars=()=>{},canonicalTopbar=()=>null,ensureReferenceStyle=()=>{},ensureShapeshifter=()=>{},canonicalHeader=()=>true;"+
+   "const canonicalControls=()=>{repairs++;if(controlObserver?.connected)controlObserver.records.push({type:'childList'});return true;};"+
+   "const setData=(n,k,v)=>{n.dataset[k]=v;},clearTimeout=()=>{},requestAnimationFrame=fn=>queue.push(fn),CustomEvent=function(n,o){this.name=n;this.detail=o.detail;};"+
+   "const dispatchEvent=e=>{events.push(e.name);if(scenario==='external')controlObserver.records.push({type:'childList'});};"+
+   source.slice(a,b)+source.slice(c,d)+
+   "bindControlObserver(hero);reconcile(true);const flush=()=>{for(const o of observers){if(o.connected&&o.records.length)o.fn(o.takeRecords());}};flush();const initial={pending:queue.length,repairs,checks};"+
+   "if(scenario==='external'){queue.shift()();return {initial,repairs,events:events.length};}"+
+   "const old=controlObserver;controls=new HTMLElement();reconcile(false);const rebound=controlObserver!==old&&!old.connected&&controlObserver.target===controls;"+
+   "for(let i=0;i<1000;i++){controlObserver.records.push({type:'childList'});flush();}const pending=queue.length;queue.shift()();flush();return {initial,rebound,pending,remaining:queue.length,repairs,events:events.length};");
+ const own=fixture('self');
+ assert.equal(own.initial.pending,0);assert.equal(own.rebound,true);assert.equal(own.pending,1);assert.equal(own.remaining,0);assert.equal(own.repairs,2);
+ const external=fixture('external');
+ assert.equal(external.initial.pending,1);assert.equal(external.repairs,2);assert.equal(external.events,2);
+ console.log('R2588 control reconciliation: PASS self-record suppression, external ready-listener changes preserved, live observer replacement, 1000 external mutations coalesced');
+}
