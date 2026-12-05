@@ -173,3 +173,37 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.ok(current.closestCalls<previous.closestCalls&&current.queryCalls<previous.queryCalls);
  console.log('R2553 folio host plan: PASS; closest '+previous.closestCalls+' -> '+current.closestCalls+', panel queries '+previous.queryCalls+' -> '+current.queryCalls+', identical layout reads, native node identities, DOM and state');
 }
+
+/* R2562: rebind shared hosts only within one refresh, including replacement and null panels. */
+{
+ const from=s.indexOf('  function rebindCinemaPanels('),to=s.indexOf('  function discover()',from);
+ assert.ok(from>=0&&to>from);
+ const rebind=new Function(s.slice(from,to)+'return rebindCinemaPanels;')();
+ const previous=new Function('scenes',"      // Rebind existing ONLY; no new WebGL context, no second paper or clone.\n      for(const scene of scenes){\n        const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');\n        scene.cinemaHost=host;\n        scene.cinemaPanel=host?.querySelector(':scope > .fx-archive-cinema-folio-r2030')||null;\n      }");
+ let queries=0,closest=0;
+ const host=panel=>({panel,querySelector(selector){assert.equal(selector,':scope > .fx-archive-cinema-folio-r2030');queries++;return this.panel;}});
+ const a=host({id:'a'}),b=host(null),c=host({id:'c'});
+ const node=h=>({host:h,closest(){closest++;return this.host;}});
+ const nodes=[node(a),node(a),node(b),node(b),node(c),node(null),node(a)];
+ const make=()=>nodes.map(node=>({node,cinemaHost:{stale:true},cinemaPanel:{stale:true}}));
+ function compare(){
+   const prior=make(),current=make();queries=closest=0;previous(prior);
+   const oldQueries=queries,oldClosest=closest;queries=closest=0;rebind(current);
+   for(let i=0;i<prior.length;i++){
+     assert.equal(current[i].cinemaHost,prior[i].cinemaHost);
+     assert.equal(current[i].cinemaPanel,prior[i].cinemaPanel);
+   }
+   assert.equal(closest,oldClosest);assert.ok(queries<=oldQueries);
+   return {oldQueries,newQueries:queries};
+ }
+ const first=compare();assert.deepEqual(first,{oldQueries:6,newQueries:3});
+ a.panel={id:'replacement'};b.panel={id:'new'};nodes[4].host=a;nodes[6].host=null;
+ const second=compare();assert.deepEqual(second,{oldQueries:5,newQueries:2});
+ const current=make();rebind(current);assert.equal(current[0].cinemaPanel,a.panel);assert.equal(current[2].cinemaPanel,b.panel);assert.equal(current[6].cinemaPanel,null);
+ const retire=new Function('previous','scenes',"    const currentNodes=new Set(scenes.map(s=>s.node));\n    for(const node of previous){if(!currentNodes.has(node)&&node.hasAttribute('data-fx-archive-scene'))node.removeAttribute('data-fx-archive-scene');}");
+ let writes=0;const oldNode={present:true,hasAttribute(){return this.present;},removeAttribute(){writes++;this.present=false;}};
+ const live={present:true,hasAttribute(){return true;},removeAttribute(){throw Error('live node removed');}};
+ retire([oldNode,live,oldNode],[{node:live}]);assert.equal(writes,1);
+ retire([oldNode,live],[{node:live}]);assert.equal(writes,1);
+ console.log('R2562 native folio rebind: PASS '+first.oldQueries+' -> '+first.newQueries+' panel queries, replacement and detached nodes, stale attribute cleanup');
+}

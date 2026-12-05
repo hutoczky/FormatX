@@ -252,6 +252,17 @@
       if(!observed.has(node)){observer.observe(node);observed.add(node);}
     }
   }
+  // R2562: the cache lives for this synchronous rediscovery only.
+  // Never reuse a host or panel across DOM changes or subsequent refreshes.
+  function rebindCinemaPanels(nextScenes){
+    const panels=new Map();
+    for(const scene of nextScenes){
+      const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
+      scene.cinemaHost=host;
+      if(host&&!panels.has(host))panels.set(host,host.querySelector(':scope > .fx-archive-cinema-folio-r2030')||null);
+      scene.cinemaPanel=host?panels.get(host):null;
+    }
+  }
   function discover(){
     lastSyncedCinemaHost=undefined;
     const previous=scenes.map(x=>x.node);
@@ -278,7 +289,8 @@
         : scene.node;
     }
     scenes.sort((a,b)=>a.scrollAnchor.compareDocumentPosition(b.scrollAnchor)&Node.DOCUMENT_POSITION_PRECEDING?1:-1);
-    for(const node of previous){if(!scenes.some(s=>s.node===node))node.removeAttribute('data-fx-archive-scene');}
+    const currentNodes=new Set(scenes.map(s=>s.node));
+    for(const node of previous){if(!currentNodes.has(node)&&node.hasAttribute('data-fx-archive-scene'))node.removeAttribute('data-fx-archive-scene');}
     scenes.forEach((s,i)=>{s.index=i;setData(s.node,'fxArchiveScene',s.key);});
     syncSceneObservation(sceneObserver,observedSceneNodes,scenes);
     setData(root,'fxArchiveSceneCount',String(scenes.length));
@@ -287,11 +299,7 @@
       prepareCinemaHosts();
     }else if(cinemaPrepared){
       // Rebind existing ONLY; no new WebGL context, no second paper or clone.
-      for(const scene of scenes){
-        const host=scene.node.closest('main#main-content > section.scene,main#main-content > section.fx-category-deck--standalone,main#main-content > section#live-os-overview');
-        scene.cinemaHost=host;
-        scene.cinemaPanel=host?.querySelector(':scope > .fx-archive-cinema-folio-r2030')||null;
-      }
+      rebindCinemaPanels(scenes);
     }
     root.dataset.fxArchiveDistinctFolios=String(new Set(scenes.map(s=>s.cinemaPanel).filter(Boolean)).size);
   }
