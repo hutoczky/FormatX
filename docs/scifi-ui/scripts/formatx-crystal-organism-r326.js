@@ -338,21 +338,22 @@
     let rowYIndex=-1,rowYTerm,rowYNormal;
     // R2537: cache exact integer-grid trigonometry; fractional fibre samples
     // retain the original arithmetic and distinct seam endpoints.
+    // R2587: retain the original normalized coordinate and angle as well.
     const latitudeTrig=Array.from({length:latitudeSegments+1},(_,i)=>{
-      const phi=i/latitudeSegments*Math.PI;
-      return [Math.sin(phi),Math.cos(phi)];
+      const latitude=i/latitudeSegments,phi=latitude*Math.PI;
+      return [Math.sin(phi),Math.cos(phi),latitude,phi];
     });
     const longitudeTrig=Array.from({length:longitudeSegments+1},(_,i)=>{
-      const theta=i/longitudeSegments*Math.PI*2;
-      return [Math.cos(theta),Math.sin(theta)];
+      const longitude=i/longitudeSegments,theta=longitude*Math.PI*2;
+      return [Math.cos(theta),Math.sin(theta),longitude,theta];
     });
     function vertex(latitudeIndex, longitudeIndex) {
-      const latitude=latitudeIndex/latitudeSegments;
-      const longitude=longitudeIndex/longitudeSegments;
-      const phi=latitude*Math.PI;
-      const theta=longitude*Math.PI*2;
       const latTrig=Number.isInteger(latitudeIndex)?latitudeTrig[latitudeIndex]:null;
       const lonTrig=Number.isInteger(longitudeIndex)?longitudeTrig[longitudeIndex]:null;
+      const latitude=latTrig?latTrig[2]:latitudeIndex/latitudeSegments;
+      const longitude=lonTrig?lonTrig[2]:longitudeIndex/longitudeSegments;
+      const phi=latTrig?latTrig[3]:latitude*Math.PI;
+      const theta=lonTrig?lonTrig[3]:longitude*Math.PI*2;
       const sinPhi=latTrig?latTrig[0]:Math.sin(phi);
       const direction=[sinPhi*(lonTrig?lonTrig[0]:Math.cos(theta)),latTrig?latTrig[1]:Math.cos(phi),sinPhi*(lonTrig?lonTrig[1]:Math.sin(theta))];
       const spherePosition=[direction[0]*.91,direction[1]*.91,direction[2]*.91];
