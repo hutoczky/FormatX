@@ -752,21 +752,28 @@
     }
     /* The centre is not a painted circle. A shallow, machined 48-facet
        silver bezel and eight optical iris vanes occupy the same WebGL mesh. */
-    const opticPoint=(radius,angle,depth)=>[
-      radius*Math.cos(angle),radius*Math.sin(angle),
-      magSkinZ(radius*Math.cos(angle),radius*Math.sin(angle))+depth
-    ];
+    const opticPoint=(radius,angle,depth)=>{
+      const x=radius*Math.cos(angle),y=radius*Math.sin(angle);
+      return [x,y,magSkinZ(x,y)+depth];
+    };
+    // R2573: each bezel station owns its four exact surface points.
+    // Neighbouring wedges share the station, but not the seam at 2*PI.
     // R2144: raised 48-piece optical bezel now has a true sloped crown and
     // inner/outer machined side walls, not just a flat painted ring.
+    const bezelStation=angle=>[
+      opticPoint(.143,angle,.118),opticPoint(.203,angle,.134),
+      opticPoint(.203,angle,.035),opticPoint(.143,angle,.035)
+    ];
+    let bezelPrevious=bezelStation(0);
     for(let j=0;j<48;j++){
-      const a=j*Math.PI/24,b=(j+1)*Math.PI/24;
-      const innerA=opticPoint(.143,a,.118),outerA=opticPoint(.203,a,.134);
-      const innerB=opticPoint(.143,b,.118),outerB=opticPoint(.203,b,.134);
+      const b=(j+1)*Math.PI/24;
+      const bezelNext=bezelStation(b);
+      const [innerA,outerA,outerBaseA,innerBaseA]=bezelPrevious;
+      const [innerB,outerB,outerBaseB,innerBaseB]=bezelNext;
       armorQuad(innerA,outerA,outerB,innerB,5.22);
-      armorQuad(outerA,opticPoint(.203,a,.035),
-                opticPoint(.203,b,.035),outerB,5.72);
-      armorQuad(opticPoint(.143,a,.035),innerA,
-                innerB,opticPoint(.143,b,.035),5.72);
+      armorQuad(outerA,outerBaseA,outerBaseB,outerB,5.72);
+      armorQuad(innerBaseA,innerA,innerB,innerBaseB,5.72);
+      bezelPrevious=bezelNext;
       if((j&7)===7)yield;
     }
     for(let j=0;j<8;j++){

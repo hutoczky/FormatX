@@ -977,3 +977,37 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(observers.filter(o=>!o.disconnected).length,0);
  console.log('R2572 living MAG lifecycle: PASS single retry, repeated ready, six BFCache cycles, stale callback rejection, no residual listeners');
 }
+
+ // R2573: exact complete mesh parity, plus actual optical trig-call accounting.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
+ const current=source.slice(start,end);
+ const a=current.indexOf('    const opticPoint='),b=current.indexOf('    for(let j=0;j<8;j++){',a);
+ const previous=current.slice(0,a)+"    const opticPoint=(radius,angle,depth)=>[\n      radius*Math.cos(angle),radius*Math.sin(angle),\n      magSkinZ(radius*Math.cos(angle),radius*Math.sin(angle))+depth\n    ];\n    // R2144: raised 48-piece optical bezel now has a true sloped crown and\n    // inner/outer machined side walls, not just a flat painted ring.\n    for(let j=0;j<48;j++){\n      const a=j*Math.PI/24,b=(j+1)*Math.PI/24;\n      const innerA=opticPoint(.143,a,.118),outerA=opticPoint(.203,a,.134);\n      const innerB=opticPoint(.143,b,.118),outerB=opticPoint(.203,b,.134);\n      armorQuad(innerA,outerA,outerB,innerB,5.22);\n      armorQuad(outerA,opticPoint(.203,a,.035),\n                opticPoint(.203,b,.035),outerB,5.72);\n      armorQuad(opticPoint(.143,a,.035),innerA,\n                innerB,opticPoint(.143,b,.035),5.72);\n      if((j&7)===7)yield;\n    }\n"+current.slice(b);
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp','Math',source+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ const run=(source,p)=>{
+   let trig=0,powers=0;
+   const math=Object.create(Math);
+   math.cos=x=>{trig++;return Math.cos(x);};math.sin=x=>{trig++;return Math.sin(x);};
+   math.pow=(x,y)=>{powers++;return Math.pow(x,y);};
+   return {mesh:build(source)(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)),math)(p[4]),trig,powers};
+ };
+ let vertices=0,bytes=0,trig=0,powers=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.mesh,y=b.mesh;
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2573 mesh mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   assert.equal(a.trig-b.trig,1208);
+   assert.equal(a.powers-b.powers,564);
+   trig+=a.trig-b.trig;powers+=a.powers-b.powers;vertices+=x.count;
+ }
+ console.log('R2573 exact optical bezel: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided '+trig+' trig and '+powers+' powers across profiles');
+}
