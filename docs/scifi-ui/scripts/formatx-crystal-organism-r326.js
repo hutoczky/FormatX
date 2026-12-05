@@ -846,24 +846,24 @@
         return [u,Math.cos(th),Math.sin(th)];
       });
       const dx=Math.max(.001,rx0),dy=Math.max(.001,ry0),dz=Math.max(.001,rz0);
-      const grid=[];
-      for(let iy=0;iy<=latSteps;iy++){
+      // R2579: stream two optical latitude rows, not a retained full grid.
+      const buildOpticalRow=iy=>{
         const v=iy/latSteps;
         const phi=v*Math.PI;
         const sp=Math.sin(phi),cp=Math.cos(phi);
+        const ly=cp*ry0,normalY=cp/dy;
         const row=[];
         for(let ix=0;ix<lonSteps;ix++){
           const [u,cosTh,sinTh]=longitude[ix];
-          const lx=cosTh*sp*rx0;
-          const ly=cp*ry0;
-          const lz=sinTh*sp*rz0;
+          const radialX=cosTh*sp,radialZ=sinTh*sp;
+          const lx=radialX*rx0,lz=radialZ*rz0;
           const x=cx+lx*czr-ly*szr;
           const y=cy+lx*szr+ly*czr;
           const z=cz+lz;
           const nLocal=normalize([
-            (cosTh*sp)/dx,
-            cp/dy,
-            (sinTh*sp)/dz
+            radialX/dx,
+            normalY,
+            radialZ/dz
           ]);
           const nx=nLocal[0]*czr-nLocal[1]*szr;
           const ny=nLocal[0]*szr+nLocal[1]*czr;
@@ -877,16 +877,20 @@
             uv:[u,v]
           });
         }
-        grid.push(row);
-        yield;
-      }
+        return row;
+      };
+      let upper=buildOpticalRow(0);
+      yield;
       for(let iy=0;iy<latSteps;iy++){
+        const lower=buildOpticalRow(iy+1);
+        yield;
         for(let ix=0;ix<lonSteps;ix++){
           const nx=(ix+1)%lonSteps;
           const facet=facetBase+.18*random(ix+iy*13,iy*29+ix);
-          guardianTriangle([grid[iy][ix],grid[iy][nx],grid[iy+1][ix]],facet,center);
-          guardianTriangle([grid[iy][nx],grid[iy+1][nx],grid[iy+1][ix]],facet+.007,center);
+          guardianTriangle([upper[ix],upper[nx],lower[ix]],facet,center);
+          guardianTriangle([upper[nx],lower[nx],lower[ix]],facet+.007,center);
         }
+        upper=lower;
         // Keep every triangle in its original order, but make each optical
         // ring independently schedulable by the existing 8ms CPU governor.
         yield;
