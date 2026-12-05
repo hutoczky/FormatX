@@ -35,3 +35,38 @@ assert.match(governor,/r528-automatic-idle-flag-no-manual-pause/,'automatic life
 assert.match(controls,/!controls\.querySelector\('\.fx-reference-pause'\)/,'control health must reject obsolete PAUSE UI');
 assert.match(mini,/reduced-motion-only-no-manual-pause/,'Mini MAG accessibility motion contract missing');
 console.log('PASS: R528 living-core contract removes manual MAG pause while preserving reduced-motion and automatic lifecycle suspension.');
+
+ // R2583: run actual synchronization against a reflected-DOM mock.
+{
+ const source=shape;
+ let writes=0,styleWrites=0,queries=0,nextTimer=0;
+ const timers=new Map(),events=new Map(),selectors=new Map();
+ class Node {
+   constructor(){this.dataset=new Proxy({}, {set(o,k,v){writes++;o[k]=String(v);return true;}});
+     const values={},priorities={};this.style={getPropertyValue:k=>values[k]||'',getPropertyPriority:k=>priorities[k]||'',setProperty:(k,v,p)=>{styleWrites++;values[k]=v;priorities[k]=p;}};}
+ }
+ class Canvas extends Node{} class Link extends Node{}
+ const root=new Node(),canvas=new Canvas(),reduced={matches:false,addEventListener:(n,f)=>events.set('reduced',f)};
+ const keys=['.topbar .fx-reference-mag-button','.fx-mini-mag-launcher-r459','.fx-mini-mag-glyph-r459','.fx-mini-mag-assistant-r459','#hero .fx-crystal-organism-r326-stage'];
+ keys.forEach(k=>selectors.set(k,new Node()));selectors.set('#hero .fx-crystal-organism-r326-canvas',canvas);
+ const doc={documentElement:root,hidden:false,readyState:'complete',querySelector:k=>{queries++;return selectors.get(k)||null;},createElement:()=>new Link(),head:{appendChild(){}},addEventListener(){}};
+ class MO{constructor(f){}observe(){}}
+ new Function('document','window','matchMedia','HTMLElement','HTMLCanvasElement','HTMLLinkElement','MutationObserver','addEventListener','setTimeout','clearTimeout',source)(doc,{},()=>reduced,Node,Canvas,Link,MO,(n,f)=>events.set(n,f),f=>{timers.set(++nextTimer,f);return nextTimer;},n=>timers.delete(n));
+ const event=n=>events.get(n)();
+ const startWrites=writes,startStyle=styleWrites,startQueries=queries;
+ for(let i=0;i<1000;i++)event('formatx:real3dready');
+ assert.equal(writes,startWrites);assert.equal(styleWrites,startStyle);
+ assert.equal(queries-startQueries,13000);
+ const replacement=new Node();selectors.set(keys[0],replacement);event('formatx:controlownerready');
+ assert.equal(replacement.dataset.fxCoreShape,'organism');assert.equal(replacement.dataset.fxMagLife,'breath');
+ events.get('formatx:coreinteraction')({detail:{phase:'press'}});
+ assert.equal(canvas.dataset.fxMagLife,'pulse');assert.equal(replacement.dataset.fxMagLife,'pulse');
+ timers.get(nextTimer)();
+ assert.equal(canvas.dataset.fxMagLife,'breath');
+ reduced.matches=true;event('reduced');assert.equal(canvas.dataset.fxMagLife,'steady');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'paused');
+ reduced.matches=false;event('reduced');assert.equal(canvas.dataset.fxMagLife,'breath');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'running');
+ doc.hidden=true;event('visibilitychange');assert.equal(canvas.dataset.fxMagLife,'steady');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'paused');
+ doc.hidden=false;event('visibilitychange');assert.equal(canvas.dataset.fxMagLife,'breath');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'running');
+ canvas.style.setProperty('animation-play-state','running','');event('formatx:real3dready');assert.equal(canvas.style.getPropertyPriority('animation-play-state'),'important');
+ console.log('R2583 MAG sync: PASS 1000 readiness events; zero repeated DOM/style writes; fresh control, pulse, reduced motion and visibility preserved');
+}
