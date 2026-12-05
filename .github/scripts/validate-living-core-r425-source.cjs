@@ -910,3 +910,27 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2567 exact latitude field: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
+
+ // R2571: the existing seven resource hints must precede all stylesheet
+ // requests; preserve the viewport before media matching and exact hrefs.
+{
+ const source=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+ const head=source.slice(source.indexOf('<head>'),source.indexOf('</head>'));
+ const tags=head.match(/<link\b[^>]*>/gi)||[];
+ const hints=tags.filter(tag=>/rel="preload" as="style"/.test(tag));
+ const sheets=tags.filter(tag=>/rel="stylesheet"/.test(tag));
+ const attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]*)"','i'))?.[1];
+ assert.equal(hints.length,7);
+ const viewport=head.indexOf('<meta name="viewport"');
+ assert.ok(viewport>head.indexOf('<meta charset="utf-8">'));
+ for(const hint of hints){
+   assert.ok(head.indexOf(hint)>viewport);
+   assert.ok(head.indexOf(hint)<head.indexOf(sheets[0]));
+   const matching=sheets.filter(tag=>attr(tag,'href')===attr(hint,'href'));
+   assert.ok(matching.length>=1);
+   assert.equal(hints.filter(tag=>attr(tag,'href')===attr(hint,'href')).length,1);
+ }
+ const last=head.indexOf(hints[6])+hints[6].length;
+ assert.ok(last<2300,'first-paint discovery escaped early HTML prefix');
+ console.log('R2571 early critical CSS discovery: PASS seven existing hints, viewport first, no duplicate URL');
+}
