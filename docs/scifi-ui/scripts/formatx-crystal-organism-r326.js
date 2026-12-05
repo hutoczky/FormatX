@@ -334,6 +334,8 @@
       return value - Math.floor(value);
     }
 
+    // R2567: reuse the exact vertical field and normal ratio within each integer latitude row.
+    let rowYIndex=-1,rowYTerm,rowYNormal;
     // R2537: cache exact integer-grid trigonometry; fractional fibre samples
     // retain the original arithmetic and distinct seam endpoints.
     const latitudeTrig=Array.from({length:latitudeSegments+1},(_,i)=>{
@@ -374,9 +376,21 @@
         ? (direction[2]>=0?.64:.43)
         : (direction[2]>=0?.49:.34);
       const exponent=mobile?.78:.61;
+      let yTerm,yNormal;
+      if(Number.isInteger(latitudeIndex)){
+        if(rowYIndex!==latitudeIndex){
+          rowYIndex=latitudeIndex;
+          rowYTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);
+          rowYNormal=direction[1]/axisY;
+        }
+        yTerm=rowYTerm;yNormal=rowYNormal;
+      }else{
+        yTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);
+        yNormal=direction[1]/axisY;
+      }
       const terms=
         Math.pow(Math.abs(direction[0])/axisX,exponent)+
-        Math.pow(Math.abs(direction[1])/axisY,exponent)+
+        yTerm+
         Math.pow(Math.abs(direction[2])/axisZ,exponent);
       const radial=1/Math.pow(Math.max(.0001,terms),1/exponent);
       const poleFade=sinPhi*sinPhi;
@@ -391,7 +405,7 @@
          This prevents the four quadrants from reading as flat cardboard planes. */
       const crystalNormal=normalize([
         direction[0]/axisX,
-        direction[1]/axisY,
+        yNormal,
         direction[2]/axisZ
       ]);
 

@@ -883,3 +883,30 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(!deferred.includes('formatx-first-frame-stability-r283.css')&&!deferred.includes('formatx-desktop-unified.css'));
  console.log('R2560 desktop preload parity: PASS two canonical media-scoped hints, one stylesheet each, worker parity');
 }
+
+ // R2567: exact full mesh parity across ten native geometry profiles.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
+ const current=source.slice(start,end);
+ const insertion="    // R2567: reuse the exact vertical field and normal ratio within each integer latitude row.\n    let rowYIndex=-1,rowYTerm,rowYNormal;\n",before="      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        Math.pow(Math.abs(direction[1])/axisY,exponent)+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);",after="      let yTerm,yNormal;\n      if(Number.isInteger(latitudeIndex)){\n        if(rowYIndex!==latitudeIndex){\n          rowYIndex=latitudeIndex;\n          rowYTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);\n          rowYNormal=direction[1]/axisY;\n        }\n        yTerm=rowYTerm;yNormal=rowYNormal;\n      }else{\n        yTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);\n        yNormal=direction[1]/axisY;\n      }\n      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        yTerm+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);";
+ assert.ok(current.includes(insertion)&&current.includes(after));
+ const previous=current.replace(insertion,'').replace(after,before).replace('        yNormal,\n        direction[2]/axisZ','        direction[1]/axisY,\n        direction[2]/axisZ');
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let vertices=0,bytes=0;
+ for(const p of profiles){
+   const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+   const a=build(previous)(...args)(p[4]),b=build(current)(...args)(p[4]);
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(a[key],b[key]);
+   assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+   for(let i=0;i<a.arrays.length;i++){
+     const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+     assert.equal(x.length,y.length);
+     for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2567 mesh mismatch '+p+' '+i+' '+j);
+     bytes+=x.byteLength;
+   }
+   vertices+=a.count;
+ }
+ console.log('R2567 exact latitude field: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}

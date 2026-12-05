@@ -19,6 +19,20 @@ const TEST_URL=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/ind
   page.on('response',response=>{if(response.status()>=400)failedResources.push({status:response.status(),url:response.url(),type:response.request().resourceType()});});
   page.on('requestfailed',request=>failedResources.push({url:request.url(),type:request.resourceType(),error:request.failure()?.errorText}));
 
+  // Static test server has no billing Worker. Model its documented read-only
+  // fail-closed response; do not mock away real NET failures or enable sales.
+  await page.route('**/api/checkout-readiness',async route=>{
+    const method=route.request().method();
+    await route.fulfill({
+      status:method==='GET'?200:405,
+      contentType:'application/json',
+      body:JSON.stringify({ok:false,provider:'bank_transfer',mode:'unconfigured',
+        live_ready:false,sales_ready:false,order_tracking_ready:false,
+        supported_currencies:['HUF','EUR'],manual_verification_required:true,
+        business_checkout_only:true,legal_acceptance_required:true,configuration_errors:1})
+    });
+  });
+
   await page.route('**/api/net/**',async route=>{
     apiRequests+=1;
     const request=route.request();
