@@ -626,12 +626,18 @@
       if(normal)item.crystalNormal=normalize(normal);
       return item;
     }
+    // R2578: neighbouring triangles share immutable metal positions.
+    // Keep distinct per-corner UVs and the original double normalization.
+    // Weak keys do not retain completed sections or optical ring stations.
+    const armorVertexCache=new WeakMap();
     function armorVertex(position, uv=[.5,.5]) {
-      // R2142: smooth vertex normals across the machined metal, instead of
-      // assigning a new flat triangle normal to every tiny armour facet.
-      // This removes the checkerboard highlights seen in actual phone proofs.
-      const normal=normalize([position[0]*1.14,position[1]*1.14,1.40]);
-      return surfaceVertex(position,normal,uv,.91);
+      let shared=armorVertexCache.get(position);
+      if(!shared){
+        const normal=normalize([position[0]*1.14,position[1]*1.14,1.40]);
+        shared=surfaceVertex(position,normal,uv,.91);
+        armorVertexCache.set(position,shared);
+      }
+      return {sphere:shared.sphere,crystal:shared.crystal,sphereNormal:shared.sphereNormal,crystalNormal:shared.crystalNormal,uv};
     }
     function armorTri(a,b,c,facet=2.40) {
       triangle([

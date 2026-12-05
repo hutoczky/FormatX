@@ -1115,3 +1115,37 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2577 exact titanium hull: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided 516 sine and 360 power calls per mesh');
 }
+
+ // R2578: cache immutable armor position attributes, never UV or winding.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
+ const current=source.slice(start,end);
+ const a=current.indexOf('    // R2578: neighbouring triangles'),b=current.indexOf('    function armorTri(',a);
+ const previous=current.slice(0,a)+"    function armorVertex(position, uv=[.5,.5]) {\n      // R2142: smooth vertex normals across the machined metal, instead of\n      // assigning a new flat triangle normal to every tiny armour facet.\n      // This removes the checkerboard highlights seen in actual phone proofs.\n      const normal=normalize([position[0]*1.14,position[1]*1.14,1.40]);\n      return surfaceVertex(position,normal,uv,.91);\n    }\n"+current.slice(b);
+ const build=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp','Math',source+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ const run=(source,p)=>{
+   let norms=0;
+   const math=Object.create(Math);
+   math.hypot=(...v)=>{norms++;return Math.hypot(...v);};
+   return {mesh:build(source)(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)),math)(p[4]),norms};
+ };
+ let vertices=0,bytes=0,saved=null;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.mesh,y=b.mesh;
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2578 metal mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   const delta=a.norms-b.norms;
+   if(saved===null)saved=delta;
+   assert.equal(delta,saved);assert.equal(delta,8280);
+   vertices+=x.count;
+ }
+ console.log('R2578 exact armor vertex cache: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided '+saved+' Math.hypot calls per mesh');
+}
