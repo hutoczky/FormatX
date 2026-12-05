@@ -1057,3 +1057,28 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2574 isolated native readiness task: PASS 5 lifecycle scenarios');
 }
+
+ // R2575: only the matching responsive preload requests high priority.
+ // Nonmatching phone CSS must not compete at forced high priority on desktop.
+{
+ const h=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+ const w=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
+ const links=h.match(/<link\b[^>]*formatx-mobile-first-paint-r358\.css[^>]*>/g)||[];
+ const hints=links.filter(x=>x.includes('rel="preload"'));
+ const sheets=links.filter(x=>x.includes('rel="stylesheet"'));
+ const attr=(s,k)=>s.match(new RegExp('\\b'+k+'="([^"]*)"'))?.[1];
+ assert.equal(hints.length,1);assert.equal(sheets.length,1);
+ const hint=hints[0],sheet=sheets[0];
+ assert.equal(attr(hint,'fetchpriority'),'high');
+ assert.equal(attr(sheet,'fetchpriority'),undefined);
+ assert.equal(attr(hint,'media'),attr(sheet,'media'));
+ assert.equal(attr(hint,'href'),attr(sheet,'href'));
+ assert.equal(attr(hint,'as'),'style');
+ assert.ok(attr(sheet,'media').includes('(pointer: coarse)'));
+ assert.ok(attr(sheet,'media').includes('(max-aspect-ratio: 27/25)'));
+ const canonical=w.match(/const FIRST_PAINT_LINK = '([^'\n]+)'/);
+ assert.ok(canonical);assert.equal(canonical[1],sheet);
+ const all=h.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)||[];
+ assert.ok(all.some(x=>x.includes('formatx-p0-first-paint-r490.css')&&x.includes('media="(min-width:901px)"')));
+ console.log('R2575 responsive CSS priority parity: PASS matching high-priority hint, automatic stylesheet priority, unchanged media and href');
+}
