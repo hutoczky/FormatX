@@ -24,13 +24,27 @@ const ROOT=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
     const page=await context.newPage();
     const faults=[];
     page.on('pageerror',e=>faults.push(String(e)));
-    // The real normal site: no forced archive, no artificial scroll, no
-    // Lighthouse bypass. Returning visitors must see the first original
-    // native HTML chapter as soon as the living core finishes loading.
+    // Real normal URL: preserve the painted home until trusted visitor intent
+    // (R2220), then verify the original native folio through a real wheel input.
+    // No forced archive, synthetic DOM event or Lighthouse bypass.
     await page.goto(ROOT+'?r2054-normal-entry='+c.label,{
       waitUntil:'domcontentloaded',timeout:60000
     });
     try {
+      await page.waitForFunction(()=>{
+        const data=document.documentElement.dataset;
+        return data.fxArchiveExperience==='ready'&&data.fxArchiveCinema==='home'&&data.fxArchiveIdleFirstSyncR2235==='complete';
+      },null,{timeout:48000});
+      const home=await page.evaluate(()=>({
+        engagement:document.documentElement.dataset.fxArchiveEngagementR2220,
+        active:document.querySelectorAll('[data-fx-cinema-panel-active="true"]').length,
+        heroVisible:!!document.querySelector('#hero .hero-copy')?.getClientRects().length
+      }));
+      assert.equal(home.engagement,'awaiting-visitor');
+      assert.equal(home.active,0,'No unsolicited cinematic takeover');
+      assert.ok(home.heroVisible,'Original hero must remain visible before intent');
+      await page.mouse.move(Math.floor(c.w/2),Math.floor(c.h/2));
+      await page.mouse.wheel(0,Math.round(c.h*.65));
       await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active',
         null,{timeout:48000});
     } catch (error) {

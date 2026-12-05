@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1252,16 +1252,23 @@
   // R2497: build paired 3D strands around the physical transfer axis.
   // The helix opens from the MAG and converges on the same native folio.
   // Its phase is driven by document progress, never a competing RAF clock.
-  function transferHelix(from,to,t,phase,strand){
+  function transferHelix(from,to,t,phase,strand,basis=transferHelixBasis(from,to)){
+    const {u,v}=basis;
+    const radius=.145*Math.sin(Math.PI*t)**2;
+    const angle=2*Math.PI*(t*1.25-phase)+strand*Math.PI;
+    const c=Math.cos(angle),sn=Math.sin(angle);
+    return from.map((x,j)=>x+(to[j]-x)*t+radius*(u[j]*c+v[j]*sn));
+  }
+  // R2565: one exact axis basis per transfer frame, shared by both strands
+  // and all four bridges. Never retain it across endpoints or scroll frames.
+  function transferHelixBasis(from,to){
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];
     const length=Math.hypot(dx,dy,dz)||1;
     const axis=[dx/length,dy/length,dz/length];
     const horizontal=Math.hypot(axis[0],axis[2]);
     const u=horizontal>1e-6?[-axis[2]/horizontal,0,axis[0]/horizontal]:[1,0,0];
     const v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];
-    const radius=.145*Math.sin(Math.PI*t)**2;
-    const angle=2*Math.PI*(t*1.25-phase)+strand*Math.PI;
-    return from.map((x,j)=>x+(to[j]-x)*t+radius*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle)));
+    return {u,v};
   }
   // R2498: an independent holographic DNA chamber, not a short transfer cable.
   // Three-dimensional opposite-phase strands, base bridges and orbital cage
@@ -2209,16 +2216,21 @@ void main(){
             return q*q*q*a+3*q*q*t*b+3*q*t*t*d+t*t*t*e;
           };
           const samples=filamentSamples(from,to,side,segments,alpha,transmission);
+          const helixBasis=dnaTransfer?transferHelixBasis(from,to):null;
+          const transferPhase=transmission[0]+travel*.35;
           const batched=typeof gl.drawArraysInstanced==='function'&&segments*strands<=18;
           for(let strand=0;strand<strands;strand++){
             const dy=filamentStrandOffset(strand,strands);
             let prev=null;
             for(let k=0;k<=segments;k++){
               const sample=samples[k],t=sample.t;
-              const wave=filamentWave(t,transmission[0]+travel*.35,strand,strands);
-              const point=dnaTransfer?transferHelix(from,to,t,transmission[0]+travel*.35,strand):
-                [sample.x+wave[0],
-                bezier(from[1]+dy,from[1]+dy+.27,to[1]+dy+.31,to[1]+dy,t)+wave[1],sample.z];
+              let point;
+              if(dnaTransfer)point=transferHelix(from,to,t,transferPhase,strand,helixBasis);
+              else{
+                const wave=filamentWave(t,transferPhase,strand,strands);
+                point=[sample.x+wave[0],
+                  bezier(from[1]+dy,from[1]+dy+.27,to[1]+dy+.31,to[1]+dy,t)+wave[1],sample.z];
+              }
               if(prev){
                 const thickness=.010+strand*.001;
                 const pose=filamentPose(prev,point,thickness);
@@ -2234,8 +2246,7 @@ void main(){
           // 2*7+4=18 instances: the existing single draw and buffer budget.
           if(dnaTransfer){
             for(const q of [.2,.4,.6,.8]){
-              const phase=transmission[0]+travel*.35;
-              const a=transferHelix(from,to,q,phase,0),b=transferHelix(from,to,q,phase,1);
+              const a=transferHelix(from,to,q,transferPhase,0,helixBasis),b=transferHelix(from,to,q,transferPhase,1,helixBasis);
               this.packFilament(filamentCount++,filamentPose(a,b,.007),.007,alpha*.42);
             }
           }

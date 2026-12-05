@@ -144,3 +144,25 @@ assert.ok(old.batches!==fresh.batches&&old.projector!==fresh.projector);
 assert.deepEqual(old,fresh);
 assert.ok(s.includes('this.hologramGeometry.clear()'));
 console.log('R2507 exact hologram cache parity: PASS '+exactSamples+' samples');
+
+/* R2565: frozen original vs shared per-frame axis, exact coordinates. */
+{
+ const begin=s.indexOf('  function transferHelix('),end=s.indexOf('  // R2498:',begin);
+ const {transferHelix:current,transferHelixBasis:basis}=new Function(s.slice(begin,end)+'return {transferHelix,transferHelixBasis};')();
+ const previous=new Function("  function transferHelix(from,to,t,phase,strand){\n    const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2];\n    const length=Math.hypot(dx,dy,dz)||1;\n    const axis=[dx/length,dy/length,dz/length];\n    const horizontal=Math.hypot(axis[0],axis[2]);\n    const u=horizontal>1e-6?[-axis[2]/horizontal,0,axis[0]/horizontal]:[1,0,0];\n    const v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];\n    const radius=.145*Math.sin(Math.PI*t)**2;\n    const angle=2*Math.PI*(t*1.25-phase)+strand*Math.PI;\n    return from.map((x,j)=>x+(to[j]-x)*t+radius*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle)));\n  }\n"+'return transferHelix;')();
+ let points=0,frames=0;
+ const endpoints=[[[0,0,0],[0,0,0]],[[0,0,0],[0,2,0]],[[0,0,0],[0,-2,0]],[[0,0,0],[1e-9,1,1e-9]],[[-.16,.02,.56],[1,.1,2.24]],[[-1.2,3,-.4],[2,-1,-3]]];
+ for(const [from,to] of endpoints)for(let p=0;p<=100;p++){
+   const phase=p/100,shared=basis(from,to);
+   for(const strand of [0,1])for(const q of [...Array.from({length:8},(_,k)=>k/7),.2,.4,.6,.8]){
+     const a=previous(from,to,q,phase,strand),b=current(from,to,q,phase,strand,shared);
+     for(let j=0;j<3;j++)assert.ok(Object.is(a[j],b[j]),'coordinate mismatch');
+     points++;
+   }
+   frames++;
+ }
+ assert.ok(s.includes('const helixBasis=dnaTransfer?transferHelixBasis(from,to):null;'));
+ assert.ok(s.includes('transferHelix(from,to,t,transferPhase,strand,helixBasis)'));
+ assert.ok(s.includes('transferHelix(from,to,q,transferPhase,0,helixBasis)'));
+ console.log('R2565 exact DNA basis: PASS '+points+' points, '+frames+' frames; 24 axis bases -> 1 per DNA frame');
+}
