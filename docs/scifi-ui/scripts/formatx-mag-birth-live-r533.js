@@ -714,6 +714,7 @@
   }
 
   function syncTarget(force=false) {
+    if(finished)return;
     const now = performance.now();
     if (!force && now-lastTargetSync < 180) return;
     lastTargetSync = now;
@@ -833,7 +834,7 @@
   }
 
   function startR649Fallback(){
-    if(filmRendererFallbackStarted || filmRenderer || !(canvas instanceof HTMLCanvasElement))return;
+    if(finished || filmRendererFallbackStarted || filmRenderer || !(canvas instanceof HTMLCanvasElement))return;
     filmRendererFallbackStarted=true;
     if(ROOT.dataset.fxMagBirthR1545==='software-webgl-reference-film-fallback')softwareFallbackActive=true;
     ROOT.dataset.fxMagBirthFallbackPolicyR1730=softwareFallbackActive
@@ -859,6 +860,7 @@
   }
 
   function ensureThreeOwner(){
+    if(finished)return;
     if(window.FormatXMagGenesisThreeR1360?.attach)return;
     if(threeOwnerRequested)return;
     threeOwnerRequested=true;
@@ -873,10 +875,12 @@
     script.async=true;
     script.dataset.fxMagGenesisLazyR1608='true';
     script.addEventListener('load',()=>{
+      if(finished)return;
       ROOT.dataset.fxMagBirthThreeLoaderR1608='lazy-owner-loaded';
       sizeCanvas();
     },{once:true});
     script.addEventListener('error',()=>{
+      if(finished)return;
       ROOT.dataset.fxMagBirthThreeLoaderR1608='lazy-owner-failed';
       startR649Fallback();
     },{once:true});
@@ -885,7 +889,7 @@
   }
 
   function sizeCanvas() {
-    if (!(canvas instanceof HTMLCanvasElement)) return;
+    if (finished || !(canvas instanceof HTMLCanvasElement)) return;
     syncTarget(true);
     if(AUTOMATION && FORCE && !VISUAL_PROOF){
       ROOT.dataset.fxMagBirthRendererR1360='automation-handoff-lightweight';
@@ -950,6 +954,7 @@
           return null;
         }).catch(error=>{
           filmRendererPromise=null;
+          if(finished)return;
           ROOT.dataset.fxMagBirthRendererR1360='threejs-error-r649-fallback';
           ROOT.dataset.fxMagBirthRendererR1450='three-error-fallback';
           console.error('FormatX R1360 intro attach failed:',error);
@@ -1044,6 +1049,7 @@
     try { cancelAnimationFrame(interactionMoveRaf); } catch (_) {}
     interactionMoveRaf=0;pendingInteraction=null;pendingRendererInteraction=null;
     try { interactionController.abort(); } catch (_) {}
+    clearTimeout(orientationTimer);orientationTimer=0;
     try { clearTimeout(frameTimer); } catch (_) {}
     frameTimer=0;
     try { clearTimeout(exitTimer); } catch (_) {}
@@ -1400,6 +1406,7 @@
      Move/drag is RAF-coalesced; semantic events are one-shot impulses. The
      AbortController guarantees that the intro leaves zero input work behind. */
   const interactionController=new AbortController();
+  let orientationTimer=0;
   const interactionOptions={passive:true,signal:interactionController.signal};
   let interactionMoveRaf=0;
   let pendingInteraction=null;
@@ -1475,17 +1482,22 @@
   addEventListener('pointerleave',event=>feedInteraction('leave',event,{strength:.18}),interactionOptions);
   addEventListener('resize',()=>semanticInteraction('resize',.30),interactionOptions);
   addEventListener('orientationchange',()=>semanticInteraction('orientation',.52),interactionOptions);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)semanticInteraction('visibility-return',.38);},{passive:true});
+  // R2581: the cinematic is a one-shot owner. All global listeners leave
+  // with the film, and a delayed resize/load cannot revive a disposed scene.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)semanticInteraction('visibility-return',.38);},interactionOptions);
 
-  skip.addEventListener('click',()=>finish('user-skip'));
+  skip.addEventListener('click',()=>finish('user-skip'),{signal:interactionController.signal});
   addEventListener('formatx:real3dready',()=>{
     locateStage();
     syncTarget(true);
     coreApi=window.FormatXLivingCore||window.FormatXCoreMobileV69||coreApi;
-  },{passive:true});
-  addEventListener('resize',()=>{sizeCanvas();syncTarget(true);},{passive:true});
-  addEventListener('orientationchange',()=>setTimeout(()=>syncTarget(true),120),{passive:true});
-  addEventListener('pagehide',()=>finish('pagehide'),{once:true});
+  },interactionOptions);
+  addEventListener('resize',()=>sizeCanvas(),interactionOptions);
+  addEventListener('orientationchange',()=>{
+    clearTimeout(orientationTimer);
+    orientationTimer=setTimeout(()=>{orientationTimer=0;syncTarget(true);},120);
+  },interactionOptions);
+  addEventListener('pagehide',()=>finish('pagehide'),{once:true,signal:interactionController.signal});
 
   start();
 })();
