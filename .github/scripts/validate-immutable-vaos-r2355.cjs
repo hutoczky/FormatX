@@ -43,3 +43,43 @@ assert.ok(src.includes('gl.useProgram(this.program);this.boundMesh=null;'));
 assert.ok(src.includes('gl.bindBuffer(gl.ARRAY_BUFFER,this.panel.buffer);'));
 assert.ok(!src.includes('gl.bindVertexArray(this.vao)'));
 console.log('R2355 six static VAOs: 18 one-time pointer definitions; zero repeated definitions across 600 draws; disposal and partial-failure recovery PASS');
+
+/* R2552: actual programFor and constructor failure ownership. */
+{
+ const Actual=make('high',geometry,geometry,geometry,geometry,geometry);
+ function failureGL(failure){
+  const live={shader:new Set(),program:new Set(),buffer:new Set(),vao:new Set()};
+  let shaderN=0,bufferN=0,uploadN=0,vaoN=0;
+  const priorVao={},priorBuffer={};let vao=priorVao,buffer=priorBuffer;
+  const alloc=(kind,n)=>{const o={kind,n};live[kind].add(o);return o;};
+  const release=(kind,o)=>assert.ok(live[kind].delete(o),'duplicate/unknown delete '+kind);
+  const gl={ARRAY_BUFFER:1,ARRAY_BUFFER_BINDING:2,VERTEX_ARRAY_BINDING:3,FLOAT:4,STATIC_DRAW:5,
+   VERTEX_SHADER:6,FRAGMENT_SHADER:7,COMPILE_STATUS:8,LINK_STATUS:9,
+   getParameter:k=>k===2?buffer:vao,
+   createShader:()=>++shaderN===failure.shaderNull?null:alloc('shader',shaderN),
+   shaderSource(){},compileShader(){},getShaderParameter:s=>s.n!==failure.shaderFail,getShaderInfoLog:()=> 'shader fail',
+   deleteShader:s=>release('shader',s),createProgram:()=>failure.programNull?null:alloc('program',1),
+   attachShader(){},bindAttribLocation(){},linkProgram(){},getProgramParameter:()=>!failure.linkFail,getProgramInfoLog:()=> 'link fail',
+   deleteProgram:p=>release('program',p),
+   createBuffer:()=>++bufferN===failure.bufferNull?null:alloc('buffer',bufferN),
+   bindBuffer:(_,b)=>{buffer=b;},bufferData(){if(++uploadN===failure.uploadFail)throw Error('upload fail');},
+   deleteBuffer:b=>release('buffer',b),
+   createVertexArray:()=>++vaoN===failure.vaoNull?null:alloc('vao',vaoN),
+   bindVertexArray:v=>{vao=v;},deleteVertexArray:v=>release('vao',v),
+   enableVertexAttribArray(){},vertexAttribPointer(){},getUniformLocation:()=>null};
+  return {gl,live,check(){assert.equal(vao,priorVao);assert.equal(buffer,priorBuffer);}};
+ }
+ const cases=[{shaderNull:1},{shaderNull:2},{shaderFail:1},{shaderFail:2},{programNull:true},{linkFail:true}];
+ for(let i=1;i<=6;i++)cases.push({bufferNull:i},{uploadFail:i},{vaoNull:i});
+ for(const failure of cases){
+  const f=failureGL(failure);
+  assert.throws(()=>new Actual(f.gl));
+  f.check();
+  for(const set of Object.values(f.live))assert.equal(set.size,0);
+ }
+ const f=failureGL({});const scene=new Actual(f.gl);
+ f.check();assert.equal(f.live.shader.size,0);assert.equal(f.live.program.size,1);
+ assert.equal(f.live.buffer.size,6);assert.equal(f.live.vao.size,6);
+ scene.dispose();for(const set of Object.values(f.live))assert.equal(set.size,0);
+ console.log('R2552 archive GPU rollback: PASS '+cases.length+' failure cases and successful lifecycle; exact binding restoration');
+}

@@ -1319,29 +1319,31 @@
   class MAGScene {
     constructor(gl){
       this.gl=gl;
-      this.program=this.programFor(gl);
       const previousBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
-      this.box=this.buffer(cubeGeometry());
-      this.reactor=this.buffer(reactorGeometry());
-      this.room=this.buffer(corridorRoomGeometry());
-      this.panelDetail=quality==='high';
-      this.panel=this.buffer(panelGeometry(this.panelDetail));
-      this.shadowPanel=this.buffer(panelGeometry(false,true));
-      this.filament=this.buffer(filamentTubeGeometry());
-      this.filamentPositions=new Float32Array(18*4);
-      this.filamentTransforms=new Float32Array(18*4);
-      // R2508: no hologram allocation until the first actual rotor draw.
-      this.hologramGeometry=null;
-      this.uniform={};
-      for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
-        this.uniform[name]=gl.getUniformLocation(this.program,name);
-      }
-      // R2355: immutable per-mesh VAOs capture the three vertex layouts
-      // once. Panel detail changes replace data in the SAME buffer object.
-      // Keep the shared core renderer's prior GL binding intact at setup.
-      this.meshVaos=new Map();
       const previousVao=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+      this.meshVaos=new Map();
+      const allocated=[];
+      const allocate=data=>{const mesh=this.buffer(data);allocated.push(mesh);return mesh;};
+      this.program=null;
       try{
+        this.program=this.programFor(gl);
+        this.box=allocate(cubeGeometry());
+        this.reactor=allocate(reactorGeometry());
+        this.room=allocate(corridorRoomGeometry());
+        this.panelDetail=quality==='high';
+        this.panel=allocate(panelGeometry(this.panelDetail));
+        this.shadowPanel=allocate(panelGeometry(false,true));
+        this.filament=allocate(filamentTubeGeometry());
+        this.filamentPositions=new Float32Array(18*4);
+        this.filamentTransforms=new Float32Array(18*4);
+        // R2508: no hologram allocation until the first actual rotor draw.
+        this.hologramGeometry=null;
+        this.uniform={};
+        for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
+          this.uniform[name]=gl.getUniformLocation(this.program,name);
+        }
+        // R2355: immutable per-mesh VAOs; R2552: one rollback owner for
+        // every allocation, including failures before VAO creation.
         for(const mesh of [this.box,this.reactor,this.room,this.panel,this.shadowPanel,this.filament]){
           const vao=gl.createVertexArray();
           if(!vao)throw new Error('VAO unavailable');
@@ -1355,8 +1357,8 @@
       }catch(error){
         for(const vao of this.meshVaos.values())gl.deleteVertexArray(vao);
         this.meshVaos.clear();
-        for(const mesh of [this.box,this.reactor,this.room,this.panel,this.shadowPanel,this.filament])gl.deleteBuffer(mesh.buffer);
-        gl.deleteProgram(this.program);
+        for(const mesh of allocated)gl.deleteBuffer(mesh.buffer);
+        if(this.program)gl.deleteProgram(this.program);
         throw error;
       }finally{
         gl.bindVertexArray(previousVao);
@@ -1840,19 +1842,37 @@ void main(){
  }
  outColor=vec4(col,clamp(a*vInstanceOpacity,0.0,1.0));
 }`;
+      // R2552: own partially constructed shader/program objects until link succeeds.
+      const shaders=[];
+      let p=null,linked=false;
       const shader=(type,source)=>{
-        const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
-        if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(e);}
+        const s=gl.createShader(type);
+        if(!s)throw new Error('Shader unavailable');
+        shaders.push(s);
+        gl.shaderSource(s,source);gl.compileShader(s);
+        if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));
         return s;
       };
-      const v=shader(gl.VERTEX_SHADER,vert),f=shader(gl.FRAGMENT_SHADER,frag);
-      const p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);
-      gl.bindAttribLocation(p,0,'aPosition');gl.bindAttribLocation(p,1,'aNormal');gl.bindAttribLocation(p,2,'aUv');
-      gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);
-      if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const e=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw new Error(e);}
-      return p;
+      try{
+        const v=shader(gl.VERTEX_SHADER,vert),f=shader(gl.FRAGMENT_SHADER,frag);
+        p=gl.createProgram();
+        if(!p)throw new Error('Program unavailable');
+        gl.attachShader(p,v);gl.attachShader(p,f);
+        gl.bindAttribLocation(p,0,'aPosition');gl.bindAttribLocation(p,1,'aNormal');gl.bindAttribLocation(p,2,'aUv');
+        gl.linkProgram(p);
+        if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+        linked=true;return p;
+      }finally{
+        for(const s of shaders)gl.deleteShader(s);
+        if(p&&!linked)gl.deleteProgram(p);
+      }
     }
-    buffer(data){const gl=this.gl,b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/8};}
+    buffer(data){
+      const gl=this.gl,b=gl.createBuffer();
+      if(!b)throw new Error('Buffer unavailable');
+      try{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return{buffer:b,count:data.length/8};}
+      catch(error){gl.deleteBuffer(b);throw error;}
+    }
     mesh(mesh,pos,size,color,rot=0,alpha=1,bend=0,cam=[0,0,0],fiber=false,tilt=0,shadow=false,vertexCount=mesh.count,instances=0){
       const gl=this.gl;
       if(this.boundMesh!==mesh){
