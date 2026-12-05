@@ -1,0 +1,71 @@
+name: FormatX disaster recovery backup
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/formatx-disaster-backup.yml'
+  schedule:
+    - cron: '17 3 * * *'
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+concurrency:
+  group: formatx-disaster-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Create full Git mirror and verify restoration
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          base="$RUNNER_TEMP/formatx-dr"
+          out="$base/backup"
+          mirror="$base/FormatX.git"
+          restored="$base/restored.git"
+          mkdir -p "$out/metadata" "$out/releases"
+          git clone --mirror "https://github.com/$GITHUB_REPOSITORY.git" "$mirror"
+          sha="$(git -C "$mirror" rev-parse refs/heads/master)"
+          git -C "$mirror" fsck --full --no-dangling
+          git -C "$mirror" for-each-ref --format='%(objectname) %(refname)' > "$out/metadata/git-refs.txt"
+          git -C "$mirror" bundle create "$out/FormatX.bundle" --all
+          git clone --mirror "$out/FormatX.bundle" "$restored"
+          git -C "$restored" fsck --full --no-dangling
+          git -C "$restored" for-each-ref --format='%(objectname) %(refname)' > "$base/restored-refs.txt"
+          cmp "$out/metadata/git-refs.txt" "$base/restored-refs.txt"
+          git -C "$mirror" archive --format=tar.gz --prefix=FormatX/ -o "$out/FormatX-master.tar.gz" "$sha"
+          if git -C "$mirror" lfs ls-files --all | grep -q .; then
+            git -C "$mirror" lfs fetch --all origin
+            tar -C "$mirror" -czf "$out/FormatX-lfs-objects.tar.gz" lfs/objects
+          fi
+          gh api "repos/$GITHUB_REPOSITORY" > "$out/metadata/repository.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$out/metadata/releases.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" > "$out/metadata/issues-and-prs.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=all&per_page=100" > "$out/metadata/pull-requests.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/comments?per_page=100" > "$out/metadata/issue-comments.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/comments?per_page=100" > "$out/metadata/review-comments.json"
+          jq -r '.[][] | select(.assets|length>0) | .tag_name' "$out/metadata/releases.json" |
+            while IFS= read -r tag; do
+              dest="$out/releases/$tag"
+              mkdir -p "$dest"
+              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dest" --pattern '*'
+            done
+          printf '%s\n' "$sha" > "$out/MASTER-SHA.txt"
+          printf '%s\n' 'Git bundle contains all mirrored refs. Restore with git clone --mirror FormatX.bundle FormatX.git and verify git fsck --full. Master source tarball is a convenience snapshot. Release binaries and public issue/PR metadata are separate. Secrets, external service configuration and transient Actions artifacts are not included.' > "$out/RESTORE.txt"
+          (cd "$out"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS; sha256sum -c SHA256SUMS)
+          echo "FORMATX_BACKUP_VERIFIED sha=$sha refs=$(wc -l < "$out/metadata/git-refs.txt")"
+      - name: Upload verified backup package
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatx-disaster-backup
+          path: ${{ runner.temp }}/formatx-dr/backup/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
