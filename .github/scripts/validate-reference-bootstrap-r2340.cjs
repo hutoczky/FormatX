@@ -101,3 +101,32 @@ const missing=setup();missing.group.nodes['.fx-reference-pause']=new E();
 assert.deepEqual(run(after,missing,false),{result:false,styleReads:0,rectReads:0});
 console.log('R2529 equivalent header health: PASS '+cases+' scenarios, '+saved+' unnecessary rect reads eliminated in fixture');
 }
+
+/* R2561: canonical class repair, exact order and no redundant writes. */
+{
+ const start=controls.indexOf('function addClasses('),end=controls.indexOf('function canonicalMenu(',start);
+ assert.ok(start>=0&&end>start);
+ const add=new Function(controls.slice(start,end)+'return addClasses;')();
+ function fixture(initial){
+   const values=[...initial];let writes=0;
+   return {values,get writes(){return writes;},classList:{contains:token=>values.includes(token),add(...tokens){writes++;for(const token of tokens)if(!values.includes(token))values.push(token);}}};
+ }
+ let cases=0;
+ for(const tokens of [['fx-reference-menu-button','fx-control-owner-r264'],['fx-control-owner-r264'],['fx-reference-controls-r264'],['fx-reference-rail-r264']]){
+   for(const initial of [[],['custom'],[tokens[0],'custom'],['custom',...tokens],['custom',...tokens.slice().reverse()]]){
+     const old=fixture(initial),current=fixture(initial);
+     for(let i=0;i<1000;i++){old.classList.add(...tokens);add(current,...tokens);}
+     assert.deepEqual(current.values,old.values);
+     assert.equal(old.writes,1000);
+     assert.equal(current.writes,tokens.every(t=>initial.includes(t))?0:1);
+     const missing=tokens[0],at=current.values.indexOf(missing);current.values.splice(at,1);
+     old.values.splice(old.values.indexOf(missing),1);
+     old.classList.add(...tokens);add(current,...tokens);
+     assert.deepEqual(current.values,old.values);
+     cases++;
+   }
+ }
+ for(const token of ["addClasses(current,'fx-reference-menu-button','fx-control-owner-r264')","addClasses(lang,'fx-control-owner-r264')","addClasses(mag,'fx-control-owner-r264')","addClasses(controls,'fx-reference-controls-r264')","addClasses(rail,'fx-reference-rail-r264')","addClasses(sound,'fx-control-owner-r264')"])assert.ok(controls.includes(token));
+ assert.ok(controls.includes('&&healthy(hero,mobile)'));
+ console.log('R2561 canonical class no-op: PASS '+cases+' scenarios, 20000 reconciliation calls, missing class repair and exact token order');
+}
