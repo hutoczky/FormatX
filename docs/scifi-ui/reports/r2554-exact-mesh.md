@@ -1,0 +1,3 @@
+# R2554 — exact native archive mesh generation
+
+R2553 release, award and performance contracts passed; Lighthouse desktop median 91 (simulated LCP 1919.509ms, TBT 37.5ms, CLS 0.001639), mobile 91 (LCP 1385.76ms, TBT 297.869ms). Mobile readiness dispatch 71.7–108.2ms. R2554 builds one identical reactor housing per ring rather than once per edge (24 to 3), and generates panel meshes directly in correctly sized Float32Array streams using shared exact grid coordinates. Preserves vertex order, topology, normals, UVs and float32 bits. Existing planar/filament tests and exact frozen-reference comparisons passed. No shader, render quality or audit thresholds changed. Actual browser speed improvement and new CI remain unverified.

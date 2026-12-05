@@ -880,10 +880,11 @@
     const cube=cubeGeometry(),data=[];
     for(let ring=0;ring<3;ring++){
       const radius=2.26+ring*.12,z=-2.3+ring*1.05;
+      // R2554: all eight edges of this ring share the exact same housing.
+      const length=2*radius*Math.tan(Math.PI/8);
+      const housing=reactorHousing(.19,length,.23,.035);
       for(let edge=0;edge<8;edge++){
         const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);
-        const length=2*radius*Math.tan(Math.PI/8);
-        const housing=reactorHousing(.19,length,.23,.035);
         for(let i=0;i<housing.length;i+=8){
           const x=housing[i]+radius,y=housing[i+1];
           data.push(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,
@@ -1149,12 +1150,24 @@
   }
   function panelGeometry(detail,flat=false){
     // R2335: the analytical planar shadow only needs its four UV corners.
-    const u=flat?1:detail?20:10,v=flat?1:detail?16:9,data=[];
+    const u=flat?1:detail?20:10,v=flat?1:detail?16:9;
+    // R2554: retain the exact non-indexed triangle order and float32
+    // conversion while avoiding per-vertex arrays and growable streams.
+    const data=new Float32Array(u*v*6*8);
+    const columns=Array.from({length:u+1},(_,x)=>{const p=x/u;return [(p-.5)*1.55,p];});
+    const rows=Array.from({length:v+1},(_,y)=>{const p=y/v;return [(p-.5)*1.06,p];});
+    let i=0;
+    const emit=(x,y)=>{
+      const c=columns[x],r=rows[y];
+      data[i++]=c[0];data[i++]=r[0];data[i++]=0;
+      data[i++]=0;data[i++]=0;data[i++]=1;
+      data[i++]=c[1];data[i++]=r[1];
+    };
     for(let y=0;y<v;y++)for(let x=0;x<u;x++){
-      const point=(xx,yy)=>{const px=xx/u,py=yy/v;return [(px-.5)*1.55,(py-.5)*1.06,0,0,0,1,px,py];};
-      for(const p of [point(x,y),point(x+1,y),point(x+1,y+1),point(x,y),point(x+1,y+1),point(x,y+1)])data.push(...p);
+      emit(x,y);emit(x+1,y);emit(x+1,y+1);
+      emit(x,y);emit(x+1,y+1);emit(x,y+1);
     }
-    return new Float32Array(data);
+    return data;
   }
   // R2335: strand offsets only affect Y. Share X/Z and the identical
   // photonic envelope across all parallel strands, preserving draw order.

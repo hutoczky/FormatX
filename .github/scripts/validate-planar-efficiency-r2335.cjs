@@ -32,3 +32,31 @@ for(const segments of [2,3,4,6])for(const side of [-1,1])for(let i=0;i<=100;i++)
  }
 }
 console.log('R2335 two-triangle planar shadow and identical filament samples: PASS '+count);
+
+/* R2554: exact archive mesh streams and actual housing construction counts. */
+{
+ const start=s.indexOf('  function cubeGeometry()'),end=s.indexOf('  // Ring 2 fades first',start);
+ assert.ok(start>=0&&end>start);
+ const current=s.slice(start,end);
+ const reference=current.replace(current.slice(current.indexOf('  function reactorGeometry(){')),"  function reactorGeometry(){\n    const cube=cubeGeometry(),data=[];\n    for(let ring=0;ring<3;ring++){\n      const radius=2.26+ring*.12,z=-2.3+ring*1.05;\n      for(let edge=0;edge<8;edge++){\n        const angle=(edge+.5)*Math.PI/4,ca=Math.cos(angle),sa=Math.sin(angle);\n        const length=2*radius*Math.tan(Math.PI/8);\n        const housing=reactorHousing(.19,length,.23,.035);\n        for(let i=0;i<housing.length;i+=8){\n          const x=housing[i]+radius,y=housing[i+1];\n          data.push(x*ca-y*sa,x*sa+y*ca,housing[i+2]+z,\n            housing[i+3]*ca-housing[i+4]*sa,housing[i+3]*sa+housing[i+4]*ca,housing[i+5],.25,2+ring+edge/16);\n        }\n        // Separate emissive inlay, above the entry face of the solid metal.\n        for(let i=0;i<cube.length;i+=8){\n          const x=cube[i]*.035+radius-.045,y=cube[i+1]*length*.88;\n          data.push(x*ca-y*sa,x*sa+y*ca,cube[i+2]*.034+z+.13,\n            cube[i+3]*ca-cube[i+4]*sa,cube[i+3]*sa+cube[i+4]*ca,cube[i+5],.85,2+ring+edge/16);\n        }\n      }\n    }\n    return new Float32Array(data);\n  }\n");
+ function run(code){
+   let count=0;
+   const source=code.replace('  function reactorHousing(width,span,depth,bevel){','  function reactorHousing(width,span,depth,bevel){\n    count++;');
+   return new Function('let count=0;'+source+'const mesh=reactorGeometry();return {mesh,count};')();
+ }
+ const original=run(reference),optimized=run(current);
+ const equalBits=(a,b)=>{
+   assert.equal(a.byteLength,b.byteLength);
+   const aa=new Uint32Array(a.buffer,a.byteOffset,a.length),bb=new Uint32Array(b.buffer,b.byteOffset,b.length);
+   for(let i=0;i<aa.length;i++)assert.equal(aa[i],bb[i],'float32 bits at '+i);
+ };
+ equalBits(original.mesh,optimized.mesh);
+ assert.equal(original.count,24);assert.equal(optimized.count,3);
+ const oldPanel=new Function("  function panelGeometry(detail,flat=false){\n    // R2335: the analytical planar shadow only needs its four UV corners.\n    const u=flat?1:detail?20:10,v=flat?1:detail?16:9,data=[];\n    for(let y=0;y<v;y++)for(let x=0;x<u;x++){\n      const point=(xx,yy)=>{const px=xx/u,py=yy/v;return [(px-.5)*1.55,(py-.5)*1.06,0,0,0,1,px,py];};\n      for(const p of [point(x,y),point(x+1,y),point(x+1,y+1),point(x,y),point(x+1,y+1),point(x,y+1)])data.push(...p);\n    }\n    return new Float32Array(data);\n  }\n"+'return panelGeometry;')();
+ let bytes=optimized.mesh.byteLength,vertices=optimized.mesh.length/8;
+ for(const detail of [false,true])for(const flat of [false,true]){
+   const old=oldPanel(detail,flat),now=panelGeometry(detail,flat);
+   equalBits(old,now);bytes+=now.byteLength;vertices+=now.length/8;
+ }
+ console.log('R2554 exact archive mesh: PASS '+vertices+' vertices, '+bytes+' bytes; housing builds '+original.count+' -> '+optimized.count);
+}
