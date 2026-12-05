@@ -444,6 +444,8 @@
         (facet<2.0?(mobile?.985:(software?.94:.90)):
         (software?.95:(mobile?.985:(constrained?.972:.978))));
       const faceWeight=1-smoothWeight;
+      // R2589: reuse the exact weighted face normal across its three corners.
+      const faceX=crystalNormal[0]*faceWeight,faceY=crystalNormal[1]*faceWeight,faceZ=crystalNormal[2]*faceWeight;
       for(let index=0;index<3;index++){
         const item=vertices[index];
         // R2518: fixed-width scalar emission avoids spread iterators in the
@@ -453,9 +455,9 @@
         sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);
         const smoothNormal=item.crystalNormal||crystalNormal;
         // R2519: same normalization, no temporary hybrid vectors.
-        const hx=smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight;
-        const hy=smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight;
-        const hz=smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight;
+        const hx=smoothNormal[0]*smoothWeight+faceX;
+        const hy=smoothNormal[1]*smoothWeight+faceY;
+        const hz=smoothNormal[2]*smoothWeight+faceZ;
         const hLength=Math.hypot(hx,hy,hz)||1;
         crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);
         uvs.push(item.uv[0],item.uv[1]);
@@ -828,14 +830,15 @@
         [vertices[1],vertices[2]]=[vertices[2],vertices[1]];
         nx=-nx;ny=-ny;nz=-nz;
       }
+      const faceX=nx*.22,faceY=ny*.22,faceZ=nz*.22;
       for(let index=0;index<3;index++){
         const item=vertices[index],smooth=item.crystalNormal;
         sphere.push(item.sphere[0],item.sphere[1],item.sphere[2]);
         crystal.push(item.crystal[0],item.crystal[1],item.crystal[2]);
         sphereNormals.push(item.sphereNormal[0],item.sphereNormal[1],item.sphereNormal[2]);
-        const hx=(smooth?smooth[0]:nx)*.78+nx*.22;
-        const hy=(smooth?smooth[1]:ny)*.78+ny*.22;
-        const hz=(smooth?smooth[2]:nz)*.78+nz*.22;
+        const hx=(smooth?smooth[0]:nx)*.78+faceX;
+        const hy=(smooth?smooth[1]:ny)*.78+faceY;
+        const hz=(smooth?smooth[2]:nz)*.78+faceZ;
         const hLength=Math.hypot(hx,hy,hz)||1;
         crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);
         uvs.push(item.uv[0],item.uv[1]);
