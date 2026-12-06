@@ -1453,3 +1453,25 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2593 private face-normal scratch: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
+
+// R2595: repeated shape synchronization must preserve state and actual responses.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-core-shapeshifter-r337.js','utf8');
+ const current=source;
+ const previous=current.replace(/if\(root\.dataset\.(fxCoreShapeR337|fxCoreShapeModeR413|fxCoreLivingControlR1717|fxCoreShapeshifterR337)!==[^;\n]+?\)root\.dataset\.\1=/g,'root.dataset.$1=');
+ assert.notEqual(current,previous);
+ function run(source){
+ let writes=0,events={},calls=[],store={},micro=[],buttonWrites=0;const data=new Proxy({}, {set(o,k,v){writes++;o[k]=String(v);return true;}});
+ class E{closest(){return this;}}class B extends E{constructor(){super();this.dataset={};this.title="";this.attrs={};}getAttribute(k){return this.attrs[k]||null;}setAttribute(k,v){buttonWrites++;this.attrs[k]=v;}}
+ const button=new B(),root={dataset:data,lang:"hu"},window={FormatXLivingCore:{setShape:(...v)=>calls.push(v),physiology:(...v)=>calls.push(v)}};
+ const document={documentElement:root,querySelector:q=>q.includes("link")?{}:button,addEventListener:(k,fn)=>events[k]=fn};
+ new Function("document","window","HTMLButtonElement","Element","addEventListener","queueMicrotask","sessionStorage",source)(document,window,B,E,(k,fn)=>events[k]=fn,fn=>micro.push(fn),{setItem:(k,v)=>store[k]=v});
+ for(let i=0;i<1000;i++){events.click({target:button,preventDefault(){},stopImmediatePropagation(){}});while(micro.length)micro.shift()();events["formatx:coreshapechange"]({detail:{shape:"organism"}});if(i%10===0)events["formatx:real3dready"]();}
+ root.lang="en";events["formatx:languagechange"]();data.fxCoreShapeR337="invalid";window.FormatXCoreShapeR337.set("organism");
+ return {writes,state:{...data},calls,store,button:button.attrs,title:button.title,buttonWrites};
+}
+ const before=run(previous),after=run(current);
+ for(const key of ['state','calls','store','button','title','buttonWrites'])assert.deepEqual(after[key],before[key]);
+ assert.ok(after.writes<before.writes);
+ console.log('R2595 shape synchronization parity: PASS '+before.writes+' -> '+after.writes+' dataset writes');
+}

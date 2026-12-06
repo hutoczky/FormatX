@@ -43,10 +43,10 @@ function syncButton(){
 function apply(nextIndex,source){
   index=(nextIndex+SHAPES.length)%SHAPES.length;
   const shape=SHAPES[index];
-  root.dataset.fxCoreShapeR337=shape;
-  root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
-  root.dataset.fxCoreLivingControlR1717='reaction-not-shape-switch';
-  root.dataset.fxCoreShapeshifterR337='ready';
+  if(root.dataset.fxCoreShapeR337!==shape)root.dataset.fxCoreShapeR337=shape;
+  if(root.dataset.fxCoreShapeModeR413!=='single-living-organism-fixed-anatomy-r1723')root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
+  if(root.dataset.fxCoreLivingControlR1717!=='reaction-not-shape-switch')root.dataset.fxCoreLivingControlR1717='reaction-not-shape-switch';
+  if(root.dataset.fxCoreShapeshifterR337!=='ready')root.dataset.fxCoreShapeshifterR337='ready';
   syncButton();
   const core=window.FormatXLivingCore||window.FormatXCoreMobileV69;
   if(typeof core?.setShape==='function')core.setShape(shape,source||'shape-controller-r413');
@@ -55,8 +55,8 @@ function apply(nextIndex,source){
 }
 function next(source){
   const shape=SHAPES[index];
-  root.dataset.fxCoreShapeR337='organism';
-  root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
+  if(root.dataset.fxCoreShapeR337!=='organism')root.dataset.fxCoreShapeR337='organism';
+  if(root.dataset.fxCoreShapeModeR413!=='single-living-organism-fixed-anatomy-r1723')root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
   syncButton();
   responseSequence=Math.max(responseSequence,existingResponseSequence());
   const token=String(++responseSequence);
@@ -93,7 +93,7 @@ document.addEventListener('click',event=>{
   const shape=next('mag-button');
   try{sessionStorage.setItem('formatx-core-shape-r337',shape);}catch(_){}
   queueMicrotask(()=>{
-    root.dataset.fxCoreShapeR337='organism';
+    if(root.dataset.fxCoreShapeR337!=='organism')root.dataset.fxCoreShapeR337='organism';
     syncButton();
   });
 },true);
@@ -102,7 +102,7 @@ addEventListener('formatx:coreshapechange',event=>{
   const nextIndex=SHAPES.indexOf(event.detail?.shape||'');
   if(nextIndex<0)return;
   index=nextIndex;
-  root.dataset.fxCoreShapeR337=SHAPES[index];
+  if(root.dataset.fxCoreShapeR337!==SHAPES[index])root.dataset.fxCoreShapeR337=SHAPES[index];
   syncButton();
 },{passive:true});
 for(const name of ['formatx:languagechange','formatx:controlownerready','pageshow'])addEventListener(name,syncButton,{passive:true});
