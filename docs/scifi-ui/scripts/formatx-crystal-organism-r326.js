@@ -2416,12 +2416,8 @@
       uploadFinished=true;
       finishUpload();
     }
-    if(!mobile){uploadSlice();return;}
-    try{
-      buffers.forEach((buffer,index)=>{if(!buffer)throw Error('MAG buffer allocation failed');upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]);});
-    }catch(error){abortUpload(error);return;}
-    uploadFinished=true;
-    finishUpload();
+    // R2598: use the same cooperative upload path on mobile.
+    uploadSlice();
 
     function finishUpload(){
 

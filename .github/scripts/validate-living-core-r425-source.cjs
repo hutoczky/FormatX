@@ -309,15 +309,15 @@ function fixture(mobile,failAt=-1,cancelAt=-1){
  const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
  run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
  let tasks=0;
- if(!mobile)assert.equal(copies.length,1);
+ assert.equal(copies.length,1);
  while(queue.length){if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
  if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
- else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,mobile?0:6);}
+ else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,6);}
 }
-fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);
+fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
-console.log('R2597 exact seven streams, six desktop task boundaries, mobile parity and rollback: PASS');
+console.log('R2598 exact seven streams, six task boundaries on desktop and mobile, rollback: PASS');
 }
 
 // R2522: execute the real cleanup closures, including repeated invocation.
