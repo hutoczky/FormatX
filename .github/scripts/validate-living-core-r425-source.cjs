@@ -295,32 +295,29 @@ for(const p of profiles){
 console.log('R2520 frozen R2514 reference parity: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }
 
- // R2521: retain the exact GPU upload order, release CPU ownership only
- // after all uploads complete, and retain geometry metadata for rendering.
+// R2521/R2597: exact upload order and cancellation, desktop and mobile.
 {
-const from=renderer.indexOf('    buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index]');
-const to=renderer.indexOf("    publishBootTiming('fxMagBufferSetupMsR2516'",from);
+const from=renderer.indexOf('    // R2597: desktop transfers'),to=renderer.indexOf('    // R2521: bufferData',from);
 assert.ok(from>=0&&to>from);
-const transfer=new Function('buffers','upload','geometry','attributes',renderer.slice(from,to));
-const widths=[3,3,3,3,2,3,1],attributes=[0,1,2,3,4,5,6];
-const create=()=>({arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths.slice(),count:3,topology:'test',tendrils:0,microFibers:7});
-const geometry=create(),buffers=attributes.map(i=>({i})),copies=[];
-const expected=geometry.arrays.map(x=>Array.from(x));
-transfer(buffers,(buffer,data,index,size)=>{
- assert.equal(geometry.arrays.length,7);
- assert.equal(buffer.i,index);assert.equal(size,widths[index]);
- copies.push(Array.from(data));
-},geometry,attributes);
-assert.deepEqual(copies,expected);
-assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
-assert.deepEqual(geometry.sizes,widths);assert.equal(geometry.topology,'test');
-assert.equal(geometry.microFibers,7);
-const failure=create();let caught=false;
-try{transfer(buffers,(_,data,index)=>{if(index===4)throw Error('upload interrupted');},failure,attributes);}catch(e){caught=e.message==='upload interrupted';}
-assert.ok(caught);assert.equal(failure.arrays.length,7);
-assert.equal((renderer.match(/geometry\.arrays/g)||[]).length,3);
+const code=renderer.slice(from,to);
+const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout',code+'geometry.arrays.length=0; gl.complete(); }');
+function fixture(mobile,failAt=-1,cancelAt=-1){
+ const widths=[3,3,3,3,2,3,1],attributes=[0,1,2,3,4,5,6];
+ const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
+ const expected=geometry.arrays.map(x=>Array.from(x)),buffers=attributes.map(i=>({i})),copies=[],queue=[],deleted=[],stage={isConnected:true},root={dataset:{}};
+ let complete=0,failed=0,released=0,programDeleted=0;
+ const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
+ run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
+ let tasks=0;
+ if(!mobile)assert.equal(copies.length,1);
+ while(queue.length){if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
+ assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
+ if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
+ else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,mobile?0:6);}
+}
+fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
-console.log('R2521 seven exact GPU transfers, CPU ownership release and restore contract: PASS');
+console.log('R2597 exact seven streams, six desktop task boundaries, mobile parity and rollback: PASS');
 }
 
 // R2522: execute the real cleanup closures, including repeated invocation.

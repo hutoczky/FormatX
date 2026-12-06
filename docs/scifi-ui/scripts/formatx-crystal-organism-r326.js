@@ -2393,7 +2393,38 @@
     // R2448: uLayer is a constant of the opaque MAG program, not frame state.
     gl.uniform1f(uniforms.uLayer,0);
     const scalarUniforms=createScalarUniformCache(gl);
-    buffers.forEach((buffer,index)=>upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]));
+    // R2597: desktop transfers yield between complete, unchanged streams.
+    let uploadIndex=0,uploadFinished=false;
+    function abortUpload(error){
+      if(uploadFinished)return;
+      uploadFinished=true;
+      for(const buffer of buffers)if(buffer)gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+      geometry.arrays.length=0;
+      if(error)failShader(error);
+      else{releaseBootVisuals();root.dataset.fxCrystalOrganismR326='boot-aborted';root.dataset.fxCoreReal3d='boot-aborted';}
+    }
+    function uploadSlice(){
+      if(uploadFinished)return;
+      if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
+      try{
+        const i=uploadIndex++;
+        if(!buffers[i])throw Error('MAG buffer allocation failed');
+        upload(buffers[i],geometry.arrays[i],attributes[i],geometry.sizes[i]);
+      }catch(error){abortUpload(error);return;}
+      if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
+      uploadFinished=true;
+      finishUpload();
+    }
+    if(!mobile){uploadSlice();return;}
+    try{
+      buffers.forEach((buffer,index)=>{if(!buffer)throw Error('MAG buffer allocation failed');upload(buffer,geometry.arrays[index],attributes[index],geometry.sizes[index]);});
+    }catch(error){abortUpload(error);return;}
+    uploadFinished=true;
+    finishUpload();
+
+    function finishUpload(){
+
     // R2521: bufferData copies the source into WebGL-owned storage. The
     // renderer only needs topology/count metadata after these seven uploads.
     // On context restoration boot() builds a fresh geometry, as before.
@@ -3670,6 +3701,7 @@
     recordBootPhase('ready-event-listeners',eventStart,eventEnd);
     recordBootPhase('finish-boot',uploadStart,performance.now());
     },0);
+    }
     }
   }
 
