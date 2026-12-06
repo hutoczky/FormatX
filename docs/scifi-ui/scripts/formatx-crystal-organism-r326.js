@@ -1071,7 +1071,14 @@
     // Yield at stream boundaries; never expose a partially built mesh.
     const count=facets.length,arrays=[];
     for(const values of [sphere, crystal, sphereNormals, crystalNormals, uvs, barycentrics, facets]){
-      arrays.push(new Float32Array(values));
+      // R2596: bound each conversion unit without changing float32 rounding.
+      const converted=new Float32Array(values.length);
+      for(let offset=0;offset<values.length;offset+=16384){
+        const end=Math.min(offset+16384,values.length);
+        for(let i=offset;i<end;i++)converted[i]=values[i];
+        if(end<values.length)yield;
+      }
+      arrays.push(converted);
       values.length=0;
       yield;
     }

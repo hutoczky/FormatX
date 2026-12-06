@@ -1475,3 +1475,16 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(after.writes<before.writes);
  console.log('R2595 shape synchronization parity: PASS '+before.writes+' -> '+after.writes+' dataset writes');
 }
+
+// R2596: exact bounded Float32 conversion against the previous implementation.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const old=source.replace("      // R2596: bound each conversion unit without changing float32 rounding.\n      const converted=new Float32Array(values.length);\n      for(let offset=0;offset<values.length;offset+=16384){\n        const end=Math.min(offset+16384,values.length);\n        for(let i=offset;i<end;i++)converted[i]=values[i];\n        if(end<values.length)yield;\n      }\n      arrays.push(converted);\n      values.length=0;\n      yield;","      arrays.push(new Float32Array(values));\n      values.length=0;\n      yield;");
+ assert.notEqual(source,old);
+ const build=s=>new Function("mobile","constrained","constrainedMobile","auditMode","clamp",s.slice(s.indexOf("  function normalize(vector)"),s.indexOf("  function boot(attempt=0)"))+"return buildOrganismGeometrySteps;");
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function drain(it){let step,yields=0;while(!(step=it.next()).done)yields++;return {g:step.value,yields};}
+ let bytes=0,vertices=0,added=0;
+ for(const p of profiles){const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];const a=drain(build(old)(...args)(p[4])),b=drain(build(source)(...args)(p[4]));for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a.g[k],b.g[k]);assert.deepEqual(a.g.sizes,b.g.sizes);assert.equal(a.g.arrays.length,7);assert.equal(b.g.arrays.length,7);let extra=0;for(let i=0;i<7;i++){const x=new Uint32Array(a.g.arrays[i].buffer),y=new Uint32Array(b.g.arrays[i].buffer);assert.equal(x.length,y.length);for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2596 bit mismatch '+p+' '+i+' '+j);bytes+=x.byteLength;extra+=Math.max(0,Math.ceil(x.length/16384)-1);}assert.equal(b.yields-a.yields,extra);added+=extra;vertices+=b.g.count;}
+ console.log('R2596 conversion parity: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes, '+added+' additional yield boundaries');
+}
