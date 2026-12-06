@@ -52,12 +52,3 @@ assert(desktop[0][1].includes('media="(min-width: 901px)"'));
 assert.equal(desktop[0][2],fs.readFileSync('docs/scifi-ui/styles/formatx-desktop-first-paint-r328.css','utf8'));
 assert(!/<link\b[^>]*href="[^"]*formatx-desktop-first-paint-r328\.css/.test(html),'Redundant desktop first paint stylesheet');
 console.log('R2285_INLINE_DESKTOP_CSS_PASS');
-
-// R2599: exact critical brand and semantic MAG hit-area styles at their original slots.
-for(const name of ['mobile-brand-dedupe-r1952','heart-core-r252']){
- const matches=styles.filter(m=>m[1].includes('data-fx-'+name+'="true"'));
- assert.equal(matches.length,1);
- assert.equal(matches[0][2],fs.readFileSync('docs/scifi-ui/styles/formatx-'+name+'.css','utf8'));
- assert.ok(![...html.matchAll(/<link\\b[^>]*>/g)].some(m=>m[0].includes('formatx-'+name+'.css')));
-}
-console.log('R2599 critical brand and heart CSS exact inline parity: PASS');

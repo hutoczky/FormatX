@@ -53,7 +53,7 @@ const MOBILE_MEDIA = '(max-width: 900px), (pointer: coarse), (max-aspect-ratio: 
 const INLINE_R2324_BOOT_HASH = "'sha256-ZT6kIH3y2qOZfKoxY5ajllRPlOCLzaIwYQTgKbBM9dg='";
 const INLINE_R2482_BOOT_HASH = "'sha256-VyqD3a827rHp4e9MNkaBNJXv7UQ6W2Sw/cNFpSohORc='";
 const INLINE_R2594_BOOT_HASH = "'sha256-/z/c9kq8mn0oKVCEHXsbUeRbX9S2m0Z6aN+xON9ejXM='";
-const META_CSP = `default-src 'self';base-uri 'self';object-src 'none';script-src 'self' ${INLINE_INTRO_BOOTSTRAP_HASH} ${INLINE_LANGUAGE_PREPAINT_HASH} ${INLINE_CANONICAL_BOOT_HASH} ${INLINE_LIVE_BOOT_HASH} ${INLINE_R2135_BOOT_HASH} ${INLINE_R2160_BOOT_HASH} ${INLINE_R2167_BOOT_HASH} ${INLINE_R2173_BOOT_HASH} ${INLINE_R2180_BOOT_HASH} ${INLINE_R2182_BOOT_HASH} ${INLINE_R2185_BOOT_HASH} ${INLINE_R2186_BOOT_HASH} ${INLINE_R2199_BOOT_HASH} ${INLINE_R2200_BOOT_HASH} ${INLINE_R2201_BOOT_HASH} ${INLINE_R2324_BOOT_HASH} ${INLINE_R2482_BOOT_HASH} ${INLINE_R2594_BOOT_HASH} https://static.cloudflareinsights.com;style-src 'self' 'sha256-5gEQdjylfxUPZFSoKkM9PNbSPu/pBevB0O/EMClhJsE=' 'sha256-PQxNe4zVuUHoRZ8uMtk5Bk8g0t07DnqJXREm7wRBHEs=' 'sha256-7rBs0DG3JKiyRfhDmfxpOZ+oAz3c/ADQoufKFW6Kd68=' 'sha256-VW86NykZsAHaOvWIRKb5euZNHK82Dta9pYnmNwonxBI=' 'sha256-iEzO0JMZH1fjjdJ9M6IamlAN70cgQkpmArUAWddJZ9w=' 'sha256-jKb5tAno1JQlCqoVWCL+JDrpU1FmsG7LvZ6PtxCXzzQ=' 'sha256-i4rXIypZEo5lwtZBM/7cHuZWbUBvzLu9AQcDKOGb2U0=';img-src 'self' data: https://quickchart.io;connect-src 'self' https://api.github.com https://cloudflareinsights.com https://static.cloudflareinsights.com;form-action 'self'`;
+const META_CSP = `default-src 'self';base-uri 'self';object-src 'none';script-src 'self' ${INLINE_INTRO_BOOTSTRAP_HASH} ${INLINE_LANGUAGE_PREPAINT_HASH} ${INLINE_CANONICAL_BOOT_HASH} ${INLINE_LIVE_BOOT_HASH} ${INLINE_R2135_BOOT_HASH} ${INLINE_R2160_BOOT_HASH} ${INLINE_R2167_BOOT_HASH} ${INLINE_R2173_BOOT_HASH} ${INLINE_R2180_BOOT_HASH} ${INLINE_R2182_BOOT_HASH} ${INLINE_R2185_BOOT_HASH} ${INLINE_R2186_BOOT_HASH} ${INLINE_R2199_BOOT_HASH} ${INLINE_R2200_BOOT_HASH} ${INLINE_R2201_BOOT_HASH} ${INLINE_R2324_BOOT_HASH} ${INLINE_R2482_BOOT_HASH} ${INLINE_R2594_BOOT_HASH} https://static.cloudflareinsights.com;style-src 'self' 'sha256-7rBs0DG3JKiyRfhDmfxpOZ+oAz3c/ADQoufKFW6Kd68=' 'sha256-VW86NykZsAHaOvWIRKb5euZNHK82Dta9pYnmNwonxBI=' 'sha256-iEzO0JMZH1fjjdJ9M6IamlAN70cgQkpmArUAWddJZ9w=' 'sha256-jKb5tAno1JQlCqoVWCL+JDrpU1FmsG7LvZ6PtxCXzzQ=' 'sha256-i4rXIypZEo5lwtZBM/7cHuZWbUBvzLu9AQcDKOGb2U0=';img-src 'self' data: https://quickchart.io;connect-src 'self' https://api.github.com https://cloudflareinsights.com https://static.cloudflareinsights.com;form-action 'self'`;
 const HEADER_CSP = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -61,7 +61,7 @@ const HEADER_CSP = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   `script-src 'self' ${INLINE_INTRO_BOOTSTRAP_HASH} ${INLINE_LANGUAGE_PREPAINT_HASH} ${INLINE_CANONICAL_BOOT_HASH} ${INLINE_LIVE_BOOT_HASH} ${INLINE_R2135_BOOT_HASH} ${INLINE_R2160_BOOT_HASH} ${INLINE_R2167_BOOT_HASH} ${INLINE_R2173_BOOT_HASH} ${INLINE_R2180_BOOT_HASH} ${INLINE_R2182_BOOT_HASH} ${INLINE_R2185_BOOT_HASH} ${INLINE_R2186_BOOT_HASH} ${INLINE_R2199_BOOT_HASH} ${INLINE_R2200_BOOT_HASH} ${INLINE_R2201_BOOT_HASH} ${INLINE_R2324_BOOT_HASH} ${INLINE_R2482_BOOT_HASH} ${INLINE_R2594_BOOT_HASH} https://static.cloudflareinsights.com`,
-  "style-src 'self' 'sha256-5gEQdjylfxUPZFSoKkM9PNbSPu/pBevB0O/EMClhJsE=' 'sha256-PQxNe4zVuUHoRZ8uMtk5Bk8g0t07DnqJXREm7wRBHEs=' 'sha256-7rBs0DG3JKiyRfhDmfxpOZ+oAz3c/ADQoufKFW6Kd68=' 'sha256-VW86NykZsAHaOvWIRKb5euZNHK82Dta9pYnmNwonxBI=' 'sha256-iEzO0JMZH1fjjdJ9M6IamlAN70cgQkpmArUAWddJZ9w=' 'sha256-jKb5tAno1JQlCqoVWCL+JDrpU1FmsG7LvZ6PtxCXzzQ=' 'sha256-i4rXIypZEo5lwtZBM/7cHuZWbUBvzLu9AQcDKOGb2U0='",
+  "style-src 'self' 'sha256-7rBs0DG3JKiyRfhDmfxpOZ+oAz3c/ADQoufKFW6Kd68=' 'sha256-VW86NykZsAHaOvWIRKb5euZNHK82Dta9pYnmNwonxBI=' 'sha256-iEzO0JMZH1fjjdJ9M6IamlAN70cgQkpmArUAWddJZ9w=' 'sha256-jKb5tAno1JQlCqoVWCL+JDrpU1FmsG7LvZ6PtxCXzzQ=' 'sha256-i4rXIypZEo5lwtZBM/7cHuZWbUBvzLu9AQcDKOGb2U0='",
   "img-src 'self' data: https://quickchart.io",
   "font-src 'self'",
   "connect-src 'self' https://api.github.com https://cloudflareinsights.com https://static.cloudflareinsights.com",
@@ -79,7 +79,7 @@ const GENESIS_CSP = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "script-src 'self' 'sha256-/2Irsdgw5a20ZICW0D+XGUGUWrvnATkcGIEfMbdY404=' 'sha256-DZp+1NAlMbGY4Fpatr6Ck4a6mbo/w3jzVqA0CmDX3gw=' https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
-  "style-src 'self' 'sha256-5gEQdjylfxUPZFSoKkM9PNbSPu/pBevB0O/EMClhJsE=' 'sha256-PQxNe4zVuUHoRZ8uMtk5Bk8g0t07DnqJXREm7wRBHEs=' 'sha256-vVzipaVc51tkErk5Sw43bl5xmLd+ywjJZgZW0tFZWa0='",
+  "style-src 'self' 'sha256-vVzipaVc51tkErk5Sw43bl5xmLd+ywjJZgZW0tFZWa0='",
   "img-src 'self' data:",
   "connect-src 'self' https://cdn.jsdelivr.net https://cloudflareinsights.com https://static.cloudflareinsights.com",
   "font-src 'self'",
@@ -98,7 +98,7 @@ const GENESIS_STUDIO_CSP = [
   "frame-ancestors 'self'",
   "form-action 'self'",
   "script-src 'self' https://cdn.jsdelivr.net https://static.cloudflareinsights.com 'sha256-PJuPofc3VlYWTUNXN9BXKt1IhI2wg5qUvxVGhJE5x5k=' 'sha256-S41J1U+ajP9QIkM5ZMs/czASMxe4/Wv2c1y0ppgPp3o='",
-  "style-src 'self' 'sha256-5gEQdjylfxUPZFSoKkM9PNbSPu/pBevB0O/EMClhJsE=' 'sha256-PQxNe4zVuUHoRZ8uMtk5Bk8g0t07DnqJXREm7wRBHEs=' 'sha256-3bYUAOH/hl6gWLfZnnKmxP82kvE2YuePeaeu94pbxFs='",
+  "style-src 'self' 'sha256-3bYUAOH/hl6gWLfZnnKmxP82kvE2YuePeaeu94pbxFs='",
   "img-src 'self' data:",
   "font-src 'self'",
   "connect-src 'self' https://cdn.jsdelivr.net https://cloudflareinsights.com https://static.cloudflareinsights.com",
