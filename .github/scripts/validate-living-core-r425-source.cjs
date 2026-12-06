@@ -222,7 +222,7 @@ console.log('R2516 triangle stream parity and boot stage timing: PASS '+profiles
 // R2517: exact scalar face-normal/centroid arithmetic parity.
 {
 const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
-const optimized=renderer.slice(start,end),anchor="      // R2517: scalar edge and centroid arithmetic preserves the exact\n      // evaluation order while avoiding temporary edge/centroid arrays.\n      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;\n      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];\n      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;\n      const length=Math.hypot(nx,ny,nz)||1;\n      const crystalNormal=[nx/length,ny/length,nz/length];\n      const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;\n      /* R1556: retain outward winding as well as the corrected normal. */\n      if(crystalNormal[0]*cx+crystalNormal[1]*cy+crystalNormal[2]*cz<0){\n        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];\n        crystalNormal[0]=-crystalNormal[0];\n        crystalNormal[1]=-crystalNormal[1];\n        crystalNormal[2]=-crystalNormal[2];\n      }\n",former="      let crystalNormal = normalize(cross(\n        subtract(vertices[1].crystal, vertices[0].crystal),\n        subtract(vertices[2].crystal, vertices[0].crystal)\n      ));\n      const centre = [0, 1, 2].map(index => (\n        vertices[0].crystal[index] + vertices[1].crystal[index] + vertices[2].crystal[index]\n      ) / 3);\n      /* R1556 — normal correction alone was not enough: BACK-face culling uses\n         vertex winding, not the supplied normal. Reverse inward triangles so the\n         closed mineral shell cannot develop the black pin-holes seen in real\n         mobile captures. */\n      if (dot(crystalNormal, centre) < 0) {\n        [vertices[1], vertices[2]] = [vertices[2], vertices[1]];\n        crystalNormal = crystalNormal.map(value => -value);\n      }\n";
+const optimized=renderer.slice(start,end),anchor="      // R2517: scalar edge and centroid arithmetic preserves the exact\n      // evaluation order while avoiding temporary edge/centroid arrays.\n      const a=vertices[0].crystal,b=vertices[1].crystal,c=vertices[2].crystal;\n      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];\n      const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];\n      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;\n      const length=Math.hypot(nx,ny,nz)||1;\n      const crystalNormal=faceNormalScratch;\n      crystalNormal[0]=nx/length;crystalNormal[1]=ny/length;crystalNormal[2]=nz/length;\n      const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;\n      /* R1556: retain outward winding as well as the corrected normal. */\n      if(crystalNormal[0]*cx+crystalNormal[1]*cy+crystalNormal[2]*cz<0){\n        [vertices[1],vertices[2]]=[vertices[2],vertices[1]];\n        crystalNormal[0]=-crystalNormal[0];\n        crystalNormal[1]=-crystalNormal[1];\n        crystalNormal[2]=-crystalNormal[2];\n      }\n",former="      let crystalNormal = normalize(cross(\n        subtract(vertices[1].crystal, vertices[0].crystal),\n        subtract(vertices[2].crystal, vertices[0].crystal)\n      ));\n      const centre = [0, 1, 2].map(index => (\n        vertices[0].crystal[index] + vertices[1].crystal[index] + vertices[2].crystal[index]\n      ) / 3);\n      /* R1556 — normal correction alone was not enough: BACK-face culling uses\n         vertex winding, not the supplied normal. Reverse inward triangles so the\n         closed mineral shell cannot develop the black pin-holes seen in real\n         mobile captures. */\n      if (dot(crystalNormal, centre) < 0) {\n        [vertices[1], vertices[2]] = [vertices[2], vertices[1]];\n        crystalNormal = crystalNormal.map(value => -value);\n      }\n";
 assert.ok(optimized.includes(anchor));
 const baseline=optimized.replace(anchor,former);
 const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false]];
@@ -1423,4 +1423,33 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=x.count;
  }
  console.log('R2592 optical scratch and scalar vectors: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
+}
+
+ // R2593: private face-normal scratch preserves all seven streams.
+{
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(start,end);
+ const pairs=[["    // R2593: one private normal scratch vector per geometry build.\n    const faceNormalScratch=[0,0,0];\n    function triangle(vertices, facet) {","    function triangle(vertices, facet) {"],["      const crystalNormal=faceNormalScratch;\n      crystalNormal[0]=nx/length;crystalNormal[1]=ny/length;crystalNormal[2]=nz/length;","      const crystalNormal=[nx/length,ny/length,nz/length];"]];
+ let previous=current;
+ for(const [newValue,oldValue] of pairs){assert.equal(previous.split(newValue).length,2);previous=previous.replace(newValue,oldValue);}
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ function run(source,p){
+   const it=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4]);
+   let yields=0,step;while(!(step=it.next()).done)yields++;return {g:step.value,yields};
+ }
+ let bytes=0,vertices=0;
+ for(const p of profiles){
+   const a=run(previous,p),b=run(current,p),x=a.g,y=b.g;
+   assert.equal(a.yields,b.yields);
+   for(const key of ['count','topology','tendrils','microFibers'])assert.equal(x[key],y[key]);
+   assert.deepEqual(x.sizes,y.sizes);assert.equal(x.arrays.length,y.arrays.length);
+   for(let i=0;i<x.arrays.length;i++){
+     const m=new Uint32Array(x.arrays[i].buffer),n=new Uint32Array(y.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2593 face normal scratch mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   vertices+=x.count;
+ }
+ console.log('R2593 private face-normal scratch: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes');
 }

@@ -419,6 +419,8 @@
       };
     }
 
+    // R2593: one private normal scratch vector per geometry build.
+    const faceNormalScratch=[0,0,0];
     function triangle(vertices, facet) {
       // R2517: scalar edge and centroid arithmetic preserves the exact
       // evaluation order while avoiding temporary edge/centroid arrays.
@@ -427,7 +429,8 @@
       const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const length=Math.hypot(nx,ny,nz)||1;
-      const crystalNormal=[nx/length,ny/length,nz/length];
+      const crystalNormal=faceNormalScratch;
+      crystalNormal[0]=nx/length;crystalNormal[1]=ny/length;crystalNormal[2]=nz/length;
       const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3,cz=(a[2]+b[2]+c[2])/3;
       /* R1556: retain outward winding as well as the corrected normal. */
       if(crystalNormal[0]*cx+crystalNormal[1]*cy+crystalNormal[2]*cz<0){
