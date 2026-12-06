@@ -835,6 +835,8 @@
 
   function startR649Fallback(){
     if(finished || filmRendererFallbackStarted || filmRenderer || !(canvas instanceof HTMLCanvasElement))return;
+    // R2594: an in-flight Three attach owns the canvas until it settles.
+    if(filmRendererPromise)return;
     filmRendererFallbackStarted=true;
     if(ROOT.dataset.fxMagBirthR1545==='software-webgl-reference-film-fallback')softwareFallbackActive=true;
     ROOT.dataset.fxMagBirthFallbackPolicyR1730=softwareFallbackActive
@@ -912,11 +914,13 @@
       if(filmRenderer)filmRenderer.resize?.();
       return;
     }
-    ensureThreeOwner();
     if(filmRenderer){
       filmRenderer.resize?.();
       return;
     }
+    // R2594: never reattach Three after fallback has claimed the canvas.
+    if(filmRendererFallbackStarted||filmRendererPromise)return;
+    ensureThreeOwner();
     if(window.FormatXMagGenesisThreeR1360?.attach){
       if(threeWaitTimer){clearTimeout(threeWaitTimer);threeWaitTimer=0;}
       if(!filmRendererPromise){
@@ -927,8 +931,8 @@
           window.FormatXMagGenesisThreeR1360.attach(canvas,()=>({x:targetX,y:targetY}))
         ).then(renderer=>{
           filmRendererPromise=null;
-          if(finished){
-            renderer?.destroy?.();
+          if(finished||filmRendererFallbackStarted||filmRenderer){
+            if(renderer&&renderer!==filmRenderer)renderer.destroy?.();
             return null;
           }
           if(renderer){
