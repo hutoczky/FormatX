@@ -886,7 +886,7 @@
           const normal=normalize([nx,ny,nLocal[2]]);
           const dir=normalize([x,y,z]);
           row.push({
-            sphere:dir.map(value=>value*.88),
+            sphere:[dir[0]*.88,dir[1]*.88,dir[2]*.88],
             crystal:[x,y,z],
             sphereNormal:dir,
             crystalNormal:normal,
@@ -895,6 +895,12 @@
         }
         return row;
       };
+      // R2592: one optical triangle scratch array, reset after possible winding reversal.
+      const opticalSlots=[null,null,null];
+      function emitOptical(a,b,c,facet){
+        opticalSlots[0]=a;opticalSlots[1]=b;opticalSlots[2]=c;
+        guardianTriangle(opticalSlots,facet,center);
+      }
       let upper=buildOpticalRow(0);
       yield;
       for(let iy=0;iy<latSteps;iy++){
@@ -903,8 +909,8 @@
         for(let ix=0;ix<lonSteps;ix++){
           const nx=(ix+1)%lonSteps;
           const facet=facetBase+.18*random(ix+iy*13,iy*29+ix);
-          guardianTriangle([upper[ix],upper[nx],lower[ix]],facet,center);
-          guardianTriangle([upper[nx],lower[nx],lower[ix]],facet+.007,center);
+          emitOptical(upper[ix],upper[nx],lower[ix],facet);
+          emitOptical(upper[nx],lower[nx],lower[ix],facet+.007);
         }
         upper=lower;
         // Keep every triangle in its original order, but make each optical
