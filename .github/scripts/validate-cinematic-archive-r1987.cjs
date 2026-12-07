@@ -853,7 +853,7 @@ async function fallback(browser){
 
 // R2602: exercise the exact scene hotspot action using real action targets.
 {
- const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  function syncSceneHotspot(scene){',a);
+ const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  function activateCurrentRack(){',a);
  assert.ok(a>=0&&b>a);
  const activate=new Function(jsSource.slice(a,b)+'return activateSceneHotspot;')();
  let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',click:()=>clicks++,focus:()=>focus++};
@@ -907,3 +907,27 @@ async function fallback(browser){
  assert.equal(cases,50);
  console.log('R2604 50 visible rack guides, five invalid/offscreen targets: PASS');
 }
+
+ // R2605: both entry points share current selection; stale targets are inert.
+ {
+ const a=jsSource.indexOf('  function activateCurrentRack(){'),b=jsSource.indexOf('  function syncSceneHotspot(scene){',a);
+ const build=new Function('archiveActive','hotspotScene','current','activateSceneHotspot','window','sceneLeader',jsSource.slice(a,b)+'return activateCurrentRack;');
+ let opens=0,pulses=0,animations=0,cancels=0;
+ const scene={key:'licensing'};
+ const win={FormatXLivingCore:{surfacePulse:()=>pulses++}};
+ const leader={target:{getAnimations:()=>[{cancel:()=>cancels++}],animate:()=>animations++}};
+ const run=(active,hot,current,ok=true)=>build(active,hot,current,()=>{opens++;return ok;},win,leader)();
+ assert.equal(run(false,scene,{s:scene}),false);
+ assert.equal(run(true,scene,{s:{key:'network'}}),false);
+ assert.equal(run(true,null,{s:scene}),false);
+ assert.equal(opens,0);
+ assert.equal(run(true,scene,{s:scene},false),false);
+ assert.equal(pulses,0);assert.equal(animations,0);
+ assert.equal(run(true,scene,{s:scene}),true);
+ assert.equal(pulses,1);assert.equal(animations,1);assert.equal(cancels,1);
+ const network={key:'network'};
+ assert.equal(run(true,network,{s:network}),true);
+ assert.equal(pulses,1);assert.equal(animations,2);
+ assert.equal(opens,3);
+ console.log('R2605 six direct target cases, stale guard and immediate commerce: PASS');
+ }

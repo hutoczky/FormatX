@@ -1667,3 +1667,18 @@ body.fx-organism-panel-open .fx-mag-rack-guide-r2604{display:none!important}
 .fx-mag-rack-guide-r2604 ellipse{fill:#123749;stroke:#c4f6ff;stroke-width:1.5}
 .fx-mag-scene-hotspot-r2602[data-fx-rack-projection="native-rack-center"]{transition:none!important}
 @media(prefers-reduced-motion:reduce){.fx-mag-rack-guide-r2604{display:none!important}}
+
+/* R2605: actual source hit area, beneath the active native reading panel.
+   The 44px target leaves all original checkout controls and scrolling intact. */
+.fx-mag-rack-hit-r2605{
+ display:none;position:fixed;left:var(--fx-hit-x,50vw);top:var(--fx-hit-y,50dvh);
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+ transform:translate(-50%,-50%);z-index:110;
+ border:1px solid transparent;border-radius:50%;background:transparent;
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;
+}
+html[data-fx-archive-cinema="active"] .fx-mag-rack-hit-r2605:not([hidden]){display:block}
+.fx-mag-rack-hit-r2605:is(:hover,:focus-visible){border-color:#b9f1ff;box-shadow:0 0 18px #65d8ff88;outline:none}
+.fx-mag-rack-hit-r2605:active{background:#75ddf333}
+body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.fx-mag-rack-hit-r2605{display:none!important}}
