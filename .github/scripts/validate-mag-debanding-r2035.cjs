@@ -184,7 +184,9 @@ for(const loader of [desk,mobile,motion]){
 {
  const get=(source,name)=>{const m=source.match(new RegExp("const "+name+"='([^']+)';"));assert.ok(m,name);return m[1];};
  const renderer=get(desk,'RENDERER'),version=renderer.split('?v=')[1];
- assert.ok(version.endsWith('r2618-upload-handoff'),'Missing R2618 renderer cache bust');
+ assert.ok(version.endsWith('r2619-inlay-stations'),'Missing R2619 renderer cache bust');
+ const fallback=mobile.match(/const PRIMARY_RENDERER\s*=\s*'([^']+)';/);
+ assert.ok(fallback);assert.equal(fallback[1],renderer,'Mobile fallback renderer must share the canonical URL');
  assert.equal(get(motion,'CURRENT_RENDERER'),renderer,'Preload and execution URL differ');
  assert.equal(get(motion,'CURRENT_MAG'),'/scifi-ui/scripts/formatx-current-mag-loader-r422.js?v='+version,'Motion owner may boot the old cached MAG runtime');
  assert.equal(get(scheduler,'SRC'),'/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js?v='+version,'Desktop startup scheduler may cache the old renderer loader');

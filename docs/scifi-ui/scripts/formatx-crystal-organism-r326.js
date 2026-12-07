@@ -751,17 +751,24 @@
       const dx=Math.cos(angle),dy=Math.sin(angle);
       const sx=-dy,sy=dx;
       const tipRadius=axis===1?1.096:axis===3?1.045:1.075;
+      // R2619: both polished inlays use the same axial stations. Reuse
+      // exact radii, widths and centre-skin heights; retain side-specific
+      // edge heights and original triangle order, including signed zero.
+      const inlayStations=Array.from({length:21},(_,j)=>{
+        const u=j/20;
+        const r=.275+(tipRadius-.31)*u;
+        const ease=u*u*(3-2*u);
+        const wave=Math.sin(Math.PI*u);
+        const half=(.110*(1-ease)+.006)*(1+.045*wave);
+        const ribbonWidth=.008*(1-.50*u);
+        const top=magSkinZ(dx*r,dy*r)+.153+.057*wave;
+        return {r,wave,half,ribbonWidth,top};
+      });
       for(const side of [-1,1]){
         let previous=null;
         for(let j=0;j<=20;j++){
-          const u=j/20;
-          const r=.275+(tipRadius-.31)*u;
-          const ease=u*u*(3-2*u);
-          const wave=Math.sin(Math.PI*u);
-          const half=(.110*(1-ease)+.006)*(1+.045*wave);
+          const {r,wave,half,ribbonWidth,top}=inlayStations[j];
           const lateral=side*half*.53;
-          const ribbonWidth=.008*(1-.50*u);
-          const top=magSkinZ(dx*r,dy*r)+.153+.057*wave;
           const edge=magSkinZ(dx*r+sx*lateral,dy*r+sy*lateral)+.065+.032*wave;
           const z=top*.44+edge*.56+.034;
           const pt=(w)=>[dx*r+sx*(lateral+w),dy*r+sy*(lateral+w),z];

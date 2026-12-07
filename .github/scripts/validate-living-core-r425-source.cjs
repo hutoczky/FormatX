@@ -1495,7 +1495,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const motion=fs.readFileSync(base+'scripts/formatx-motion-runtime-loader-r239.js','utf8');
  const schedule=fs.readFileSync(base+'scripts/formatx-p0-motion-scheduler-r490.js','utf8');
  const page=fs.readFileSync(base+'index.html','utf8');
- const url=(s,name)=>{const m=s.match(new RegExp("const "+name+"='([^']+)';"));assert.ok(m,name);return m[1];};
+ const url=(s,name)=>{const m=s.match(new RegExp("const "+name+"\\s*=\\s*'([^']+)';"));assert.ok(m,name);return m[1];};
  const version=x=>x.split('?v=')[1];
  const warm=url(motion,'CURRENT_RENDERER'),actual=url(current,'RENDERER');
  assert.equal(warm,actual);
@@ -1503,6 +1503,30 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2618-upload-handoff'));
+ assert.ok(version(actual).endsWith('r2619-inlay-stations'));
+ assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
+ }
+
+ // R2619: exact original inlay geometry and full seven-stream parity.
+ {
+ const reference=require('./fixtures/mag-geometry-r2514.cjs');
+ const start=renderer.indexOf('  function normalize(vector)'),end=renderer.indexOf('  function boot(attempt=0)');
+ const build=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',renderer.slice(start,end)+'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let vertices=0,bytes=0;
+ for(const p of profiles){
+   const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))],a=reference(...args)(p[4]),b=build(...args)(p[4]);
+   for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a[k],b[k]);
+   assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,b.arrays.length);
+   for(let i=0;i<a.arrays.length;i++){
+     const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+     assert.equal(x.length,y.length);
+     for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2619 mesh mismatch '+p+' '+i+' '+j);
+     bytes+=x.byteLength;
+   }
+   vertices+=b.count;
+ }
+ assert.ok(renderer.includes('const inlayStations=Array.from({length:21}'));
+ console.log('R2619_INLAY_PARITY_PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,sharedStationEvaluationsBefore:168,sharedStationEvaluationsAfter:84}));
  }
