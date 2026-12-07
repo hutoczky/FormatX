@@ -949,19 +949,22 @@ async function fallback(browser){
  const c=jsSource.indexOf('  function cancelRackDelivery('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
  // Supply local state in the same scope as the extracted production functions.
  const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
- let created=0,removed=0,cancels=0;const listeners={};
+ let created=0,removed=0,cancels=0,arrivals=0,arrivalCancels=0;const listeners={};
  const rect={left:0,top:0,right:100,bottom:100,width:100,height:100};
  const source={isConnected:true,getBoundingClientRect:()=>rect};
- const panel={isConnected:true,getBoundingClientRect:()=>rect,querySelector:()=>null};
+ const panel={isConnected:true,getBoundingClientRect:()=>rect,querySelector:()=>null,
+ animate(frames,options){arrivals++;assert.equal(options.delay+options.duration,680);
+ assert.equal(frames.length,3);assert.ok(frames.every(frame=>!('opacity' in frame)&&!('transform' in frame)));
+ return {cancel:()=>arrivalCancels++};}};
  const doc={hidden:false,body:{appendChild:()=>created++},createElement:()=>({setAttribute(){},remove(){removed++},animate(){return {cancel(){cancels++},addEventListener(n,f){listeners[n]=f}}}})};
  const mode={matches:false};
  const api=factory(mode,doc,null,source);
  assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
  assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
- assert.equal(cancels,1);assert.equal(removed,1);
- listeners.finish();assert.equal(removed,2);api.cancelRackDelivery();assert.equal(cancels,1);
+ assert.equal(cancels,1);assert.equal(removed,1);assert.equal(arrivals,2);assert.equal(arrivalCancels,1);
+ listeners.finish();assert.equal(removed,2);api.cancelRackDelivery();assert.equal(cancels,1);assert.equal(arrivalCancels,2);
  mode.matches=true;assert.equal(api.playRackDelivery({key:'licensing',cinemaPanel:panel}),false);
  mode.matches=false;doc.hidden=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),false);
- assert.equal(created,2);
- console.log('R2606 nine optical trajectories plus lifecycle, reduced-motion and hidden-page checks: PASS');
+ assert.equal(created,2);assert.equal(arrivals,2);
+ console.log('R2608 nine optical trajectories, native arrival synchronization and paired cleanup: PASS');
  }

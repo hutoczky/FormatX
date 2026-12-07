@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -642,6 +642,7 @@
     if(!rackDelivery)return;
     const old=rackDelivery;rackDelivery=null;
     old.animation?.cancel();
+    old.arrival?.cancel();
     old.node.remove();
   }
   function playRackDelivery(scene){
@@ -663,13 +664,30 @@
     node.className='fx-mag-optical-delivery-r2606';
     node.setAttribute('aria-hidden','true');
     document.body.appendChild(node);
-    const entry={node,animation:null};
+    const entry={node,animation:null,arrival:null};
     rackDelivery=entry;
     try{
       entry.animation=node.animate(rackDeliveryFrames(from,to),{duration:680,easing:'cubic-bezier(.22,.74,.24,1)'});
-      const finish=()=>{if(rackDelivery!==entry)return;rackDelivery=null;node.remove();};
+      const finish=()=>{
+        if(rackDelivery!==entry)return;
+        rackDelivery=null;
+        entry.arrival?.cancel();
+        node.remove();
+      };
       entry.animation.addEventListener('finish',finish,{once:true});
       entry.animation.addEventListener('cancel',finish,{once:true});
+      // R2608: the actual native content surface receives the arriving
+      // light, not a second imitation folio. No geometry, opacity or
+      // pointer state changes on the payment/reading panel.
+      if(typeof panel.animate==='function'){
+        try{
+          entry.arrival=panel.animate([
+            {outline:'2px solid rgba(133,232,255,0)',outlineOffset:'-8px'},
+            {outline:'2px solid rgba(184,246,255,.92)',outlineOffset:'-2px',offset:.42},
+            {outline:'2px solid rgba(133,232,255,0)',outlineOffset:'2px'}
+          ],{delay:360,duration:320,easing:'ease-out'});
+        }catch(_){ /* native content and packet remain usable */ }
+      }
       return true;
     }catch(_){cancelRackDelivery();return false;}
   }
@@ -3031,7 +3049,8 @@ void main(){
     }
     addEventListener('pageshow',onPageShow,{passive:true});
     document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden){idleComposed=false;invalidate();}
+      if(document.hidden)cancelRackDelivery();
+      else{idleComposed=false;invalidate();}
     },{passive:true});
     reduced.addEventListener('change',()=>{if(reduced.matches)stop();},{passive:true});
     addEventListener('pagehide',onPageHide,{passive:true});
