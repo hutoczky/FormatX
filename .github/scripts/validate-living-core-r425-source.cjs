@@ -310,14 +310,14 @@ function fixture(mobile,failAt=-1,cancelAt=-1){
  run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
  let tasks=0;
  assert.equal(copies.length,1);
- while(queue.length){if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
+ while(queue.length){for(let i=0;i<copies.length;i++)assert.equal(geometry.arrays[i],null);for(let i=copies.length;i<7;i++)assert.ok(geometry.arrays[i] instanceof Float32Array);if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
  if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
  else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,6);}
 }
 fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
-console.log('R2598 exact seven streams, six task boundaries on desktop and mobile, rollback: PASS');
+console.log('R2601 exact seven streams, immediate CPU reference release, desktop/mobile rollback: PASS');
 }
 
 // R2522: execute the real cleanup closures, including repeated invocation.

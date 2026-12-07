@@ -2411,6 +2411,8 @@
         const i=uploadIndex++;
         if(!buffers[i])throw Error('MAG buffer allocation failed');
         upload(buffers[i],geometry.arrays[i],attributes[i],geometry.sizes[i]);
+        // R2601: bufferData has copied this stream; drop CPU ownership immediately.
+        geometry.arrays[i]=null;
       }catch(error){abortUpload(error);return;}
       if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
       uploadFinished=true;
