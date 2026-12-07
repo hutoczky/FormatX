@@ -417,8 +417,8 @@ async function evaluate(viewport,isMobile,browser){
   assert.ok(native.canvasRect?.w>110&&native.canvasRect?.h>110,'Archive canvas must have usable viewport geometry');
   if(isMobile){
     assert.ok(native.canvasRect.w>=viewport.width*.88,'Mobile archive must use the available screen width rather than a thumbnail: '+JSON.stringify(native.canvasRect));
-    assert.ok(native.canvasRect.h>=viewport.height*.33&&native.canvasRect.h<=viewport.height*.48,
-      'Mobile MAG must occupy its own upper cinematic stage without covering the native HTML paper: '+JSON.stringify(native.canvasRect));
+    assert.ok(native.canvasRect.h>=viewport.height*.94&&native.canvasRect.h<=viewport.height*1.05,
+      'R2602 mobile MAG world must occupy the full viewport: '+JSON.stringify(native.canvasRect));
   }
   assert.ok(native.drawCalls>0,'Archive WebGL geometry did not render');
   assert.equal(native.permanentRacks,8,
@@ -838,3 +838,20 @@ async function fallback(browser){
     await fallback(browser);
   }finally{await browser.close();}
 })().catch(e=>{console.error('ARCHIVE_FAIL',e.stack||String(e));process.exitCode=1;});
+
+// R2602: exercise the exact scene hotspot action using real action targets.
+{
+ const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  function syncSceneHotspot(scene){',a);
+ assert.ok(a>=0&&b>a);
+ const activate=new Function(jsSource.slice(a,b)+'return activateSceneHotspot;')();
+ let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',click:()=>clicks++,focus:()=>focus++};
+ const panel={isConnected:true,querySelector:s=>s==='.fx-mag-chapter-title'?trigger:null};
+ assert.equal(activate({key:'ecosystem',cinemaPanel:panel}),true);
+ assert.equal(clicks,1);assert.equal(focus,1);
+ let qrFocus=0;const dock={getBoundingClientRect:()=>({top:500}),querySelector:()=>({focus:()=>qrFocus++})};
+ const payment={isConnected:true,scrollTop:100,getBoundingClientRect:()=>({top:200}),querySelector:s=>s==='#formatx-plan-qr-dock'?dock:null};
+ assert.equal(activate({key:'licensing',cinemaPanel:payment}),true);
+ assert.equal(payment.scrollTop,388);assert.equal(qrFocus,1);
+ assert.equal(activate({key:'network',cinemaPanel:{isConnected:false}}),false);
+ console.log('R2602 native scene hotspot disclosure, QR navigation, detached fallback: PASS');
+}

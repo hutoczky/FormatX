@@ -1602,3 +1602,50 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cine
  outline:2px solid #f0fbff!important;outline-offset:3px!important;
 }
 }
+
+/* R2602: one continuous full-viewport WebGL world. Native reading and
+   payment panels stay above it, and only the semantic hotspot takes input. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #hero .hero-space > .fx-crystal-organism-r326-stage.fx-archive-native-docked{
+   position:fixed!important;inset:0!important;
+   width:100vw!important;min-width:100vw!important;max-width:100vw!important;
+   height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+   border:0!important;border-radius:0!important;opacity:1!important;
+   pointer-events:none!important;mask-image:none!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #hero .hero-space > .fx-crystal-organism-r326-stage.fx-archive-native-docked > canvas.fx-crystal-organism-r326-canvas{
+   inset:0!important;width:100%!important;height:100%!important;
+   max-width:100%!important;max-height:100%!important;
+   scale:1!important;transform:none!important;object-fit:fill!important;
+   pointer-events:none!important;
+ }
+ .fx-mag-scene-hotspot-r2602{
+   display:none;position:fixed;z-index:155;left:22vw;top:66dvh;
+   transform:translate(-50%,-50%);min-height:44px;max-width:32vw;
+   padding:12px 18px;border:1px solid #8ad5e8;border-radius:4px 18px 4px 18px;
+   background:linear-gradient(135deg,#102b3bed,#06131fee);
+   color:#e7faff;font:700 clamp(12px,1.15vw,18px)/1.3 system-ui,sans-serif;
+   letter-spacing:.08em;text-align:left;overflow-wrap:anywhere;
+   box-shadow:0 0 24px #54c9e744,inset 0 0 12px #61d9ff22;
+   cursor:pointer;pointer-events:auto;touch-action:manipulation;
+   transition:left .38s ease,top .38s ease;
+ }
+ html[data-fx-archive-cinema="active"] .fx-mag-scene-hotspot-r2602:not([hidden]){display:block}
+ html[data-fx-archive-cinema="active"] .fx-mag-scene-hotspot-r2602[hidden],
+ body.fx-organism-panel-open .fx-mag-scene-hotspot-r2602{display:none!important}
+ .fx-mag-scene-hotspot-r2602::before{content:"";display:inline-block;width:9px;height:9px;margin-right:10px;border:1px solid #d5faff;transform:rotate(45deg);background:#78d6ed;box-shadow:0 0 9px #78d6ed}
+ .fx-mag-scene-hotspot-r2602:focus-visible{outline:2px solid #e8fbff;outline-offset:4px}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="left-shelf"]{left:21vw;top:37dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="rotor"]{left:28vw;top:26dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="bottom-drawer"]{left:25vw;top:72dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="right-cell"]{left:31vw;top:48dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="sealed-vault"]{left:20vw;top:58dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="vertical-crystal"]{left:24vw;top:70dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="inner-chamber"]{left:28vw;top:40dvh}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source="assembled"]{left:23vw;top:60dvh}
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-source]{left:50vw;top:37dvh;max-width:78vw;font-size:12px;padding:10px 13px}
+}

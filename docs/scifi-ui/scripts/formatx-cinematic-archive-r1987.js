@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -428,8 +428,8 @@
       clearMotionStyle(panel,'--fx-cinema-screen-y');
       return;
     }
-    const dock=stage?.classList.contains('fx-archive-native-docked')?stage:null;
-    const bottom=dock?.getBoundingClientRect().bottom||h*.45;
+    // R2602: the scene fills the viewport; the reading lane is independent.
+    const bottom=h*.45;
     const top=Math.max(h*.51,bottom+Math.min(24,h*.034));
     // Reserve a bottom safe margin even on short/narrow displays. Keep
     // the original scrollable content, including the native checkout.
@@ -513,6 +513,55 @@
     const shouldInert=enabled&&!active;
     if(panel.inert!==shouldInert)panel.inert=shouldInert;
   }
+  // R2602: a native, keyboard-operable hotspot inside the full-screen MAG.
+  // Never clone commerce, QR images, content, or allocate a second canvas.
+  let sceneHotspot=null,hotspotScene=null;
+  function activateSceneHotspot(scene){
+    const panel=scene?.cinemaPanel;
+    if(!panel?.isConnected)return false;
+    if(scene.key==='licensing'){
+      const dock=panel.querySelector('#formatx-plan-qr-dock');
+      if(dock){
+        panel.scrollTop+=dock.getBoundingClientRect().top-panel.getBoundingClientRect().top-12;
+        dock.querySelector('a[href]')?.focus({preventScroll:true});
+        return true;
+      }
+    }
+    const trigger=panel.querySelector('.fx-mag-chapter-title');
+    if(trigger&&trigger.getAttribute('aria-expanded')==='false'){
+      trigger.click();
+      trigger.focus({preventScroll:true});
+      return true;
+    }
+    const target=trigger||panel.querySelector('button,a[href],input,select,textarea');
+    if(target){target.focus({preventScroll:true});return true;}
+    panel.setAttribute('tabindex','-1');
+    panel.focus({preventScroll:true});
+    return true;
+  }
+  function syncSceneHotspot(scene){
+    hotspotScene=scene||null;
+    if(!scene){
+      if(sceneHotspot)sceneHotspot.hidden=true;
+      return;
+    }
+    if(!sceneHotspot){
+      sceneHotspot=document.createElement('button');
+      sceneHotspot.type='button';
+      sceneHotspot.className='fx-mag-scene-hotspot-r2602';
+      sceneHotspot.addEventListener('click',()=>activateSceneHotspot(hotspotScene));
+      document.body.appendChild(sceneHotspot);
+    }
+    const english=root.lang==='en';
+    const title=english?scene.en:scene.hu;
+    const action=scene.key==='licensing'?(english?'PAYMENT QR CODES':'FIZETÉSI QR-KÓDOK'):title;
+    if(sceneHotspot.textContent!==action)sceneHotspot.textContent=action;
+    setData(sceneHotspot,'fxMagSource',scene.source);
+    setData(sceneHotspot,'fxMagChapter',scene.key);
+    if(scene.cinemaHost?.id)sceneHotspot.setAttribute('aria-controls',scene.cinemaHost.id);
+    else sceneHotspot.removeAttribute('aria-controls');
+    sceneHotspot.hidden=false;
+  }
   function syncCinema(){
     if(!cinemaPrepared)return;
     // Technical dialogs retain the same living MAG stage; only the native
@@ -531,6 +580,7 @@
     setLegacyHeroHidden(enabled);
     setHeroCanvasLaneFront(enabled);
     const selected=enabled?current.s:null;
+    syncSceneHotspot(selected);
     const key=selected?.key||'home';
     if(root.dataset.fxArchiveCinemaChapter!==key)root.dataset.fxArchiveCinemaChapter=key;
     const activeHost=selected?.cinemaHost||null;
@@ -2668,6 +2718,7 @@ void main(){
     sceneObserver=null;
     observedSceneNodes.clear();
     handoff?.remove();handoff=null;
+    sceneHotspot?.remove();sceneHotspot=null;hotspotScene=null;
     restoreExistingCinemaControls();
     restoreExistingFinalCta();
     restoreExistingProofBlock();
