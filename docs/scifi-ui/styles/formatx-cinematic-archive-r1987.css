@@ -1715,3 +1715,8 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
    content:" +";color:#b4edff;font-size:1.15em;font-weight:600;
  }
 }
+
+/* R2611: disclose and return through the same spatial source. */
+@media(prefers-reduced-motion:no-preference){
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-disclosure="open"]::after{content:" −";color:#b4edff;font-size:1.15em;font-weight:600;}
+}

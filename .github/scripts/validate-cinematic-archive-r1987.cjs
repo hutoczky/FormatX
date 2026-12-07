@@ -984,3 +984,32 @@ async function fallback(browser){
  assert.equal(api.sceneDisclosure(null),'always-open');api.syncSceneDisclosure(null);
  console.log('R2609 native disclosure, two hit targets, commerce and heading-free fallback: PASS');
  }
+
+ // R2611: the actual production handler opens, closes and reopens the same
+ // native chapter, while commerce always retains its non-closing behavior.
+ {
+ const a=jsSource.indexOf('  function activateSceneHotspot('),b=jsSource.indexOf('  // R2606: a finite optical transfer',a);
+ const activate=new Function(jsSource.slice(a,b)+'return activateSceneHotspot;')();
+ let expanded='false',clicks=0,focus=0;
+ const trigger={getAttribute:()=>expanded,click:()=>{clicks++;expanded=expanded==='true'?'false':'true';},focus:()=>focus++};
+ const panel={isConnected:true,querySelector:s=>s==='.fx-mag-chapter-title'?trigger:null};
+ const scene={key:'network',cinemaPanel:panel};
+ for(const value of ['true','false','true']){assert.equal(activate(scene),true);assert.equal(expanded,value);}
+ assert.equal(clicks,3);assert.equal(focus,3);
+ assert.equal(activate({...scene,key:'licensing'}),true);assert.equal(expanded,'true');assert.equal(clicks,3);
+ const c=jsSource.indexOf('  function rackDeliveryFrames('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
+ const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(c,d)+'return {playRackDelivery,cancelRackDelivery};');
+ let lastFrames,arrivals=0;
+ const source={isConnected:true,getBoundingClientRect:()=>({left:10,top:20,width:20,height:20})};
+ const target={isConnected:true,getBoundingClientRect:()=>({left:100,right:200,top:200,bottom:300,width:100,height:100}),querySelector:()=>null,animate(){arrivals++;return {cancel(){}}}};
+ const doc={hidden:false,body:{appendChild(){}},createElement:()=>({setAttribute(){},remove(){},animate(f){lastFrames=f;return {cancel(){},addEventListener(){}}}})};
+ const api=factory({matches:false},doc,null,source);
+ assert.equal(api.playRackDelivery({key:'network',cinemaPanel:target}),true);
+ assert.ok(lastFrames[0].transform.startsWith('translate3d(20.00px,30.00px'));
+ assert.ok(lastFrames[3].transform.startsWith('translate3d(150.00px,250.00px'));
+ assert.equal(api.playRackDelivery({key:'network',cinemaPanel:target},true),true);
+ assert.ok(lastFrames[0].transform.startsWith('translate3d(150.00px,250.00px'));
+ assert.ok(lastFrames[3].transform.startsWith('translate3d(20.00px,30.00px'));
+ assert.equal(arrivals,1);api.cancelRackDelivery();
+ console.log('R2611 open-close-reopen, protected commerce and reverse optical endpoints: PASS');
+ }
