@@ -621,7 +621,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  }
  assert(src.includes("if(scene.key!=='licensing'){"));
  assert(src.includes('gl.disable(gl.BLEND);gl.depthMask(true);'));
- assert(src.includes('this.mesh(this.room,[0,0,roomZ],[1,1,1],hue,0,1,0,cam);'));
+ assert(src.includes('this.mesh(this.room,[0,0,roomZ],[1,1,1],roomLightingHue(scene,pro),0,1,0,cam);'));
  assert(src.includes('gl.deleteBuffer(this.room.buffer)'));
  console.log('R2292_NATIVE_ROOM_PASS '+JSON.stringify({triangles:geometry.length/24,depthSpan:near-far,materialTags:tags.size,roomDrawCalls:1,commerceOriginal:true}));
  }
@@ -1276,4 +1276,33 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  }
  assert.equal(joins,36);assert.equal(samples,12012);
  console.log('R2612_CAMERA_CONTINUITY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
+ }
+
+ // R2613: actual room light across all directed non-commerce chapter joins.
+ {
+ const a=src.indexOf('  const roomNeutralHue='),b=src.indexOf('  function roomDolly(',a);
+ const c=src.indexOf('  const blueprint=['),d=src.indexOf('  let scenes=',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const build=new Function('gateEase','mix',src.slice(a,b)+src.slice(c,d)+'return {roomLightingHue,blueprint,roomNeutralHue};');
+ const {roomLightingHue:light,blueprint,roomNeutralHue:base}=build(gateEase,mix);
+ const chapters=blueprint.filter(s=>s.key!=='licensing');
+ const pIn=(.88-.52)/1.15,pOut=.78+.22*(.94-.52)/.44;
+ let joins=0,samples=0,maxJump=0;
+ for(const prev of chapters)for(const next of chapters){
+   if(prev===next)continue;
+   const x=light(prev,pOut),y=light(next,pIn);
+   const jump=Math.hypot(...x.map((v,i)=>v-y[i]));maxJump=Math.max(maxJump,jump);
+   assert.ok(jump<1e-12);joins++;
+ }
+ for(const s of chapters){
+   assert.deepEqual(light(s,.5),s.color);
+   assert.deepEqual(light(s,.8),s.color);
+   for(let i=0;i<=1000;i++){
+     const v=light(s,i/1000);
+     assert.ok(v.every((x,j)=>Number.isFinite(x)&&x>=Math.min(base[j],s.color[j])-1e-12&&x<=Math.max(base[j],s.color[j])+1e-12));
+     samples++;
+   }
+ }
+ assert.equal(joins,42);assert.equal(samples,7007);
+ console.log('R2613_LIGHT_CONTINUITY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
  }
