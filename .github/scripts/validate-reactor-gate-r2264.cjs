@@ -1242,3 +1242,38 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(current.slice(reactorStart).includes('if(cursor!==data.length)'));
  console.log('R2570 exact reactor stream: PASS '+aa.length/8+' vertices, '+aa.byteLength+' bytes; one full growable stream and copy removed');
 }
+
+ // R2612: evaluate the actual full camera, not merely a standalone easing.
+ {
+ const a=src.indexOf('  function cameraApproach('),b=src.indexOf('  function cubeGeometry(',a);
+ const c=src.indexOf('  function passageFlight('),d=src.indexOf('  function readingEnergy(',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const build=new Function('clamp','mix','smooth','gateEase','entryReactorHost','scrollY','innerHeight','mobile',
+ src.slice(c,d)+src.slice(a,b)+'return {cameraApproach,CameraDirector,readingTravel};');
+ let joins=0,samples=0,maxJump=0;
+ for(const vh of [640,768,844,900,1440,2160])for(const portrait of [false,true]){
+   const host={},other={};const first={key:'ecosystem',index:0,cinemaHost:host};
+   const next={key:'network',index:1,cinemaHost:other},commerce={key:'licensing',index:5,cinemaHost:{}};
+   const {CameraDirector,cameraApproach,readingTravel}=build(clamp,mix,smooth,gateEase,host,vh*6.37,vh,()=>portrait);
+   const pIn=(.88-.52)/1.15,pOut=.78+.22*(.94-.52)/.44;
+   const height=1.65*vh,leaving={top:.52*vh-height,height},entering={top:.52*vh,height};
+   const left=readingTravel(leaving,vh),right=readingTravel(entering,vh);
+   assert.ok(Math.abs(left-1)<1e-12);assert.ok(Math.abs(right)<1e-12);
+   for(const [prev,current] of [[first,next],[next,commerce],[commerce,first]]){
+     const x=CameraDirector.forScene(prev,pOut,left),y=CameraDirector.forScene(current,pIn,right);
+     const jump=Math.hypot(...x.map((v,i)=>v-y[i]));maxJump=Math.max(maxJump,jump);
+     assert.ok(jump<1e-12,'adjacent chapter camera cut: '+jump);joins++;
+   }
+   assert.ok(Math.abs(cameraApproach(.315))<1e-12);assert.ok(Math.abs(cameraApproach(.85)-1)<1e-12);assert.ok(Math.abs(cameraApproach(.97))<1e-12);
+   for(let i=0;i<=1000;i++){
+     const v=cameraApproach(i/1000);assert.ok(v>=-1e-12&&v<=1+1e-12);samples++;
+   }
+   for(const join of [.315,.85,.97]){
+     const e=1e-5,lo=cameraApproach(join-e),mid=cameraApproach(join),hi=cameraApproach(join+e);
+     assert.ok(Math.abs((hi-lo)/(2*e))<1e-5);
+     assert.ok(Math.abs((hi-2*mid+lo)/(e*e))<.1);
+   }
+ }
+ assert.equal(joins,36);assert.equal(samples,12012);
+ console.log('R2612_CAMERA_CONTINUITY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
+ }
