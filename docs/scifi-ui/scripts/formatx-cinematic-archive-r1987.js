@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1341,7 +1341,7 @@
     if(scene.key==='licensing')return original;
     const enter=firstEntry?1:gateEase((p-.315)/.105);
     const leave=1-gateEase((p-.85)/.12);
-    return original*enter*leave;
+    return Math.max(0,Math.min(original,original*enter*leave));
   }
   function rackLightMix(active,pulse){
     return active+(1-active)*pulse;
@@ -1716,7 +1716,7 @@
         // R2508: no hologram allocation until the first actual rotor draw.
         this.hologramGeometry=null;
         this.uniform={};
-        for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
+        for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uTypeTransfer','uSourcePanelOpacity','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
           this.uniform[name]=gl.getUniformLocation(this.program,name);
         }
         // R2355: immutable per-mesh VAOs; R2552: one rollback owner for
@@ -1903,7 +1903,7 @@ void main(){
       const frag=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec2 vUv;in float vViewDistance;in float vReactorVisibility;in float vReactorLight;in vec3 vReactorView;in vec3 vMaterialPosition;
-uniform vec3 uColor,uCamera,uOffset;uniform vec2 uRoomEnergy,uRoomCoreState,uTypeTransfer;uniform float uOpacity,uPanel,uFiber,uShadow,uMobile;
+uniform vec3 uColor,uCamera,uOffset;uniform vec2 uRoomEnergy,uRoomCoreState,uTypeTransfer;uniform float uOpacity,uPanel,uFiber,uShadow,uMobile,uSourcePanelOpacity;
 flat in float vInstanceOpacity;
 out vec4 outColor;
 // R2296: integrate finite illuminated fog volumes along the camera ray.
@@ -2217,7 +2217,8 @@ void main(){
    col=mix(mix(titanium,vec3(.013,.029,.044),aerial),emitter,guide);
    a=mix(a*.96,a,guide)*vReactorVisibility;
  }
- outColor=vec4(col,clamp(a*vInstanceOpacity,0.0,1.0));
+ // R2616: attenuate the complete optical result, including glass rim and Fresnel.
+ outColor=vec4(col,clamp(a*vInstanceOpacity,0.0,1.0)*uSourcePanelOpacity);
 }`;
       // R2552: own partially constructed shader/program objects until link succeeds.
       const shaders=[];
@@ -2321,6 +2322,7 @@ void main(){
       // Camera is identical for every primitive in this scene frame.
       this.vector3('uCamera',cam);
       gl.uniform2f(this.uniform.uTypeTransfer,0,0);
+      this.scalar('uSourcePanelOpacity',1);
       const orientation=passageOrientation(scene,pro,mobile());
       this.vector3('uArchiveCameraAngles',orientation);
       const energyTrack=roomEnergyTrack(scene,pro,travel);
@@ -2352,7 +2354,7 @@ void main(){
       const box=(x,y,z,w,h,d,c=metal,rot=0,a=.8,fiber=false,tilt=0)=>
         this.mesh(this.box,[x,y,z],[w,h,d],c,rot,a*sourceOpacity,0,cam,fiber,tilt);
       const plate=(x,y,z,w,h,c=hue,rot=0,a=1,bend=.2)=>
-        this.mesh(this.panel,[x,y,z],[w,h,1],c,rot,a*sourceOpacity,bend,cam);
+        this.mesh(this.panel,[x,y,z],[w,h,1],c,rot,a,bend,cam);
       const side=index%2?-1:1;
       const sx=side*2.4,sy=.12*Math.sin(index),sz=-.3;
       // One opaque, depth-tested room draw replaces the disconnected rails.
@@ -2494,9 +2496,15 @@ void main(){
           for(let j=0;j<12;j+=(quality==='low'?2:1)){const a=j*Math.PI/6+pro*.34;box(Math.cos(a)*.83,Math.sin(a)*.72,.08,.34,.038,.038,hue,a,.4);}
           box(0,0,.16,.40,.40,.40,edge,pro*.24,.5);break;
         case 'assembled':
-          for(let j=0;j<7;j+=(quality==='low'?2:1)){const a=j*Math.PI*2/7+pro*.30;plate(Math.cos(a)*1.9,Math.sin(a)*.95,-.3,.36,.57,hue,a*.12,.39,.1);}
+          // Glass rim and Fresnel are added after uOpacity in the fragment
+          // shader. Fade the entire optical output, not just its base alpha.
+          if(sourceOpacity>0){
+            this.scalar('uSourcePanelOpacity',sourceOpacity);
+            for(let j=0;j<7;j+=(quality==='low'?2:1)){const a=j*Math.PI*2/7+pro*.30;plate(Math.cos(a)*1.9,Math.sin(a)*.95,-.3,.36,.57,hue,a*.12,.39,.1);}
+          }
           break;
       }
+      this.scalar('uSourcePanelOpacity',1);
       sourceOpacity=1;
       // Archive data sheet: bent in storage, follows distinct 3D paths, becomes flat
       // at hand-off. It never contains rasterised application text.

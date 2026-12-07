@@ -1375,3 +1375,37 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(src.includes('sourceOpacity=sourceHandoffOpacity(scene,pro,Boolean(entryReactorHost&&scene.cinemaHost===entryReactorHost));'));
  console.log('R2615_MECHANICAL_HANDOFF_PASS '+JSON.stringify({samples,nonCommerceExit:opacity(scene,pOut,false),nonCommerceEntry:opacity(scene,pIn,false),commerceOriginal:true,extraDrawCalls:0}));
  }
+
+ // R2616: the assembled source uses the FINAL optical alpha. The old
+ // base-alpha fade left the glass rim and Fresnel visible at zero opacity.
+ {
+ const a=src.indexOf('  function sourceHandoffOpacity('),b=src.indexOf('  function rackLightMix(',a);
+ assert.ok(a>=0&&b>a);
+ const opacity=new Function('smooth','gateEase',src.slice(a,b)+'return sourceHandoffOpacity;')(smooth,gateEase);
+ const scene={key:'final'},clamp01=x=>Math.min(1,Math.max(0,x));
+ // CPU mirror of the unchanged panel material with uTypeTransfer=0.
+ const optical=(base,rim,fresnel)=>clamp01(mix(base*.68,.91,rim)+fresnel*.045);
+ let samples=0,plateau=0,maxZero=0;
+ for(let i=0;i<=2000;i++){
+   const p=i/2000,fade=opacity(scene,p,false);
+   for(const rim of [0,.25,.5,.75,1])for(const fresnel of [0,.5,1]){
+     const original=optical(.39,rim,fresnel),next=original*fade;
+     assert.ok(Number.isFinite(next)&&next>=0&&next<=original);
+     if(fade===0){assert.equal(next,0);maxZero=Math.max(maxZero,next);}
+     if(p>=.42&&p<=.85){assert.equal(next,original);plateau++;}
+     samples++;
+   }
+ }
+ assert.ok(optical(0,1,1)>0,'old base-only alpha leaked light');
+ assert.equal(samples,30015);
+ assert.equal(plateau,12915);
+ assert.ok(src.includes('outColor=vec4(col,clamp(a*vInstanceOpacity,0.0,1.0)*uSourcePanelOpacity);'));
+ const start=src.indexOf("case 'assembled':"),stop=src.indexOf('sourceOpacity=1;',start);
+ const branch=src.slice(start,stop);
+ assert.ok(branch.includes('if(sourceOpacity>0)')&&branch.includes("this.scalar('uSourcePanelOpacity',sourceOpacity);"));
+ assert.ok(branch.includes("this.scalar('uSourcePanelOpacity',1);"));
+ assert.ok(src.includes('this.mesh(this.panel,[x,y,z],[w,h,1],c,rot,a,bend,cam);'));
+ assert.ok(src.indexOf("this.scalar('uSourcePanelOpacity',1);")<src.indexOf('const orientation=passageOrientation'));
+ assert.ok(src.includes("'uTypeTransfer','uSourcePanelOpacity','uInstanced'"));
+ console.log('R2616_PANEL_OPTICAL_HANDOFF_PASS '+JSON.stringify({samples,plateau,maxZero,extraDrawCalls:0}));
+ }
