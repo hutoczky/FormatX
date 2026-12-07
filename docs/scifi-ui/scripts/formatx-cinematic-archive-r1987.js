@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1328,6 +1328,14 @@
     const distance=Math.abs(t*(count+1)-(rack+1));
     return envelope*(1-smooth(distance/1.35));
   }
+  // R2614: preserve the eight physical bays; fade only their activation.
+  // Both adjacent scroll joins use the same resting metal and strut state.
+  function rackActivation(p){
+    return gateEase((p-.315)/.13)*(1-gateEase((p-.85)/.12));
+  }
+  function rackLightMix(active,pulse){
+    return active+(1-active)*pulse;
+  }
   // R2292: a permanent, genuinely three-dimensional architectural shell.
   // Eight-sided interior, seven deep bays, recessed plates and physical ribs.
   // Material tags use negative UV.y, disjoint from the gate and folio tags.
@@ -2390,21 +2398,23 @@ void main(){
       // chapter feel like an abrupt environment replacement. A fixed
       // perforated atlas persists while exactly one bay animates its drawer.
       // Keep the hardware budget: 8 low-poly calls on mobile; 16 on desktop.
-      const rackCount=Math.min(8,scenes.length);
+      const rackCount=Math.min(8,scenes.length),activation=rackActivation(pro);
       for(let rack=0;rack<rackCount;rack++){
         const side=rack%2===0?-1:1;
         const [rx,ry,rz]=archiveRackCenter(rack);
-        const active=rack===index;
+        const active=rack===index?activation:0;
         const rc=scenes[rack].color;
         const pulse=readingEnergy(travel,rack,rackCount);
-        const rackColor=active?rc:[mix(metal[0],rc[0],pulse),mix(metal[1],rc[1],pulse),mix(metal[2],rc[2],pulse)];
-        box(rx,ry,rz,.90,.042,.18,rackColor,0,(active?.53:.19)+pulse*.29);
+        const strength=rackLightMix(active,pulse);
+        const rackColor=strength>=1?rc:strength<=0?metal:[mix(metal[0],rc[0],strength),mix(metal[1],rc[1],strength),mix(metal[2],rc[2],strength)];
+        box(rx,ry,rz,.90,.042,.18,rackColor,0,.19+.34*active+pulse*.29);
         // R2229: all eight actual source bays remain visible on every
         // renderer. Thin auxiliary struts cost eight extra GL draw calls
         // on SwiftShader but add almost no readable detail there. Keep
         // every strut on hardware-quality desktop MAG.
         if(!mobile()&&quality==='high'){
-          box(rx+side*.45,ry-.14,rz-.08,.032,.46,.10,active?rc:edge,0,active?.45:.13);
+          const strutColor=active>=1?rc:active<=0?edge:[mix(edge[0],rc[0],active),mix(edge[1],rc[1],active),mix(edge[2],rc[2],active)];
+          box(rx+side*.45,ry-.14,rz-.08,.032,.46,.10,strutColor,0,.13+.32*active);
         }
       }
       setData(root,'fxArchiveReadingTravelR2266',travel.toFixed(3));

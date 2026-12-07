@@ -1306,3 +1306,38 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.equal(joins,42);assert.equal(samples,7007);
  console.log('R2613_LIGHT_CONTINUITY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
  }
+
+ // R2614: all eight persistent physical shelves match at every directed
+ // scene boundary. Preserve the full original active hue and pulse envelope.
+ {
+ const a=src.indexOf('  function readingEnergy('),b=src.indexOf('  // R2292: a permanent',a);
+ assert.ok(a>=0&&b>a);
+ const {readingEnergy:energy,rackActivation:activate,rackLightMix:blend}=new Function('clamp','smooth','gateEase',src.slice(a,b)+'return {readingEnergy,rackActivation,rackLightMix};')(clamp,smooth,gateEase);
+ const pIn=(.88-.52)/1.15,pOut=.78+.22*(.94-.52)/.44;
+ let joins=0,samples=0,maxJump=0;
+ const state=(index,rack,p,travel)=>{
+   const active=index===rack?activate(p):0,pulse=energy(travel,rack,8);
+   return [blend(active,pulse),.19+.34*active+.29*pulse,active,.13+.32*active];
+ };
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+   if(i===j)continue;
+   for(let r=0;r<8;r++){
+     const x=state(i,r,pOut,1),y=state(j,r,pIn,0);
+     const jump=Math.max(...x.map((v,k)=>Math.abs(v-y[k])));maxJump=Math.max(maxJump,jump);
+     assert.ok(jump<1e-12);joins++;
+   }
+ }
+ for(let r=0;r<8;r++)for(let i=0;i<=1000;i++){
+   const p=i/1000;
+   const s=state(r,r,p,p);
+   assert.ok(s.every(Number.isFinite)&&s[0]>=-1e-12&&s[0]<=1+1e-12&&s[1]>=.19-1e-12&&s[1]<=.82+1e-12&&s[3]>=.13-1e-12&&s[3]<=.45+1e-12);
+   if(p>=.45&&p<=.85){
+     const pulse=energy(p,r,8);assert.ok(Math.abs(s[0]-1)<1e-12);
+     assert.ok(Math.abs(s[1]-(.53+.29*pulse))<1e-12);
+     assert.ok(Math.abs(s[3]-.45)<1e-12);
+   }
+   samples++;
+ }
+ assert.equal(joins,448);assert.equal(samples,8008);
+ console.log('R2614_RACK_ENERGY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
+ }
