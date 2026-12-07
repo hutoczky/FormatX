@@ -313,11 +313,12 @@ function fixture(mobile,failAt=-1,cancelAt=-1){
  while(queue.length){for(let i=0;i<copies.length;i++)assert.equal(geometry.arrays[i],null);for(let i=copies.length;i<7;i++)assert.ok(geometry.arrays[i] instanceof Float32Array);if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
  if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
- else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,6);}
+ else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,7);}
 }
 fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
+fixture(false,-1,7);fixture(true,-1,7);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
-console.log('R2601 exact seven streams, immediate CPU reference release, desktop/mobile rollback: PASS');
+console.log('R2618 exact seven streams, isolated commit task, immediate CPU release, desktop/mobile rollback including final handoff: PASS');
 }
 
 // R2522: execute the real cleanup closures, including repeated invocation.
@@ -1485,3 +1486,23 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  for(const p of profiles){const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];const a=drain(build(old)(...args)(p[4])),b=drain(build(source)(...args)(p[4]));for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a.g[k],b.g[k]);assert.deepEqual(a.g.sizes,b.g.sizes);assert.equal(a.g.arrays.length,7);assert.equal(b.g.arrays.length,7);let extra=0;for(let i=0;i<7;i++){const x=new Uint32Array(a.g.arrays[i].buffer),y=new Uint32Array(b.g.arrays[i].buffer);assert.equal(x.length,y.length);for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2596 bit mismatch '+p+' '+i+' '+j);bytes+=x.byteLength;extra+=Math.max(0,Math.ceil(x.length/16384)-1);}assert.equal(b.yields-a.yields,extra);added+=extra;vertices+=b.g.count;}
  console.log('R2596 conversion parity: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes, '+added+' additional yield boundaries');
 }
+
+ // R2618: both motion warmup and the current MAG loader must request
+ // the exact same versioned URL, or preload downloads the renderer twice.
+ {
+ const base='docs/scifi-ui/';
+ const current=fs.readFileSync(base+'scripts/formatx-current-mag-loader-r422.js','utf8');
+ const motion=fs.readFileSync(base+'scripts/formatx-motion-runtime-loader-r239.js','utf8');
+ const schedule=fs.readFileSync(base+'scripts/formatx-p0-motion-scheduler-r490.js','utf8');
+ const page=fs.readFileSync(base+'index.html','utf8');
+ const url=(s,name)=>{const m=s.match(new RegExp("const "+name+"='([^']+)';"));assert.ok(m,name);return m[1];};
+ const version=x=>x.split('?v=')[1];
+ const warm=url(motion,'CURRENT_RENDERER'),actual=url(current,'RENDERER');
+ assert.equal(warm,actual);
+ assert.equal(version(url(motion,'CURRENT_MAG')),version(actual));
+ assert.equal(version(url(schedule,'SRC')),version(actual));
+ const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
+ assert.ok(tag);assert.equal(tag[1],version(actual));
+ assert.ok(version(actual).endsWith('r2618-upload-handoff'));
+ console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
+ }

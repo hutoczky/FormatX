@@ -2415,6 +2415,13 @@
         geometry.arrays[i]=null;
       }catch(error){abortUpload(error);return;}
       if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
+      // R2618: release the last transfer task before listener/API/resize work.
+      // The ownership guard remains live across this cancellable boundary.
+      setTimeout(commitUpload,0);
+    }
+    function commitUpload(){
+      if(uploadFinished)return;
+      if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
       uploadFinished=true;
       finishUpload();
     }
