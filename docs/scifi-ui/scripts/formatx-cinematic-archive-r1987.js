@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1343,6 +1343,15 @@
     const leave=1-gateEase((p-.85)/.12);
     return Math.max(0,Math.min(original,original*enter*leave));
   }
+  // R2617: the moving assembly's contact penumbra must vanish before its
+  // world-space origin switches bays. Retain the original reading plateau,
+  // first-entry appearance and isolated commerce rendering path.
+  function sourceContactShadow(scene,p,firstEntry){
+    if(scene.key==='licensing')return .66;
+    const enter=firstEntry?1:gateEase((p-.315)/.105);
+    const leave=1-gateEase((p-.85)/.12);
+    return .66*Math.max(0,Math.min(1,enter*leave));
+  }
   function rackLightMix(active,pulse){
     return active+(1-active)*pulse;
   }
@@ -2378,9 +2387,11 @@ void main(){
         setData(root,'fxArchiveAlloyR2297','commerce-original');
         setData(root,'fxArchiveVolumeR2296','commerce-original');
       }
-      // One modest-depth contact penumbra connects drawer/shelf to archive.
-      this.mesh(this.shadowPanel,[sx,sy-.74,-.72],[1.52,.37,1],[.06,.10,.14],
-        0,.66,0,cam,false,0,true);
+      // The analytical contact penumbra follows the same reversible handoff
+      // as its source. Zero-alpha shadows need no mesh submission.
+      const contactAlpha=sourceContactShadow(scene,pro,Boolean(entryReactorHost&&scene.cinemaHost===entryReactorHost));
+      if(contactAlpha>0)this.mesh(this.shadowPanel,[sx,sy-.74,-.72],[1.52,.37,1],[.06,.10,.14],
+        0,contactAlpha,0,cam,false,0,true);
       // Shared deep archive architectural rails. Fixed in one world, not separate scene backgrounds.
       if(scene.key==='licensing')for(let k=-2;k<=2;k+=(quality==='low'?2:1)){
         const x=k*1.48;

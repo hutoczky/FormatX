@@ -1409,3 +1409,43 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(src.includes("'uTypeTransfer','uSourcePanelOpacity','uInstanced'"));
  console.log('R2616_PANEL_OPTICAL_HANDOFF_PASS '+JSON.stringify({samples,plateau,maxZero,extraDrawCalls:0}));
  }
+
+ // R2617: spatial contact shadows cannot jump between opposite rack bays
+ // with nonzero alpha. Keep the original .66 peak and commerce unchanged.
+ {
+ const a=src.indexOf('  function sourceContactShadow('),b=src.indexOf('  function rackLightMix(',a);
+ assert.ok(a>=0&&b>a);
+ const shadow=new Function('gateEase',src.slice(a,b)+'return sourceContactShadow;')(gateEase);
+ const pIn=(.88-.52)/1.15,pOut=.78+.22*(.94-.52)/.44;
+ const keys=['ecosystem','systems','diagnostics','network','security','licensing','intelligence','final'];
+ let samples=0,plateau=0,joins=0,commerce=0,firstEntry=0,maxJump=0;
+ for(const key of keys)for(const first of [false,true])for(let i=0;i<=2000;i++){
+   const p=i/2000,v=shadow({key},p,first);
+   assert.ok(Number.isFinite(v)&&v>=0&&v<=.66);
+   if(key==='licensing'){assert.equal(v,.66);commerce++;}
+   else{
+     if(p>=.42&&p<=.85){assert.ok(Math.abs(v-.66)<1e-14);plateau++;}
+     if(first&&p<=.85){assert.equal(v,.66);firstEntry++;}
+     if(!first&&p<=.315||p>=.97)assert.equal(v,0);
+   }
+   samples++;
+ }
+ // Interior non-commerce transitions; first-entry and commerce are
+ // intentionally exempt because their original presentation is retained.
+ for(const from of keys.filter(k=>k!=='licensing'))for(const to of keys.filter(k=>k!=='licensing')){
+   if(from===to)continue;
+   const before=shadow({key:from},pOut,false),after=shadow({key:to},pIn,false);
+   assert.equal(before,0);assert.equal(after,0);
+   maxJump=Math.max(maxJump,Math.abs(before-after));joins++;
+ }
+ const scene={key:'network'};
+ for(const p of [.315,.42,.85,.97]){
+   const h=1e-5,lo=shadow(scene,p-h,false),mid=shadow(scene,p,false),hi=shadow(scene,p+h,false);
+   assert.ok(Math.abs((mid-lo)/h-(hi-mid)/h)<1e-4);
+ }
+ assert.equal(samples,32016);assert.equal(joins,42);assert.equal(commerce,4002);
+ assert.equal(plateau,12054);assert.equal(firstEntry,11907);
+ assert.ok(src.includes('if(contactAlpha>0)this.mesh(this.shadowPanel,'));
+ assert.ok(src.includes('0,contactAlpha,0,cam,false,0,true);'));
+ console.log('R2617_CONTACT_SHADOW_PASS '+JSON.stringify({samples,plateau,joins,commerce,firstEntry,maxJump,extraDrawCalls:0}));
+ }
