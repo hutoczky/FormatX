@@ -21,7 +21,7 @@ const FINAL_HEADER='/scifi-ui/styles/formatx-mobile-header-final-r418.css?v=2026
 const MINI_STYLE='/scifi-ui/styles/formatx-mini-mag-assistant-r459.css?v=20260920-r560-context-collision-safe';
 const MINI_ASSISTANT='/scifi-ui/scripts/formatx-mini-mag-assistant-r459.js?v=20261202-r2513-five-point-collision-budget-r2514-terminal-visibility-r2527-copy-reconcile';
 const SOLID_GLASS='/scifi-ui/scripts/formatx-mobile-solid-glass-r456.js?v=20260831-r484-native-surface-filaments';
-const RENDERER='/scifi-ui/scripts/formatx-crystal-organism-r326.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings-r2542-interaction-prewarm-r2544-link-first-r2545-driver-rollback-r2546-vector-cache-r2547-telemetry-format-r2548-boot-timeline-r2549-boot-audit-fix-r2567-latitude-field-r2573-optical-bezel-r2574-ready-task-r2577-titanium-hull-r2578-armor-vertex-cache-r2579-optical-stream-r2580-rim-basis-r2587-grid-coordinate-cache-r2589-face-normal-reuse-r2590-scalar-vector-scale-r2591-body-triangle-reuse-r2592-optical-scratch-r2593-normal-scratch-r2596-conversion-slices-r2597-upload-slices-r2598-mobile-upload-r2601-stream-release-r2618-upload-handoff-r2619-inlay-stations-r2620-shader-status';
+const RENDERER='/scifi-ui/scripts/formatx-crystal-organism-r326.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings-r2542-interaction-prewarm-r2544-link-first-r2545-driver-rollback-r2546-vector-cache-r2547-telemetry-format-r2548-boot-timeline-r2549-boot-audit-fix-r2567-latitude-field-r2573-optical-bezel-r2574-ready-task-r2577-titanium-hull-r2578-armor-vertex-cache-r2579-optical-stream-r2580-rim-basis-r2587-grid-coordinate-cache-r2589-face-normal-reuse-r2590-scalar-vector-scale-r2591-body-triangle-reuse-r2592-optical-scratch-r2593-normal-scratch-r2596-conversion-slices-r2597-upload-slices-r2598-mobile-upload-r2601-stream-release-r2618-upload-handoff-r2619-inlay-stations-r2620-shader-status-r2621-mag-visibility-recovery';
 const TOUCH='/scifi-ui/scripts/formatx-core-touch-pulse-r99.js?v=20260830-r434-native-delegate';
 const NATIVE_TOUCH='/scifi-ui/scripts/formatx-native-mag-touch-r434.js?v=20260830-r460-controller-tap-drag-safe';
 // compatibility-contract: r484-bounded-surface-window
@@ -81,27 +81,47 @@ function cleanupLegacyMagRuntime(){
 function addStyle(href,attr){
   return new Promise(resolve=>{
     let link=document.querySelector(`link[${attr}]`);
-    if(link instanceof HTMLLinkElement){
-      if(link.sheet){resolve(link);return;}
-      link.addEventListener('load',()=>resolve(link),{once:true});
-      link.addEventListener('error',()=>resolve(link),{once:true});
-      return;
+    const existing=link instanceof HTMLLinkElement;
+    if(existing&&link.sheet){resolve(link);return;}
+    if(!existing){
+      link=document.createElement('link');link.rel='stylesheet';link.href=href;link.setAttribute(attr,'true');
     }
-    link=document.createElement('link');link.rel='stylesheet';link.href=href;link.setAttribute(attr,'true');
-    link.addEventListener('load',()=>resolve(link),{once:true});
-    link.addEventListener('error',()=>resolve(link),{once:true});
-    document.head.appendChild(link);
+    // R2621: an earlier error event or a stalled CSS request must not
+    // permanently strand the native 3D renderer behind Promise.all.
+    let settled=false,timer=0;
+    const finish=()=>{
+      if(settled)return;settled=true;clearTimeout(timer);
+      link.removeEventListener('load',finish);
+      link.removeEventListener('error',finish);
+      resolve(link);
+    };
+    timer=setTimeout(()=>{root.dataset.fxCurrentMagStyleRecoveryR2621='bounded-wait';finish();},6000);
+    link.addEventListener('load',finish,{once:true});
+    link.addEventListener('error',finish,{once:true});
+    if(!existing)document.head.appendChild(link);
   });
 }
 
 function addScript(src,attr){
   return new Promise(resolve=>{
-    let script=document.querySelector(`script[${attr}]`);
-    if(script instanceof HTMLScriptElement){resolve(script);return;}
-    script=document.createElement('script');script.src=src;script.async=false;script.setAttribute(attr,'true');
-    script.addEventListener('load',()=>resolve(script),{once:true});
-    script.addEventListener('error',()=>resolve(script),{once:true});
-    document.head.appendChild(script);
+    const existing=document.querySelector(`script[${attr}]`);
+    if(existing instanceof HTMLScriptElement){resolve(existing);return;}
+    function request(attempt){
+      const script=document.createElement('script');
+      script.src=attempt?src+'&retry=1':src;
+      script.async=false;script.setAttribute(attr,'true');
+      script.addEventListener('load',()=>resolve(script),{once:true});
+      script.addEventListener('error',()=>{
+        if(src===RENDERER&&attempt===0){
+          script.remove();root.dataset.fxNativeMagDeliveryR2621='retrying';
+          setTimeout(()=>request(1),800);return;
+        }
+        if(src===RENDERER)root.dataset.fxNativeMagDeliveryR2621='failed';
+        resolve(script);
+      },{once:true});
+      document.head.appendChild(script);
+    }
+    request(0);
   });
 }
 

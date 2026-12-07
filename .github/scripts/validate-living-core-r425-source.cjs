@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2620-shader-status'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1538,4 +1538,51 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  assert.ok(renderer.includes('const inlayStations=Array.from({length:21}'));
  console.log('R2619_INLAY_PARITY_PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,sharedStationEvaluationsBefore:168,sharedStationEvaluationsAfter:84}));
+ }
+
+ // R2621: no phantom intro owner, no invisible reduced-motion MAG,
+ // and no obsolete edge rewrite of the current production scheduler.
+ {
+ const base='docs/scifi-ui/',read=p=>fs.readFileSync(p,'utf8');
+ const scheduler=read(base+'scripts/formatx-p0-motion-scheduler-r490.js');
+ const motion=read(base+'scripts/formatx-motion-runtime-loader-r239.js');
+ const current=read(base+'scripts/formatx-current-mag-loader-r422.js');
+ const worker=read('billing-worker/src/production-content-entry.js');
+ const page=read(base+'index.html');
+ const extract=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+ const HTMLElement=function(){};
+ let cases=0;
+ for(const [src,end] of [[scheduler,'function armStartup('],[motion,'function activateMagRuntime(']]){
+   const code=extract(src,'function magBirthActive()',end);
+   for(const [owner,attr,film,seed,expected] of [
+     ['active',false,false,false,false],['active',false,false,true,true],
+     ['active',true,false,false,true],['active',false,true,false,true],
+     ['finished',false,false,false,false],['finished',true,true,true,false],
+     ['',false,false,false,false],['',true,false,false,true]
+   ]){
+     const root={dataset:{fxMagBirthOwnerR533:owner},getAttribute:()=>attr?'active':null};
+     const document={querySelector:()=>film?new HTMLElement():null,getElementById:()=>seed?new HTMLElement():null};
+     const active=new Function('root','document','HTMLElement',code+'return magBirthActive();')(root,document,HTMLElement);
+     assert.equal(active,expected);cases++;
+   }
+ }
+ const auto=extract(scheduler,'function runLateAuto()','function armLateFallback()');
+ for(const [audit,visible,reduced,expected] of [[false,true,true,'reduced-motion-native-static-r2621'],[true,true,true,''],[false,false,true,''],[false,true,false,'late-auto-r1971-stable-window']]){
+   const launches=[],root={dataset:{}},document={visibilityState:visible?'visible':'hidden'};
+   new Function('AUDIT','root','document','matchMedia','start','window','requestIdleCallback','setTimeout',
+      'let started=false,timer=0,idleId=0;'+auto+'runLateAuto();')(
+       audit,root,document,()=>({matches:reduced}),s=>launches.push(s),{requestIdleCallback:true},fn=>{fn();return 1;},()=>1);
+   assert.equal(launches.join(''),expected);cases++;
+ }
+ const src=scheduler.match(/const SRC='([^']+)';/)[1],v=src.split('?v=')[1];
+ assert.equal(worker.match(/const P0_MOTION_SCHEDULER = '([^']+)';/)[1].split('?v=')[1],v);
+ const section=extract(worker,"['/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js'","  ['/scifi-ui/scripts/formatx-mag-birth-live-r533.js'");
+ assert.ok(section.includes("formatx-motion-runtime-loader-r239.js?v="+v+"']"));
+ for(const name of ['formatx-mobile-brand-dedupe-r1952.css','formatx-desktop-unified.css']){
+   assert.equal(page.split('/scifi-ui/styles/'+name).length-1,2);
+   assert.ok(!page.includes('./styles/'+name));
+ }
+ assert.ok(current.includes("6000);")&&current.includes("fxNativeMagDeliveryR2621='retrying'"));
+ assert.ok(motion.includes("fxCurrentMagDeliveryR2621='retrying'"));
+ console.log('R2621_MAG_STARTUP_RECOVERY_PASS '+JSON.stringify({cases,edgeVersionParity:true,absolutePreloads:2}));
  }
