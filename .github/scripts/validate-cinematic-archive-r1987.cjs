@@ -910,13 +910,13 @@ async function fallback(browser){
 
  // R2605: both entry points share current selection; stale targets are inert.
  {
- const a=jsSource.indexOf('  function activateCurrentRack(){'),b=jsSource.indexOf('  function syncSceneHotspot(scene){',a);
- const build=new Function('archiveActive','hotspotScene','current','activateSceneHotspot','window','sceneLeader','playRackDelivery',jsSource.slice(a,b)+'return activateCurrentRack;');
+ const a=jsSource.indexOf('  function activateCurrentRack(){'),b=jsSource.indexOf('  // R2609: closed native chapters',a);
+ const build=new Function('archiveActive','hotspotScene','current','activateSceneHotspot','window','sceneLeader','playRackDelivery','syncSceneDisclosure',jsSource.slice(a,b)+'return activateCurrentRack;');
  let opens=0,pulses=0,animations=0,cancels=0;
  const scene={key:'licensing'};
  const win={FormatXLivingCore:{surfacePulse:()=>pulses++}};
  const leader={target:{getAnimations:()=>[{cancel:()=>cancels++}],animate:()=>animations++}};
- const run=(active,hot,current,ok=true)=>build(active,hot,current,()=>{opens++;return ok;},win,leader,()=>{})();
+ const run=(active,hot,current,ok=true)=>build(active,hot,current,()=>{opens++;return ok;},win,leader,()=>{},()=>{})();
  assert.equal(run(false,scene,{s:scene}),false);
  assert.equal(run(true,scene,{s:{key:'network'}}),false);
  assert.equal(run(true,null,{s:scene}),false);
@@ -967,4 +967,20 @@ async function fallback(browser){
  mode.matches=false;doc.hidden=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),false);
  assert.equal(created,2);assert.equal(arrivals,2);
  console.log('R2608 nine optical trajectories, native arrival synchronization and paired cleanup: PASS');
+ }
+
+ // R2609: read the real disclosure owner, preserve pricing, and synchronize both targets.
+ {
+ const a=jsSource.indexOf('  function sceneDisclosure('),b=jsSource.indexOf('  function syncSceneHotspot(',a);
+ const make=new Function('sceneHotspot','sceneLeader','setData',jsSource.slice(a,b)+'return {sceneDisclosure,syncSceneDisclosure};');
+ const button=()=>({dataset:{},attrs:{},getAttribute(k){return this.attrs[k]||null},setAttribute(k,v){this.attrs[k]=v}});
+ const title=button(),hit=button();let value='false';
+ const scene={key:'network',cinemaPanel:{querySelector:()=>({getAttribute:()=>value})}};
+ const api=make(title,{hit},(n,k,v)=>{n.dataset[k]=v});
+ api.syncSceneDisclosure(scene);assert.equal(title.dataset.fxMagDisclosure,'closed');assert.equal(title.attrs['aria-expanded'],'false');assert.equal(hit.attrs['aria-expanded'],'false');
+ value='true';api.syncSceneDisclosure(scene);assert.equal(title.dataset.fxMagDisclosure,'open');assert.equal(hit.attrs['aria-expanded'],'true');
+ api.syncSceneDisclosure({...scene,key:'licensing'});assert.equal(title.dataset.fxMagDisclosure,'always-open');assert.equal(title.attrs['aria-expanded'],'true');
+ assert.equal(api.sceneDisclosure({key:'intelligence',cinemaPanel:{querySelector:()=>null}}),'always-open');
+ assert.equal(api.sceneDisclosure(null),'always-open');api.syncSceneDisclosure(null);
+ console.log('R2609 native disclosure, two hit targets, commerce and heading-free fallback: PASS');
  }

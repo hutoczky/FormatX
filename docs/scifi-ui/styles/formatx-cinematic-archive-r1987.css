@@ -1692,3 +1692,26 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
  box-shadow:0 0 14px #9aebff,0 0 28px #53c9ec88;
 }
 @media(prefers-reduced-motion:reduce){.fx-mag-optical-delivery-r2606{display:none!important}}
+
+/* R2609: closed chapters are a title in the continuous MAG world, not
+   a large opaque website card. Keep the native heading and its hit area.
+   The original open state and the entire commerce folio are untouched. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   background:transparent!important;
+   border-color:transparent!important;
+   box-shadow:none!important;
+   backdrop-filter:none!important;
+   opacity:1!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"].fx-mag-chapters-ready
+ body.living-architecture main#main-content >
+ section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]::after{display:none!important}
+ .fx-mag-scene-hotspot-r2602[data-fx-mag-disclosure="closed"]::after{
+   content:" +";color:#b4edff;font-size:1.15em;font-weight:600;
+ }
+}
