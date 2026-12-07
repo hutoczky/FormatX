@@ -681,3 +681,35 @@ html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter[data-fx-ex
    translate:none!important;
  }
 }
+
+/* R2610: all three native purchase cards must remain fully laid out.
+   Scope to the original commerce owner; never reveal an inactive archive. */
+@media(max-width:900px),(pointer:coarse){
+ html:root:root:root:root:root:root:root.fx-mag-chapters-ready:not([data-fx-archive-cinema="active"])
+ body.living-architecture main#main-content > #pricing[data-fx-commerce-visible="true"] .pricing > .price-card[data-plan-id],
+ html:root:root:root:root:root:root:root.fx-mag-chapters-ready[data-fx-archive-cinema="active"]
+ body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"]
+ > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .pricing > .price-card[data-plan-id]{
+   display:flex!important;
+   flex-direction:column!important;
+   box-sizing:border-box!important;
+   width:100%!important;
+   min-width:0!important;
+   max-width:100%!important;
+   min-height:fit-content!important;
+   height:auto!important;
+   content-visibility:visible!important;
+   contain:none!important;
+   contain-intrinsic-size:none!important;
+   visibility:visible!important;
+   opacity:1!important;
+   transform:none!important;
+   translate:none!important;
+   scale:1!important;
+   rotate:none!important;
+   clip-path:none!important;
+   animation:none!important;
+   transition:none!important;
+   pointer-events:auto!important;
+ }
+}

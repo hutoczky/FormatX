@@ -399,6 +399,7 @@ async function verifyMagChapters(browser, spec) {
         sectionOpen:sec?.dataset.fxExpanded==='true',
         commerceFlag:sec?.dataset.fxCommerceVisible,
         cards:cards.map(isVisible),
+        cardDiagnostics:cards.map(card=>{const s=getComputedStyle(card),r=card.getBoundingClientRect();return {plan:card.dataset.planId,width:r.width,height:r.height,display:s.display,visibility:s.visibility,opacity:s.opacity,contentVisibility:s.contentVisibility,transform:s.transform,contain:s.contain};}),
         links:links.map(link=>({visible:isVisible(link),href:link?.getAttribute('href')})),
         paymentVisible:isVisible(payment),consoleVisible:isVisible(console),
         primaryVisible:isVisible(primary),
