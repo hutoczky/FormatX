@@ -947,7 +947,6 @@ async function fallback(browser){
  }
  assert.equal(cases,9);
  const c=jsSource.indexOf('  function cancelRackDelivery('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
- const build=new Function('reduced','document','sceneLeader','sceneHotspot',jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
  // Supply local state in the same scope as the extracted production functions.
  const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
  let created=0,removed=0,cancels=0;const listeners={};

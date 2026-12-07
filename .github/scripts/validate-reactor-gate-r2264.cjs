@@ -453,6 +453,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  const ackStart=src.indexOf('  function cancelTransitAck(){'),ackEnd=src.indexOf('  function armTransitAck(){',ackStart);
  assert(ackStart>=0&&ackEnd>ackStart);
  const cancelAck=src.slice(ackStart,ackEnd);
+ const deliveryStart=src.indexOf('  function cancelRackDelivery(){'),deliveryEnd=src.indexOf('  function playRackDelivery(',deliveryStart);
+ assert.ok(deliveryStart>=0&&deliveryEnd>deliveryStart);
+ const cancelDelivery=src.slice(deliveryStart,deliveryEnd);
  const simulate=handlers=>new Function(`
  let raf=1,domRaf=2,gpuTailTimer=3,scrollFrame=4,scrollSettleTimer=5;
  let transitAckTimer=8,lastPaintedSelection={},lastSyncedCinemaHost={};
@@ -461,6 +464,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  let ambientPointerFrame=6,pendingAmbientPointer={clientX:0},surfaceFrameTimer=7;
  const delayed=new Set([7]),performance={now:()=>456};
  let stops=0,invalidates=0,draws=0,pulses=0;
+ let deliveryCancels=0,deliveryRemovals=0,rackDelivery=null;
+ const armDelivery=()=>{rackDelivery={animation:{cancel:()=>deliveryCancels++},node:{remove:()=>deliveryRemovals++}};};
+ ${cancelDelivery}
  const cleared=new Set();
  const root={dataset:{}},mobile=false,cancelAnimationFrame=()=>{},clearTimeout=id=>cleared.add(id);
  const stop=()=>stops++,destroy=stop,invalidate=()=>invalidates++;
@@ -468,8 +474,8 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  const boost=()=>{},schedule=()=>draws++,scheduleSurfacePulse=()=>pulses++;
  ${handlers}
  return {hide:p=>onPageHide({persisted:p}),show:p=>onPageShow({persisted:p}),
- arm:()=>{raf=1;domRaf=2;gpuTailTimer=3;scrollFrame=4;scrollSettleTimer=5;ambientPointerFrame=6;pendingAmbientPointer={clientX:0};surfaceFrameTimer=7;delayed.add(7);transitAckTimer=8;lastPaintedSelection={};lastSyncedCinemaHost={};cleared.clear();},
- state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8)})};
+ arm:()=>{raf=1;domRaf=2;gpuTailTimer=3;scrollFrame=4;scrollSettleTimer=5;ambientPointerFrame=6;pendingAmbientPointer={clientX:0};surfaceFrameTimer=7;delayed.add(7);transitAckTimer=8;lastPaintedSelection={};lastSyncedCinemaHost={};cleared.clear();armDelivery();},
+ state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,deliveryCleared:rackDelivery===null})};
  `)();
  const archive=simulate(a),renderer=simulate(n);
  for(let i=0;i<2;i++){
@@ -478,6 +484,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert.equal(archive.state().raf,0);assert.equal(archive.state().domRaf,0);assert.equal(archive.state().gpuTailTimer,0);
    assert.equal(archive.state().transitAckTimer,0);assert.equal(archive.state().lastPaintedSelection,null);
    assert.equal(archive.state().ackTimerCleared,true);
+   assert.equal(archive.state().deliveryCleared,true);
+   assert.equal(archive.state().deliveryCancels,i+1);
+   assert.equal(archive.state().deliveryRemovals,i+1);
    assert.equal(renderer.state().raf,0);assert.equal(renderer.state().scrollFrame,0);assert.equal(renderer.state().scrollSettleTimer,0);
    assert.equal(renderer.state().scrollTransitPermit,false);
    assert.equal(renderer.state().ambientPointerFrame,0);assert.equal(renderer.state().pendingAmbientPointer,null);
@@ -488,7 +497,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert.equal(renderer.state().lastScrollTransit,-Infinity);assert.equal(renderer.state().last,456);
    assert.equal(archive.state().invalidates,i+1);assert.equal(renderer.state().draws,i+1);
  }
- archive.hide(false);renderer.hide(false);
+ archive.arm();archive.hide(false);renderer.hide(false);
+ assert.equal(archive.state().deliveryCleared,true);
+ assert.equal(archive.state().deliveryCancels,3);assert.equal(archive.state().deliveryRemovals,3);
  assert.equal(archive.state().stops,1);assert.equal(renderer.state().stops,1);
  assert(src.includes("addEventListener('pagehide',onPageHide,{passive:true})"));
  assert(native.includes("listen(window,'pagehide',onPageHide,{passive:true})"));
