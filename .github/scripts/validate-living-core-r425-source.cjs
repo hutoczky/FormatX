@@ -718,14 +718,22 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  let r=test(true,false,false,false,false,{});
  assert.equal(r.result,null);assert.deepEqual(r.calls,['complete']);
- r=test(true,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['complete','compile:v','compile:f','link','delete:v','delete:f']);
- r=test(false,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['compile:v','compile:f','link','delete:v','delete:f']);
+ r=test(true,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['complete','link','delete:v','delete:f']);
+ r=test(false,true,true,true,true,{});assert.equal(r.result,'p');assert.deepEqual(r.calls,['link','delete:v','delete:f']);
  for(const [v,f,logs,msg] of [[false,true,{v:'vertex failed'},'vertex failed'],[true,false,{f:'fragment failed'},'fragment failed'],[true,true,{p:'link failed'},'link failed'],[false,false,{},'crystal organism shader compile/link failed']]){
   r=test(true,true,false,v,f,logs);assert.equal(r.error,msg);
-  assert.deepEqual(r.calls.slice(0,4),['complete','compile:v','compile:f','link']);
+  assert.deepEqual(r.calls.slice(0,4),['complete','link','compile:v','compile:f']);
   assert.deepEqual(r.calls.slice(-3),['delete:v','delete:f','delete:p']);
  }
- console.log('R2545 restored shader finish: PASS 7 cases, original driver validation order and cleanup retained');
+ // R2620: exercise failure diagnostics on the synchronous fallback as well.
+ for(const [v,f,logs,msg] of [[false,true,{v:'vertex failed'},'vertex failed'],[true,false,{f:'fragment failed'},'fragment failed'],[true,true,{p:'link failed'},'link failed'],[false,false,{},'crystal organism shader compile/link failed']]){
+  r=test(false,true,false,v,f,logs);assert.equal(r.error,msg);
+  assert.deepEqual(r.calls.slice(0,3),['link','compile:v','compile:f']);
+  assert.deepEqual(r.calls.slice(-3),['delete:v','delete:f','delete:p']);
+ }
+ assert.ok(source.includes('setTimeout(finishWhenReady,0);'));
+ assert.ok(source.includes('if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}'));
+ console.log('R2620 shader finish: PASS 11 cases; two fewer status queries on successful link, failure diagnostics and cleanup retained');
 }
 
  // R2545: distinguish missing boot telemetry from actual zero duration.
@@ -1504,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2619-inlay-stations'));
+ assert.ok(version(actual).endsWith('r2620-shader-status'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }

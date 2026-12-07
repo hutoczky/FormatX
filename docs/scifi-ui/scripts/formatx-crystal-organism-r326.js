@@ -227,10 +227,13 @@
   function finishProgram(gl, pending) {
     const { program, vertex, fragment, parallel } = pending;
     if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return null;
-    const vertexOk = gl.getShaderParameter(vertex, gl.COMPILE_STATUS);
-    const fragmentOk = gl.getShaderParameter(fragment, gl.COMPILE_STATUS);
+    // R2620: a successfully linked program already guarantees that its
+    // attached shaders compiled. Query individual shader status only on
+    // link failure, avoiding two driver round trips on every successful boot.
     const linkOk = gl.getProgramParameter(program, gl.LINK_STATUS);
-    if (!vertexOk || !fragmentOk || !linkOk) {
+    if (!linkOk) {
+      const vertexOk = gl.getShaderParameter(vertex, gl.COMPILE_STATUS);
+      const fragmentOk = gl.getShaderParameter(fragment, gl.COMPILE_STATUS);
       const message = (!vertexOk && gl.getShaderInfoLog(vertex))
         || (!fragmentOk && gl.getShaderInfoLog(fragment))
         || gl.getProgramInfoLog(program)
@@ -2370,7 +2373,9 @@
         },
         ()=>performance.now(),fn=>setTimeout(fn,0));
     }
-    finishWhenReady();
+    // R2620: never combine shader submission with the first potentially
+    // blocking link-status query in the same main-thread task.
+    setTimeout(finishWhenReady,0);
     return;
 
     function finishBoot(program,geometry) {
