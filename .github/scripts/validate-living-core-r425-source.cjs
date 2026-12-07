@@ -1109,10 +1109,11 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2577 hull mismatch '+p+' '+i+' '+j);
      bytes+=m.byteLength;
    }
-   assert.equal(a.trig-b.trig,516);assert.equal(a.powers-b.powers,360);
+   // R2619 adds 84 shared station sine and 252 skin power savings to R2577.
+   assert.equal(a.trig-b.trig,516+84);assert.equal(a.powers-b.powers,360+252);
    vertices+=x.count;
  }
- console.log('R2577 exact titanium hull: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; avoided 516 sine and 360 power calls per mesh');
+ console.log('R2577 exact titanium hull: PASS '+profiles.length+' profiles, '+vertices+' vertices, '+bytes+' bytes; cumulative R2577/R2619 savings: 600 sine and 612 power calls per mesh');
 }
 
  // R2578: cache immutable armor position attributes, never UV or winding.
