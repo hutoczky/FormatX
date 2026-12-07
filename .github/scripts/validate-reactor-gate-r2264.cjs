@@ -1341,3 +1341,37 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.equal(joins,448);assert.equal(samples,8008);
  console.log('R2614_RACK_ENERGY_PASS '+JSON.stringify({joins,samples,maxJump,extraDrawCalls:0}));
  }
+
+ // R2615: moving source assemblies meet the shared persistent rack
+ // geometry at zero opacity at interior non-commerce chapter boundaries.
+ {
+ const a=src.indexOf('  function sourceHandoffOpacity('),b=src.indexOf('  function rackLightMix(',a);
+ assert.ok(a>=0&&b>a);
+ const opacity=new Function('smooth','gateEase',src.slice(a,b)+'return sourceHandoffOpacity;')(smooth,gateEase);
+ const pIn=(.88-.52)/1.15,pOut=.78+.22*(.94-.52)/.44;
+ const scene={key:'network'},commerce={key:'licensing'};
+ assert.ok(Math.abs(opacity(scene,pIn,false))<1e-12);
+ assert.ok(Math.abs(opacity(scene,pOut,false))<1e-12);
+ assert.ok(Math.abs(opacity(scene,pOut,true))<1e-12);
+ let samples=0;
+ for(let i=0;i<=2000;i++){
+   const p=i/2000;
+   const old=.20+.80*smooth(p/.30)*(1-.78*smooth((p-.86)/.14));
+   for(const first of [false,true]){
+     const v=opacity(scene,p,first);
+     assert.ok(Number.isFinite(v)&&v>=-1e-12&&v<=old+1e-12);
+     if(p>=.42&&p<=.85)assert.ok(Math.abs(v-old)<1e-12);
+     if(first&&p<=.85)assert.ok(Math.abs(v-old)<1e-12);
+     assert.equal(opacity(commerce,p,first),old);
+     samples++;
+   }
+ }
+ for(const p of [.315,.42,.85,.97]){
+   const e=1e-5,lo=opacity(scene,p-e,false),mid=opacity(scene,p,false),hi=opacity(scene,p+e,false);
+   const left=(mid-lo)/e,right=(hi-mid)/e;
+   assert.ok(Math.abs(left-right)<1e-4);
+ }
+ assert.equal(samples,4002);
+ assert.ok(src.includes('sourceOpacity=sourceHandoffOpacity(scene,pro,Boolean(entryReactorHost&&scene.cinemaHost===entryReactorHost));'));
+ console.log('R2615_MECHANICAL_HANDOFF_PASS '+JSON.stringify({samples,nonCommerceExit:opacity(scene,pOut,false),nonCommerceEntry:opacity(scene,pIn,false),commerceOriginal:true,extraDrawCalls:0}));
+ }
