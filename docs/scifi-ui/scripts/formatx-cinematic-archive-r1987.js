@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -515,7 +515,7 @@
   }
   // R2602: a native, keyboard-operable hotspot inside the full-screen MAG.
   // Never clone commerce, QR images, content, or allocate a second canvas.
-  let sceneHotspot=null,hotspotScene=null,sceneLeader=null;
+  let sceneHotspot=null,hotspotScene=null,sceneLeader=null,rackDelivery=null;
   // R2603: geometry and the accessible hotspot share the same rack center.
   function archiveRackCenter(index){
     const side=index%2===0?-1:1,level=Math.floor(index/2);
@@ -625,12 +625,61 @@
     panel.focus({preventScroll:true});
     return true;
   }
+  // R2606: a finite optical transfer from the real projected rack to the
+  // original native content. It never gates disclosure, focus or payment.
+  function rackDeliveryFrames(from,to){
+    const dx=to.x-from.x,dy=to.y-from.y;
+    const arc=Math.min(56,Math.hypot(dx,dy)*.13);
+    const transform=(x,y,s)=>'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%) scale('+s+')';
+    return [
+      {transform:transform(from.x,from.y,.65),opacity:0,offset:0},
+      {transform:transform(from.x+dx*.12,from.y+dy*.12-arc*.4,1),opacity:1,offset:.12},
+      {transform:transform(from.x+dx*.58,from.y+dy*.58-arc,1.35),opacity:1,offset:.55},
+      {transform:transform(to.x,to.y,1.8),opacity:0,offset:1}
+    ];
+  }
+  function cancelRackDelivery(){
+    if(!rackDelivery)return;
+    const old=rackDelivery;rackDelivery=null;
+    old.animation?.cancel();
+    old.node.remove();
+  }
+  function playRackDelivery(scene){
+    cancelRackDelivery();
+    if(reduced.matches||document.hidden||!scene?.cinemaPanel?.isConnected)return false;
+    const source=sceneLeader?.svg.dataset.fxGuideActive==='true'?sceneLeader.target:sceneHotspot;
+    if(!source?.isConnected)return false;
+    const panel=scene.cinemaPanel;
+    const a=source.getBoundingClientRect(),b=panel.getBoundingClientRect();
+    const destination=scene.key==='licensing'?panel.querySelector('#formatx-plan-qr-dock a[href]'):
+      panel.querySelector('.fx-mag-chapter-title,.fx-mag-folio-origin-r2041');
+    const d=destination?.getBoundingClientRect()||b;
+    if(a.width<=0||a.height<=0||b.width<=0||b.height<=0)return false;
+    const from={x:a.left+a.width/2,y:a.top+a.height/2};
+    const to={x:Math.max(b.left,Math.min(b.right,d.left+d.width/2)),
+      y:Math.max(b.top,Math.min(b.bottom,d.top+d.height/2))};
+    if(![from.x,from.y,to.x,to.y].every(Number.isFinite))return false;
+    const node=document.createElement('span');
+    node.className='fx-mag-optical-delivery-r2606';
+    node.setAttribute('aria-hidden','true');
+    document.body.appendChild(node);
+    const entry={node,animation:null};
+    rackDelivery=entry;
+    try{
+      entry.animation=node.animate(rackDeliveryFrames(from,to),{duration:680,easing:'cubic-bezier(.22,.74,.24,1)'});
+      const finish=()=>{if(rackDelivery===entry)rackDelivery=null;node.remove();};
+      entry.animation.addEventListener('finish',finish,{once:true});
+      entry.animation.addEventListener('cancel',finish,{once:true});
+      return true;
+    }catch(_){cancelRackDelivery();return false;}
+  }
   function activateCurrentRack(){
     // Same native action from the title or the physical target. Never open
     // a stale scene after scroll selection advances before DOM composition.
     if(!archiveActive||!hotspotScene||current?.s.key!==hotspotScene.key)return false;
     const scene=hotspotScene;
     if(!activateSceneHotspot(scene))return false;
+    try{playRackDelivery(scene);}catch(_){ /* native disclosure is already complete */ }
     // The existing chapter trigger drives the real iris / MAG physiology.
     // Commerce remains immediately readable; pulse only its existing core.
     if(scene.key==='licensing'){
@@ -650,6 +699,7 @@
     if(!scene){
       if(sceneHotspot)sceneHotspot.hidden=true;
       hideSceneLeader();
+      cancelRackDelivery();
       return;
     }
     if(!sceneHotspot){
@@ -664,6 +714,7 @@
       clearMotionStyle(sceneHotspot,'--fx-rack-y');
       delete sceneHotspot.dataset.fxRackProjection;
       hideSceneLeader();
+      cancelRackDelivery();
     }
     const english=root.lang==='en';
     const title=english?scene.en:scene.hu;
@@ -2833,6 +2884,7 @@ void main(){
     handoff?.remove();handoff=null;
     sceneHotspot?.remove();sceneHotspot=null;hotspotScene=null;
     sceneLeader?.svg.remove();sceneLeader?.hit.remove();sceneLeader=null;
+    cancelRackDelivery();
     restoreExistingCinemaControls();
     restoreExistingFinalCta();
     restoreExistingProofBlock();
@@ -2960,6 +3012,7 @@ void main(){
     // R2288: preserve original folios, controls and native scene pass
     // when the document is put into the browser back/forward cache.
     function onPageHide(event){
+      cancelRackDelivery();
       if(!event.persisted){stop();return;}
       if(raf)cancelAnimationFrame(raf);
       if(domRaf)cancelAnimationFrame(domRaf);

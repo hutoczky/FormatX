@@ -1682,3 +1682,13 @@ html[data-fx-archive-cinema="active"] .fx-mag-rack-hit-r2605:not([hidden]){displ
 .fx-mag-rack-hit-r2605:active{background:#75ddf333}
 body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.fx-mag-rack-hit-r2605{display:none!important}}
+
+/* R2606: finite compositor-friendly optical packet; no content occlusion,
+   no duplicate renderer, no scroll lock and no persistent animated layer. */
+.fx-mag-optical-delivery-r2606{
+ position:fixed;left:0;top:0;z-index:154;width:14px;height:14px;
+ border-radius:50%;pointer-events:none!important;opacity:0;
+ background:radial-gradient(circle,#fff 0%,#d1faff 23%,#55cfe9 49%,transparent 73%);
+ box-shadow:0 0 14px #9aebff,0 0 28px #53c9ec88;
+}
+@media(prefers-reduced-motion:reduce){.fx-mag-optical-delivery-r2606{display:none!important}}

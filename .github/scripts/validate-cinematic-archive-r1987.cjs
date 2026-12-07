@@ -853,7 +853,7 @@ async function fallback(browser){
 
 // R2602: exercise the exact scene hotspot action using real action targets.
 {
- const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  function activateCurrentRack(){',a);
+ const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  // R2606: a finite optical transfer',a);
  assert.ok(a>=0&&b>a);
  const activate=new Function(jsSource.slice(a,b)+'return activateSceneHotspot;')();
  let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',click:()=>clicks++,focus:()=>focus++};
@@ -911,12 +911,12 @@ async function fallback(browser){
  // R2605: both entry points share current selection; stale targets are inert.
  {
  const a=jsSource.indexOf('  function activateCurrentRack(){'),b=jsSource.indexOf('  function syncSceneHotspot(scene){',a);
- const build=new Function('archiveActive','hotspotScene','current','activateSceneHotspot','window','sceneLeader',jsSource.slice(a,b)+'return activateCurrentRack;');
+ const build=new Function('archiveActive','hotspotScene','current','activateSceneHotspot','window','sceneLeader','playRackDelivery',jsSource.slice(a,b)+'return activateCurrentRack;');
  let opens=0,pulses=0,animations=0,cancels=0;
  const scene={key:'licensing'};
  const win={FormatXLivingCore:{surfacePulse:()=>pulses++}};
  const leader={target:{getAnimations:()=>[{cancel:()=>cancels++}],animate:()=>animations++}};
- const run=(active,hot,current,ok=true)=>build(active,hot,current,()=>{opens++;return ok;},win,leader)();
+ const run=(active,hot,current,ok=true)=>build(active,hot,current,()=>{opens++;return ok;},win,leader,()=>{})();
  assert.equal(run(false,scene,{s:scene}),false);
  assert.equal(run(true,scene,{s:{key:'network'}}),false);
  assert.equal(run(true,null,{s:scene}),false);
@@ -930,4 +930,39 @@ async function fallback(browser){
  assert.equal(pulses,1);assert.equal(animations,2);
  assert.equal(opens,3);
  console.log('R2605 six direct target cases, stale guard and immediate commerce: PASS');
+ }
+
+ // R2606: compositor path endpoints and bounded arch, including reverse and zero distance.
+ {
+ const a=jsSource.indexOf('  function rackDeliveryFrames('),b=jsSource.indexOf('  function cancelRackDelivery(',a);
+ const frames=new Function(jsSource.slice(a,b)+'return rackDeliveryFrames;')();
+ let cases=0;
+ for(const from of [{x:0,y:0},{x:190,y:422},{x:1440,y:900}])
+ for(const to of [{x:0,y:0},{x:700,y:600},{x:1440,y:900}]){
+   const f=frames(from,to);
+   assert.equal(f.length,4);assert.equal(f[0].opacity,0);assert.equal(f[3].opacity,0);
+   assert.ok(f[0].transform.startsWith('translate3d('+from.x.toFixed(2)+'px,'+from.y.toFixed(2)+'px,0)'));
+   assert.ok(f[3].transform.startsWith('translate3d('+to.x.toFixed(2)+'px,'+to.y.toFixed(2)+'px,0)'));
+   assert.ok(f.every((k,i)=>!k.transform.includes('NaN')&&(!i||k.offset>f[i-1].offset)));cases++;
+ }
+ assert.equal(cases,9);
+ const c=jsSource.indexOf('  function cancelRackDelivery('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
+ const build=new Function('reduced','document','sceneLeader','sceneHotspot',jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
+ // Supply local state in the same scope as the extracted production functions.
+ const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
+ let created=0,removed=0,cancels=0;const listeners={};
+ const rect={left:0,top:0,right:100,bottom:100,width:100,height:100};
+ const source={isConnected:true,getBoundingClientRect:()=>rect};
+ const panel={isConnected:true,getBoundingClientRect:()=>rect,querySelector:()=>null};
+ const doc={hidden:false,body:{appendChild:()=>created++},createElement:()=>({setAttribute(){},remove(){removed++},animate(){return {cancel(){cancels++},addEventListener(n,f){listeners[n]=f}}}})};
+ const mode={matches:false};
+ const api=factory(mode,doc,null,source);
+ assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
+ assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
+ assert.equal(cancels,1);assert.equal(removed,1);
+ listeners.finish();assert.equal(removed,2);api.cancelRackDelivery();assert.equal(cancels,1);
+ mode.matches=true;assert.equal(api.playRackDelivery({key:'licensing',cinemaPanel:panel}),false);
+ mode.matches=false;doc.hidden=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),false);
+ assert.equal(created,2);
+ console.log('R2606 nine optical trajectories plus lifecycle, reduced-motion and hidden-page checks: PASS');
  }
