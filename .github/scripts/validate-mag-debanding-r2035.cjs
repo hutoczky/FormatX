@@ -81,10 +81,21 @@ for(const token of [
 assert.ok(core.includes('software ? 28 : constrainedMobile ? 30 : mobile ? 40'),
   'R2157 adaptive mobile/simulation four-arm mesh resolution regressed');
 
-assert.ok(productionWorker.includes('formatx-p0-motion-scheduler-r490.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings-r2542-interaction-prewarm-r2544-link-first-r2545-driver-rollback-r2546-vector-cache-r2547-telemetry-format-r2548-boot-timeline-r2549-boot-audit-fix-r2567-latitude-field-r2572-life-lifecycle-r2573-optical-bezel-r2574-ready-task-r2577-titanium-hull-r2578-armor-vertex-cache-r2579-optical-stream-r2580-rim-basis-r2582-governor-coalesce-r2583-shape-idempotence-r2587-grid-coordinate-cache-r2589-face-normal-reuse-r2590-scalar-vector-scale-r2591-body-triangle-reuse-r2592-optical-scratch-r2593-normal-scratch'),
-  'Cloudflare Worker must not pin the previous P0 MAG scheduler cache');
-assert.ok(productionWorker.includes('formatx-motion-runtime-loader-r239.js?v=20261127-r2291-frame-clock-r2299-cadence-governor-r2300-divisor-r2289-recovery-r2290-intent-r2301-pointer-r2311-resize-r2317-archive-visibility-r2319-tail-r2320-quality-resize-r2322-pulse-owner-r2324-studio-uhd-r2328-native-recovery-r2329-optical-finish-r2352-settled-frame-r2357-archive-owner-r2410-idle-visibility-r2412-hidden-render-r2425-studio-optics-r2447-refresh-clock-r2448-static-uniforms-r2449-shared-shader-basis-r2450-optic-radius-r2495-practical-titanium-r2496-recessed-optics-r2515-vertex-row-reuse-r2516-triangle-stream-r2517-scalar-face-normal-r2518-scalar-emission-r2519-hybrid-normal-r2521-cpu-buffer-release-r2522-boot-cleanup-r2523-cooperative-mesh-r2525-sliced-streams-r2526-gpu-handoff-r2528-detached-stage-r2531-cell-slices-r2532-optical-scalar-r2537-grid-trig-cache-r2539-uniform-state-r2540-optical-rings-r2542-interaction-prewarm-r2544-link-first-r2545-driver-rollback-r2546-vector-cache-r2547-telemetry-format-r2548-boot-timeline-r2549-boot-audit-fix-r2567-latitude-field-r2572-life-lifecycle-r2573-optical-bezel-r2574-ready-task-r2577-titanium-hull-r2578-armor-vertex-cache-r2579-optical-stream-r2580-rim-basis-r2582-governor-coalesce-r2583-shape-idempotence-r2587-grid-coordinate-cache-r2589-face-normal-reuse-r2590-scalar-vector-scale-r2591-body-triangle-reuse-r2592-optical-scratch-r2593-normal-scratch'),
-  'Cloudflare Worker must not rewrite the scheduler to R1950');
+// R2621: validate the actual Worker delivery graph, rather than a legacy
+// substring which allowed a stale production scheduler to remain pinned.
+{
+ const p=html.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
+ const w=productionWorker.match(/const P0_MOTION_SCHEDULER = '[^']+\?v=([^']+)';/);
+ const m=scheduler.match(/const SRC='([^']+)';/);
+ assert.ok(p&&w&&m);
+ assert.equal(w[1],p[1],'Cloudflare Worker must not pin the previous P0 MAG scheduler cache');
+ assert.equal(m[1].split('?v=')[1],p[1]);
+ const start=productionWorker.indexOf("['/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js'");
+ const end=productionWorker.indexOf("  ['/scifi-ui/scripts/formatx-mag-birth-live-r533.js'",start);
+ assert.ok(start>=0&&end>start);
+ assert.ok(productionWorker.slice(start,end).includes("formatx-motion-runtime-loader-r239.js?v="+p[1]+"']"),
+   'Cloudflare Worker must not rewrite the scheduler to a stale runtime');
+}
 assert.ok(productionWorker.includes('formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema'),
   'Cloudflare Worker must serve the R2143 canonical Three.js source from the correct route');
 // R2148: the user-visible native Three.js cinematic must end with a true
