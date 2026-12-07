@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -515,7 +515,7 @@
   }
   // R2602: a native, keyboard-operable hotspot inside the full-screen MAG.
   // Never clone commerce, QR images, content, or allocate a second canvas.
-  let sceneHotspot=null,hotspotScene=null;
+  let sceneHotspot=null,hotspotScene=null,sceneLeader=null;
   // R2603: geometry and the accessible hotspot share the same rack center.
   function archiveRackCenter(index){
     const side=index%2===0?-1:1,level=Math.floor(index/2);
@@ -528,6 +528,50 @@
     const d=Math.max(2.4,6.2-z);
     return [50+50*x*3.3/Math.max(.6,aspect)/d,50-50*y*3.3/d];
   }
+  // R2604: one SVG guide in the same viewport as the native WebGL scene.
+  // Its start is the actual projected rack center; its end is the safe label lane.
+  function rackGuide(x,y,portrait){
+    const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
+    return {visible:Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=100&&y>=0&&y<=100,
+      x,y,labelX:portrait?limit(x,42,58):limit(x,16,29),
+      labelY:portrait?limit(y,23,36):limit(y,26,74)};
+  }
+  function ensureSceneLeader(){
+    if(sceneLeader)return sceneLeader;
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('class','fx-mag-rack-guide-r2604');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    const line=document.createElementNS(ns,'line');
+    line.setAttribute('vector-effect','non-scaling-stroke');
+    const target=document.createElementNS(ns,'ellipse');
+    target.setAttribute('vector-effect','non-scaling-stroke');
+    svg.append(line,target);
+    document.body.appendChild(svg);
+    sceneLeader={svg,line,target};
+    return sceneLeader;
+  }
+  function hideSceneLeader(){
+    if(sceneLeader)setData(sceneLeader.svg,'fxGuideActive','false');
+  }
+  function syncSceneLeader(x,y,portrait){
+    const g=rackGuide(x,y,portrait);
+    if(!g.visible){hideSceneLeader();return;}
+    const {svg,line,target}=ensureSceneLeader();
+    const set=(node,key,value)=>{
+      const next=Number(value).toFixed(2);
+      if(node.getAttribute(key)!==next)node.setAttribute(key,next);
+    };
+    set(line,'x1',g.x);set(line,'y1',g.y);
+    set(line,'x2',g.labelX);set(line,'y2',g.labelY);
+    set(target,'cx',g.x);set(target,'cy',g.y);
+    set(target,'rx',Math.min(3,600/Math.max(1,innerWidth)));
+    set(target,'ry',Math.min(3,600/Math.max(1,innerHeight)));
+    setData(svg,'fxGuideActive','true');
+  }
   function syncRackProjection(scene,camera,aspect){
     if(!sceneHotspot||sceneHotspot.hidden||hotspotScene?.key!==scene.key)return;
     const [x,y]=projectArchiveRack(scene.index,camera,aspect,mobile());
@@ -535,6 +579,7 @@
     setMotionStyle(sceneHotspot,'--fx-rack-x',x.toFixed(2)+'vw');
     setMotionStyle(sceneHotspot,'--fx-rack-y',y.toFixed(2)+'dvh');
     setData(sceneHotspot,'fxRackProjection','native-rack-center');
+    syncSceneLeader(x,y,mobile());
   }
   function activateSceneHotspot(scene){
     const panel=scene?.cinemaPanel;
@@ -563,6 +608,7 @@
     hotspotScene=scene||null;
     if(!scene){
       if(sceneHotspot)sceneHotspot.hidden=true;
+      hideSceneLeader();
       return;
     }
     if(!sceneHotspot){
@@ -576,6 +622,7 @@
       clearMotionStyle(sceneHotspot,'--fx-rack-x');
       clearMotionStyle(sceneHotspot,'--fx-rack-y');
       delete sceneHotspot.dataset.fxRackProjection;
+      hideSceneLeader();
     }
     const english=root.lang==='en';
     const title=english?scene.en:scene.hu;
@@ -2744,6 +2791,7 @@ void main(){
     observedSceneNodes.clear();
     handoff?.remove();handoff=null;
     sceneHotspot?.remove();sceneHotspot=null;hotspotScene=null;
+    sceneLeader?.svg.remove();sceneLeader=null;
     restoreExistingCinemaControls();
     restoreExistingFinalCta();
     restoreExistingProofBlock();

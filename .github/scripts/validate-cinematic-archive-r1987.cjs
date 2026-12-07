@@ -892,3 +892,18 @@ async function fallback(browser){
  assert.equal(cases,48);
  console.log('R2603 48 native rack projection cases: PASS');
 }
+
+// R2604: exact rack target remains distinct from constrained reading label.
+{
+ const a=jsSource.indexOf('  function rackGuide('),b=jsSource.indexOf('  function ensureSceneLeader(',a);
+ const guide=new Function(jsSource.slice(a,b)+'return rackGuide;')();
+ let cases=0;
+ for(const portrait of [false,true])for(const x of [0,18,50,82,100])for(const y of [0,30,50,80,100]){
+  const g=guide(x,y,portrait);assert.equal(g.visible,true);assert.equal(g.x,x);assert.equal(g.y,y);
+  assert.ok(g.labelX>=(portrait?42:16)&&g.labelX<=(portrait?58:29));
+  assert.ok(g.labelY>=(portrait?23:26)&&g.labelY<=(portrait?36:74));cases++;
+ }
+ for(const [x,y] of [[-1,50],[101,50],[50,-1],[50,101],[NaN,20]])assert.equal(guide(x,y,false).visible,false);
+ assert.equal(cases,50);
+ console.log('R2604 50 visible rack guides, five invalid/offscreen targets: PASS');
+}

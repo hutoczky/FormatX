@@ -1657,3 +1657,13 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cine
 @media(max-width:900px) and (prefers-reduced-motion:no-preference){
  .fx-mag-scene-hotspot-r2602[data-fx-rack-projection="native-rack-center"]{left:clamp(42vw,var(--fx-rack-x),58vw);top:clamp(23dvh,var(--fx-rack-y),36dvh);max-width:76vw}
 }
+
+/* R2604: the projected source has a physical reticle and a viewport guide.
+   No new canvas, no input interception, no animation lag behind projection. */
+.fx-mag-rack-guide-r2604{display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:100;pointer-events:none!important;overflow:hidden}
+html[data-fx-archive-cinema="active"] .fx-mag-rack-guide-r2604[data-fx-guide-active="true"]{display:block}
+body.fx-organism-panel-open .fx-mag-rack-guide-r2604{display:none!important}
+.fx-mag-rack-guide-r2604 line{stroke:#9aeaff;stroke-width:1;stroke-opacity:.75;stroke-dasharray:3 4}
+.fx-mag-rack-guide-r2604 ellipse{fill:#123749;stroke:#c4f6ff;stroke-width:1.5}
+.fx-mag-scene-hotspot-r2602[data-fx-rack-projection="native-rack-center"]{transition:none!important}
+@media(prefers-reduced-motion:reduce){.fx-mag-rack-guide-r2604{display:none!important}}
