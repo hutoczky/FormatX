@@ -342,13 +342,25 @@ async function evaluate(viewport,isMobile,browser){
       assert.ok(painted.hit,
         'User screenshot defect: something else covers the native paper at reading center: '+JSON.stringify(painted));
 
-      if(isMobile){
-        assert.ok(cinema.mag.y+cinema.mag.h <= cinema.paper.y+10,
-          'MAG overlaps reading panel on phone: '+JSON.stringify(cinema));
-      }else{
-        assert.ok(cinema.mag.x+cinema.mag.w <= cinema.paper.x+10,
-          'MAG jumps over reading panel on desktop: '+JSON.stringify(cinema));
-      }
+      // R2603: intentional full-screen background overlap is valid ONLY
+      // when the original reading panel and the scene hotspot own real hits.
+      assert.ok(Math.abs(cinema.mag.x)<=2&&Math.abs(cinema.mag.y)<=2&&
+        cinema.mag.w>=viewport.width*.94&&cinema.mag.h>=viewport.height*.94,
+        'Full viewport MAG not retained: '+JSON.stringify(cinema));
+      const interaction=await page.evaluate(()=>{
+        const stage=document.querySelector('#hero .fx-archive-native-docked');
+        const canvas=stage?.querySelector('canvas');
+        const hotspot=document.querySelector('.fx-mag-scene-hotspot-r2602:not([hidden])');
+        const r=hotspot?.getBoundingClientRect();
+        const hit=r?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;
+        return {stagePointer:getComputedStyle(stage).pointerEvents,canvasPointer:getComputedStyle(canvas).pointerEvents,
+          key:hotspot?.dataset.fxMagChapter,visible:!!r&&r.width>0&&r.height>=44,
+          hit:!!hotspot&&!!hit&&hotspot.contains(hit)};
+      });
+      assert.equal(interaction.stagePointer,'none');
+      assert.equal(interaction.canvasPointer,'none');
+      assert.equal(interaction.key,scene.key);
+      assert.ok(interaction.visible&&interaction.hit,'Native hotspot must be clickable: '+JSON.stringify(interaction));
       if(scene.key==='network'||scene.key==='licensing'){
         assert.ok(cinema.hasActualInputs,'Original functional controls not transferred with '+scene.key);
       }
@@ -854,4 +866,29 @@ async function fallback(browser){
  assert.equal(payment.scrollTop,388);assert.equal(qrFocus,1);
  assert.equal(activate({key:'network',cinemaPanel:{isConnected:false}}),false);
  console.log('R2602 native scene hotspot disclosure, QR navigation, detached fallback: PASS');
+}
+
+// R2603: verify real rack centers and exact shader-equivalent projection.
+{
+ const a=jsSource.indexOf('  function archiveRackCenter(index){'),b=jsSource.indexOf('  function syncRackProjection(',a);
+ const {archiveRackCenter,projectArchiveRack}=new Function(jsSource.slice(a,b)+'return {archiveRackCenter,projectArchiveRack};')();
+ let cases=0;
+ for(let i=0;i<8;i++){
+   const [x,y,z]=archiveRackCenter(i);
+   assert.equal(x,(i%2===0?-1:1)*2.78);
+   assert.equal(y,1.05-Math.floor(i/2)*.68);
+   assert.equal(z,-.88-Math.floor(i/2)*.10);
+   for(const portrait of [false,true])for(const cam of [[0,0,0],[.1,-.05,.2],[-.2,.1,-.3]]){
+     const aspect=portrait?390/844:1440/900;
+     let px=x-cam[0],py=y-cam[1],pz=z-cam[2];
+     if(portrait){px*=.34;py=py*.63-.18;}
+     const d=Math.max(2.4,6.2-pz);
+     const expected=[(px*3.3/Math.max(.6,aspect)/d+1)*50,(1-py*3.3/d)*50];
+     const actual=projectArchiveRack(i,cam,aspect,portrait);
+     assert.ok(actual.every((v,k)=>Number.isFinite(v)&&Math.abs(v-expected[k])<1e-10));
+     cases++;
+   }
+ }
+ assert.equal(cases,48);
+ console.log('R2603 48 native rack projection cases: PASS');
 }

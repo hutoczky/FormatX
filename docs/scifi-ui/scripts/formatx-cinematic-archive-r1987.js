@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -516,6 +516,26 @@
   // R2602: a native, keyboard-operable hotspot inside the full-screen MAG.
   // Never clone commerce, QR images, content, or allocate a second canvas.
   let sceneHotspot=null,hotspotScene=null;
+  // R2603: geometry and the accessible hotspot share the same rack center.
+  function archiveRackCenter(index){
+    const side=index%2===0?-1:1,level=Math.floor(index/2);
+    return [side*2.78,1.05-level*.68,-.88-level*.10];
+  }
+  function projectArchiveRack(index,camera,aspect,portrait){
+    let [x,y,z]=archiveRackCenter(index);
+    x-=camera[0];y-=camera[1];z-=camera[2];
+    if(portrait){x*=.34;y=y*.63-.18;}
+    const d=Math.max(2.4,6.2-z);
+    return [50+50*x*3.3/Math.max(.6,aspect)/d,50-50*y*3.3/d];
+  }
+  function syncRackProjection(scene,camera,aspect){
+    if(!sceneHotspot||sceneHotspot.hidden||hotspotScene?.key!==scene.key)return;
+    const [x,y]=projectArchiveRack(scene.index,camera,aspect,mobile());
+    // Clamp the label to the uncovered reading lane in CSS.
+    setMotionStyle(sceneHotspot,'--fx-rack-x',x.toFixed(2)+'vw');
+    setMotionStyle(sceneHotspot,'--fx-rack-y',y.toFixed(2)+'dvh');
+    setData(sceneHotspot,'fxRackProjection','native-rack-center');
+  }
   function activateSceneHotspot(scene){
     const panel=scene?.cinemaPanel;
     if(!panel?.isConnected)return false;
@@ -551,6 +571,11 @@
       sceneHotspot.className='fx-mag-scene-hotspot-r2602';
       sceneHotspot.addEventListener('click',()=>activateSceneHotspot(hotspotScene));
       document.body.appendChild(sceneHotspot);
+    }
+    if(sceneHotspot.dataset.fxMagChapter!==scene.key){
+      clearMotionStyle(sceneHotspot,'--fx-rack-x');
+      clearMotionStyle(sceneHotspot,'--fx-rack-y');
+      delete sceneHotspot.dataset.fxRackProjection;
     }
     const english=root.lang==='en';
     const title=english?scene.en:scene.hu;
@@ -2061,6 +2086,7 @@ void main(){
       const pro=clamp(p),reveal=smooth((pro-.16)/.35),align=smooth((pro-.48)/.31),release=smooth((pro-.84)/.15);
       const travel=current.travel||0;
       const cam=CameraDirector.forScene(scene,pro,travel);
+      syncRackProjection(scene,cam,frame.aspect);
       const limitedTransit=mobile()&&softwareMagRenderer();
       const firstIngress=reactorEntry(scene,entryTransitProgress(pro,current.travel,limitedTransit));
       const corridor=firstIngress?null:corridorEntry(scene,corridorTransitProgress(scene,pro,current.travel,limitedTransit));
@@ -2169,8 +2195,7 @@ void main(){
       const rackCount=Math.min(8,scenes.length);
       for(let rack=0;rack<rackCount;rack++){
         const side=rack%2===0?-1:1;
-        const level=Math.floor(rack/2);
-        const rx=side*2.78,ry=1.05-level*.68,rz=-.88-level*.10;
+        const [rx,ry,rz]=archiveRackCenter(rack);
         const active=rack===index;
         const rc=scenes[rack].color;
         const pulse=readingEnergy(travel,rack,rackCount);

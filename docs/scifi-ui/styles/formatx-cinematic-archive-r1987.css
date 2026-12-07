@@ -1649,3 +1649,11 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cine
 @media(max-width:900px) and (prefers-reduced-motion:no-preference){
  .fx-mag-scene-hotspot-r2602[data-fx-mag-source]{left:50vw;top:37dvh;max-width:78vw;font-size:12px;padding:10px 13px}
 }
+
+/* R2603: follow the rendered bay projection, constrained to the free lane. */
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){
+ .fx-mag-scene-hotspot-r2602[data-fx-rack-projection="native-rack-center"]{left:clamp(16vw,var(--fx-rack-x),29vw);top:clamp(26dvh,var(--fx-rack-y),74dvh);max-width:25vw}
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ .fx-mag-scene-hotspot-r2602[data-fx-rack-projection="native-rack-center"]{left:clamp(42vw,var(--fx-rack-x),58vw);top:clamp(23dvh,var(--fx-rack-y),36dvh);max-width:76vw}
+}
