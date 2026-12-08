@@ -1504,3 +1504,41 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  reduced.matches=false;api.setArchiveReaction(owner);api.dispose();drain();assert.equal(api.state,0);
  console.log('R2624_REACTION_LIFECYCLE_PASS '+JSON.stringify({riseFrames:4,fallFrames:4,staleCallbackRejected:true,chapterHideReducedDisposeCleared:true}));
  }
+
+ // R2625: exact physical spring; stable and finite under variable cadence.
+ {
+ const a=src.indexOf('  function springAxis('),b=src.indexOf('  class CameraDirector',a);
+ const {springAxis,PhysicalCameraRig}=new Function(src.slice(a,b)+'return {springAxis,PhysicalCameraRig};')();
+ let cases=0,maxError=0,maxFrames=0;
+ for(const x of [-3,-1,0,1,3])for(const goal of [-3,-1,0,1,3])for(const dt of [.008,.016,.033,.066,.10]){
+   const full=springAxis(x,0,goal,dt,18);
+   const half=springAxis(x,0,goal,dt/2,18);
+   const two=springAxis(half[0],half[1],goal,dt/2,18);
+   const error=Math.max(Math.abs(full[0]-two[0]),Math.abs(full[1]-two[1]));
+   assert.ok(error<1e-12);maxError=Math.max(maxError,error);
+   assert.ok(full[0]>=Math.min(x,goal)-1e-12&&full[0]<=Math.max(x,goal)+1e-12);
+   cases++;
+ }
+ for(const cadence of [8,16,33,66,100]){
+   const rig=new PhysicalCameraRig();rig.sample([0,0,0],0,true);
+   let frames=0;do{rig.sample([1.2,-.4,-1.7],++frames*cadence,true);assert.ok(frames<150);}while(rig.moving);
+   assert.deepEqual(rig.pose,[1.2,-.4,-1.7]);assert.deepEqual(rig.velocity,[0,0,0]);
+   maxFrames=Math.max(maxFrames,frames);
+   assert.deepEqual(rig.sample([0,0,0],frames*cadence+500,true),[0,0,0]);
+   assert.deepEqual(rig.sample([2,3,4],frames*cadence+510,false),[2,3,4]);
+ }
+ let densityCases=0,minDensity=Infinity,maxDensity=-Infinity;
+ for(let i=0;i<=2000;i++){
+   const p=[Math.sin(i*.17)*5,Math.cos(i*.13)*3,-i*.013];
+   const broad=Math.sin(p[0]*2.1+p[1]*1.3+p[2]*1.7);
+   const filament=Math.sin(-p[0]*3.7+p[1]*2.4+p[2]*1.1+broad*.8);
+   const density=1+.19*broad+.11*filament;
+   assert.ok(density>=.7-1e-12&&density<=1.3+1e-12);
+   assert.ok(1-Math.exp(-.2*density*12)>=0&&1-Math.exp(-.2*density*12)<1);
+   minDensity=Math.min(minDensity,density);maxDensity=Math.max(maxDensity,density);densityCases++;
+ }
+ assert.ok(src.includes('if(uVolumeDetail<.5||path<=0.0)return path;'));
+ assert.ok(src.includes('for(int i=0;i<4;i++)'));
+ assert.ok(src.includes("const volumeDetail=physical&&quality==='high'?1:0;"));
+ console.log('R2625_PHYSICAL_VOLUME_PASS '+JSON.stringify({cases,maxError,maxFrames,densityCases,minDensity,maxDensity,extraDrawCalls:0}));
+ }

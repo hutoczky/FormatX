@@ -1773,3 +1773,21 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
    display:none!important;pointer-events:none!important;
  }
 }
+
+/* R2625: size native HUD children to the content lane, not viewport width.
+   Preserve readable prices, real QR images and input controls. */
+@media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   box-sizing:border-box!important;min-width:0!important;
+   overflow-wrap:anywhere!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(.section-heading,.cards,.pricing,.system-grid,.fx-category-grid,.flow,.fx-net-grid,.release-layout,.card,.price-card,article,form,fieldset,figure,pre,input,textarea,select,button,img,svg,canvas){
+   min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+ }
+ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 :is(pre,code){
+   white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+ }
+ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 img{height:auto;object-fit:contain}
+}
