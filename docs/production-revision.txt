@@ -414,3 +414,6 @@ release_r2642_scope=Release inactive linked vertex streams in the adjacent activ
 
 release_r2644=20261208-r2644-shared-style-snapshot
 release_r2644_scope=Reuse the fresh post-paint deferred stylesheet snapshot for error listener registration and activation; inspect eligibility once per link per recovery tick. Preserve exact cascade order, media transitions, bounded CSS recovery, late-inserted links, explicit errors and all visual assets. No quality gate changes.
+
+release_r2645=20261208-r2645-shared-plan-quote
+release_r2645_scope=Reuse exact per-plan price strings and checkout URLs between pricing cards and QR cards within one synchronous reconciliation. Keep fresh locale/currency and dynamic card discovery, existing QR activation and pricing values, all visual assets and rendering code unchanged. Browser timing verification remains required.

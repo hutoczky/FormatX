@@ -299,6 +299,20 @@
   function updateCommerce() {
     const selectedCurrency = currency();
     const otherCurrency = selectedCurrency === 'HUF' ? 'EUR' : 'HUF';
+    // R2645: one fresh quote per plan per synchronous reconciliation.
+    // Pricing cards and QR cards share exact formatting and checkout URLs.
+    const hu = language() === 'hu';
+    const month = hu ? ' / hó' : ' / month';
+    const quotes = new Map();
+    function quoteFor(planId, plan) {
+      let quote = quotes.get(planId);
+      if (!quote) {
+        quote = { primaryText: money(plan[selectedCurrency], selectedCurrency),
+          href: checkoutHref(planId, selectedCurrency), secondaryText: null };
+        quotes.set(planId, quote);
+      }
+      return quote;
+    }
     revealQrDock();
 
     document.querySelectorAll('[data-plan-id]').forEach(card => {
@@ -308,10 +322,10 @@
       const main = card.querySelector('.price strong');
       const secondary = card.querySelector('.price small');
       const link = card.querySelector(':scope > a');
-      const primaryText = money(plan[selectedCurrency], selectedCurrency);
-      const secondaryText = money(plan[otherCurrency], otherCurrency)
-        + (language() === 'hu' ? ' / hó' : ' / month');
-      const href = checkoutHref(planId, selectedCurrency);
+      const quote = quoteFor(planId, plan);
+      const { primaryText, href } = quote;
+      if (quote.secondaryText === null) quote.secondaryText = money(plan[otherCurrency], otherCurrency) + month;
+      const secondaryText = quote.secondaryText;
       if (main && main.textContent !== primaryText) main.textContent = primaryText;
       if (secondary && secondary.textContent !== secondaryText) secondary.textContent = secondaryText;
       if (link && link.href !== href) link.href = href;
@@ -324,13 +338,12 @@
       const link = card.querySelector('.fx-plan-qr-link');
       const image = card.querySelector('[data-plan-qr-image]');
       const price = card.querySelector('[data-plan-qr-price]');
-      const href = checkoutHref(planId, selectedCurrency);
-      const priceText = money(plan[selectedCurrency], selectedCurrency)
-        + (language() === 'hu' ? ' / hó' : ' / month');
+      const { primaryText, href } = quoteFor(planId, plan);
+      const priceText = primaryText + month;
       if (price && price.textContent !== priceText) price.textContent = priceText;
       if (link) {
         const label = plan.name + ' — '
-          + (language() === 'hu' ? 'fizetési oldal megnyitása' : 'open payment');
+          + (hu ? 'fizetési oldal megnyitása' : 'open payment');
         if (link.href !== href) link.href = href;
         if (link.getAttribute('aria-label') !== label) link.setAttribute('aria-label', label);
       }
@@ -339,7 +352,7 @@
       if (image.loading !== loading) image.loading = loading;
       if (image.decoding !== 'async') image.decoding = 'async';
       const alt = plan.name + ' — '
-        + (language() === 'hu' ? 'fizetési oldal QR-kódja' : 'payment page QR code');
+        + (hu ? 'fizetési oldal QR-kódja' : 'payment page QR code');
       if (image.alt !== alt) image.alt = alt;
       if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency);
     });
