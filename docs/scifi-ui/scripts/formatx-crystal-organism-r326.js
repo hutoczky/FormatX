@@ -1155,6 +1155,8 @@
     const composite='#version 300 es\nprecision highp float;in vec2 uv;uniform sampler2D scene,bloom;uniform vec2 pixel;out vec4 color;vec3 tap(vec2 p){return texture(bloom,uv+p*pixel).rgb;}void main(){vec4 src=texture(scene,uv);vec3 b=(4.0*tap(vec2(0))+2.0*(tap(vec2(1,0))+tap(vec2(-1,0))+tap(vec2(0,1))+tap(vec2(0,-1)))+tap(vec2(1,1))+tap(vec2(-1,1))+tap(vec2(1,-1))+tap(vec2(-1,-1)))*.0625;vec3 c=max(src.rgb,vec3(0))+.22*b;vec3 over=max(c-vec3(.82),vec3(0));c=min(c,vec3(.82))+.18*(1.0-exp(-over/.18));float a=max(src.a,clamp(max(max(b.r,b.g),b.b)*.16,0.0,1.0));color=vec4(c,a);}';
     const programs=[];
     let vao=null,scene=null,bloom=null,dead=false;
+    // R2632: private post-program uniforms are persistent across draws.
+    let thresholdBound=false,combineBound=false,scenePixelW=0,scenePixelH=0,bloomPixelW=0,bloomPixelH=0;
     const release=t=>{if(!t)return;if(t.depth)gl.deleteRenderbuffer(t.depth);if(t.texture)gl.deleteTexture(t.texture);if(t.fb)gl.deleteFramebuffer(t.fb);};
     function makeProgram(fragment){
       const shaders=[];let p=null,ok=false;
@@ -1220,11 +1222,15 @@
           gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);
           gl.bindVertexArray(vao);gl.bindFramebuffer(gl.FRAMEBUFFER,bloom.fb);gl.viewport(0,0,bloom.w,bloom.h);
           gl.useProgram(threshold);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scene.texture);
-          gl.uniform1i(uniforms.thresholdScene,0);gl.uniform2f(uniforms.thresholdPixel,1/w,1/h);gl.drawArrays(gl.TRIANGLES,0,3);
+          if(!thresholdBound){gl.uniform1i(uniforms.thresholdScene,0);thresholdBound=true;}
+          if(scenePixelW!==w||scenePixelH!==h){gl.uniform2f(uniforms.thresholdPixel,1/w,1/h);scenePixelW=w;scenePixelH=h;}
+          gl.drawArrays(gl.TRIANGLES,0,3);
           gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
-          gl.useProgram(combine);gl.uniform1i(uniforms.scene,0);
-          gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bloom.texture);gl.uniform1i(uniforms.bloom,1);
-          gl.uniform2f(uniforms.pixel,1/bloom.w,1/bloom.h);gl.drawArrays(gl.TRIANGLES,0,3);
+          gl.useProgram(combine);
+          gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bloom.texture);
+          if(!combineBound){gl.uniform1i(uniforms.scene,0);gl.uniform1i(uniforms.bloom,1);combineBound=true;}
+          if(bloomPixelW!==bloom.w||bloomPixelH!==bloom.h){gl.uniform2f(uniforms.pixel,1/bloom.w,1/bloom.h);bloomPixelW=bloom.w;bloomPixelH=bloom.h;}
+          gl.drawArrays(gl.TRIANGLES,0,3);
         }finally{
           gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.bindVertexArray(null);
           gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
