@@ -344,6 +344,28 @@ jobs:
             rm -rf "$tmp"
           done
 
+
+      - name: Verify native archive and purchase QR assets on both domains
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for base in https://formatxsuite.com https://www.formatxsuite.com; do
+            for asset in scripts/formatx-cinematic-archive-r1987.js styles/formatx-cinematic-archive-r1987.css scripts/formatx-living-architecture-loader-r1985.js scripts/living-architecture.js; do
+              curl -fsSL --proto-redir '=https' --max-redirs 4 --retry 4 --retry-delay 2 --max-time 35 "$base/scifi-ui/$asset?rev=${GITHUB_RUN_ID}-r2630" -o "$tmp/asset"
+              cmp "docs/scifi-ui/$asset" "$tmp/asset"
+            done
+            for plan in business_lite business_pro technician_team; do
+              for currency in huf eur; do
+                asset="assets/qr/$plan-$currency.svg"
+                curl -fsSL --proto-redir '=https' --max-redirs 4 --retry 4 --retry-delay 2 --max-time 35 "$base/scifi-ui/$asset?rev=${GITHUB_RUN_ID}-r2630" -o "$tmp/asset"
+                cmp "docs/scifi-ui/$asset" "$tmp/asset"
+              done
+            done
+            echo "R2630_LIVE_ARCHIVE_ASSET_PARITY_PASS $base"
+          done
+
       - name: Smoke-test canonical production and shared seamless scrolling
         shell: bash
         run: |
@@ -485,6 +507,11 @@ jobs:
           FORMATX_VISIBLE_MAG_DIR: artifacts/live-permanent-mag-r2154-www
           FORMATX_TEST_URL: https://www.formatxsuite.com/
         run: node .github/scripts/validate-visible-mag-r2143.cjs
+
+      - name: Verify actual native licensing QR delivery on both live domains
+        env:
+          NODE_PATH: ${{ env.FORMATX_LIVE_NODE_PATH }}
+        run: node .github/scripts/validate-live-native-payment-r2630.cjs
 
       - name: Verify live R533 to R536 cinematic handoff on both domains
         env:
