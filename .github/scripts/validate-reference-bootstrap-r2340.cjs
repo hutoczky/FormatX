@@ -164,3 +164,47 @@ console.log('R2529 equivalent header health: PASS '+cases+' scenarios, '+saved+'
  assert.ok(saved>0);
  console.log('R2658 canonical header selection: PASS '+JSON.stringify({topCases,healthCases:cases,avoidedQueries:saved}));
 }
+
+/* R2666: compare the real reference owner with its frozen predecessor. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-reference-production-r244.js','utf8');
+ const patches=[["  function referenceTopbar(bars) {\n    return bars.find(bar=>bar.querySelector(':scope > .brand'))||\n      bars.find(bar=>bar.querySelector('.brand'))||bars[0]||null;\n  }","  function referenceTopbar(bars,accept=()=>true) {\n    // R2666: consume the static NodeList directly, retaining brand priority.\n    let first=null;\n    for(const bar of bars){\n      if(!accept(bar))continue;\n      if(first===null)first=bar;\n      if(bar.querySelector(':scope > .brand'))return bar;\n    }\n    if(first===null)return null;\n    for(const bar of bars)if(accept(bar)&&bar.querySelector('.brand'))return bar;\n    return first;\n  }"],["referenceTopbar(Array.from(document.querySelectorAll('.topbar')).filter(node=>node instanceof HTMLElement))","referenceTopbar(document.querySelectorAll('.topbar'),node=>node instanceof HTMLElement)"],["  function ensureReferenceNodes(hero, grid, space) {\n    const strings = copy();\n\n    const headings = Array.from(hero.querySelectorAll('.fx-reference-heading'));\n    const heading = headings.shift() || document.createElement('div');\n    headings.forEach(node => node.remove());","  // R2666: querySelectorAll is static; removing later matches preserves order.\n  function retainReferenceNode(hero,selector,tag){\n    const nodes=hero.querySelectorAll(selector);\n    const first=nodes[0]||document.createElement(tag);\n    for(let i=1;i<nodes.length;i++)nodes[i].remove();\n    return first;\n  }\n  function ensureReferenceNodes(hero, grid, space) {\n    const strings = copy();\n\n    const heading = retainReferenceNode(hero,'.fx-reference-heading','div');"],["    const proofs = Array.from(hero.querySelectorAll('.fx-reference-proof'));\n    const proof = proofs.shift() || document.createElement('article');\n    proofs.forEach(node => node.remove());","    const proof = retainReferenceNode(hero,'.fx-reference-proof','article');"],["    if (!proof.querySelector('.fx-reference-proof-kicker, h2, p, .fx-reference-liveos')) {\n      proof.innerHTML = '<span class=\"fx-reference-proof-kicker\">MAG // CINEMATIC ARCHIVE</span><h2></h2><p></p><a class=\"fx-reference-liveos\" data-fx-live-os-launcher=\"true\" href=\"#experience\">Live OS</a>';\n    }\n\n    const kicker = proof.querySelector('.fx-reference-proof-kicker');\n    const title = proof.querySelector('h2');\n    const body = proof.querySelector('p');\n    const live = proof.querySelector('.fx-reference-liveos');","    // R2666: the four actual child reads also establish whether a seed is needed.\n    // Preserve partial existing markup, just as the previous union selector did.\n    let kicker=proof.querySelector('.fx-reference-proof-kicker');\n    let title=proof.querySelector('h2');\n    let body=proof.querySelector('p');\n    let live=proof.querySelector('.fx-reference-liveos');\n    if(!kicker&&!title&&!body&&!live){\n      proof.innerHTML = '<span class=\"fx-reference-proof-kicker\">MAG // CINEMATIC ARCHIVE</span><h2></h2><p></p><a class=\"fx-reference-liveos\" data-fx-live-os-launcher=\"true\" href=\"#experience\">Live OS</a>';\n      kicker=proof.querySelector('.fx-reference-proof-kicker');\n      title=proof.querySelector('h2');\n      body=proof.querySelector('p');\n      live=proof.querySelector('.fx-reference-liveos');\n    }"]];
+ let previous=source;
+ for(const [old,current] of patches){assert.equal(previous.split(current).length,2);previous=previous.replace(current,old);}
+ const pick=(z,a,b)=>{const start=z.indexOf(a),end=z.indexOf(b,start);assert.ok(start>=0&&end>start);return z.slice(start,end);};
+ const oldTop=new Function(pick(previous,'  function referenceTopbar(','  function referenceMagLabel(')+'return referenceTopbar;')();
+ const newTop=new Function(pick(source,'  function referenceTopbar(','  function referenceMagLabel(')+'return referenceTopbar;')();
+ let cases=0,queriesOld=0,queriesNew=0;
+ for(let len=0;len<=5;len++)for(let n=0;n<4**len;n++){
+   let x=n,reads=0;
+   const bars=Array.from({length:len},(_,i)=>{const kind=x%4;x=Math.floor(x/4);return {kind,i,querySelector(q){reads++;return (q===':scope > .brand'?kind===3:kind>=2)?{}:null;}};});
+   const expected=oldTop(bars.filter(b=>b.kind!==0));queriesOld+=reads;reads=0;
+   assert.equal(newTop(bars,b=>b.kind!==0),expected);queriesNew+=reads;cases++;
+ }
+ assert.equal(queriesOld,queriesNew);
+ const retain=new Function('document',pick(source,'  function retainReferenceNode(','  function ensureReferenceNodes(')+'return retainReferenceNode;')({createElement:tag=>({tag})});
+ let duplicates=0;
+ for(const [selector,tag] of [['.fx-reference-heading','div'],['.fx-reference-proof','article']])for(let n=0;n<=12;n++){
+   const removed=[],nodes=Array.from({length:n},(_,i)=>({i,remove(){removed.push(i);}}));
+   const first=retain({querySelectorAll:s=>{assert.equal(s,selector);return nodes;}},selector,tag);
+   if(n)assert.equal(first,nodes[0]);else assert.equal(first.tag,tag);
+   assert.deepEqual(removed,Array.from({length:Math.max(0,n-1)},(_,i)=>i+1));duplicates++;
+ }
+ const oldRead=pick(previous,"    if (!proof.querySelector('.fx-reference-proof-kicker, h2, p, .fx-reference-liveos')) {",'    if (kicker &&');
+ const newRead=pick(source,'    // R2666: the four actual child reads','    if (kicker &&');
+ const extract=z=>new Function('proof',z+'return [kicker,title,body,live];');
+ const selectors=['.fx-reference-proof-kicker','h2','p','.fx-reference-liveos'];
+ const run=(mask,fn)=>{
+   let reads=0,seeds=0,state=mask;
+   const proof={querySelector(q){reads++;if(q.includes(','))return state?{}:null;const i=selectors.indexOf(q);return state&(1<<i)?{i}:null;},set innerHTML(value){seeds++;state=15;}};
+   return {reads:()=>reads,seeds:()=>seeds,fields:fn(proof)};
+ };
+ let proofBefore=0,proofAfter=0;
+ for(let mask=0;mask<16;mask++){
+   const a=run(mask,extract(oldRead)),b=run(mask,extract(newRead));
+   assert.deepEqual(a.fields,b.fields);assert.equal(a.seeds(),b.seeds());
+   proofBefore+=a.reads();proofAfter+=b.reads();
+ }
+ assert.equal(proofBefore,80);assert.equal(proofAfter,68);
+ console.log('R2666 reference reconciliation: PASS '+JSON.stringify({cases,duplicates,proofCases:16,proofBefore,proofAfter,topbarQueries:queriesNew}));
+}

@@ -471,3 +471,6 @@ release_r2664_scope=Reuse three private temporary titanium corner descriptors, p
 
 release_r2665=20261208-r2665-scene-ownership
 release_r2665_scope=Reuse unpublished discovery records, skip unchanged HUD text node replacement, visit only active and adjacent scene indices during optical paint. Exact frozen baseline output and all inline CSP payloads preserved; browser speedup remains unverified.
+
+release_r2666=20261208-r2666-reference-node-reuse
+release_r2666_scope=Consume static topbar/heading/proof NodeLists directly, keep canonical priority and duplicate removal order, reuse proof child queries without replacing partial existing content. Exact R2510 and new frozen baseline regressions pass; no inline CSP or visual changes. Real browser improvement remains unverified.

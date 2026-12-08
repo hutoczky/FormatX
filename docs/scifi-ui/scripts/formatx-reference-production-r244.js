@@ -56,15 +56,23 @@
 
   // R2510: the compatibility layer and r268 must select the same branded
   // owner, otherwise readiness events can move controls between topbars.
-  function referenceTopbar(bars) {
-    return bars.find(bar=>bar.querySelector(':scope > .brand'))||
-      bars.find(bar=>bar.querySelector('.brand'))||bars[0]||null;
+  function referenceTopbar(bars,accept=()=>true) {
+    // R2666: consume the static NodeList directly, retaining brand priority.
+    let first=null;
+    for(const bar of bars){
+      if(!accept(bar))continue;
+      if(first===null)first=bar;
+      if(bar.querySelector(':scope > .brand'))return bar;
+    }
+    if(first===null)return null;
+    for(const bar of bars)if(accept(bar)&&bar.querySelector('.brand'))return bar;
+    return first;
   }
   function referenceMagLabel(lang) {
     return lang==='en'?'Activate a living core response':'Az élő MAG reakciójának aktiválása';
   }
   function ensureHeaderControls() {
-    const bar = referenceTopbar(Array.from(document.querySelectorAll('.topbar')).filter(node=>node instanceof HTMLElement));
+    const bar = referenceTopbar(document.querySelectorAll('.topbar'),node=>node instanceof HTMLElement);
     if (!(bar instanceof HTMLElement)) return {};
 
     let mag = document.querySelector('.fx-reference-mag-button');
@@ -102,27 +110,35 @@
     return { bar, mag, language, menu };
   }
 
+  // R2666: querySelectorAll is static; removing later matches preserves order.
+  function retainReferenceNode(hero,selector,tag){
+    const nodes=hero.querySelectorAll(selector);
+    const first=nodes[0]||document.createElement(tag);
+    for(let i=1;i<nodes.length;i++)nodes[i].remove();
+    return first;
+  }
   function ensureReferenceNodes(hero, grid, space) {
     const strings = copy();
 
-    const headings = Array.from(hero.querySelectorAll('.fx-reference-heading'));
-    const heading = headings.shift() || document.createElement('div');
-    headings.forEach(node => node.remove());
+    const heading = retainReferenceNode(hero,'.fx-reference-heading','div');
     if(heading.className!=='fx-reference-heading')heading.className='fx-reference-heading';
     if (heading.textContent !== strings.heading) heading.textContent = strings.heading;
 
-    const proofs = Array.from(hero.querySelectorAll('.fx-reference-proof'));
-    const proof = proofs.shift() || document.createElement('article');
-    proofs.forEach(node => node.remove());
+    const proof = retainReferenceNode(hero,'.fx-reference-proof','article');
     if(proof.className!=='fx-reference-proof')proof.className='fx-reference-proof';
-    if (!proof.querySelector('.fx-reference-proof-kicker, h2, p, .fx-reference-liveos')) {
+    // R2666: the four actual child reads also establish whether a seed is needed.
+    // Preserve partial existing markup, just as the previous union selector did.
+    let kicker=proof.querySelector('.fx-reference-proof-kicker');
+    let title=proof.querySelector('h2');
+    let body=proof.querySelector('p');
+    let live=proof.querySelector('.fx-reference-liveos');
+    if(!kicker&&!title&&!body&&!live){
       proof.innerHTML = '<span class="fx-reference-proof-kicker">MAG // CINEMATIC ARCHIVE</span><h2></h2><p></p><a class="fx-reference-liveos" data-fx-live-os-launcher="true" href="#experience">Live OS</a>';
+      kicker=proof.querySelector('.fx-reference-proof-kicker');
+      title=proof.querySelector('h2');
+      body=proof.querySelector('p');
+      live=proof.querySelector('.fx-reference-liveos');
     }
-
-    const kicker = proof.querySelector('.fx-reference-proof-kicker');
-    const title = proof.querySelector('h2');
-    const body = proof.querySelector('p');
-    const live = proof.querySelector('.fx-reference-liveos');
     if (kicker && kicker.textContent !== 'MAG // CINEMATIC ARCHIVE') kicker.textContent = 'MAG // CINEMATIC ARCHIVE';
     if (title && title.textContent !== strings.title) title.textContent = strings.title;
     if (body && body.textContent !== strings.body) body.textContent = strings.body;
