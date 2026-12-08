@@ -2511,7 +2511,16 @@
     gl.uniform1f(uniforms.uLayer,0);
     const scalarUniforms=createScalarUniformCache(gl);
     // R2597: desktop transfers yield between complete, unchanged streams.
-    let uploadIndex=0,uploadFinished=false;
+    let uploadIndex=0,uploadFinished=false,uploadedBytes=0,skippedBytes=0,uploadedStreams=0,skippedStreams=0;
+    // R2642: inactive inputs require no transfer task. Drop them in place,
+    // keeping the exact original ordering of all active uploads.
+    function skipInactiveStreams(){
+      while(uploadIndex<buffers.length&&attributes[uploadIndex]<0){
+        skippedBytes+=geometry.arrays[uploadIndex].byteLength;
+        skippedStreams++;
+        geometry.arrays[uploadIndex++]=null;
+      }
+    }
     function abortUpload(error){
       if(uploadFinished)return;
       uploadFinished=true;
@@ -2525,13 +2534,18 @@
       if(uploadFinished)return;
       if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
       try{
-        const i=uploadIndex++;
-        if(attributes[i]>=0){
+        skipInactiveStreams();
+        if(uploadIndex<buffers.length){
+          const i=uploadIndex++;
           if(!buffers[i])throw Error('MAG buffer allocation failed');
-          upload(buffers[i],geometry.arrays[i],attributes[i],geometry.sizes[i]);
+          const data=geometry.arrays[i];
+          upload(buffers[i],data,attributes[i],geometry.sizes[i]);
+          uploadedBytes+=data.byteLength;
+          uploadedStreams++;
+          // R2601: release the copied stream immediately.
+          geometry.arrays[i]=null;
+          skipInactiveStreams();
         }
-        // R2601/R2641: release a copied or link-inactive CPU stream immediately.
-        geometry.arrays[i]=null;
       }catch(error){abortUpload(error);return;}
       if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
       // R2618: release the last transfer task before listener/API/resize work.
@@ -2542,6 +2556,11 @@
       if(uploadFinished)return;
       if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
       uploadFinished=true;
+      // Report actual successful transfers, not estimated driver allocation.
+      root.dataset.fxMagUploadStreamsR2642=String(uploadedStreams);
+      root.dataset.fxMagUploadBytesR2642=String(uploadedBytes);
+      root.dataset.fxMagSkippedStreamsR2642=String(skippedStreams);
+      root.dataset.fxMagSkippedBytesR2642=String(skippedBytes);
       finishUpload();
     }
     // R2598: use the same cooperative upload path on mobile.

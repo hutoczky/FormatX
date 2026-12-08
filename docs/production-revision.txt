@@ -408,3 +408,6 @@ release_r2640_scope=Share one synchronous fresh DOM snapshot across MAG readines
 
 release_r2641=20261208-r2641-active-attribute-upload
 release_r2641_scope=Allocate and upload only attributes reported active by the actual linked WebGL program. Keep all seven original CPU geometry streams and their exact values; preserve active input indices, draw count, shader sources, visual policy, context restoration and rollback. Avoid invalid negative attribute index calls. Actual driver savings and Lighthouse require browser verification.
+
+release_r2642=20261208-r2642-transfer-task-reuse
+release_r2642_scope=Release inactive linked vertex streams in the adjacent active upload task, retaining one active transfer per task and isolated cancellable commit. Publish actual uploaded and skipped stream byte counts only after successful upload. Preserve all original CPU geometry, shaders, active buffer contents and visual quality. Browser timing verification remains required.

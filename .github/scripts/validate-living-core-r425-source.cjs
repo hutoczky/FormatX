@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1737,7 +1737,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const setup=new Function('gl','program','geometry',renderer.slice(a,b)+'return {buffers,attributes};');
  const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout',renderer.slice(from,to)+'geometry.arrays.length=0; gl.complete(); }');
  let cases=0;
- for(const mobile of [false,true])for(const mask of [0,1,32,33,127])for(const cancel of [false,true])for(const fail of [false,true]){
+ for(const mobile of [false,true])for(let mask=0;mask<128;mask++)for(const cancel of [false,true])for(const fail of [false,true]){
    const widths=[3,3,3,3,2,3,1],names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
    const attrs=widths.map((w,i)=>mask&(1<<i)?-1:i);
    const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
@@ -1754,8 +1754,13 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    if(failIndex!==undefined||cancel){
      assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,active.filter(i=>i!==failIndex));
      assert.equal(failed+released,1);
+     assert.equal(root.dataset.fxMagUploadBytesR2642,undefined);
    }else{
-     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,7);
+     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,Math.max(1,active.length));
+     assert.equal(root.dataset.fxMagUploadStreamsR2642,String(active.length));
+     assert.equal(root.dataset.fxMagSkippedStreamsR2642,String(7-active.length));
+     assert.equal(root.dataset.fxMagUploadBytesR2642,String(active.reduce((sum,i)=>sum+expected[i].length*4,0)));
+     assert.equal(root.dataset.fxMagSkippedBytesR2642,String(expected.reduce((sum,a,i)=>sum+(attrs[i]<0?a.length*4:0),0)));
    }
    cases++;
  }
