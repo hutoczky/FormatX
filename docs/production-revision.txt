@@ -423,3 +423,6 @@ release_r2647_scope=Submit unchanged archive vertex and fragment shaders before 
 
 release_r2648=20261208-r2648-mini-context-handoff
 release_r2648_scope=Separate the first Mini MAG collision read from its DOM creation and copy writes with a rendering opportunity and separate task. Keep the existing closed-only information-safety CSS engaged until the first check, preserve explicit panel opening, all five collision samples, terminal ownership, and subsequent scroll/resize frame cadence. No shader, geometry, CSS or visual quality changes. Actual forced-layout timings require browser verification.
+
+release_r2649=20261208-r2649-lossless-dna-path-encoding
+release_r2649_scope=Lossless compact absolute SVG path syntax for the four parser-owned DNA glow and strand paths. All coordinate pairs, path elements, gradient references, base bridges, nucleotide nodes, CSS, inline CSP content and GPU algorithms unchanged. Raw HTML byte saving verified; transfer compression and browser performance remain to be measured.
