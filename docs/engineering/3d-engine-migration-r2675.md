@@ -1,0 +1,17 @@
+# FormatX 3D engine migration — R2675
+
+This is an engineering inventory, not a completion certificate.
+
+| Component | Owner / source | Migration status | Acceptance still required |
+|---|---|---|---|
+| Permanent MAG | formatx-crystal-organism-r326.js | Native WebGL2; canonical permanent owner | Physical desktop GPU and UHD cadence |
+| Cinematic archive | formatx-cinematic-archive-r1987.js | Registered pass in permanent MAG context; R2675 recovery rebind implemented | Actual context-loss/restore test, one pass, same native HTML |
+| Intro | formatx-mag-birth-live-r533.js + formatx-mag-genesis-three-r1280.js | Separate Three.js film engine; canonical parser/rescue URL; not migrated into permanent context | Real shared lifecycle/visual parity, full DNA/cell/titanium continuity |
+| Intro fallback | formatx-mag-reference-film-r649.js | Legitimate Canvas2D fallback, not native 3D | Preserve accessibility and unavailable-GPU path |
+| Legacy APEX + iframe + global shader patch | igloo-parity.js on-demand queue | Retired on canonical admission, R2672; legacy-only route retained | Verify actual on-demand activation never starts competing renderer |
+| Interaction Genome | standalone interactive WebGL instrument | Separate user-activated instrument; not consolidated | Responsive/reduced-motion, resource release and correct ownership |
+| Mini MAG | mini assistant + canonical MAG handoff | Requires runtime ownership audit | Verify assistant open/close/recovery and no concurrent background context |
+
+Release gates: real desktop/mobile browser; forward/reverse eight sources; visible and actionable native content; legal checkout and QR; real context loss and restoration; strict CSP; exact deployed revision on both domains; Lighthouse 100/100/100/100; physical native UHD 60 FPS and visual comparison. Do not equate simulation, source equality, or an accepted render request with measured device FPS.
+
+R2674 candidate and local archive browser workflow passed; deployment exact revision convergence failed and live commerce was still on a nonconverged release. R2675 source fixtures pass, actual browser gate pending. Full migration remains open.

@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -3038,7 +3038,7 @@ void main(){
     }else api?.requestRender?.(1);
   }
   function invalidate(){
-    if(disposed)return;
+    if(disposed||root.dataset.fxArchiveExperience==='context-lost')return;
     // R2236: early module/intro/ResizeObserver readiness events do not own
     // an archive document yet. They were scheduling empty DOM/GPU frames
     // before connect() had built the seven real folios (6 idle commits).
@@ -3096,7 +3096,8 @@ void main(){
   function connect(){
     if(disposed||reduced.matches||(!force&&(audit||isolatedMagCheck)))return;
     const api=window.FormatXLivingCore;
-    if(!api?.registerScenePass||!api.sharedWebGL2||!api.canvas||!api.stage)return;
+    if(!api?.registerScenePass||!api.sharedWebGL2||!api.canvas||!api.stage||
+       api.renderState?.contextLost||api.renderState?.disposed)return;
     // `formatx:real3dready` may fire again for the same canonical MAG
     // renderer. Never register a duplicate render pass or orphan GPU buffers.
     if(detach&&registeredCanvas===api.canvas&&registeredApi===api)return;
@@ -3115,8 +3116,9 @@ void main(){
       :'hardware-photographic-full';
     try{
       const nativeScene=new MAGScene(api.canvas.getContext('webgl2'));
+      const recovering=root.dataset.fxArchiveExperience==='context-lost';
       api.canvas.addEventListener('webglcontextlost',()=>{
-        if(registeredCanvas!==api.canvas)return;
+        if(disposed||registeredCanvas!==api.canvas||registeredApi!==api)return;
         if(archiveActive)ResponsiveExperience.restore();
         root.dataset.fxArchiveExperience='context-lost';
         root.dataset.fxArchiveCinema='home';
@@ -3126,7 +3128,11 @@ void main(){
         delete root.dataset.fxArchiveCinemaPrepared;
         // Return all ORIGINAL section nodes to their canonical locations.
         // A lost WebGL renderer must never strand content inside 3D panels.
-        queueMicrotask(()=>stop());
+        queueMicrotask(()=>{
+          // The native renderer will publish a fresh API after restoration.
+          // Preserve listeners and original HTML, not invalid GPU resources.
+          if(!disposed&&registeredApi===api)releaseArchive(true);
+        });
       },{once:true});
       drawPass=frame=>{
         try{nativeScene.render(frame);}
@@ -3139,16 +3145,20 @@ void main(){
           throw error;
         }
       };
-      drawPass.dispose=()=>nativeScene.dispose();
+      // R2675: the core may dispose a pass before the archive detaches it.
+      // Both owners converge on one destruction, including context loss.
+      drawPass.dispose=onceArchiveDisposal(()=>nativeScene.dispose());
       detach=api.registerScenePass(drawPass);
       registeredCanvas=api.canvas;
       registeredApi=api;
       root.dataset.fxArchiveExperience='ready';
+      if(recovering)root.dataset.fxArchiveRecoveryR2675='rebound-native-api';
       root.dataset.fxArchiveQuality=quality;
       root.dataset.fxArchiveTargetFrameMs=String(PerformanceManager.frameInterval());
       // Only after one real shared WebGL2 renderer exists may the original
       // website be replaced by the one-chapter cinematic archive. A blocked
       // WebGL context must retain the usable original HTML experience.
+      createHandoff();
       ensureAIScrollStation();
       discover();
       invalidate();
@@ -3157,27 +3167,36 @@ void main(){
       console.warn('FormatX archive WebGL pass unavailable:',error);
     }
   }
-  function stop(){
+  function onceArchiveDisposal(dispose){
+    let released=false;
+    return ()=>{if(released)return;released=true;dispose();};
+  }
+  function stop(){releaseArchive(false);}
+  function releaseArchive(recover){
     if(disposed)return;
-    disposed=true;
+    // R2675: recoverable loss is not page teardown. Keep the existing event
+    // and observer owners so a restored native API can recreate one pass.
+    if(!recover)disposed=true;
     clearArchiveReaction();
-    document.removeEventListener('pointerover',onReactionEnter,true);
-    document.removeEventListener('pointerout',onReactionLeave,true);
-    document.removeEventListener('focusin',onReactionEnter,true);
-    document.removeEventListener('focusout',onReactionLeave,true);
-    document.removeEventListener('pointerdown',onReactionEnter,true);
-    document.removeEventListener('pointerup',releaseTouchReaction,true);
-    document.removeEventListener('pointercancel',releaseTouchReaction,true);
-    root.dataset.fxArchiveStopReason='lifecycle-stop';
+    if(!recover){
+      document.removeEventListener('pointerover',onReactionEnter,true);
+      document.removeEventListener('pointerout',onReactionLeave,true);
+      document.removeEventListener('focusin',onReactionEnter,true);
+      document.removeEventListener('focusout',onReactionLeave,true);
+      document.removeEventListener('pointerdown',onReactionEnter,true);
+      document.removeEventListener('pointerup',releaseTouchReaction,true);
+      document.removeEventListener('pointercancel',releaseTouchReaction,true);
+    }
+    root.dataset.fxArchiveStopReason=recover?'recoverable-context-loss':'lifecycle-stop';
     if(raf)cancelAnimationFrame(raf);
     if(domRaf)cancelAnimationFrame(domRaf);
     if(gpuTailTimer)clearTimeout(gpuTailTimer);
     cancelTransitAck();lastPaintedSelection=null;
     raf=domRaf=gpuTailTimer=0;
     sceneObserver?.disconnect();
-    sceneObserver=null;
+    if(!recover)sceneObserver=null;
     observedSceneNodes.clear();
-    handoff?.remove();handoff=null;
+    handoff?.remove();handoff=null;handoffKey='';
     sceneHotspot?.remove();sceneHotspot=null;hotspotScene=null;
     sceneLeader?.svg.remove();sceneLeader?.hit.remove();sceneLeader=null;
     cancelRackDelivery();
@@ -3227,7 +3246,13 @@ void main(){
     registeredCanvas=null;registeredApi=null;
     scenes.forEach(s=>{s.node.style.removeProperty('--fx-archive-progress');s.node.removeAttribute('data-fx-archive-active');});
     lastPanelNode=null;
-    root.dataset.fxArchiveExperience='disposed';
+    current=null;lastScene=-1;lastCinemaKey='';lastGpu=0;idleComposed=false;
+    stage=null;heroHost=null;paperNodes=[];
+    setData(root,'fxArchiveCurrent','none');
+    if(recover){
+      root.dataset.fxArchiveExperience='context-lost';
+      root.dataset.fxArchiveRecoveryR2675='waiting-native-api';
+    }else root.dataset.fxArchiveExperience='disposed';
   }
   // R2674: the original HTML is safe only when no live or prepaint intro
   // remains. Keep an active film protected even while its GPU loads.

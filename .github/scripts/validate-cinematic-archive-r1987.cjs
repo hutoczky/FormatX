@@ -961,6 +961,59 @@ async function verifyIntegratedPost(browser){
   console.log('R2629_INTEGRATED_MAG_POST_PASS',JSON.stringify(state));
   await context.close();
 }
+
+// R2675: real WebGL context loss and restoration, not a synthetic event.
+async function verifyArchiveContextRecovery(browser){
+  const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1});
+  try{
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(String(e.message)));
+    const address=new globalThis.URL(URL);
+    address.searchParams.set('intro','0');
+    address.searchParams.set('archive','1');
+    await page.goto(address.href,{waitUntil:'domcontentloaded',timeout:60000});
+    await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveExperience==='ready'&&
+      window.FormatXLivingCore?.renderState?.scenePasses===1,null,{timeout:90000});
+    await page.locator('#pricing').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing',null,{timeout:30000});
+    const supported=await page.evaluate(()=>{
+      const api=window.FormatXLivingCore,gl=api.canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_lose_context');
+      if(!ext)return false;
+      window.__archiveRecoveryProof={api,ext,card:document.querySelector('#pricing .price-card')};
+      ext.loseContext();return true;
+    });
+    assert.ok(supported,'Real WEBGL_lose_context extension is required for archive recovery proof');
+    await page.waitForFunction(()=>{
+      const root=document.documentElement;
+      return root.dataset.fxArchiveRecoveryR2675==='waiting-native-api'&&
+        root.dataset.fxArchiveCinema==='home'&&
+        !document.querySelector('#pricing .fx-archive-cinema-folio-r2030')&&
+        window.__archiveRecoveryProof.card===document.querySelector('#pricing .price-card');
+    },null,{timeout:20000});
+    await page.evaluate(()=>window.__archiveRecoveryProof.ext.restoreContext());
+    await page.waitForFunction(()=>{
+      const api=window.FormatXLivingCore,root=document.documentElement;
+      return api&&api!==window.__archiveRecoveryProof.api&&
+        !api.renderState.contextLost&&api.renderState.scenePasses===1&&
+        root.dataset.fxArchiveExperience==='ready'&&root.dataset.fxArchiveRecoveryR2675==='rebound-native-api';
+    },null,{timeout:90000});
+    await page.locator('#pricing').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing'&&
+      document.querySelector('#pricing .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]'),null,{timeout:30000});
+    const proof=await page.evaluate(()=>{
+      const api=window.FormatXLivingCore;
+      window.dispatchEvent(new CustomEvent('formatx:real3dready'));
+      return {passes:api.renderState.scenePasses,contexts:document.documentElement.dataset.fxCoreContexts,
+        canvas:document.querySelectorAll('#hero .fx-crystal-organism-r326-stage canvas').length,
+        sameCard:window.__archiveRecoveryProof.card===document.querySelector('#pricing .price-card'),
+        chapter:document.documentElement.dataset.fxArchiveCinemaChapter};
+    });
+    assert.deepEqual(proof,{passes:1,contexts:'1',canvas:1,sameCard:true,chapter:'licensing'});
+    assert.deepEqual(errors,[]);
+    console.log('R2675_REAL_ARCHIVE_CONTEXT_RECOVERY_PASS',JSON.stringify(proof));
+  }finally{await context.close();}
+}
+
 (async()=>{
   const browser=await chromium.launch({headless:true,args:[
     '--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader',
@@ -969,6 +1022,7 @@ async function verifyIntegratedPost(browser){
   try{
     await verifyExperimentalPost(browser);
     await verifyIntegratedPost(browser);
+    await verifyArchiveContextRecovery(browser);
     await evaluate({width:1440,height:900},false,browser);
     await evaluate({width:390,height:844},true,browser);
     await verifyNormalEntry(browser,false);

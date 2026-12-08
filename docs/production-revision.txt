@@ -498,3 +498,6 @@ release_r2673_scope=Unify actual parser and deferred rescue intro URL, defer res
 
 release_r2674=20261208-r2674-intro-handoff
 release_r2674_scope=Reconcile cinematic archive intro ownership after parser DOMContentLoaded cleanup, including explicit/automation skip without film-completion event; never activate during live or pending intro. 160 state combinations and exact-once transition pass. Preserve visual shaders, native scene gate and CSP. Browser validation pending.
+
+release_r2675=20261208-r2675-context-rebind
+release_r2675_scope=Restore native HTML on WebGL context loss without permanently terminating the archive event/observer owners. Rebind exactly one archive pass on fresh native MAG API, reject lost/disposed/stale API and dispose each pass once. Add actual WEBGL_lose_context browser recovery gate and deterministic generation/disposal regression; browser test not yet executed. Preserve shaders, CSP and legal checkout. R2674 local archive browser gate passed; exact dual-domain deployment and live commerce remained blocked.

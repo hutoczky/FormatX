@@ -276,3 +276,37 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.ok(init.includes("document.addEventListener('formatx:magbirthcomplete'"));
  console.log('R2674 intro ownership handoff: PASS '+scenarios+' state combinations and exact-once transition');
 }
+
+/* R2675: same disposer and exact recovery/terminal release implementation. */
+{
+ const from=s.indexOf('  function onceArchiveDisposal('),to=s.indexOf('  // R2674: the original HTML',from);
+ assert.ok(from>=0&&to>from);
+ const code=s.slice(from,to);
+ const once=new Function(code.slice(0,code.indexOf('  function stop()'))+'return onceArchiveDisposal;')();
+ let calls=0;const cleanup=once(()=>calls++);cleanup();cleanup();assert.equal(calls,1);
+ let throws=0;const throwing=once(()=>{throws++;throw Error('disposed');});
+ try{throwing();}catch(_){}throwing();assert.equal(throws,1);
+ const connectStart=s.indexOf('  function connect(){'),connectEnd=s.indexOf('  function onceArchiveDisposal(',connectStart);
+ const build=new Function('root','document','window','queueMicrotask','reduced','MAGScene','ResponsiveExperience','setData',
+ 'let disposed=false,force=true,audit=false,isolatedMagCheck=false,detach=null,registeredApi=null,registeredCanvas=null,drawPass=null,stage=null,heroHost=null,quality="high",archiveActive=false;'+
+ 'const PerformanceManager={frameInterval:()=>16};function softwareMagRenderer(){return false}function cancelTransitAck(){}function setLegacyHeroHidden(){}function setHeroCanvasLaneFront(){}function restoreExistingCinemaControls(){}function createHandoff(){}function ensureAIScrollStation(){}function discover(){}function invalidate(){}'+
+ 'let recoveries=0,stops=0;function releaseArchive(recover){if(recover){recoveries++;detach?.();detach=null;registeredApi=registeredCanvas=null;root.dataset.fxArchiveExperience="context-lost";}else{stops++;disposed=true;}}function stop(){releaseArchive(false)}'+
+ code.slice(0,code.indexOf('  function stop()'))+s.slice(connectStart,connectEnd)+
+ 'return {connect,state:()=>({recoveries,stops,registeredApi})};');
+ let scenes=0,disposals=0;class Scene{constructor(){scenes++;}dispose(){disposals++;}render(){}}
+ let queued=[];const root={dataset:{}},win={},document={querySelector:()=>({})};
+ const make=()=>{let handler=null,pass=null,registered=0;const api={sharedWebGL2:true,stage:{},renderState:{contextLost:false,disposed:false},
+ canvas:{getContext:()=>({}),addEventListener:(name,fn)=>{handler=fn;}},
+ registerScenePass(p){pass=p;registered++;return()=>p.dispose();}};
+ return {api,lost:()=>handler(),dispose:()=>pass.dispose(),count:()=>registered};};
+ const r=build(root,document,win,fn=>queued.push(fn),{matches:false},Scene,{restore(){}},(node,k,v)=>{node.dataset[k]=v;});
+ const a=make();win.FormatXLivingCore=a.api;r.connect();r.connect();assert.equal(a.count(),1);
+ a.api.renderState.contextLost=true;a.lost();a.dispose();queued.shift()();
+ assert.equal(disposals,1);assert.equal(r.state().recoveries,1);
+ r.connect();assert.equal(a.count(),1);
+ const b=make();win.FormatXLivingCore=b.api;r.connect();r.connect();assert.equal(b.count(),1);
+ assert.equal(root.dataset.fxArchiveRecoveryR2675,'rebound-native-api');
+ a.lost();assert.equal(queued.length,0);assert.equal(r.state().registeredApi,b.api);
+ assert.equal(scenes,2);assert.equal(r.state().stops,0);
+ console.log('R2675 archive context generation and exactly-once disposal: PASS');
+}
