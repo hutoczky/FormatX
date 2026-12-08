@@ -378,3 +378,6 @@ release_r2622_scope=Release validated R2621/R2621.1 missing-MAG recovery, canoni
 
 release_r2630=20261208-r2630-native-archive-payment-and-post-integration
 release_r2630_scope=Release validated R2623-R2629 native archive ownership, responsive HUD, physical camera, bounded GLSL density and GPU particles, retired Habitat runtime, original licensing QR restoration and opt-in RGBA16F bloom. R2629 production candidate validation and full archive browser validation passed; integrated software-WebGL post proof reported one context, one canvas, zero GL errors, 50 colored samples and native licensing handoff. Keep the existing default direct renderer; experimental post remains opt-in, physical GPU and Lighthouse targets unverified. Require exact dual-domain renderer, archive, commerce and all six QR fallback asset bytes, live MAG and payment browser proofs, HTTP/3 and existing cinematic gates. No threshold waivers.
+
+release_r2631=20261208-r2631-atomic-qr-presentation
+release_r2631_scope=Repair the R2630 live payment visibility failure by synchronizing QR presentation with validated image delivery, without changing prices, QR assets, destinations, renderer or thresholds. Keep the existing real browser gate and add rendered dimensions, placeholder and computed style evidence. Live proof remains mandatory.

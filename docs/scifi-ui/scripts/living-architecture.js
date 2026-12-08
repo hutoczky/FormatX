@@ -238,6 +238,23 @@
     const request = {card, apiSource, source:apiSource, state:'loading'};
     qrRequests.set(image, request);
 
+    // A QR is a functional control, not a cinematic reveal. Commit its
+    // presentation synchronously with the validated image request state.
+    const placeholder = card.querySelector('.fx-qr-placeholder');
+    const setImportant = (node, property, value) => {
+      if (node && (node.style.getPropertyValue(property) !== value ||
+          node.style.getPropertyPriority(property) !== 'important'))
+        node.style.setProperty(property, value, 'important');
+    };
+    const present = ready => {
+      setImportant(image, 'transition', 'none');
+      setImportant(image, 'display', 'block');
+      setImportant(image, 'visibility', ready ? 'visible' : 'hidden');
+      setImportant(image, 'opacity', ready ? '1' : '0');
+      setImportant(placeholder, 'visibility', ready ? 'hidden' : 'visible');
+      setImportant(placeholder, 'opacity', ready ? '0' : '1');
+    };
+    present(false);
     card.classList.remove('is-qr-ready', 'is-qr-error');
     card.classList.add('is-qr-loading');
     image.loading = 'eager';
@@ -253,6 +270,7 @@
       request.state = 'ready';
       card.classList.remove('is-qr-loading', 'is-qr-error');
       card.classList.add('is-qr-ready');
+      present(true);
       ROOT.dataset.fxQrDelivery = image.dataset.fxQrFallback === 'true' ? 'local-fallback' : 'api';
     };
 
@@ -267,6 +285,7 @@
       request.state = 'error';
       card.classList.remove('is-qr-loading', 'is-qr-ready');
       card.classList.add('is-qr-error');
+      present(false);
       ROOT.dataset.fxQrDelivery = 'failed';
     };
 

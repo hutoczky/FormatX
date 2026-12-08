@@ -57,7 +57,11 @@ const {chromium}=require('playwright');
               return {plan:card.dataset.planQr,target:url.searchParams.get('plan'),currency:url.searchParams.get('currency'),
                 cycle:url.searchParams.get('cycle'),sameOrigin:url.origin===location.origin,
                 checkout:/\/checkout\.html$/.test(url.pathname),width:image.naturalWidth,height:image.naturalHeight,
-                visible:visible(image),linkVisible:visible(link),pointer:getComputedStyle(link).pointerEvents};
+                visible:visible(image),linkVisible:visible(link),pointer:getComputedStyle(link).pointerEvents,
+                renderedWidth:image.getBoundingClientRect().width,renderedHeight:image.getBoundingClientRect().height,
+                opacity:getComputedStyle(image).opacity,visibility:getComputedStyle(image).visibility,
+                display:getComputedStyle(image).display,transition:getComputedStyle(image).transitionDuration,
+                placeholderVisible:visible(card.querySelector('.fx-qr-placeholder'))};
             });
             return {chapter:root.dataset.fxArchiveCinemaChapter,contexts:root.dataset.fxCoreContexts,
               canvasCount:stage?.querySelectorAll('canvas').length||0,magVisible:visible(stage),
@@ -68,7 +72,7 @@ const {chromium}=require('playwright');
           assert.ok(result.magVisible&&result.dockVisible&&result.dockCount===1&&result.retired===0,JSON.stringify(result));
           assert.equal(result.owner,'living-v3-performance');
           assert.deepEqual(result.cards.map(c=>c.plan).sort(),['business_lite','business_pro','technician_team']);
-          for(const card of result.cards)assert.ok(card.plan===card.target&&['HUF','EUR'].includes(card.currency)&&card.cycle==='monthly'&&card.sameOrigin&&card.checkout&&card.width>=32&&card.height>=32&&card.visible&&card.linkVisible&&card.pointer!=='none',JSON.stringify(card));
+          for(const card of result.cards)assert.ok(card.plan===card.target&&['HUF','EUR'].includes(card.currency)&&card.cycle==='monthly'&&card.sameOrigin&&card.checkout&&card.width>=32&&card.height>=32&&card.visible&&card.linkVisible&&card.pointer!=='none'&&card.renderedWidth>0&&card.renderedHeight>0&&!card.placeholderVisible,JSON.stringify(card));
           assert.equal(errors.length,0,errors.join(' | '));
           console.log('R2630_LIVE_NATIVE_PAYMENT_PASS '+JSON.stringify({origin,mobile,...result}));
         }finally{await context.close();}

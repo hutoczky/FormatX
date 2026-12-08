@@ -61,15 +61,22 @@ const makeQr=new Function(`
   ${load}
   return {load:loadQrImage,api:qrApiUrl,local:qrLocalUrl,root:ROOT};
 `);
+function makeStyle() {
+  const values=new Map();let writes=0;
+  return {getPropertyValue:p=>values.get(p)?.value||'',
+    getPropertyPriority:p=>values.get(p)?.priority||'',
+    setProperty(p,value,priority){values.set(p,{value,priority});writes++},
+    get writes(){return writes}};
+}
 function makeCard() {
-  const classes=new Set();
-  return {classList:{add:(...names)=>names.forEach(n=>classes.add(n)),
+  const classes=new Set(),placeholder={style:makeStyle()};
+  return {placeholder,querySelector:s=>s==='.fx-qr-placeholder'?placeholder:null,classList:{add:(...names)=>names.forEach(n=>classes.add(n)),
     remove:(...names)=>names.forEach(n=>classes.delete(n)),
     contains:name=>classes.has(name)}};
 }
 function makeImage() {
   let src=null,writes=0;
-  return {dataset:{},complete:false,naturalWidth:0,naturalHeight:0,
+  return {dataset:{},style:makeStyle(),complete:false,naturalWidth:0,naturalHeight:0,
     getAttribute:name=>name==='src'?src:null,
     get src(){return src},
     set src(value){src=value;writes++;this.complete=false;this.naturalWidth=0;this.naturalHeight=0},
@@ -79,7 +86,17 @@ function makeImage() {
 }
 const runtime=makeQr(),card=makeCard(),image=makeImage(),plan='business_pro';
 const refresh=(currency='HUF')=>runtime.load(card,image,plan,currency);
+function presentation(ready,target=image,owner=card){
+  for(const [node,properties] of [[target,{transition:'none',display:'block',visibility:ready?'visible':'hidden',opacity:ready?'1':'0'}],
+    [owner.placeholder,{visibility:ready?'hidden':'visible',opacity:ready?'0':'1'}]]){
+    for(const [property,value] of Object.entries(properties)){
+      assert.equal(node.style.getPropertyValue(property),value);
+      assert.equal(node.style.getPropertyPriority(property),'important');
+    }
+  }
+}
 refresh();
+presentation(false);
 assert.equal(image.src,runtime.api(plan,'HUF'));
 assert.equal(image.writes,1);
 const oldLoad=image.onload,oldError=image.onerror;
@@ -88,12 +105,16 @@ assert.equal(image.writes,1);
 assert.equal(image.onload,oldLoad);
 image.succeed();
 assert.ok(card.classList.contains('is-qr-ready'));
+presentation(true);
+const readyStyleWrites=image.style.writes+card.placeholder.style.writes;
 for(let i=0;i<20;i++)refresh();
 assert.equal(image.writes,1);
+assert.equal(image.style.writes+card.placeholder.style.writes,readyStyleWrites);
 refresh('EUR');
 assert.equal(image.src,runtime.api(plan,'EUR'));
 assert.equal(image.writes,2);
 oldLoad();oldError();
+presentation(false);
 assert.ok(card.classList.contains('is-qr-loading'));
 assert.equal(image.writes,2);
 image.fail();
@@ -104,6 +125,7 @@ assert.equal(image.writes,3);
 image.succeed();
 assert.ok(card.classList.contains('is-qr-ready'));
 assert.equal(runtime.root.dataset.fxQrDelivery,'local-fallback');
+presentation(true);
 for(let i=0;i<20;i++)refresh('EUR');
 assert.equal(image.writes,3);
 
@@ -112,16 +134,21 @@ runtime.load(otherCard,other,'business_lite','EUR');
 refresh('HUF');
 other.succeed();
 assert.ok(otherCard.classList.contains('is-qr-ready'));
+presentation(true,other,otherCard);
+presentation(false);
 image.succeed(16);
 assert.equal(image.src,runtime.local(plan,'HUF'));
 image.fail();
 assert.ok(card.classList.contains('is-qr-error'));
 assert.equal(runtime.root.dataset.fxQrDelivery,'failed');
+presentation(false);
 refresh();
 assert.equal(image.src,runtime.api(plan,'HUF'));
 assert.ok(card.classList.contains('is-qr-loading'));
 image.succeed();
 assert.ok(card.classList.contains('is-qr-ready'));
+presentation(true);
+console.log('R2631_QR_PRESENTATION_PASS loading, ready, stale events, currency, fallback, error, retry, no redundant writes');
 
 const activeOwner=new Function('root','document',
   extract(loader,'  function refreshQrImages()','  function requestGenomeWebgl()')+'refreshQrImages();');
