@@ -507,3 +507,6 @@ release_r2676_scope=Reject stale, lost, detached and disposed native MAG generat
 
 release_r2677=20261209-r2677-pass-lease
 release_r2677_scope=Canonical WebGL2 scene pass generation-bound registration leases; duplicate registration does not wake or duplicate GPU disposal, throwing passes dispose immediately, stale detach cannot remove a new registration, lost context refuses new passes. Original draw sequence, materials and shaders unchanged. Deterministic registry assertions; real browser and hardware acceptance pending. Full migration remains open.
+
+release_r2678=20261209-r2678-cache-chain-repair
+release_r2678_scope=Repair R2677 regression: align mobile fallback with the canonical renderer URL and synchronize exact revision expectations in both strict source validators. Preserve all prior geometric, shader, security and performance assertions. No rendering algorithm changes; browser and production CI pending.
