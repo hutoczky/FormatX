@@ -59,13 +59,18 @@ function makeHero(){
  removeProperty:k=>{writes++;values.delete(k)}
  }};
 }
-const lane=new Function('document','let heroVisualState=null;'+s.slice(laneStart,laneEnd)+'return setHeroCanvasLaneFront;')({getElementById:()=>{lookups++;return currentHero}});
+const hud={matches:false};
+const lane=new Function('document','mobileHudQuery','let heroVisualState=null;'+s.slice(laneStart,laneEnd)+'return setHeroCanvasLaneFront;')({getElementById:()=>{lookups++;return currentHero}},hud);
 for(let i=0;i<1000;i++)lane(false);
 assert.equal(lookups,0);
 const first=currentHero=makeHero();
 lane(true);assert.equal(lookups,1);assert.equal(first.writes,4);
 for(let i=0;i<1000;i++)lane(true);
 assert.equal(lookups,1);assert.equal(first.writes,4);
+// R2624: a live breakpoint change must reconcile only the z-index.
+hud.matches=true;lane(true);assert.deepEqual(first.values.get('z-index'),['0','important']);assert.equal(first.writes,5);
+for(let i=0;i<1000;i++)lane(true);assert.equal(first.writes,5);
+hud.matches=false;lane(true);assert.deepEqual(first.values.get('z-index'),['55','important']);assert.equal(first.writes,6);assert.equal(lookups,1);
 first.isConnected=false;
 const second=currentHero=makeHero();
 lane(true);assert.equal(lookups,2);
@@ -100,7 +105,8 @@ const selectEnd=s.indexOf('  function samePaintedSelection(',selectStart);
 assert.ok(selectStart>=0&&selectEnd>selectStart);
 let geometryReads=0;
 const selection=new Function('get',
-  'let journeyArmed=false,introDone=false,current=null,scenes=[{}];'+
+  'let journeyArmed=false,introDone=false,current=null,scenes=[{}],reactionKey="";'+
+  'function clearArchiveReaction(){reactionKey="";}'+
   'const root={dataset:{fxArchiveExperience:"pending"}};'+
   'const setData=(node,k,v)=>{node.dataset[k]=v};'+
   'const ScrollTimelineController={get};function discover(){scenes=[{}]}'+

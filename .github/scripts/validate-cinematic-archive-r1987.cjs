@@ -1040,12 +1040,13 @@ async function fallback(browser){
  assert.equal(clicks,3);assert.equal(focus,3);
  assert.equal(activate({...scene,key:'licensing'}),true);assert.equal(expanded,'true');assert.equal(clicks,3);
  const c=jsSource.indexOf('  function rackDeliveryFrames('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
- const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(c,d)+'return {playRackDelivery,cancelRackDelivery};');
+ const factory=new Function('reduced','document','sceneLeader','sceneHotspot','mobileHudQuery','let rackDelivery=null;'+jsSource.slice(c,d)+'return {playRackDelivery,cancelRackDelivery};');
  let lastFrames,arrivals=0;
  const source={isConnected:true,getBoundingClientRect:()=>({left:10,top:20,width:20,height:20})};
  const target={isConnected:true,getBoundingClientRect:()=>({left:100,right:200,top:200,bottom:300,width:100,height:100}),querySelector:()=>null,animate(){arrivals++;return {cancel(){}}}};
  const doc={hidden:false,body:{appendChild(){}},createElement:()=>({setAttribute(){},remove(){},animate(f){lastFrames=f;return {cancel(){},addEventListener(){}}}})};
- const api=factory({matches:false},doc,null,source);
+ const hud={matches:false};
+ const api=factory({matches:false},doc,null,source,hud);
  assert.equal(api.playRackDelivery({key:'network',cinemaPanel:target}),true);
  assert.ok(lastFrames[0].transform.startsWith('translate3d(20.00px,30.00px'));
  assert.ok(lastFrames[3].transform.startsWith('translate3d(150.00px,250.00px'));
@@ -1053,5 +1054,6 @@ async function fallback(browser){
  assert.ok(lastFrames[0].transform.startsWith('translate3d(150.00px,250.00px'));
  assert.ok(lastFrames[3].transform.startsWith('translate3d(20.00px,30.00px'));
  assert.equal(arrivals,1);api.cancelRackDelivery();
+ hud.matches=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:target}),false);assert.equal(arrivals,1);
  console.log('R2611 open-close-reopen, protected commerce and reverse optical endpoints: PASS');
  }
