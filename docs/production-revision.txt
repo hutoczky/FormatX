@@ -435,3 +435,6 @@ release_r2652_scope=Reuse exact two-component uniform state for room energy, rea
 
 release_r2653=20261208-r2653-telemetry-value-reuse
 release_r2653_scope=Reuse the already formatted telemetry string in twelve native MAG dataset writes. Preserve exact values and unchanged-state write guards, all render and quality decisions, geometry and shaders. Verify actual expressions, changed and unchanged values, and formatting operation counts. Browser performance impact remains to be measured.
+
+release_r2654=20261208-r2654-program-uniform-validation
+release_r2654_scope=Repair legacy R2356 isolated-method test extraction after R2652 added vector2. Retain all original scalar and vector3 assertions and add vec2 isolated-program regression. No production runtime or quality gate changes beyond the already committed R2653 telemetry optimization.

@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js','utf8');
 assert.doesNotThrow(()=>new Function(src));
 const a=src.indexOf('    scalar(name,value){'),b=src.indexOf('    programFor(gl){',a);
-const methods=new Function('return ({'+src.slice(a,b).replace('    vector3(name,value){','    ,vector3(name,value){')+'})')();
+const methods=new Function('return ({'+src.slice(a,b).replace('    vector2(name,x,y){','    ,vector2(name,x,y){').replace('    vector3(name,value){','    ,vector3(name,value){')+'})')();
 const glValues=new Map(),calls=[];
 let active='archive';
 const gl={uniform1f:(id,x)=>{calls.push([active,id,x]);glValues.set(active+':'+id,x);},
@@ -33,3 +33,25 @@ for(const n of ['uCamera','uArchiveCameraAngles','uReactorRingScale','uReactorRi
 assert.ok(src.includes("this.scalar('uPanel',mesh===this.panel?1:0);"));
 assert.ok(src.includes('this.scalarCache.clear();this.vectorCache.clear();gl.deleteProgram(this.program);'));
 console.log('R2356 isolated program uniforms: 4 initial uploads, 3996 unchanged uploads avoided across 1000 frames; mutations and new program initialization PASS');
+
+// R2654: explicitly exercise the new vec2 method in the same independent
+// program-state harness. A different program may use the same uniform names.
+{
+ const ctx=make();ctx.uniform.uRoomEnergy='room';
+ ctx.gl.uniform2f=(id,x,y)=>{calls.push([active,id,x,y]);glValues.set(active+':'+id,[x,y]);};
+ active='archive';
+ const before=calls.length;
+ for(let i=0;i<1000;i++){
+   active='archive';methods.vector2.call(ctx,'uRoomEnergy',.25,.5);
+   active='core';gl.uniform2f('room',.75,1);
+ }
+ assert.equal(calls.slice(before).filter(x=>x[0]==='archive').length,1);
+ assert.equal(ctx.vectorWrites,1);assert.equal(ctx.vectorSkips,999);
+ assert.deepEqual(glValues.get('archive:room'),[.25,.5]);
+ assert.deepEqual(glValues.get('core:room'),[.75,1]);
+ active='archive';methods.vector2.call(ctx,'uRoomEnergy',.25,.75);
+ assert.deepEqual(glValues.get('archive:room'),[.25,.75]);
+ ctx.vectorCache.clear();methods.vector2.call(ctx,'uRoomEnergy',.25,.75);
+ assert.equal(ctx.vectorWrites,3);
+ console.log('R2654 vec2 isolated program state: PASS 1000 frames, 999 redundant archive uploads avoided, external program and invalidation retained');
+}
