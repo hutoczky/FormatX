@@ -426,3 +426,6 @@ release_r2648_scope=Separate the first Mini MAG collision read from its DOM crea
 
 release_r2649=20261208-r2649-lossless-dna-path-encoding
 release_r2649_scope=Lossless compact absolute SVG path syntax for the four parser-owned DNA glow and strand paths. All coordinate pairs, path elements, gradient references, base bridges, nucleotide nodes, CSS, inline CSP content and GPU algorithms unchanged. Raw HTML byte saving verified; transfer compression and browser performance remain to be measured.
+
+release_r2650=20261208-r2650-signed-axis-reuse
+release_r2650_scope=Reuse the exact signed X/Z axis ratios across the crystal radial field and vertex normal. Preserve all original float32 mesh streams, topology, shader code, quality and rendering. Retain the previous independent frozen geometry baseline and verify ten native profiles. Actual runtime performance requires browser verification.

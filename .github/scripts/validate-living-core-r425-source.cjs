@@ -894,7 +894,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
 {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
  const start=source.indexOf('  function normalize(vector)'),end=source.indexOf('  function boot(attempt=0)');
- const current=source.slice(start,end);
+ const current=source.slice(start,end).replace("      // R2650: positive axis scales make abs(x/axis) bit-equivalent\n      // to abs(x)/axis. Reuse the exact signed ratios for the normal.\n      const xNormal=direction[0]/axisX,zNormal=direction[2]/axisZ;\n      const terms=\n        Math.pow(Math.abs(xNormal),exponent)+\n        yTerm+\n        Math.pow(Math.abs(zNormal),exponent);","      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        yTerm+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);").replace("        xNormal,\n        yNormal,\n        zNormal","        direction[0]/axisX,\n        yNormal,\n        direction[2]/axisZ");
  const insertion="    // R2567: reuse the exact vertical field and normal ratio within each integer latitude row.\n    let rowYIndex=-1,rowYTerm,rowYNormal;\n",before="      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        Math.pow(Math.abs(direction[1])/axisY,exponent)+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);",after="      let yTerm,yNormal;\n      if(Number.isInteger(latitudeIndex)){\n        if(rowYIndex!==latitudeIndex){\n          rowYIndex=latitudeIndex;\n          rowYTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);\n          rowYNormal=direction[1]/axisY;\n        }\n        yTerm=rowYTerm;yNormal=rowYNormal;\n      }else{\n        yTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);\n        yNormal=direction[1]/axisY;\n      }\n      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        yTerm+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);";
  assert.ok(current.includes(insertion)&&current.includes(after));
  const previous=current.replace(insertion,'').replace(after,before).replace('        yNormal,\n        direction[2]/axisZ','        direction[1]/axisY,\n        direction[2]/axisZ');
@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1796,4 +1796,39 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  x.host.dataset.open='false';x.visible(true);x.schedule('panel-state');x.frames.shift()();assert.equal(x.reads(),1);assert.equal(x.host.dataset.contextHidden,'true');
  assert.ok(mini.includes("host.dataset.contextHidden='true';host.setAttribute('aria-label','MAG');"));
  console.log('R2648 Mini MAG first context handoff: PASS coalescing, protected startup, terminal entry/exit, explicit opening and unchanged subsequent scroll cadence');
+ }
+
+
+ // R2650: exact signed-axis reuse; compare all original float32 stream bits.
+ {
+ const before="      const terms=\n        Math.pow(Math.abs(direction[0])/axisX,exponent)+\n        yTerm+\n        Math.pow(Math.abs(direction[2])/axisZ,exponent);",after="      // R2650: positive axis scales make abs(x/axis) bit-equivalent\n      // to abs(x)/axis. Reuse the exact signed ratios for the normal.\n      const xNormal=direction[0]/axisX,zNormal=direction[2]/axisZ;\n      const terms=\n        Math.pow(Math.abs(xNormal),exponent)+\n        yTerm+\n        Math.pow(Math.abs(zNormal),exponent);";
+ const normBefore="        direction[0]/axisX,\n        yNormal,\n        direction[2]/axisZ",normAfter="        xNormal,\n        yNormal,\n        zNormal";
+ assert.ok(renderer.includes(after)&&renderer.includes(normAfter));
+ const baseline=renderer.replace(after,before).replace(normAfter,normBefore);
+ const start=s=>s.indexOf('  function normalize(vector)'),end=s=>s.indexOf('  function boot(attempt=0)');
+ const build=(s,counts,previous)=>{
+   let code=s.slice(start(s),end(s));
+   const anchor=previous?before:after;
+   code=code.replace(anchor,'      counts.vertices++;counts.divisions+='+(previous?4:2)+';\n'+anchor);
+   return new Function('mobile','constrained','constrainedMobile','auditMode','clamp','counts',code+'return buildOrganismGeometry;');
+ };
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let bytes=0,vertices=0,oldDivisions=0,newDivisions=0;
+ for(const p of profiles){
+   const ac={vertices:0,divisions:0},bc={vertices:0,divisions:0};
+   const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+   const a=build(baseline,ac,true)(...args,ac)(p[4]),b=build(renderer,bc,false)(...args,bc)(p[4]);
+   for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a[k],b[k]);
+   assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,7);assert.equal(b.arrays.length,7);
+   for(let i=0;i<7;i++){
+     const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+     assert.equal(x.length,y.length);
+     for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2650 bit mismatch '+p+' '+i+' '+j);
+     bytes+=x.byteLength;
+   }
+   assert.ok(ac.vertices>0);assert.equal(ac.vertices,bc.vertices);
+   assert.equal(ac.divisions,2*bc.divisions);
+   oldDivisions+=ac.divisions;newDivisions+=bc.divisions;vertices+=b.count;
+ }
+ console.log('R2650 signed axis reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldDivisions,newDivisions}));
  }

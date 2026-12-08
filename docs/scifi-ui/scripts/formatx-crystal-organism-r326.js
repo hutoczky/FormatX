@@ -394,10 +394,13 @@
         yTerm=Math.pow(Math.abs(direction[1])/axisY,exponent);
         yNormal=direction[1]/axisY;
       }
+      // R2650: positive axis scales make abs(x/axis) bit-equivalent
+      // to abs(x)/axis. Reuse the exact signed ratios for the normal.
+      const xNormal=direction[0]/axisX,zNormal=direction[2]/axisZ;
       const terms=
-        Math.pow(Math.abs(direction[0])/axisX,exponent)+
+        Math.pow(Math.abs(xNormal),exponent)+
         yTerm+
-        Math.pow(Math.abs(direction[2])/axisZ,exponent);
+        Math.pow(Math.abs(zNormal),exponent);
       const radial=1/Math.pow(Math.max(.0001,terms),1/exponent);
       if(organicPhi!==phi){
         organicPhi=phi;
@@ -415,9 +418,9 @@
       /* Keep the original crystalline outline, but smooth the studio response.
          This prevents the four quadrants from reading as flat cardboard planes. */
       const crystalNormal=normalize([
-        direction[0]/axisX,
+        xNormal,
         yNormal,
-        direction[2]/axisZ
+        zNormal
       ]);
 
       return{
