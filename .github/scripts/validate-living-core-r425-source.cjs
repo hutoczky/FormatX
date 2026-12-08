@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1585,4 +1585,38 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(current.includes("6000);")&&current.includes("fxNativeMagDeliveryR2621='retrying'"));
  assert.ok(motion.includes("fxCurrentMagDeliveryR2621='retrying'"));
  console.log('R2621_MAG_STARTUP_RECOVERY_PASS '+JSON.stringify({cases,edgeVersionParity:true,absolutePreloads:2}));
+ }
+
+
+ // R2633: private post uniforms persist on a linked program. Verify actual
+ // call arguments, unchanged draw count, resize and target recreation.
+ {
+ const start=renderer.indexOf('  function createMagPostPipeline(gl)');
+ const end=renderer.indexOf('  function boot(attempt=0)',start);
+ assert.ok(start>=0&&end>start);
+ const build=new Function(renderer.slice(start,end)+'return createMagPostPipeline;')();
+ let id=0;const calls=[];
+ const gl=new Proxy({}, {get(t,k){
+   if(k==='getExtension'||k==='getShaderParameter'||k==='getProgramParameter')return ()=>true;
+   if(k==='checkFramebufferStatus')return ()=>gl.FRAMEBUFFER_COMPLETE;
+   if(k==='getUniformLocation')return (p,n)=>n;
+   if(k==='getParameter')return ()=>null;
+   if(k.startsWith('create'))return ()=>++id;
+   if(/^[A-Z_0-9]+$/.test(k))return k;
+   return (...a)=>{if(k==='uniform1i'||k==='uniform2f'||k==='drawArrays')calls.push([k,...a]);};
+ }});
+ const p=build(gl);assert.ok(p);
+ const frame=(w,h,expected)=>{
+   calls.length=0;assert.equal(p.begin(w,h),true);p.present(w,h);
+   assert.deepEqual(calls.filter(x=>x[0].startsWith('uniform')),expected);
+   assert.deepEqual(calls.filter(x=>x[0]==='drawArrays'),[['drawArrays',gl.TRIANGLES,0,3],['drawArrays',gl.TRIANGLES,0,3]]);
+ };
+ const first=(w,h)=>[['uniform1i','scene',0],['uniform2f','pixel',1/w,1/h],['uniform1i','scene',0],['uniform1i','bloom',1],['uniform2f','pixel',1/Math.ceil(w/4),1/Math.ceil(h/4)]];
+ frame(800,600,first(800,600));frame(800,600,[]);
+ frame(801,600,[['uniform2f','pixel',1/801,1/600],['uniform2f','pixel',1/201,1/150]]);
+ frame(802,600,[['uniform2f','pixel',1/802,1/600]]);frame(802,600,[]);
+ p.releaseTargets();frame(802,600,[]);p.dispose();assert.equal(p.begin(802,600),false);
+ const p2=build(gl);calls.length=0;assert.ok(p2.begin(802,600));p2.present(802,600);
+ assert.deepEqual(calls.filter(x=>x[0].startsWith('uniform')),first(802,600));p2.dispose();
+ console.log('R2633 post uniform persistence: PASS repeat, resize, target recreation and new program');
  }

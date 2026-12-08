@@ -381,3 +381,6 @@ release_r2630_scope=Release validated R2623-R2629 native archive ownership, resp
 
 release_r2631=20261208-r2631-atomic-qr-presentation
 release_r2631_scope=Repair the R2630 live payment visibility failure by synchronizing QR presentation with validated image delivery, without changing prices, QR assets, destinations, renderer or thresholds. Keep the existing real browser gate and add rendered dimensions, placeholder and computed style evidence. Live proof remains mandatory.
+
+release_r2633=20261208-r2633-post-uniform-cache-delivery
+release_r2633_scope=Complete R2632 post-program uniform caching delivery across canonical and mobile fallback loaders and Cloudflare Worker rewrites; retain exact URL parity and release gates. Shader sources, bloom resolution, visual algorithms and payment flows unchanged. Add repeat/resize/recreation uniform regression. Actual GPU performance, live dual-domain deployment and Lighthouse remain subject to verification.
