@@ -444,3 +444,6 @@ release_r2655_scope=Improve the existing unconstrained physical desktop WebGL2 m
 
 release_r2656=20261208-r2656-mesh-exponent-reuse
 release_r2656_scope=Reuse the exact invariant shape exponent and reciprocal in the MAG body and armoured skin mesh calculations. Preserve the full R2655 shader and all seven float32 streams. Add exact ten-profile regression and refresh the canonical renderer asset chain. Actual browser timing and Lighthouse improvement remain subject to CI.
+
+release_r2657=20261208-r2657-exact-skin-contract
+release_r2657_scope=Repair the obsolete R2137 expression assertion for R2656 shared shape exponents; retain all geometry and material requirements, add 33282 bit-exact skin samples, and leave the production renderer and Lighthouse thresholds untouched.

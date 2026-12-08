@@ -39,7 +39,9 @@ for(const token of [
   'const opticPoint=(radius,angle,depth)=>',
   'for(let j=0;j<48;j++)',
   'for(let j=0;j<8;j++)',
-  'return axisZ*Math.pow(remaining,1/exponent)',
+  'const shapeExponent=mobile?.78:.61,radialExponent=1/shapeExponent;',
+  'const magSkinZ=(x,y)=>{\n      const exponent=shapeExponent;',
+  'return axisZ*Math.pow(remaining,radialExponent)',
   'float machinedArmor=step(5.0,vFacet)',
   'c=mix(c,titanium,machinedArmor*.99)',
   'float titaniumDepthBias=step(5.0,aFacet)*(1.0-step(6.0,aFacet))',
@@ -47,6 +49,28 @@ for(const token of [
   "mobile?'.195':'.252'"
 ]){
   assert.ok(core.includes(token),'R2137 permanent MAG geometry/material regression: '+token);
+}
+// R2657: prove the live skin function retains the old exact arithmetic.
+// The original R2137 geometry contract remains mandatory.
+{
+ const exponentLine='const shapeExponent=mobile?.78:.61,radialExponent=1/shapeExponent;';
+ const start=core.indexOf('    const magSkinZ=(x,y)=>{');
+ const end=core.indexOf('\n    };',start);
+ assert.ok(start>=0&&end>start);
+ const source=core.slice(start,end+7);
+ const former=source.replace('const exponent=shapeExponent;','const exponent=mobile?.78:.61;')
+   .replace('Math.pow(remaining,radialExponent)','Math.pow(remaining,1/exponent)');
+ assert.notEqual(source,former);
+ const build=(body,prefix)=>new Function('mobile',prefix+'\n'+body+'\nreturn magSkinZ;');
+ let samples=0;
+ for(const mobile of [false,true]){
+   const a=build(former,'')(mobile),b=build(source,exponentLine)(mobile);
+   for(let i=-64;i<=64;i++)for(let j=-64;j<=64;j++){
+     assert.ok(Object.is(a(i/64,j/64),b(i/64,j/64)),'R2657 skin surface bit mismatch '+i+' '+j);
+     samples++;
+   }
+ }
+ console.log('R2657 exact R2137 skin surface: PASS '+samples+' samples');
 }
 // R2178: reject the genuine root cause of visible titanium pepper-speckles:
  // the former R2141 double-lane armour overlaid the newer R2153 one-piece
