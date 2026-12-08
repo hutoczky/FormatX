@@ -453,3 +453,6 @@ release_r2658_scope=Reduce eager DOM queries in canonical header health and owne
 
 release_r2659=20261208-r2659-pause-contract
 release_r2659_scope=Restore the exact negative legacy PAUSE health probe required by existing release contracts, using a logically equivalent short circuit. Preserve R2658 DOM query reduction, reduced motion and automatic lifecycle ownership. No shader, geometry, CSS or Lighthouse threshold changes.
+
+release_r2660=20261208-r2660-armour-scratch
+release_r2660_scope=Reuse a private three-slot titanium triangle buffer and three immutable per-corner UV arrays. Preserve all seven float32 streams across ten profiles, 2200 cooperative yields and all triangle calls; no material, geometry, resolution, cadence or Lighthouse threshold reduction. Actual browser speedup remains unverified.

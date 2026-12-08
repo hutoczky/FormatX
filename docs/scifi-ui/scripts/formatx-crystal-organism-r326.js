@@ -668,12 +668,14 @@
       return {sphere:shared.sphere,crystal:shared.crystal,sphereNormal:shared.sphereNormal,crystalNormal:shared.crystalNormal,uv};
     }
     function armorTri(a,b,c,facet=2.40) {
-      triangle([
-        armorVertex(a,[0,0]),
-        armorVertex(b,[1,0]),
-        armorVertex(c,[.5,1])
-      ],facet);
+      armorTriangleSlots[0]=armorVertex(a,armorUvA);
+      armorTriangleSlots[1]=armorVertex(b,armorUvB);
+      armorTriangleSlots[2]=armorVertex(c,armorUvC);
+      triangle(armorTriangleSlots,facet);
     }
+    // R2660: triangle emission is synchronous and may reverse slot order.
+    // Refill every slot; UV values are read-only and never escape the build.
+    const armorTriangleSlots=[null,null,null],armorUvA=[0,0],armorUvB=[1,0],armorUvC=[.5,1];
     function armorQuad(a,b,c,d,facet=2.40) {
       armorTri(a,b,c,facet);
       armorTri(a,c,d,facet);

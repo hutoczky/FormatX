@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1885,4 +1885,38 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
   vertices+=b.count;
  }
  console.log('R2656 invariant exponent reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes}));
+}
+
+ // R2660: full geometry parity and identical cooperative yield boundaries.
+{
+ const former="    function armorTri(a,b,c,facet=2.40) {\n      triangle([\n        armorVertex(a,[0,0]),\n        armorVertex(b,[1,0]),\n        armorVertex(c,[.5,1])\n      ],facet);\n    }",current="    function armorTri(a,b,c,facet=2.40) {\n      armorTriangleSlots[0]=armorVertex(a,armorUvA);\n      armorTriangleSlots[1]=armorVertex(b,armorUvB);\n      armorTriangleSlots[2]=armorVertex(c,armorUvC);\n      triangle(armorTriangleSlots,facet);\n    }\n    // R2660: triangle emission is synchronous and may reverse slot order.\n    // Refill every slot; UV values are read-only and never escape the build.\n    const armorTriangleSlots=[null,null,null],armorUvA=[0,0],armorUvB=[1,0],armorUvC=[.5,1];";
+ assert.equal(renderer.split(current).length,2);
+ const baseline=renderer.replace(current,former);
+ const build=z=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',
+   z.slice(z.indexOf('  function normalize(vector)'),z.indexOf('  function boot(attempt=0)'))
+   .replace('    function armorTri(a,b,c,facet=2.40) {','    function armorTri(a,b,c,facet=2.40) {\n      armorCalls++;')
+   .replace('  function* buildOrganismGeometrySteps(software=false) {','  let armorCalls=0;\n  function* buildOrganismGeometrySteps(software=false) {')
+   +'return {steps:buildOrganismGeometrySteps,calls:()=>armorCalls};');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ const oldBuild=build(baseline),newBuild=build(renderer);
+ let bytes=0,vertices=0,calls=0,yields=0;
+ for(const p of profiles){
+   const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+   const a=oldBuild(...args),b=newBuild(...args);
+   const x=a.steps(p[4]),y=b.steps(p[4]);let u,v;
+   do{u=x.next();v=y.next();assert.equal(u.done,v.done);if(!u.done)yields++;}while(!u.done);
+   const aa=u.value,bb=v.value;
+   for(const k of ['count','topology','tendrils','microFibers'])assert.equal(aa[k],bb[k]);
+   assert.deepEqual(aa.sizes,bb.sizes);assert.equal(aa.arrays.length,7);assert.equal(bb.arrays.length,7);
+   for(let i=0;i<7;i++){
+     const m=new Uint32Array(aa.arrays[i].buffer),n=new Uint32Array(bb.arrays[i].buffer);
+     assert.equal(m.length,n.length);
+     for(let j=0;j<m.length;j++)if(m[j]!==n[j])throw Error('R2660 armour bit mismatch '+p+' '+i+' '+j);
+     bytes+=m.byteLength;
+   }
+   assert.equal(a.calls(),b.calls());calls+=a.calls();vertices+=bb.count;
+ }
+ assert.equal(calls,12080);assert.equal(yields,2200);
+ const oldArrays=calls*4,newArrays=profiles.length*4;
+ console.log('R2660 exact armour scratch reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,calls,yields,oldArrays,newArrays,avoidedArrays:oldArrays-newArrays}));
 }
