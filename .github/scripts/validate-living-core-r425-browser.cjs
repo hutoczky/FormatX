@@ -71,6 +71,45 @@ function readMagTransferAccounting(){
   }finally{gl.bindBuffer(gl.ARRAY_BUFFER,previous);}
 }
 
+// R2646: observe long animation frames in the ordinary browser proof.
+// Read before the synchronous GPU buffer probe so its diagnostic work is
+// not misattributed to the renderer. These are not Lighthouse scores or
+// GPU execution measurements.
+function readMagFrameTiming() {
+  const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+  const str=v=>typeof v==='string'&&v?v:null;
+  const supported=typeof PerformanceObserver!=='undefined'&&
+    PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')===true;
+  const measures=performance.getEntriesByType('measure')
+    .filter(x=>x.name.startsWith('fx-mag-boot-r2548:'))
+    .map(x=>({name:x.name.slice('fx-mag-boot-r2548:'.length),startMs:num(x.startTime),durationMs:num(x.duration)}));
+  const first=measures.find(x=>x.name==='fxMagFirstDrawSubmitMsR2516');
+  const ready=measures.find(x=>x.name==='ready-event-listeners');
+  const all=supported?performance.getEntriesByType('long-animation-frame'):[];
+  const windowEnd=first&&first.startMs!==null&&first.durationMs!==null?first.startMs+first.durationMs+500:performance.now();
+  const entries=all.filter(x=>x.startTime<=windowEnd);
+  const frame=x=>{
+    const start=num(x.startTime),duration=num(x.duration);
+    const end=start!==null&&duration!==null?start+duration:null;
+    const overlaps=m=>m&&start!==null&&end!==null&&m.startMs!==null&&m.durationMs!==null?
+      start<m.startMs+m.durationMs&&end>m.startMs:null;
+    return {startMs:start,durationMs:duration,blockingMs:num(x.blockingDuration),
+      renderStartMs:num(x.renderStart),styleLayoutStartMs:num(x.styleAndLayoutStart),
+      paintMs:num(x.paintTime),presentationMs:num(x.presentationTime),
+      overlapsReady:overlaps(ready),overlapsFirstDraw:overlaps(first),
+      scriptCount:Array.isArray(x.scripts)?x.scripts.length:null,
+      scripts:(Array.isArray(x.scripts)?x.scripts:[]).slice().sort((a,b)=>b.duration-a.duration).slice(0,8).map(s=>({
+        source:str(s.sourceURL)?.split('?')[0]??null,functionName:str(s.sourceFunctionName),
+        invoker:str(s.invoker),invokerType:str(s.invokerType),durationMs:num(s.duration),
+        startMs:num(s.startTime),executionStartMs:num(s.executionStart),
+        forcedStyleLayoutMs:num(s.forcedStyleAndLayoutDuration),pauseMs:num(s.pauseDuration)
+      }))};
+  };
+  return {supported,bufferEntries:all.length,possibleBufferLimit:all.length>=200,
+    windowEndMs:windowEnd,eligibleFrames:entries.length,measures,
+    frames:entries.slice().sort((a,b)=>b.duration-a.duration).slice(0,12).map(frame)};
+}
+
 async function activateImmersiveRuntime(page, source) {
   await page.evaluate(value => {
     const root = document.documentElement;
@@ -136,6 +175,8 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
 
   // Probe before activating additional shared-context scene passes.
   await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:30000});
+  const bootFrameTiming=await page.evaluate(readMagFrameTiming);
+  console.log('R2646_MAG_FRAME_TIMING '+JSON.stringify({name,...bootFrameTiming}));
   const transferReport=await page.evaluate(readMagTransferAccounting);
   assert.ok(transferReport,`${name}: canonical MAG linked program is not active`);
   console.log('R2643_MAG_REAL_TRANSFER '+JSON.stringify({name,...verifyMagTransferAccounting(transferReport)}));
