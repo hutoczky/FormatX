@@ -459,3 +459,6 @@ release_r2660_scope=Reuse a private three-slot titanium triangle buffer and thre
 
 release_r2661=20261208-r2661-price-string-cache
 release_r2661_scope=Bounded exact Intl price string reuse per formatter; preserve every amount, currency, locale, QR URL and reconciliation, native formatting of other values. Capture deterministic intro timeout diagnostics without changing its timeout, rendering or success criteria. Real browser performance improvement and intro failure cause remain unverified.
+
+release_r2662=20261208-r2662-desktop-warmup-payment-lane
+release_r2662_scope=Start concealed desktop native MAG warmup at 5s through one-shot independent timer and RAF latch; keep 10s film, mobile policy, reveal and fail-open timing. Constrain active licensing payment grid and sales notice to folio width, add browser containment assertion and handoff diagnostics. Real browser and release results remain pending.

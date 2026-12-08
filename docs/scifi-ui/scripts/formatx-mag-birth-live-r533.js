@@ -56,7 +56,9 @@
   const PREPAINT_ID = 'fx-mag-birth-prepaint-r1606';
   const prepaintOverlay = document.getElementById(PREPAINT_ID);
   const EXIT_MS = 180;
-  const CORE_WARMUP_PROGRESS = MOBILE ? .72 : .72;
+  // R2662: give the hidden desktop native core five seconds to prepare.
+  // Mobile keeps its existing exclusive intro policy and visual reveal is unchanged.
+  const CORE_WARMUP_PROGRESS = MOBILE ? .72 : .50;
   ROOT.dataset.fxMagBirthProductionPathR1674='absolute-scifi-ui-runtime-assets';
 
   let seen = false;
@@ -1255,7 +1257,18 @@
     phaseChangedAt=0;
     ROOT.dataset.fxMagBirthPhase='0';
     ROOT.setAttribute('data-fx-mag-birth-live','active');
-    if(!HAS_VISUAL_FRAME)armPhaseTimeline();
+    if(!HAS_VISUAL_FRAME){
+      armPhaseTimeline();
+      // R2662: a stalled RAF must not postpone desktop warmup until handoff.
+      // The one-shot request latch also handles the normal render-loop path.
+      if(!MOBILE&&!REDUCED){
+        const timer=setTimeout(()=>{
+          phaseTimers.delete(timer);
+          if(!finished)requestCoreWarmup('desktop-timer-r2662');
+        },Math.round(DURATION*CORE_WARMUP_PROGRESS));
+        phaseTimers.add(timer);
+      }
+    }
     document.body.prepend(overlay);
     try { scrollTo({top:0,left:0,behavior:'instant'}); } catch (_) { scrollTo(0,0); }
     canvas.hidden=false;

@@ -173,3 +173,40 @@ for(const home of [
   assert.equal(u.pathname,modulePath,home+' must resolve the exact bundled 3D engine');
 }
 console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
+
+ // R2662: assert the real one-shot desktop warmup without changing the film duration.
+ {
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('    if(!HAS_VISUAL_FRAME){\n      armPhaseTimeline();'),end=source.indexOf('    document.body.prepend(overlay);',start);
+ const latchStart=source.indexOf('  function requestCoreWarmup('),latchEnd=source.indexOf('  function syncNativeCore(',latchStart);
+ assert.ok(start>=0&&end>start&&latchStart>=0&&latchEnd>latchStart);
+ const progress=source.match(/const CORE_WARMUP_PROGRESS = [^;]+;/)[0];
+ const fixture=new Function('MOBILE','REDUCED','HAS_VISUAL_FRAME','scenario',`
+   const DURATION=10000;`+progress+`
+   let finished=false,warmupDispatched=false,phaseCalls=0,events=[],timers=new Map(),seq=0;
+   const ROOT={dataset:{}},phaseTimers=new Set();
+   const document={dispatchEvent:e=>events.push(e.detail.source)};
+   const CustomEvent=class{constructor(n,o){this.detail=o.detail;}};
+   const setTimeout=(fn,delay)=>{timers.set(++seq,{fn,delay});return seq;};
+   const armPhaseTimeline=()=>phaseCalls++;
+ `+source.slice(latchStart,latchEnd)+source.slice(start,end)+`
+   const delays=[...timers.values()].map(t=>t.delay);
+   if(scenario==='raf-first')requestCoreWarmup('timeline-50');
+   if(scenario==='finished')finished=true;
+   for(const t of timers.values())t.fn();
+   if(scenario==='timer-first')requestCoreWarmup('timeline-50');
+   return {delays,phaseCalls,events,remaining:phaseTimers.size,progress:CORE_WARMUP_PROGRESS};
+ `);
+ for(const [mobile,reduced,proof] of [[false,false,false],[true,false,false],[false,true,false],[false,false,true]]){
+   for(const scenario of ['normal','raf-first','finished','timer-first']){
+     const x=fixture(mobile,reduced,proof,scenario),enabled=!mobile&&!reduced&&!proof;
+     assert.deepEqual(x.delays,enabled?[5000]:[]);
+     assert.equal(x.phaseCalls,proof?0:1);
+     assert.equal(x.progress,mobile?.72:.50);
+     assert.equal(x.remaining,0);
+     assert.deepEqual(x.events,scenario==='raf-first'?['timeline-50']:enabled&&scenario!=='finished'?['desktop-timer-r2662']:scenario==='timer-first'?['timeline-50']:[]);
+   }
+ }
+ assert.ok(source.includes('const DURATION = 10000;'));
+ console.log('R2662 desktop warmup timer: PASS 16 scenarios, single dispatch, unchanged mobile/proof/film duration');
+ }

@@ -67,6 +67,16 @@ async function observe(page){
       }),
       payment:visible(section?.querySelector('.payment')),
       paymentConsole:visible(section?.querySelector('.payment-console')),
+      paymentLane:(()=>{
+        const folio=section?.querySelector(':scope > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]');
+        const panel=folio?.getBoundingClientRect();
+        const nodes=[section?.querySelector('.payment'),section?.querySelector('.payment-console'),section?.querySelector('#formatx-sales-readiness')];
+        return {active:!!panel,inside:!!panel&&nodes.every(node=>{
+          if(!node||!folio.contains(node))return false;
+          const r=node.getBoundingClientRect();
+          return r.width>=20&&r.left>=panel.left-3&&r.right<=panel.right+3;
+        })};
+      })(),
       primaryCheckout:visible(section?.querySelector('#preview-checkout-link')),
       primaryHref:section?.querySelector('#preview-checkout-link')?.getAttribute('href')||'',
       qr:visible(section?.querySelector('#formatx-plan-qr-dock')),
@@ -177,6 +187,8 @@ async function runCase(browser,spec){
       assert(card&&card.visible&&card.linkVisible,spec.name+' hidden plan '+plan+': '+JSON.stringify(state));
       assert(isExpectedCheckout(card.href,plan),spec.name+' invalid checkout link '+plan+': '+card.href);
     }
+    if(spec.archive==='1')assert(state.paymentLane.active&&state.paymentLane.inside,
+      spec.name+' payment lane exceeds active folio: '+JSON.stringify(state));
     assert(state.payment&&state.paymentConsole&&state.primaryCheckout&&state.qr,
       spec.name+' payment console or QR is hidden: '+JSON.stringify(state));
     assert(isExpectedCheckout(state.primaryHref,'business_pro'),

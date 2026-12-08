@@ -199,6 +199,14 @@ async function verifyFullBirth(browser){
     const timeline=await readTimeline(page);
     const phases=new Set(timeline.phases);
     for(const phase of ['0','1','2','3','4'])assert.ok(phases.has(phase),`desktop-full: R533 phase ${phase} not observed; got ${[...phases].join(',')}`);
+    if(timeline.coreReadyPhase===null){
+      const debug=await page.evaluate(()=>({
+        state:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([k])=>/^fx(?:MagBirth|IntroAwareMag|CurrentMag|CrystalOrganism|CoreShader|CoreReal3d|MagBoot)/.test(k))),
+        scripts:[...document.scripts].map(x=>x.src).filter(x=>/formatx-(?:current-mag|crystal-organism|motion-runtime-loader)/.test(x))
+      }));
+      writeJson('desktop-native-handoff-timeout.json',{timeline,debug,errors});
+      console.error('R2662_NATIVE_HANDOFF_DIAGNOSTIC '+JSON.stringify({timeline,debug,errors}));
+    }
     assert.notEqual(timeline.coreReadyPhase,null,'desktop-full: native R326 never became ready during birth/handoff');
     assert.ok(timeline.coreSamples.length>0,'desktop-full: no native R326 ownership samples captured');
     assert.ok(timeline.coreSamples.every(x=>x.stageCount===1&&x.canvasCount===1),'desktop-full: native R326 ownership changed during birth/handoff');

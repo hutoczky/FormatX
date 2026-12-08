@@ -713,3 +713,46 @@ html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter[data-fx-ex
    pointer-events:auto!important;
  }
 }
+
+/* R2662: the active licensing folio is a narrow content lane even on desktop.
+   A viewport-sized two-column payment grid can push the console beyond it.
+   Reflow the existing controls; never clip or hide the legal sales notice. */
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin-inline:0!important;
+  gap:clamp(16px,2vw,28px)!important;
+  padding:clamp(16px,2vw,28px)!important;
+  visibility:visible!important;
+  opacity:1!important;
+  content-visibility:visible!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment > *{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment-console{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-sales-readiness{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  visibility:visible!important;
+  opacity:1!important;
+  content-visibility:visible!important;
+  transform:none!important;
+  overflow-wrap:anywhere!important;
+}
