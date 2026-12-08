@@ -130,3 +130,37 @@ console.log('R2529 equivalent header health: PASS '+cases+' scenarios, '+saved+'
  assert.ok(controls.includes('&&healthy(hero,mobile)'));
  console.log('R2561 canonical class no-op: PASS '+cases+' scenarios, 20000 reconciliation calls, missing class repair and exact token order');
 }
+
+ // R2658: compare the real topbar and health selectors with the previous logic.
+{
+ const oldTop="function canonicalTopbar(){const bars=Array.from(document.querySelectorAll('.topbar')).filter(node=>node instanceof HTMLElement);if(!bars.length)return null;return bars.find(bar=>bar.querySelector(':scope > .brand'))||bars.find(bar=>bar.querySelector('.brand'))||bars[0];}",oldHealth="function healthy(hero,mobile){\n  const topbar=canonicalTopbar(),currentMenu=document.getElementById('menu-toggle'),mag=topbar?.querySelector(':scope > .fx-reference-mag-button'),lang=topbar?.querySelector(':scope > .fx-language-toggle'),controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264'),grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space'),sound=controls?.querySelector(':scope > .fx-three-sound'),ask=controls?.querySelector('.fx-reference-ask');\n  if(!(topbar instanceof HTMLElement&&Boolean(topbar.querySelector('.brand'))&&mag instanceof HTMLButtonElement&&mag.parentElement===topbar&&lang instanceof HTMLButtonElement&&lang.parentElement===topbar&&currentMenu instanceof HTMLButtonElement&&currentMenu.classList.contains('fx-reference-menu-button')&&currentMenu.parentElement===topbar&&controls instanceof HTMLElement&&controls.parentElement===space&&!controls.querySelector('.fx-reference-pause')))return false;\n  return visibleControl(mag)&&visibleControl(lang)&&visibleControl(currentMenu)&&(mobile||visibleControl(sound))&&visibleControl(ask);\n}";
+ const topStart=controls.indexOf('function canonicalTopbar()'),topEnd=controls.indexOf('\nfunction retireLegacyTopbars',topStart);
+ const healthStart=controls.indexOf('function healthy(hero,mobile)'),healthEnd=controls.indexOf('\n// R2588:',healthStart);
+ assert.ok(topStart>=0&&topEnd>topStart&&healthStart>=0&&healthEnd>healthStart);
+ const newTop=controls.slice(topStart,topEnd),newHealth=controls.slice(healthStart,healthEnd);
+ let reads=0,styleReads=0,rectReads=0;
+ class E{
+   constructor(){this.nodes={};this.parentElement=null;this.hidden=false;this.attrs={};this.classList={contains:()=>true};this.styleState={display:'block',visibility:'visible',opacity:'1'};this.rect={width:44,height:44};}
+   querySelector(key){reads++;return this.nodes[key]||null;}
+   getAttribute(key){return this.attrs[key]??null;}
+   getBoundingClientRect(){rectReads++;return this.rect;}
+ }
+ class B extends E{}
+ const topFn=(code,bars)=>new Function('document','HTMLElement',code+'return canonicalTopbar;')({querySelectorAll:()=>bars},E);
+ let topCases=0;
+ for(let len=0;len<=5;len++){
+   for(let mask=0;mask<4**len;mask++){
+     const bars=Array.from({length:len},(_,i)=>{const mode=(mask>>(2*i))&3;if(mode===0)return {};const bar=new E();if(mode>=2)bar.nodes['.brand']=new E();if(mode===3)bar.nodes[':scope > .brand']=bar.nodes['.brand'];return bar;});
+     assert.equal(topFn(newTop,bars)(),topFn(oldTop,bars)());topCases++;
+   }
+ }
+ const setup=()=>{const topbar=new E(),hero=new E(),grid=new E(),space=new E(),group=new E(),mag=new B(),lang=new B(),menu=new B(),sound=new B(),ask=new B();topbar.nodes={'.brand':new E(),':scope > .fx-reference-mag-button':mag,':scope > .fx-reference-language-toggle':lang};mag.parentElement=lang.parentElement=menu.parentElement=topbar;hero.nodes={'.fx-reference-controls-r204.fx-reference-controls-r264':group,':scope > .hero-grid':grid};grid.nodes[':scope > .hero-space']=space;group.parentElement=space;group.nodes={':scope > .fx-three-sound':sound,'.fx-reference-ask':ask};return {topbar,hero,grid,space,group,mag,lang,menu,sound,ask};};
+ const visibleStart=controls.indexOf('function visibleControl(');
+ const visible=controls.slice(visibleStart,healthStart);
+ const run=(source,s,mobile)=>{reads=styleReads=rectReads=0;const fn=new Function('HTMLElement','HTMLButtonElement','canonicalTopbar','document','getComputedStyle',visible+source+'return healthy;')(E,B,()=>s.topbar,{getElementById:()=>{reads++;return s.menu;}},node=>{styleReads++;return node.styleState;});const result=fn(s.hero,mobile);return {result,reads,styleReads,rectReads};};
+ const mutations=[s=>{},s=>{s.topbar=null;},s=>{s.topbar.nodes['.brand']=null;},s=>{s.mag.parentElement=null;},s=>{s.lang.parentElement=null;},s=>{s.menu=null;},s=>{s.menu.parentElement=null;},s=>{s.hero.nodes['.fx-reference-controls-r204.fx-reference-controls-r264']=null;},s=>{s.group.parentElement=null;},s=>{s.group.nodes['.fx-reference-pause']=new E();},s=>{s.mag.hidden=true;},s=>{s.lang.styleState.display='none';},s=>{s.sound.rect.width=39;},s=>{s.ask.rect.height=39;},s=>{s.group.nodes['.fx-reference-ask']=null;}];
+ let cases=0,saved=0;
+ for(const mobile of [false,true])for(const mutate of mutations){const s=setup();mutate(s);const a=run(oldHealth,s,mobile),b=run(newHealth,s,mobile);assert.equal(a.result,b.result);assert.equal(a.styleReads,b.styleReads);assert.equal(a.rectReads,b.rectReads);assert.ok(b.reads<=a.reads);saved+=a.reads-b.reads;cases++;}
+ assert.ok(saved>0);
+ console.log('R2658 canonical header selection: PASS '+JSON.stringify({topCases,healthCases:cases,avoidedQueries:saved}));
+}

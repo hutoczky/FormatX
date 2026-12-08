@@ -447,3 +447,6 @@ release_r2656_scope=Reuse the exact invariant shape exponent and reciprocal in t
 
 release_r2657=20261208-r2657-exact-skin-contract
 release_r2657_scope=Repair the obsolete R2137 expression assertion for R2656 shared shape exponents; retain all geometry and material requirements, add 33282 bit-exact skin samples, and leave the production renderer and Lighthouse thresholds untouched.
+
+release_r2658=20261208-r2658-header-query-reuse
+release_r2658_scope=Reduce eager DOM queries in canonical header health and owner selection without changing direct-brand priority, visibility checks, CSS, shaders, geometry or event ownership. Add exhaustive selection and health fixtures. Browser performance remains unverified.

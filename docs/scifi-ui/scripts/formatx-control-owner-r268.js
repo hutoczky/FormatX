@@ -26,7 +26,19 @@ function retireLegacyMenu(node){
   for(const name of ['transform','translate'])if(node.style.getPropertyValue(name))node.style.removeProperty(name);
 }
 function retireLegacyMenus(){for(const legacy of document.querySelectorAll('#fx-reference-legacy-menu,.menu-toggle:not(.fx-reference-menu-button),.fx-organism-system-toggle:not(.fx-reference-menu-button),[data-fx-legacy-menu="true"]'))retireLegacyMenu(legacy);if(root.dataset.fxLegacyMenuRetirementR280!=='contained-no-200vw')root.dataset.fxLegacyMenuRetirementR280='contained-no-200vw';}
-function canonicalTopbar(){const bars=Array.from(document.querySelectorAll('.topbar')).filter(node=>node instanceof HTMLElement);if(!bars.length)return null;return bars.find(bar=>bar.querySelector(':scope > .brand'))||bars.find(bar=>bar.querySelector('.brand'))||bars[0];}
+// R2658: static NodeList, exact direct-brand priority, no eager array/filter.
+function canonicalTopbar(){
+  const bars=document.querySelectorAll('.topbar');
+  let first=null;
+  for(const bar of bars){
+    if(!(bar instanceof HTMLElement))continue;
+    if(first===null)first=bar;
+    if(bar.querySelector(':scope > .brand'))return bar;
+  }
+  if(first===null)return null;
+  for(const bar of bars)if(bar instanceof HTMLElement&&bar.querySelector('.brand'))return bar;
+  return first;
+}
 function retireLegacyTopbars(owner){if(!(owner instanceof HTMLElement))return;if(owner.hidden)owner.hidden=false;if(owner.hasAttribute('aria-hidden'))owner.removeAttribute('aria-hidden');if(owner.style.getPropertyValue('display'))owner.style.removeProperty('display');for(const bar of document.querySelectorAll('.topbar')){if(!(bar instanceof HTMLElement)||bar===owner)continue;const meaningful=Array.from(bar.children).some(child=>{if(!(child instanceof HTMLElement))return true;if(child.hidden||child.getAttribute('aria-hidden')==='true'||child.dataset.fxLegacyMenu==='true')return false;return !child.matches('.fx-reference-mag-button,.fx-language-toggle,.fx-reference-menu-button');});if(meaningful||bar.querySelector('.brand'))continue;if(bar.dataset.fxLegacyTopbarR417!=='retired-empty-owner')bar.dataset.fxLegacyTopbarR417='retired-empty-owner';if(!bar.hidden)bar.hidden=true;if(bar.getAttribute('aria-hidden')!=='true')bar.setAttribute('aria-hidden','true');if(bar.style.getPropertyValue('display')!=='none'||bar.style.getPropertyPriority('display')!=='important')bar.style.setProperty('display','none','important');}const kind=owner.querySelector('.brand')?'branded-owner':'fallback-owner';if(root.dataset.fxCanonicalTopbarR417!==kind)root.dataset.fxCanonicalTopbarR417=kind;}
 function closeConflictingPanels(){root.classList.remove('fx-organism-menu-open','fx-page-scrolling');document.body?.classList.remove('fx-organism-panel-open');document.getElementById('main-nav')?.classList.remove('open');const consoleRoot=document.getElementById('fx-organism-console');if(consoleRoot instanceof HTMLElement){consoleRoot.hidden=true;consoleRoot.setAttribute('aria-hidden','true');}for(const panel of document.querySelectorAll('[data-organism-panel]'))if(panel instanceof HTMLElement){panel.hidden=true;panel.setAttribute('aria-hidden','true');}for(const tab of document.querySelectorAll('[data-organism-tab]'))tab.setAttribute('aria-selected','false');}
 function liveMenuButton(){const current=document.getElementById('menu-toggle');if(!(current instanceof HTMLButtonElement)||!current.classList.contains('fx-reference-menu-button'))return null;menu=current;return current;}
@@ -72,8 +84,21 @@ function visibleControl(node){
   return rect.width>=40&&rect.height>=40;
 }
 function healthy(hero,mobile){
-  const topbar=canonicalTopbar(),currentMenu=document.getElementById('menu-toggle'),mag=topbar?.querySelector(':scope > .fx-reference-mag-button'),lang=topbar?.querySelector(':scope > .fx-language-toggle'),controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264'),grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space'),sound=controls?.querySelector(':scope > .fx-three-sound'),ask=controls?.querySelector('.fx-reference-ask');
-  if(!(topbar instanceof HTMLElement&&Boolean(topbar.querySelector('.brand'))&&mag instanceof HTMLButtonElement&&mag.parentElement===topbar&&lang instanceof HTMLButtonElement&&lang.parentElement===topbar&&currentMenu instanceof HTMLButtonElement&&currentMenu.classList.contains('fx-reference-menu-button')&&currentMenu.parentElement===topbar&&controls instanceof HTMLElement&&controls.parentElement===space&&!controls.querySelector('.fx-reference-pause')))return false;
+  // R2658: stop querying unrelated controls when a structural prerequisite
+  // is already invalid; preserve the original visibility and size checks.
+  const topbar=canonicalTopbar();
+  if(!(topbar instanceof HTMLElement)||!topbar.querySelector('.brand'))return false;
+  const mag=topbar.querySelector(':scope > .fx-reference-mag-button');
+  if(!(mag instanceof HTMLButtonElement)||mag.parentElement!==topbar)return false;
+  const lang=topbar.querySelector(':scope > .fx-language-toggle');
+  if(!(lang instanceof HTMLButtonElement)||lang.parentElement!==topbar)return false;
+  const currentMenu=document.getElementById('menu-toggle');
+  if(!(currentMenu instanceof HTMLButtonElement)||!currentMenu.classList.contains('fx-reference-menu-button')||currentMenu.parentElement!==topbar)return false;
+  const controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264');
+  if(!(controls instanceof HTMLElement))return false;
+  const grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space');
+  if(controls.parentElement!==space||controls.querySelector('.fx-reference-pause'))return false;
+  const sound=mobile?null:controls.querySelector(':scope > .fx-three-sound'),ask=controls.querySelector('.fx-reference-ask');
   return visibleControl(mag)&&visibleControl(lang)&&visibleControl(currentMenu)&&(mobile||visibleControl(sound))&&visibleControl(ask);
 }
 // R2588: discard only self-generated records after a verified repair.
