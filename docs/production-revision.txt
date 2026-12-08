@@ -450,3 +450,6 @@ release_r2657_scope=Repair the obsolete R2137 expression assertion for R2656 sha
 
 release_r2658=20261208-r2658-header-query-reuse
 release_r2658_scope=Reduce eager DOM queries in canonical header health and owner selection without changing direct-brand priority, visibility checks, CSS, shaders, geometry or event ownership. Add exhaustive selection and health fixtures. Browser performance remains unverified.
+
+release_r2659=20261208-r2659-pause-contract
+release_r2659_scope=Restore the exact negative legacy PAUSE health probe required by existing release contracts, using a logically equivalent short circuit. Preserve R2658 DOM query reduction, reduced motion and automatic lifecycle ownership. No shader, geometry, CSS or Lighthouse threshold changes.

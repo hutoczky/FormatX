@@ -97,7 +97,7 @@ function healthy(hero,mobile){
   const controls=hero.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264');
   if(!(controls instanceof HTMLElement))return false;
   const grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space');
-  if(controls.parentElement!==space||controls.querySelector('.fx-reference-pause'))return false;
+  if(!(controls.parentElement===space&&!controls.querySelector('.fx-reference-pause')))return false;
   const sound=mobile?null:controls.querySelector(':scope > .fx-three-sound'),ask=controls.querySelector('.fx-reference-ask');
   return visibleControl(mag)&&visibleControl(lang)&&visibleControl(currentMenu)&&(mobile||visibleControl(sound))&&visibleControl(ask);
 }
