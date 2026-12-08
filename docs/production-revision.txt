@@ -486,3 +486,6 @@ release_r2669_scope=Single synchronous preload inventory for eleven critical MAG
 
 release_r2670=20261208-r2670-parallel-boot
 release_r2670_scope=Overlap cooperative CPU geometry with pending KHR parallel shader compile; join both successful results before any GPU upload. Preserve synchronous driver path, shader/mesh bytes, CSP, original timeout and cleanup. Thirteen deterministic join scenarios plus historical cleanup checks pass. Browser improvement not yet measured.
+
+release_r2671=20261208-r2671-checkout-url-cache
+release_r2671_scope=Bounded exact checkout/QR URL string reuse; checkout cache invalidates on baseURI changes, supported plan/currency/language combinations only, fallback input encoding unchanged. Deterministic URL fixture 12000 paired requests and base changes pass; native WHATWG URL tests and browser performance remain pending. No sales gate, QR delivery or graphics changes.

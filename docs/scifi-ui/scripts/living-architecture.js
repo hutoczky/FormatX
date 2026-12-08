@@ -80,8 +80,29 @@
     return formatted;
   }
 
+  // R2671: immutable checkout and QR request strings, no cached DOM nodes.
+  // The checkout cache is scoped to the current document base and bounded
+  // by three supported plans, two currencies and two languages.
+  let checkoutBase=null;
+  const checkoutStrings=new Map(),qrApiStrings=new Map();
   function checkoutHref(planId, selectedCurrency) {
-    const url = new URL('./checkout.html', document.baseURI);
+    const base=document.baseURI;
+    const cacheable=PLAN_IDS.includes(planId)&&(selectedCurrency==='HUF'||selectedCurrency==='EUR');
+    if(cacheable){
+      if(checkoutBase!==base){checkoutStrings.clear();checkoutBase=base;}
+      const lang=language(),key=planId+':'+selectedCurrency+':'+lang;
+      if(checkoutStrings.has(key))return checkoutStrings.get(key);
+      const url = new URL('./checkout.html', base);
+      url.searchParams.set('plan', planId);
+      url.searchParams.set('cycle', 'monthly');
+      url.searchParams.set('currency', selectedCurrency);
+      url.searchParams.set('lang', lang);
+      url.searchParams.set('source', 'living-qr-dock');
+      const href=url.href;
+      checkoutStrings.set(key,href);
+      return href;
+    }
+    const url = new URL('./checkout.html', base);
     url.searchParams.set('plan', planId);
     url.searchParams.set('cycle', 'monthly');
     url.searchParams.set('currency', selectedCurrency);
@@ -91,13 +112,18 @@
   }
 
   function qrApiUrl(planId, selectedCurrency) {
+    const cacheable=PLAN_IDS.includes(planId)&&(selectedCurrency==='HUF'||selectedCurrency==='EUR');
+    const key=cacheable?planId+':'+selectedCurrency:null;
+    if(cacheable&&qrApiStrings.has(key))return qrApiStrings.get(key);
     const params = new URLSearchParams({
       plan: planId,
       cycle: 'monthly',
       currency: selectedCurrency,
       v: '20260730-qr1'
     });
-    return '/api/checkout-qr?' + params.toString();
+    const href='/api/checkout-qr?' + params.toString();
+    if(cacheable)qrApiStrings.set(key,href);
+    return href;
   }
 
   function qrLocalUrl(planId, selectedCurrency) {

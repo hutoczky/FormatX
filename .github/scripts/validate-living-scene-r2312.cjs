@@ -97,3 +97,43 @@ console.log('R2312 living scene regression: PASS (400 formatting samples, 4 form
  }
  console.log('R2661 exact bounded price strings: PASS '+JSON.stringify({samples,formatters:created,oldFormattingCalls:samples,newFormattingCalls:cachedCalls,capacity:8}));
 }
+
+/* R2671: exact URLs and bounded base-sensitive caches, including native
+   escaping, fallback inputs and all 12 supported checkout combinations. */
+{
+ const former="  function checkoutHref(planId, selectedCurrency) {\n    const url = new URL('./checkout.html', document.baseURI);\n    url.searchParams.set('plan', planId);\n    url.searchParams.set('cycle', 'monthly');\n    url.searchParams.set('currency', selectedCurrency);\n    url.searchParams.set('lang', language());\n    url.searchParams.set('source', 'living-qr-dock');\n    return url.href;\n  }\n\n  function qrApiUrl(planId, selectedCurrency) {\n    const params = new URLSearchParams({\n      plan: planId,\n      cycle: 'monthly',\n      currency: selectedCurrency,\n      v: '20260730-qr1'\n    });\n    return '/api/checkout-qr?' + params.toString();\n  }\n\n",current="  // R2671: immutable checkout and QR request strings, no cached DOM nodes.\n  // The checkout cache is scoped to the current document base and bounded\n  // by three supported plans, two currencies and two languages.\n  let checkoutBase=null;\n  const checkoutStrings=new Map(),qrApiStrings=new Map();\n  function checkoutHref(planId, selectedCurrency) {\n    const base=document.baseURI;\n    const cacheable=PLAN_IDS.includes(planId)&&(selectedCurrency==='HUF'||selectedCurrency==='EUR');\n    if(cacheable){\n      if(checkoutBase!==base){checkoutStrings.clear();checkoutBase=base;}\n      const lang=language(),key=planId+':'+selectedCurrency+':'+lang;\n      if(checkoutStrings.has(key))return checkoutStrings.get(key);\n      const url = new URL('./checkout.html', base);\n      url.searchParams.set('plan', planId);\n      url.searchParams.set('cycle', 'monthly');\n      url.searchParams.set('currency', selectedCurrency);\n      url.searchParams.set('lang', lang);\n      url.searchParams.set('source', 'living-qr-dock');\n      const href=url.href;\n      checkoutStrings.set(key,href);\n      return href;\n    }\n    const url = new URL('./checkout.html', base);\n    url.searchParams.set('plan', planId);\n    url.searchParams.set('cycle', 'monthly');\n    url.searchParams.set('currency', selectedCurrency);\n    url.searchParams.set('lang', language());\n    url.searchParams.set('source', 'living-qr-dock');\n    return url.href;\n  }\n\n  function qrApiUrl(planId, selectedCurrency) {\n    const cacheable=PLAN_IDS.includes(planId)&&(selectedCurrency==='HUF'||selectedCurrency==='EUR');\n    const key=cacheable?planId+':'+selectedCurrency:null;\n    if(cacheable&&qrApiStrings.has(key))return qrApiStrings.get(key);\n    const params = new URLSearchParams({\n      plan: planId,\n      cycle: 'monthly',\n      currency: selectedCurrency,\n      v: '20260730-qr1'\n    });\n    const href='/api/checkout-qr?' + params.toString();\n    if(cacheable)qrApiStrings.set(key,href);\n    return href;\n  }\n\n";
+ assert.equal(s.split(current).length,2);
+ const PLAN_IDS=['business_lite','business_pro','technician_team'];
+ const doc={baseURI:'https://formatx.example/scifi-ui/'};
+ let locale='hu',urlCalls=0,qrCalls=0;
+ const build=(source,counted)=>new Function('PLAN_IDS','document','language','URL','URLSearchParams',source+
+  'return {checkoutHref,qrApiUrl'+(counted?',sizes:()=>[checkoutStrings.size,qrApiStrings.size]':'')+'};')
+  (PLAN_IDS,doc,()=>locale,counted?class extends URL{constructor(...a){super(...a);urlCalls++;}}:URL,
+   counted?class extends URLSearchParams{constructor(...a){super(...a);qrCalls++;}}:URLSearchParams);
+ const before=build(former,false),after=build(current,true);
+ let samples=0;
+ for(const lang of ['hu','en'])for(const currency of ['HUF','EUR']){
+   locale=lang;
+   for(let i=0;i<1000;i++)for(const id of PLAN_IDS){
+     assert.equal(after.checkoutHref(id,currency),before.checkoutHref(id,currency));
+     assert.equal(after.qrApiUrl(id,currency),before.qrApiUrl(id,currency));
+     samples++;
+   }
+ }
+ assert.equal(urlCalls,12);assert.equal(qrCalls,6);assert.deepEqual(after.sizes(),[12,6]);
+ for(const base of ['https://formatx.example/other/path/','https://backup.example/scifi-ui/','https://formatx.example/scifi-ui/']){
+   doc.baseURI=base;
+   for(const id of PLAN_IDS)for(const currency of ['HUF','EUR'])for(const lang of ['hu','en']){
+     locale=lang;assert.equal(after.checkoutHref(id,currency),before.checkoutHref(id,currency));
+     assert.equal(after.qrApiUrl(id,currency),before.qrApiUrl(id,currency));
+   }
+   assert.deepEqual(after.sizes(),[12,6]);
+ }
+ assert.equal(urlCalls,48);assert.equal(qrCalls,6);
+ for(const id of ['custom & plan','x+y','ő/ű',null,7])for(const currency of ['USD','HUF',null]){
+   assert.equal(after.checkoutHref(id,currency),before.checkoutHref(id,currency));
+   assert.equal(after.qrApiUrl(id,currency),before.qrApiUrl(id,currency));
+ }
+ assert.deepEqual(after.sizes(),[12,6]);
+ console.log('R2671 exact checkout/QR URL cache: PASS '+JSON.stringify({samples,oldCheckoutConstructions:samples,newCheckoutConstructions:12,oldQrConstructions:samples,newQrConstructions:6,baseChanges:3,capacity:18}));
+}
