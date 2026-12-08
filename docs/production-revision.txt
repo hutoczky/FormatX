@@ -417,3 +417,6 @@ release_r2644_scope=Reuse the fresh post-paint deferred stylesheet snapshot for 
 
 release_r2645=20261208-r2645-shared-plan-quote
 release_r2645_scope=Reuse exact per-plan price strings and checkout URLs between pricing cards and QR cards within one synchronous reconciliation. Keep fresh locale/currency and dynamic card discovery, existing QR activation and pricing values, all visual assets and rendering code unchanged. Browser timing verification remains required.
+
+release_r2647=20261208-r2647-archive-shader-link-order
+release_r2647_scope=Submit unchanged archive vertex and fragment shaders before the single link-status synchronization; retain full failure diagnostics and transactional resource cleanup. No shader arithmetic, geometry, render pass, quality or Lighthouse gate changes. Real driver timing remains to be verified.

@@ -50,6 +50,7 @@ console.log('R2355 six static VAOs: 18 one-time pointer definitions; zero repeat
  function failureGL(failure){
   const live={shader:new Set(),program:new Set(),buffer:new Set(),vao:new Set()};
   let shaderN=0,bufferN=0,uploadN=0,vaoN=0;
+  const shaderCalls=[],logs=[];
   const priorVao={},priorBuffer={};let vao=priorVao,buffer=priorBuffer;
   const alloc=(kind,n)=>{const o={kind,n};live[kind].add(o);return o;};
   const release=(kind,o)=>assert.ok(live[kind].delete(o),'duplicate/unknown delete '+kind);
@@ -57,9 +58,13 @@ console.log('R2355 six static VAOs: 18 one-time pointer definitions; zero repeat
    VERTEX_SHADER:6,FRAGMENT_SHADER:7,COMPILE_STATUS:8,LINK_STATUS:9,
    getParameter:k=>k===2?buffer:vao,
    createShader:()=>++shaderN===failure.shaderNull?null:alloc('shader',shaderN),
-   shaderSource(){},compileShader(){},getShaderParameter:s=>s.n!==failure.shaderFail,getShaderInfoLog:()=> 'shader fail',
+   shaderSource(){},compileShader(s){shaderCalls.push('compile:'+s.n);},
+   getShaderParameter:s=>{shaderCalls.push('compile-status:'+s.n);return s.n!==failure.shaderFail;},
+   getShaderInfoLog:s=>{logs.push('shader:'+s.n);return s.n===failure.shaderFail?'shader fail':'';},
    deleteShader:s=>release('shader',s),createProgram:()=>failure.programNull?null:alloc('program',1),
-   attachShader(){},bindAttribLocation(){},linkProgram(){},getProgramParameter:()=>!failure.linkFail,getProgramInfoLog:()=> 'link fail',
+   attachShader(){},bindAttribLocation(){},linkProgram(){shaderCalls.push('link');},
+   getProgramParameter:()=>{shaderCalls.push('link-status');return !failure.linkFail&&!failure.shaderFail;},
+   getProgramInfoLog:()=>{logs.push('program');return 'link fail';},
    deleteProgram:p=>release('program',p),
    createBuffer:()=>++bufferN===failure.bufferNull?null:alloc('buffer',bufferN),
    bindBuffer:(_,b)=>{buffer=b;},bufferData(){if(++uploadN===failure.uploadFail)throw Error('upload fail');},
@@ -67,7 +72,7 @@ console.log('R2355 six static VAOs: 18 one-time pointer definitions; zero repeat
    createVertexArray:()=>++vaoN===failure.vaoNull?null:alloc('vao',vaoN),
    bindVertexArray:v=>{vao=v;},deleteVertexArray:v=>release('vao',v),
    enableVertexAttribArray(){},vertexAttribPointer(){},getUniformLocation:()=>null};
-  return {gl,live,check(){assert.equal(vao,priorVao);assert.equal(buffer,priorBuffer);}};
+  return {gl,live,shaderCalls,logs,check(){assert.equal(vao,priorVao);assert.equal(buffer,priorBuffer);}};
  }
  const cases=[{shaderNull:1},{shaderNull:2},{shaderFail:1},{shaderFail:2},{programNull:true},{linkFail:true}];
  for(let i=1;i<=6;i++)cases.push({bufferNull:i},{uploadFail:i},{vaoNull:i});
@@ -76,8 +81,15 @@ console.log('R2355 six static VAOs: 18 one-time pointer definitions; zero repeat
   assert.throws(()=>new Actual(f.gl));
   f.check();
   for(const set of Object.values(f.live))assert.equal(set.size,0);
+  if(failure.linkFail||failure.shaderFail){
+   assert.deepEqual(f.shaderCalls,['compile:1','compile:2','link','link-status']);
+   assert.deepEqual(f.logs,['program','shader:1','shader:2']);
+  }
  }
  const f=failureGL({});const scene=new Actual(f.gl);
+ assert.deepEqual(f.shaderCalls,['compile:1','compile:2','link','link-status']);
+ assert.deepEqual(f.logs,[]);
+ console.log('R2647 archive shader pipeline: PASS two compile submissions before link, one success status query, full failure logs');
  f.check();assert.equal(f.live.shader.size,0);assert.equal(f.live.program.size,1);
  assert.equal(f.live.buffer.size,6);assert.equal(f.live.vao.size,6);
  scene.dispose();for(const set of Object.values(f.live))assert.equal(set.size,0);
