@@ -1720,3 +1720,25 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
 @media(prefers-reduced-motion:no-preference){
  .fx-mag-scene-hotspot-r2602[data-fx-mag-disclosure="open"]::after{content:" −";color:#b4edff;font-size:1.15em;font-weight:600;}
 }
+
+/* R2623: the native archive owns the entire world once docked.
+   Retire only old decorative/background and redundant hero-navigation layers.
+   Keep the actual canvas, header, ASK, sound, physical hotspots, native folio,
+   QR/checkout and the fallback home document untouched. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture :is(.fx-apex-canvas,.fx-atmosphere,.fx-living-habitat-r1530,.fx-rail,.fx-organism-status),
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture #hero :is(.hero-label,.hero-ring,.fx-organism-map,.fx-immersive-launch,.fx-mag-first-paint-r1756){
+   display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture::before,
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture::after,
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture #hero::before,
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture #hero::after,
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture #hero .hero-space::before,
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture #hero .hero-space::after{
+   content:none!important;display:none!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-experience="ready"][data-fx-archive-dock="active"][data-fx-archive-cinema="active"] body.living-architecture{
+   background:#010306!important;
+ }
+}

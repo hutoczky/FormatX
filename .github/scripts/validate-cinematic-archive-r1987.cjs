@@ -104,6 +104,20 @@ async function evaluate(viewport,isMobile,browser){
   assert.ok(first.heroDisplay==='none'||first.heroVisibility==='hidden'||first.heroRectCount===0,
     'Old landing text is visibly competing with MAG: '+JSON.stringify(first));
   assert.ok(first.panel,'The first archival papyrus must be on screen: '+JSON.stringify(first));
+  // R2623: reject old background canvas, redundant navigation and static MAG
+  // even when a deferred owner inserts them after the archive is active.
+  const legacyFurniture=await page.evaluate(()=>{
+    const selectors=['.fx-apex-canvas','.fx-atmosphere','.fx-living-habitat-r1530','.fx-rail','.fx-organism-status',
+      '#hero .hero-label','#hero .hero-ring','#hero .fx-organism-map','#hero .fx-immersive-launch','#hero .fx-mag-first-paint-r1756'];
+    const visible=n=>{const s=getComputedStyle(n);return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>.01;};
+    const leaks=selectors.flatMap(s=>Array.from(document.querySelectorAll(s)).filter(visible).map(()=>s));
+    const native=document.querySelector('#hero .fx-crystal-organism-r326-canvas');
+    return {leaks,nativeVisible:!!native&&visible(native),nav:!!document.querySelector('#menu-toggle'),
+      ask:!!document.querySelector('#hero .fx-reference-ask'),sound:!!document.querySelector('#hero .fx-three-sound')};
+  });
+  assert.deepEqual(legacyFurniture.leaks,[],'Legacy overlays compete with native 3D world');
+  assert.ok(legacyFurniture.nativeVisible&&legacyFurniture.nav&&legacyFurniture.ask&&legacyFurniture.sound,
+    'Legacy suppression must preserve canonical controls and native MAG: '+JSON.stringify(legacyFurniture));
   const proofContract=await page.evaluate(()=>{
     const all=[...document.querySelectorAll('.fx-award-proof[data-fx-award-proof]')];
     const loopCopy=document.querySelectorAll('.fx-loop-reference-proof').length;
