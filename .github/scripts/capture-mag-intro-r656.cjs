@@ -266,7 +266,20 @@ const SHOTS=[
         30000,
         100
       );
-      if(!frameReady)throw new Error('R1500 deterministic intro frame did not become ready at '+seconds+'s');
+      if(!frameReady){
+        // R2661: preserve the failed gate and capture renderer ownership,
+        // frame readback, lifecycle and resource errors before browser closure.
+        const debug=await page.evaluate(()=>({
+          readyState:document.readyState,
+          overlayCount:document.querySelectorAll('.fx-mag-birth-r533').length,
+          data:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([key])=>/^fxMagBirth(?:Proof|Three|Renderer|VisualFrame|Frame|Owner|Live|Phase|Handoff)/.test(key))),
+          scripts:[...document.scripts].map(s=>s.src).filter(src=>/formatx-mag-(?:birth|genesis|reference-film)/.test(src)),
+          visibility:document.visibilityState
+        })).catch(error=>({diagnosticError:String(error)}));
+        const failure={seconds,name,debug,errors};
+        fs.writeFileSync(path.join(OUT,name+'-failure.json'),JSON.stringify(failure,null,2)+'\n');
+        throw new Error('R1500 deterministic intro frame did not become ready at '+seconds+'s: '+JSON.stringify(failure));
+      }
       await page.waitForTimeout(150);
 
       const state=await page.evaluate(()=>{

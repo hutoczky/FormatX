@@ -54,6 +54,8 @@
 
   // R2312: only four locale/currency combinations exist; reuse formatters.
   const moneyFormatters = new Map();
+  // R2661: bounded exact formatted-price reuse, keyed by formatter identity.
+  const moneyStrings = new WeakMap();
   function money(value, selectedCurrency) {
     const locale = language() === 'hu' ? 'hu-HU' : 'en-GB';
     const key = locale + ':' + selectedCurrency;
@@ -67,7 +69,15 @@
       });
       moneyFormatters.set(key, formatter);
     }
-    return formatter.format(value);
+    // Only positive integer prices are cached; preserve the native Intl
+    // path for every other input (including signed zero and non-numbers).
+    if (!Number.isSafeInteger(value) || value <= 0) return formatter.format(value);
+    let strings = moneyStrings.get(formatter);
+    if (!strings) { strings = new Map(); moneyStrings.set(formatter, strings); }
+    if (strings.has(value)) return strings.get(value);
+    const formatted = formatter.format(value);
+    if (strings.size < 8) strings.set(value, formatted);
+    return formatted;
   }
 
   function checkoutHref(planId, selectedCurrency) {

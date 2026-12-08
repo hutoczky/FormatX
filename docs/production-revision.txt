@@ -456,3 +456,6 @@ release_r2659_scope=Restore the exact negative legacy PAUSE health probe require
 
 release_r2660=20261208-r2660-armour-scratch
 release_r2660_scope=Reuse a private three-slot titanium triangle buffer and three immutable per-corner UV arrays. Preserve all seven float32 streams across ten profiles, 2200 cooperative yields and all triangle calls; no material, geometry, resolution, cadence or Lighthouse threshold reduction. Actual browser speedup remains unverified.
+
+release_r2661=20261208-r2661-price-string-cache
+release_r2661_scope=Bounded exact Intl price string reuse per formatter; preserve every amount, currency, locale, QR URL and reconciliation, native formatting of other values. Capture deterministic intro timeout diagnostics without changing its timeout, rendering or success criteria. Real browser performance improvement and intro failure cause remain unverified.

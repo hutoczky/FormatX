@@ -66,3 +66,34 @@ console.log('R2312 living scene regression: PASS (400 formatting samples, 4 form
  assert.equal(qrs.get(PLAN_IDS[1]).fields['[data-plan-qr-price]'].textContent,format(PLANS[PLAN_IDS[1]][selected],selected)+' / month');
  console.log('R2645 shared plan quote: PASS '+cases+' locale/currency/activation combinations; 9 -> 6 formatting calls and 6 -> 3 checkout constructions; dynamic replacement and unchanged writes preserved');
  }
+
+ // R2661: exact Intl output, bounded cache and native handling of unusual input.
+{
+ let locale='hu',created=0,calls=0;
+ const make=source=>new Function('language','Intl',source+'return money;')(()=>locale,{NumberFormat:class {
+   constructor(...args){created++;this.f=new Intl.NumberFormat(...args);}
+   format(v){calls++;return this.f.format(v);}
+ }});
+ const native=(value,currency)=>new Intl.NumberFormat(locale==='hu'?'hu-HU':'en-GB',{style:'currency',currency,minimumFractionDigits:0,maximumFractionDigits:0}).format(value);
+ const current=make(formatCode);
+ let samples=0;
+ for(const lang of ['hu','en'])for(const currency of ['HUF','EUR']){
+   locale=lang;
+   const values=currency==='HUF'?[7900,15900,29900]:[22,44,83];
+   for(let i=0;i<1000;i++)for(const value of values){assert.equal(current(value,currency),native(value,currency));samples++;}
+ }
+ assert.equal(created,4);assert.equal(calls,12);
+ const cachedCalls=calls;
+ for(const lang of ['hu','en'])for(const currency of ['HUF','EUR']){
+   locale=lang;
+   for(const v of [0,-0,-1,1.25,NaN,Infinity,'7900',1n])assert.equal(current(v,currency),native(v,currency));
+   // Existing three prices plus five additional integers fill each cache.
+   for(let i=1;i<=5;i++)assert.equal(current(i,currency),native(i,currency));
+   const before=calls;
+   for(let i=1;i<=5;i++)assert.equal(current(i,currency),native(i,currency));
+   assert.equal(calls,before);
+   for(let i=0;i<2;i++)assert.equal(current(6,currency),native(6,currency));
+   assert.equal(calls,before+2);
+ }
+ console.log('R2661 exact bounded price strings: PASS '+JSON.stringify({samples,formatters:created,oldFormattingCalls:samples,newFormattingCalls:cachedCalls,capacity:8}));
+}
