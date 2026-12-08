@@ -892,12 +892,48 @@ async function fallback(browser){
   console.log('ARCHIVE_REDUCED_PASS',JSON.stringify(v));
   await ctx.close();
 }
+
+async function verifyExperimentalPost(browser){
+  const context=await browser.newContext({viewport:{width:320,height:240}});
+  const page=await context.newPage();
+  const native=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+  const start=native.indexOf('  function createMagPostPipeline('),end=native.indexOf('  function boot(attempt=0)',start);
+  assert.ok(start>=0&&end>start);
+  const proof=await page.evaluate(code=>{
+    const make=new Function(code+'return createMagPostPipeline;')();
+    const unsupported=make({getExtension:()=>null})===null;
+    const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+    const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false});
+    if(!gl)return {unsupported,reason:'no-webgl2'};
+    const pipe=make(gl);if(!pipe)return {unsupported,reason:'no-float'};
+    const sample=()=>{
+      const data=new Uint8Array(4);gl.readPixels(24,24,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);return Array.from(data);
+    };
+    const draw=(w,h,rgba)=>{
+      if(!pipe.begin(w,h))throw Error('post target rejected');
+      gl.depthMask(true);gl.clearBufferfv(gl.COLOR,0,new Float32Array(rgba));gl.clear(gl.DEPTH_BUFFER_BIT);
+      pipe.present(w,h);return sample();
+    };
+    const bright=draw(64,64,[3,1.3,.15,1]),empty=draw(64,64,[0,0,0,0]);
+    const resized=draw(48,48,[.2,.3,.4,1]);
+    const oversized=pipe.begin(4000,4000)===false;
+    pipe.dispose();pipe.dispose();
+    const dead=pipe.begin(64,64)===false;
+    return {unsupported,bright,empty,resized,oversized,dead,error:gl.getError(),defaultFramebuffer:gl.getParameter(gl.FRAMEBUFFER_BINDING)===null};
+  },native.slice(start,end));
+  assert.ok(proof.unsupported&&proof.bright&&proof.bright[0]>=245&&proof.bright[3]===255&&
+    proof.empty.every(x=>x===0)&&proof.resized[3]===255&&proof.oversized&&proof.dead&&proof.error===0&&proof.defaultFramebuffer,
+    'Experimental RGBA16F post process proof failed '+JSON.stringify(proof));
+  console.log('R2628_REAL_WEBGL_POST_PASS',JSON.stringify(proof));
+  await context.close();
+}
 (async()=>{
   const browser=await chromium.launch({headless:true,args:[
     '--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader',
     '--enable-unsafe-swiftshader','--disable-dev-shm-usage'
   ]});
   try{
+    await verifyExperimentalPost(browser);
     await evaluate({width:1440,height:900},false,browser);
     await evaluate({width:390,height:844},true,browser);
     await verifyNormalEntry(browser,false);

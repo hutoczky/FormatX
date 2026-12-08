@@ -1146,6 +1146,93 @@
     }catch(_){}
   }
 
+  // R2628: optional half-float scene and quarter-resolution bloom.
+  // Existing materials remain display-referred, not linear HDR.
+  function createMagPostPipeline(gl){
+    if(!gl.getExtension('EXT_color_buffer_float'))return null;
+    const vs='#version 300 es\nprecision highp float;out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
+    const bright='#version 300 es\nprecision highp float;in vec2 uv;uniform sampler2D scene;uniform vec2 pixel;out vec4 color;vec3 glow(vec4 c){return max(c.rgb,vec3(0.0))*c.a*smoothstep(.68,1.05,max(max(c.r,c.g),c.b));}void main(){vec2 d=pixel*1.25;color=vec4(.25*(glow(texture(scene,uv+vec2(d.x,d.y)))+glow(texture(scene,uv+vec2(-d.x,d.y)))+glow(texture(scene,uv+vec2(d.x,-d.y)))+glow(texture(scene,uv-d))),1.0);}';
+    const composite='#version 300 es\nprecision highp float;in vec2 uv;uniform sampler2D scene,bloom;uniform vec2 pixel;out vec4 color;vec3 tap(vec2 p){return texture(bloom,uv+p*pixel).rgb;}void main(){vec4 src=texture(scene,uv);vec3 b=(4.0*tap(vec2(0))+2.0*(tap(vec2(1,0))+tap(vec2(-1,0))+tap(vec2(0,1))+tap(vec2(0,-1)))+tap(vec2(1,1))+tap(vec2(-1,1))+tap(vec2(1,-1))+tap(vec2(-1,-1)))*.0625;vec3 c=max(src.rgb,vec3(0))+.22*b;vec3 over=max(c-vec3(.82),vec3(0));c=min(c,vec3(.82))+.18*(1.0-exp(-over/.18));float a=max(src.a,clamp(max(max(b.r,b.g),b.b)*.16,0.0,1.0));color=vec4(c,a);}';
+    const programs=[];
+    let vao=null,scene=null,bloom=null,dead=false;
+    const release=t=>{if(!t)return;if(t.depth)gl.deleteRenderbuffer(t.depth);if(t.texture)gl.deleteTexture(t.texture);if(t.fb)gl.deleteFramebuffer(t.fb);};
+    function makeProgram(fragment){
+      const shaders=[];let p=null,ok=false;
+      try{
+        for(const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fragment]]){
+          const shader=gl.createShader(type);if(!shader)throw Error('post shader allocation');
+          shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);
+          if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader)||'post shader compile');
+        }
+        p=gl.createProgram();if(!p)throw Error('post program allocation');
+        for(const shader of shaders)gl.attachShader(p,shader);
+        gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'post program link');
+        ok=true;programs.push(p);return p;
+      }finally{for(const shader of shaders)gl.deleteShader(shader);if(p&&!ok)gl.deleteProgram(p);}
+    }
+    function target(w,h,withDepth){
+      const t={w,h,texture:null,fb:null,depth:null};
+      try{
+        t.texture=gl.createTexture();t.fb=gl.createFramebuffer();
+        if(!t.texture||!t.fb)throw Error('post target allocation');
+        gl.bindTexture(gl.TEXTURE_2D,t.texture);
+        for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.texture,0);
+        if(withDepth){
+          t.depth=gl.createRenderbuffer();if(!t.depth)throw Error('post depth allocation');
+          gl.bindRenderbuffer(gl.RENDERBUFFER,t.depth);
+          gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,t.depth);
+        }
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('post framebuffer incomplete');
+        return t;
+      }catch(error){release(t);throw error;}
+    }
+    function dispose(){
+      if(dead)return;dead=true;release(scene);release(bloom);scene=bloom=null;
+      for(const p of programs)gl.deleteProgram(p);programs.length=0;
+      if(vao)gl.deleteVertexArray(vao);vao=null;
+    }
+    try{
+      const threshold=makeProgram(bright),combine=makeProgram(composite);
+      vao=gl.createVertexArray();if(!vao)throw Error('post VAO allocation');
+      const loc=(p,name)=>gl.getUniformLocation(p,name);
+      const uniforms={thresholdScene:loc(threshold,'scene'),thresholdPixel:loc(threshold,'pixel'),scene:loc(combine,'scene'),bloom:loc(combine,'bloom'),pixel:loc(combine,'pixel')};
+      function begin(w,h){
+        if(dead||!Number.isInteger(w)||!Number.isInteger(h)||w<2||h<2||w*h>2304000)return false;
+        if(!scene||scene.w!==w||scene.h!==h){
+          release(scene);release(bloom);scene=bloom=null;
+          const previousUnit=gl.getParameter(gl.ACTIVE_TEXTURE);
+          gl.activeTexture(gl.TEXTURE0);
+          const previousTexture=gl.getParameter(gl.TEXTURE_BINDING_2D),previousDepth=gl.getParameter(gl.RENDERBUFFER_BINDING);
+          try{scene=target(w,h,true);bloom=target(Math.max(1,Math.ceil(w/4)),Math.max(1,Math.ceil(h/4)),false);}
+          catch(error){release(scene);release(bloom);scene=bloom=null;throw error;}
+          finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindRenderbuffer(gl.RENDERBUFFER,previousDepth);gl.bindTexture(gl.TEXTURE_2D,previousTexture);gl.activeTexture(previousUnit);}
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER,scene.fb);gl.viewport(0,0,w,h);return true;
+      }
+      function present(w,h){
+        try{
+          gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);
+          gl.bindVertexArray(vao);gl.bindFramebuffer(gl.FRAMEBUFFER,bloom.fb);gl.viewport(0,0,bloom.w,bloom.h);
+          gl.useProgram(threshold);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scene.texture);
+          gl.uniform1i(uniforms.thresholdScene,0);gl.uniform2f(uniforms.thresholdPixel,1/w,1/h);gl.drawArrays(gl.TRIANGLES,0,3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+          gl.useProgram(combine);gl.uniform1i(uniforms.scene,0);
+          gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bloom.texture);gl.uniform1i(uniforms.bloom,1);
+          gl.uniform2f(uniforms.pixel,1/bloom.w,1/bloom.h);gl.drawArrays(gl.TRIANGLES,0,3);
+        }finally{
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.bindVertexArray(null);
+          gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
+          gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+        }
+      }
+      return {begin,present,dispose};
+    }catch(error){dispose();throw error;}
+  }
+
   function boot(attempt=0) {
     const hero = document.getElementById('hero');
     const host = hero?.querySelector('.hero-space');
@@ -2471,6 +2558,9 @@
     /* Archive extension passes share this native WebGL context and render loop.
        The canonical MAG owns the canvas, topology, renderer and frame budget. */
     const scenePasses=new Set();
+    // Opt-in only until real hardware visual and GPU timing gates pass.
+    const postRequested=webgl2&&!mobile&&!softwareRenderer&&!auditMode&&!reduced.matches&&auditParams.get('mag-hdr')==='1';
+    let postAttempted=false,postPipeline=null;
     let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
@@ -2849,6 +2939,15 @@
       // wakes document observers and can induce redundant layout work.
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
+      let postActive=false;
+      if(postRequested&&!reduced.matches&&root.dataset.fxCoreFirstFrameR1913==='painted'){
+        try{
+          if(!postAttempted){postAttempted=true;postPipeline=createMagPostPipeline(gl);}
+          if(postPipeline)postActive=postPipeline.begin(width,height);
+          const state=postActive?'rgba16f-bloom-shoulder':postPipeline?'pixel-budget-fallback':'unsupported-or-disabled';
+          if(root.dataset.fxMagPostR2628!==state)root.dataset.fxMagPostR2628=state;
+        }catch(error){postPipeline?.dispose();postPipeline=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);root.dataset.fxMagPostR2628='allocation-fallback';}
+      }
       // A shared scene pass may leave depth writes disabled after an error.
       // Restore the depth write mask BEFORE clearing the depth buffer.
       gl.depthMask(true);
@@ -2884,7 +2983,12 @@
         try{pass({gl,canvas,stage,width,height,aspect,now,siteProgress});}
         catch(error){scenePasses.delete(pass);console.warn('FormatX scene pass disabled:',error);}
       }
+      if(postActive){
+        try{postPipeline.present(width,height);}
+        catch(error){postPipeline.dispose();postPipeline=null;root.dataset.fxMagPostR2628='presentation-fallback';schedule(2);}
+      }
       if(root.dataset.fxCoreFirstFrameR1913!=='painted'){
+        if(postRequested)schedule(1);
         publishBootTiming('fxMagFirstDrawSubmitMsR2516',begin);
         {const value=String('painted');if(root.dataset.fxCoreFirstFrameR1913!==value)root.dataset.fxCoreFirstFrameR1913='painted';}
         {const value=String('painted');if(stage.dataset.firstFrame!==value)stage.dataset.firstFrame='painted';}
@@ -3437,7 +3541,8 @@
       raf=0;scrollTransitPermit=false;
       if(ambientPointerFrame)cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;pendingAmbientPointer=null;
       controller.abort();ro.disconnect();io.disconnect();organObserver.disconnect();
-      if(!contextLost){buffers.forEach(buffer=>gl.deleteBuffer(buffer));gl.deleteProgram(program);}
+      if(!contextLost){postPipeline?.dispose();buffers.forEach(buffer=>gl.deleteBuffer(buffer));gl.deleteProgram(program);}
+      postPipeline=null;
       for(const pass of scenePasses){try{pass.dispose?.();}catch(_){}}scenePasses.clear();
       releaseBootVisuals();
       if(window.FormatXCoreMobileV69?.destroy===destroy)delete window.FormatXCoreMobileV69;
