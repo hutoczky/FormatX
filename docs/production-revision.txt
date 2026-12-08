@@ -372,3 +372,6 @@ release_r2467_scope=Release R2461-R2466 validated retired Event Horizon styleshe
 
 release_r2492=20261202-r2492-validated-cinematic-and-portrait-recovery
 release_r2492_scope=Release validated R2470-R2491 portrait reading lane, bounded intro sampling, DNA and cell geometry detail, optical material and reflection updates, reactor atmospheric depth, C2 gate and typography motion, CSP synchronization and regression repairs. Production candidate validation, syntax, Worker tests and build passed on b4abbcbc24a47ff7f901f92254890b877a521b81 (run 46781945870). Preserve security and all acceptance thresholds. Require exact dual-domain revision convergence and live browser verification. Lighthouse 100/100/100/100, studio visual quality and stable native UHD 60 FPS remain unverified.
+
+release_r2622=20261208-r2622-native-mag-visibility-recovery
+release_r2622_scope=Release validated R2621/R2621.1 missing-MAG recovery, canonical edge cache parity, bounded dependency recovery and reduced-motion native MAG startup. Strengthen browser proof to require automatic startup, exactly one native stage and nonzero effective ancestor opacity. Preserve strict deployment gates, original geometry, materials and payment flows. Require live exact dual-domain revision convergence and real browser proof; Lighthouse remains unverified.

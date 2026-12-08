@@ -127,7 +127,8 @@ async function verifyReducedMotion(browser) {
   const page = await context.newPage();
   try {
     await page.goto(`${BASE}?p0-fast-reduced=${Date.now()}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForTimeout(1800);
+    // R2622: a reduced-motion visitor must see the real static MAG without input.
+    await page.waitForFunction(sel => document.documentElement.dataset.fxCoreFirstFrameR1913==='painted' && document.querySelectorAll(sel).length===1, CANVAS, {timeout:45000});
     const state = await page.evaluate(sel => {
       const canvas = document.querySelector(sel);
       return {
@@ -136,12 +137,14 @@ async function verifyReducedMotion(browser) {
         overflow: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, document.body.scrollWidth - document.documentElement.clientWidth),
         canvasCount: document.querySelectorAll(sel).length,
         stageCount: document.querySelectorAll('#hero .fx-crystal-organism-r326-stage').length,
+        effectiveOpacity: (()=>{let opacity=1;for(let n=canvas;n;n=n.parentElement){const s=getComputedStyle(n);if(s.display==='none'||s.visibility==='hidden'||s.visibility==='collapse')return 0;opacity*=Number(s.opacity);}return opacity;})(),
         animations: canvas?.getAnimations().map(a => ({ name: String(a.animationName || ''), state: String(a.playState || ''), time: Number(a.currentTime || 0) })) || [],
       };
     }, CANVAS);
     assert.ok(state.hero && state.lead > 40, 'reduced-motion hero unavailable');
-    assert.ok(state.canvasCount <= 1, `reduced-motion duplicate canvas ${state.canvasCount}`);
-    assert.ok(state.stageCount <= 1, `reduced-motion duplicate renderer stage ${state.stageCount}`);
+    assert.equal(state.canvasCount, 1, 'reduced-motion must have exactly one native canvas');
+    assert.equal(state.stageCount, 1, 'reduced-motion must have exactly one native stage');
+    assert.ok(state.effectiveOpacity>.15, 'reduced-motion MAG hidden by a parent');
     assert.ok(state.animations.every(a => a.state !== 'running'), `reduced-motion left compositor animation running: ${JSON.stringify(state.animations)}`);
     assert.ok(state.overflow <= 1, `reduced-motion overflow ${state.overflow}`);
     return state;
@@ -272,7 +275,7 @@ function verifySourceContracts() {
   assert.match(entry, /data-fx-motion-runtime-loader-r239/, 'apex: production motion runtime loader replacement anchor missing');
   assert.match(scheduler, /const SRC=['\"]\/scifi-ui\/scripts\/formatx-motion-runtime-loader-r239\.js\?v=/, 'apex: scheduler runtime loader asset missing');
   assert.match(scheduler, /prefers-reduced-motion:\s*reduce/, 'reduced-motion source contract missing media query');
-  assert.match(scheduler, /reduced-motion-static/, 'reduced-motion source contract missing static scheduler state');
+  assert.match(scheduler, /start\('reduced-motion-native-static-r2621'\)/, 'reduced-motion must automatically mount the static native MAG');
   return {
     semantic: true,
     apex: true,

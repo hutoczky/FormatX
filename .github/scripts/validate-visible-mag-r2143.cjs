@@ -54,10 +54,8 @@ async function capture(browser,{name,width,height,mobile}){
     }
     const hero=page.locator('#hero .hero-space');
     await hero.waitFor({state:'visible',timeout:20000});
-    // Natural pointer movement activates the same deferred renderer that a
-    // visitor's first interaction activates, without clicking controls.
-    const rect=await hero.boundingBox();
-    if(rect)await page.mouse.move(rect.x+Math.min(rect.width*.5,200),rect.y+Math.min(rect.height*.5,200));
+    // R2622: no pointer, scroll or click is required to see the permanent MAG.
+    // Prove the automatic startup rather than accidentally waking a broken owner.
     await page.waitForFunction(()=>{
       const root=document.documentElement;
       const canvas=document.querySelector('#hero .hero-space > .fx-crystal-organism-r326-stage > .fx-crystal-organism-r326-canvas');
@@ -107,6 +105,13 @@ async function capture(browser,{name,width,height,mobile}){
       const canvas=document.querySelector('#hero .hero-space > .fx-crystal-organism-r326-stage > .fx-crystal-organism-r326-canvas');
       const box=canvas?.getBoundingClientRect();
       const style=canvas?getComputedStyle(canvas):null;
+      // A visible canvas can still be invisible through a concealed parent.
+      let effectiveOpacity=canvas?1:0;const concealed=[];
+      for(let node=canvas;node;node=node.parentElement){
+        const css=getComputedStyle(node);
+        if(css.display==='none'||css.visibility==='hidden'||css.visibility==='collapse'||Number(css.opacity)<=.01)concealed.push(node.id||node.className||node.tagName);
+        effectiveOpacity*=css.display==='none'||css.visibility==='hidden'||css.visibility==='collapse'?0:Number(css.opacity);
+      }
       return{
         ready:root.dataset.fxCrystalOrganismR326,
         firstFrame:root.dataset.fxCoreFirstFrameR1913,
@@ -118,7 +123,7 @@ async function capture(browser,{name,width,height,mobile}){
         canvasWidth:canvas?.width,canvasHeight:canvas?.height,
         box:box?{x:box.x,y:box.y,width:box.width,height:box.height}:null,
         scrollY:window.scrollY,
-        opacity:style?.opacity,visibility:style?.visibility,display:style?.display
+        opacity:style?.opacity,visibility:style?.visibility,display:style?.display,effectiveOpacity,concealed
       };
     });
     // R2197: desktop regression from real user report. CSS pseudo-icons
@@ -150,6 +155,7 @@ async function capture(browser,{name,width,height,mobile}){
     assert.notEqual(state.display,'none',name+': canvas hidden');
     assert.notEqual(state.visibility,'hidden',name+': canvas hidden');
     assert(Number(state.opacity)>.15,name+': MAG opacity too low for a visible hero');
+    assert(state.effectiveOpacity>.15,name+': parent chain conceals MAG '+JSON.stringify(state.concealed));
     assert.equal(failures.length,0,name+': '+failures.join(' | '));
     // R2157: the user explicitly removed the persistent INTRO ÚJRA action.
     // Verify it does not reappear on either mobile or desktop hero.
