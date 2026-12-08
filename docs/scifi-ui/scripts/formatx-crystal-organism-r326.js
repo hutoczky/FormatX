@@ -3544,7 +3544,9 @@
       if(visible){
         if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
       }else if(!archiveLive&&raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
-      scheduleSurfacePulse();
+      // R2639: an unchanged visibility report must not restart the
+      // autonomous sweep deadline. Boot already arms the first timer.
+      if(wasVisible!==visible||root.dataset.fxCoreFirstFrameR1913!=='painted')scheduleSurfacePulse();
     }
     const io=new IntersectionObserver(onStageIntersection,{threshold:[0,.04]});
     io.observe(stage);
@@ -3552,13 +3554,19 @@
       hero:'homeostasis',experience:'attention',capabilities:'activation',
       pricing:'heartbeat',system:'stability',resources:'curiosity'
     };
-    const organObserver=new IntersectionObserver(entries=>{
-      const candidate=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+    function onOrganIntersection(entries){
+      // R2639: choose the same highest-ratio entry without two arrays or
+      // sorting. Strict greater-than preserves the stable first-entry tie.
+      let candidate;
+      for(const entry of entries){
+        if(entry.isIntersecting&&(!candidate||entry.intersectionRatio>candidate.intersectionRatio))candidate=entry;
+      }
       const id=candidate?.target?.id;
       if(!id||id===activeOrgan)return;
       activeOrgan=id;root.dataset.fxCoreActiveOrgan=id;cinematic.activeOrgan=id;
       signalPhysiology(sectionPhysiology[id]||'attention','site-section-'+id,false,false);
-    },{rootMargin:'-22% 0px -54% 0px',threshold:[0,.15,.35,.6]});
+    }
+    const organObserver=new IntersectionObserver(onOrganIntersection,{rootMargin:'-22% 0px -54% 0px',threshold:[0,.15,.35,.6]});
     document.querySelectorAll('main > section[id],main section.scene[id]').forEach(section=>organObserver.observe(section));
 
     function destroy(){

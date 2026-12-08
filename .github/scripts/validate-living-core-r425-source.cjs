@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1687,4 +1687,43 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  root.dataset.fxArchiveDock='active';x.configure({raf:5,permit:true});x.report(false,0);
  assert.equal(counts.cancel,1);assert.equal(x.state().raf,5);assert.equal(x.state().scrollTransitPermit,true);
  console.log('R2638 lifecycle wake guard: PASS 2000 duplicate reports, resize, first paint, resume, context loss and archive ownership');
+ }
+
+
+ // R2639: preserve an already armed pulse deadline and stable section ordering.
+ {
+ const take=(a,b)=>{const i=renderer.indexOf(a),j=renderer.indexOf(b,i);assert.ok(i>=0&&j>i);return renderer.slice(i,j);};
+ const code=take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
+ const build=new Function('root','counts',`
+ let visible=true,raf=0,scrollTransitPermit=false;
+ const schedule=()=>{counts.draw++;};
+ const scheduleSurfacePulse=()=>{counts.arm++;};
+ const cancelAnimationFrame=()=>{counts.cancel++;};
+ `+code+`return {report:(v,r)=>onStageIntersection([{isIntersecting:v,intersectionRatio:r}]),queue:()=>{raf=5;scrollTransitPermit=true;},state:()=>({visible,raf,scrollTransitPermit})};`);
+ const counts={draw:0,arm:0,cancel:0},root={dataset:{fxCoreFirstFrameR1913:'painted'}};
+ const x=build(root,counts);
+ for(let i=0;i<1000;i++)x.report(true,.2);
+ assert.equal(counts.arm,0);assert.equal(counts.draw,0);
+ x.queue();x.report(false,0);assert.equal(counts.arm,1);assert.equal(counts.cancel,1);
+ for(let i=0;i<1000;i++)x.report(false,0);
+ assert.equal(counts.arm,1);
+ x.report(true,.2);assert.equal(counts.arm,2);assert.equal(counts.draw,1);
+ root.dataset.fxCoreFirstFrameR1913='pending';x.report(true,.2);assert.equal(counts.arm,3);assert.equal(counts.draw,2);
+ root.dataset.fxCoreFirstFrameR1913='painted';root.dataset.fxArchiveDock='active';x.queue();x.report(false,0);
+ assert.equal(counts.arm,4);assert.equal(counts.cancel,1);assert.equal(x.state().raf,5);
+ const organ=take('    function onOrganIntersection(entries){','    const organObserver=new IntersectionObserver');
+ const select=new Function('entries','root','cinematic','signalPhysiology',`
+ let activeOrgan='hero';const sectionPhysiology={hero:'homeostasis',experience:'attention',capabilities:'activation',pricing:'heartbeat',system:'stability',resources:'curiosity'};
+ `+organ+`onOrganIntersection(entries);return activeOrgan;`);
+ let cases=0;
+ for(let a=0;a<8;a++)for(let b=0;b<8;b++)for(let c=0;c<8;c++)for(let d=0;d<8;d++){
+   const entries=[a,b,c,d].map((n,i)=>({isIntersecting:Boolean(n&1),intersectionRatio:(n>>1)/3,target:{id:['experience','pricing','system','resources'][i]}}));
+   const expected=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0]?.target?.id||'hero';
+   const attrs={dataset:{}},cinematic={},calls=[];
+   assert.equal(select(entries,attrs,cinematic,(...args)=>calls.push(args)),expected);
+   assert.equal(calls.length,expected==='hero'?0:1);
+   if(expected!=='hero'){assert.equal(attrs.dataset.fxCoreActiveOrgan,expected);assert.equal(cinematic.activeOrgan,expected);assert.equal(calls[0][1],'site-section-'+expected);}
+   cases++;
+ }
+ console.log('R2639 observer deadline: PASS 2000 duplicate reports and '+cases+' stable selection cases');
  }

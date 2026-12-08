@@ -399,3 +399,6 @@ release_r2637_scope=Reuse exactly evaluated latitude-dependent organic field ter
 
 release_r2638=20261208-r2638-render-wake-guard
 release_r2638_scope=Do not wake the native MAG on duplicate visible IntersectionObserver reports or redraw an unchanged already-painted paused canvas on duplicate pause notices. Preserve initial paint, genuine visibility changes, resize, context loss, resume and archive ownership. No shader, geometry, resolution, quality or Lighthouse gate changes. Timing impact and full browser regressions require verification.
+
+release_r2639=20261208-r2639-observer-deadline
+release_r2639_scope=Keep existing autonomous sweep deadlines on unchanged stage visibility after first paint. Preserve initial and real visibility transition scheduling, archive frame ownership and offscreen cancellation. Select active section by stable maximum in one pass. No shader, geometry, resolution, quality or Lighthouse gate changes. Real browser and performance verification remain required.
