@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1831,4 +1831,38 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    oldDivisions+=ac.divisions;newDivisions+=bc.divisions;vertices+=b.count;
  }
  console.log('R2650 signed axis reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldDivisions,newDivisions}));
+ }
+
+
+ // R2653: evaluate the twelve actual telemetry blocks against the old
+ // expressions. Count value formatting and dataset writes independently.
+ {
+ const blocks=[{"key":"fxCoreReal3dScale","before":"{const value=String((w/Math.max(1,rect.width)).toFixed(2));if(root.dataset.fxCoreReal3dScale!==value)root.dataset.fxCoreReal3dScale=(w/Math.max(1,rect.width)).toFixed(2);}","after":"{const value=String((w/Math.max(1,rect.width)).toFixed(2));if(root.dataset.fxCoreReal3dScale!==value)root.dataset.fxCoreReal3dScale=value;}"},{"key":"fxCoreViewportAspect","before":"{const value=String(aspect.toFixed(4));if(root.dataset.fxCoreViewportAspect!==value)root.dataset.fxCoreViewportAspect=aspect.toFixed(4);}","after":"{const value=String(aspect.toFixed(4));if(root.dataset.fxCoreViewportAspect!==value)root.dataset.fxCoreViewportAspect=value;}"},{"key":"fxCoreRequestedMorphR1711","before":"{const value=String(requested.toFixed(3));if(root.dataset.fxCoreRequestedMorphR1711!==value)root.dataset.fxCoreRequestedMorphR1711=requested.toFixed(3);}","after":"{const value=String(requested.toFixed(3));if(root.dataset.fxCoreRequestedMorphR1711!==value)root.dataset.fxCoreRequestedMorphR1711=value;}"},{"key":"fxCoreSurfaceScheduledDelayR2055","before":"{const value=String(String(Math.round(delay)));if(root.dataset.fxCoreSurfaceScheduledDelayR2055!==value)root.dataset.fxCoreSurfaceScheduledDelayR2055=String(Math.round(delay));}","after":"{const value=String(String(Math.round(delay)));if(root.dataset.fxCoreSurfaceScheduledDelayR2055!==value)root.dataset.fxCoreSurfaceScheduledDelayR2055=value;}"},{"key":"fxCoreRenderMs","before":"{const value=String(renderAverage.toFixed(2));if(root.dataset.fxCoreRenderMs!==value)root.dataset.fxCoreRenderMs=renderAverage.toFixed(2);}","after":"{const value=String(renderAverage.toFixed(2));if(root.dataset.fxCoreRenderMs!==value)root.dataset.fxCoreRenderMs=value;}"},{"key":"fxCoreFrameMs","before":"{const value=String(dt.toFixed(2));if(root.dataset.fxCoreFrameMs!==value)root.dataset.fxCoreFrameMs=dt.toFixed(2);}","after":"{const value=String(dt.toFixed(2));if(root.dataset.fxCoreFrameMs!==value)root.dataset.fxCoreFrameMs=value;}"},{"key":"fxCoreFrameIntervalR1602","before":"{const value=String(frameIntervalAverage.toFixed(2));if(root.dataset.fxCoreFrameIntervalR1602!==value)root.dataset.fxCoreFrameIntervalR1602=frameIntervalAverage.toFixed(2);}","after":"{const value=String(frameIntervalAverage.toFixed(2));if(root.dataset.fxCoreFrameIntervalR1602!==value)root.dataset.fxCoreFrameIntervalR1602=value;}"},{"key":"fxCoreRenderPeakR1626","before":"{const value=String(renderPeak.toFixed(2));if(root.dataset.fxCoreRenderPeakR1626!==value)root.dataset.fxCoreRenderPeakR1626=renderPeak.toFixed(2);}","after":"{const value=String(renderPeak.toFixed(2));if(root.dataset.fxCoreRenderPeakR1626!==value)root.dataset.fxCoreRenderPeakR1626=value;}"},{"key":"fxCoreFramePeakR1626","before":"{const value=String(framePeak.toFixed(2));if(root.dataset.fxCoreFramePeakR1626!==value)root.dataset.fxCoreFramePeakR1626=framePeak.toFixed(2);}","after":"{const value=String(framePeak.toFixed(2));if(root.dataset.fxCoreFramePeakR1626!==value)root.dataset.fxCoreFramePeakR1626=value;}"},{"key":"fxCoreQualityScaleR1600","before":"{const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=qualityScale.toFixed(2);}","after":"{const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=value;}"},{"key":"fxCoreReal3dFps","before":"{const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage))));}","after":"{const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=value;}"},{"key":"fxCoreAdaptiveSurfaceCadenceR588","before":"{const value=String(sweepDelay?('paced-'+Math.round(sweepDelay)+'ms'):'native-raf');if(root.dataset.fxCoreAdaptiveSurfaceCadenceR588!==value)root.dataset.fxCoreAdaptiveSurfaceCadenceR588=sweepDelay?('paced-'+Math.round(sweepDelay)+'ms'):'native-raf';}","after":"{const value=String(sweepDelay?('paced-'+Math.round(sweepDelay)+'ms'):'native-raf');if(root.dataset.fxCoreAdaptiveSurfaceCadenceR588!==value)root.dataset.fxCoreAdaptiveSurfaceCadenceR588=value;}"}];
+ const args=['root','w','rect','aspect','requested','delay','renderAverage','dt','frameIntervalAverage','renderPeak','framePeak','qualityScale','sweepDelay','Math','String'];
+ let totalOld=0,totalNew=0,updates=0;
+ for(const block of blocks){
+   assert.ok(renderer.includes(block.after),'missing telemetry value reuse: '+block.key);
+   assert.ok(!renderer.includes(block.before),'duplicate format still present: '+block.key);
+   const build=source=>new Function(...args,source);
+   const old=build(block.before),current=build(block.after);
+   const fixture=()=>{let formats=0,writes=0;const data={};
+     const n=v=>({toFixed:d=>{formats++;return v.toFixed(d);},valueOf:()=>v});
+     const math=Object.create(Math);math.round=v=>{formats++;return Math.round(v);};math.max=(...v)=>{formats++;return Math.max(...v);};
+     const root={dataset:new Proxy(data,{set(o,k,v){writes++;o[k]=String(v);return true;}})};
+     return {data,n,math,root,formats:()=>formats,writes:()=>writes};
+   };
+   const a=fixture(),b=fixture();
+   const invoke=(fn,f,i)=>fn(f.root,800+i*15,{width:500+i},f.n(1.6+i*.1),f.n(.2+i*.1),13000+i,
+     f.n(2+i*.33),f.n(16.7+i*.51),f.n(16.7+i*2),f.n(3+i*.2),f.n(20+i),f.n(.8+i*.01),i?12+i:0,f.math,String);
+   for(let i=0;i<100;i++){
+     invoke(old,a,i);invoke(current,b,i);
+     assert.deepEqual(a.data,b.data);assert.equal(a.writes(),b.writes());
+     invoke(old,a,i);invoke(current,b,i);
+     assert.deepEqual(a.data,b.data);assert.equal(a.writes(),b.writes());
+   }
+   assert.ok(b.formats()<=a.formats());
+   totalOld+=a.formats();totalNew+=b.formats();updates+=b.writes();
+ }
+ assert.ok(totalNew<totalOld);
+ console.log('R2653 telemetry exact value reuse: PASS '+JSON.stringify({blocks:blocks.length,cases:blocks.length*200,oldCount:totalOld,newCount:totalNew,identicalWrites:updates}));
  }
