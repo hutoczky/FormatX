@@ -56,8 +56,11 @@ console.log('PASS: R528 living-core contract removes manual MAG pause while pres
  const startWrites=writes,startStyle=styleWrites,startQueries=queries;
  for(let i=0;i<1000;i++)event('formatx:real3dready');
  assert.equal(writes,startWrites);assert.equal(styleWrites,startStyle);
- assert.equal(queries-startQueries,13000);
+ assert.equal(queries-startQueries,6000);
  const replacement=new Node();selectors.set(keys[0],replacement);event('formatx:controlownerready');
+ const replacementCanvas=new Canvas();selectors.set('#hero .fx-crystal-organism-r326-canvas',replacementCanvas);event('formatx:real3dready');
+ assert.equal(replacementCanvas.dataset.fxMagLife,'breath');assert.equal(replacementCanvas.style.getPropertyValue('animation-play-state'),'running');
+ selectors.set('#hero .fx-crystal-organism-r326-canvas',canvas);event('formatx:real3dready');
  assert.equal(replacement.dataset.fxCoreShape,'organism');assert.equal(replacement.dataset.fxMagLife,'breath');
  events.get('formatx:coreinteraction')({detail:{phase:'press'}});
  assert.equal(canvas.dataset.fxMagLife,'pulse');assert.equal(replacement.dataset.fxMagLife,'pulse');
@@ -68,5 +71,5 @@ console.log('PASS: R528 living-core contract removes manual MAG pause while pres
  doc.hidden=true;event('visibilitychange');assert.equal(canvas.dataset.fxMagLife,'steady');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'paused');
  doc.hidden=false;event('visibilitychange');assert.equal(canvas.dataset.fxMagLife,'breath');assert.equal(canvas.style.getPropertyValue('animation-play-state'),'running');
  canvas.style.setProperty('animation-play-state','running','');event('formatx:real3dready');assert.equal(canvas.style.getPropertyPriority('animation-play-state'),'important');
- console.log('R2583 MAG sync: PASS 1000 readiness events; zero repeated DOM/style writes; fresh control, pulse, reduced motion and visibility preserved');
+ console.log('R2640 MAG sync: PASS 1000 readiness events; 6000 selectors instead of 13000; zero repeated DOM/style writes; replacement canvas/control, pulse, reduced motion and visibility preserved');
 }
