@@ -393,3 +393,6 @@ release_r2635_scope=Remove one eager document scrollHeight read before deferred 
 
 release_r2636=20261208-r2636-archive-discovery-reuse
 release_r2636_scope=Reuse the exact current node set for ResizeObserver reconciliation, avoid repeated folio arrays, and write distinct-folio telemetry only on change. Preserve discovery ordering, scene identity, native content, WebGL rendering, payment and acceptance gates. Measured Lighthouse improvement remains unverified.
+
+release_r2637=20261208-r2637-organic-row-cache
+release_r2637_scope=Reuse exactly evaluated latitude-dependent organic field terms within geometry generation. Preserve operation order, fractional samples, seams, topology, all seven Float32 streams, shaders, rendering resolution and quality gates. Synchronize full renderer delivery chain; require actual browser and Lighthouse verification.

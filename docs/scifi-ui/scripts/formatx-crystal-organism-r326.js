@@ -337,6 +337,8 @@
       return value - Math.floor(value);
     }
 
+    // R2637: identical latitude-dependent organic terms across a row.
+    let organicPhi=NaN,organicPoleFade,organicPhase4,organicPhase7;
     // R2567: reuse the exact vertical field and normal ratio within each integer latitude row.
     let rowYIndex=-1,rowYTerm,rowYNormal;
     // R2537: cache exact integer-grid trigonometry; fractional fibre samples
@@ -397,11 +399,16 @@
         yTerm+
         Math.pow(Math.abs(direction[2])/axisZ,exponent);
       const radial=1/Math.pow(Math.max(.0001,terms),1/exponent);
-      const poleFade=sinPhi*sinPhi;
+      if(organicPhi!==phi){
+        organicPhi=phi;
+        organicPoleFade=sinPhi*sinPhi;
+        organicPhase4=phi*1.7;
+        organicPhase7=phi*3.1;
+      }
       const organic=
         1+
-        .020*Math.sin(theta*4+phi*1.7)*poleFade+
-        .007*Math.sin(theta*7-phi*3.1)*poleFade;
+        .020*Math.sin(theta*4+organicPhase4)*organicPoleFade+
+        .007*Math.sin(theta*7-organicPhase7)*organicPoleFade;
 
       const crystalPosition=[direction[0]*radial*organic,direction[1]*radial*organic,direction[2]*radial*organic];
 

@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1619,4 +1619,31 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const p2=build(gl);calls.length=0;assert.ok(p2.begin(802,600));p2.present(802,600);
  assert.deepEqual(calls.filter(x=>x[0].startsWith('uniform')),first(802,600));p2.dispose();
  console.log('R2633 post uniform persistence: PASS repeat, resize, target recreation and new program');
+ }
+
+
+ // R2637: exact latitude organic-field reuse, including fractional fibre samples.
+ {
+ const baseline=renderer.replace("    // R2637: identical latitude-dependent organic terms across a row.\n    let organicPhi=NaN,organicPoleFade,organicPhase4,organicPhase7;\n",'').replace("      if(organicPhi!==phi){\n        organicPhi=phi;\n        organicPoleFade=sinPhi*sinPhi;\n        organicPhase4=phi*1.7;\n        organicPhase7=phi*3.1;\n      }\n      const organic=\n        1+\n        .020*Math.sin(theta*4+organicPhase4)*organicPoleFade+\n        .007*Math.sin(theta*7-organicPhase7)*organicPoleFade;","      const poleFade=sinPhi*sinPhi;\n      const organic=\n        1+\n        .020*Math.sin(theta*4+phi*1.7)*poleFade+\n        .007*Math.sin(theta*7-phi*3.1)*poleFade;");
+ assert.notEqual(baseline,renderer);
+ const start=s=>s.indexOf('  function normalize(vector)'),end=s=>s.indexOf('  function boot(attempt=0)');
+ const build=(s,counts,old)=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp','counts',
+  s.slice(start(s),end(s)).replace(old?'      const poleFade=sinPhi*sinPhi;':'        organicPoleFade=sinPhi*sinPhi;',old?'      counts.rows++;const poleFade=sinPhi*sinPhi;':'        counts.rows++;organicPoleFade=sinPhi*sinPhi;')+
+  'return buildOrganismGeometry;');
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let bytes=0,vertices=0,oldRows=0,newRows=0;
+ for(const p of profiles){
+   const aCount={rows:0},bCount={rows:0},args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+   const a=build(baseline,aCount,true)(...args,aCount)(p[4]),b=build(renderer,bCount,false)(...args,bCount)(p[4]);
+   for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a[k],b[k]);
+   assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,7);assert.equal(b.arrays.length,7);
+   for(let i=0;i<7;i++){
+     const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);
+     assert.equal(x.length,y.length);
+     for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2637 bit mismatch '+p+' '+i+' '+j);
+     bytes+=x.byteLength;
+   }
+   assert.ok(bCount.rows<aCount.rows);oldRows+=aCount.rows;newRows+=bCount.rows;vertices+=b.count;
+ }
+ console.log('R2637 organic row cache: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldRows,newRows}));
  }
