@@ -756,3 +756,35 @@ html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cine
   transform:none!important;
   overflow-wrap:anywhere!important;
 }
+
+/* R2667: the licensing notice is real legal content, not an optical reveal.
+   Keep the explanatory grid cell and its original live-status node laid out
+   even when an offscreen reveal owner would otherwise isolate the subtree.
+   Never change the inactive folio or the server-side sales decision. */
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment,
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment > div:has(> #formatx-sales-readiness){
+  content-visibility:visible!important;
+  contain:none!important;
+  contain-intrinsic-size:none!important;
+  visibility:visible!important;
+  opacity:1!important;
+  animation:none!important;
+  transition:none!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .payment > div:has(> #formatx-sales-readiness){
+  display:block!important;
+  min-height:fit-content!important;
+  height:auto!important;
+  transform:none!important;
+  translate:none!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"][data-fx-commerce-visible="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-sales-readiness{
+  min-height:fit-content!important;
+  height:auto!important;
+  contain:none!important;
+  contain-intrinsic-size:none!important;
+  animation:none!important;
+  transition:none!important;
+  translate:none!important;
+  clip-path:none!important;
+}

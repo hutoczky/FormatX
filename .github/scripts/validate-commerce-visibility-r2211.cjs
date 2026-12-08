@@ -86,7 +86,18 @@ async function observe(page){
           state:badge?.dataset.fxSalesState||'missing',
           visible:visible(badge),
           text:badge?.textContent.trim()||'',
-          liveRole:badge?.getAttribute('role')||''
+          liveRole:badge?.getAttribute('role')||'',
+          ancestors:(()=>{
+            const nodes=[];
+            for(let p=badge;p;p=p.parentElement){
+              const r=p.getBoundingClientRect(),c=getComputedStyle(p);
+              nodes.push({tag:p.tagName,id:p.id,cls:String(p.className||'').slice(0,100),
+                width:r.width,height:r.height,display:c.display,visibility:c.visibility,
+                opacity:c.opacity,contentVisibility:c.contentVisibility,contain:c.contain});
+              if(p===section)break;
+            }
+            return nodes;
+          })()
         };
       })(),
       horizontalOverflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-
@@ -130,6 +141,7 @@ async function runCase(browser,spec){
   });
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  let firstState=null;
   const url=new URL(ORIGIN);
   url.searchParams.set('archive',spec.archive);
   url.searchParams.set('commerce-visibility-check','r2211');
@@ -161,12 +173,31 @@ async function runCase(browser,spec){
       }));
       await page.waitForTimeout(650);
     }
-    await page.waitForFunction(()=>{
+    // R2667: wait for the real, active legal notice, not just its fetch state.
+    // Keep the 15 s deadline, the original strict final assertions and all
+    // checkout actionability checks. No forced visibility or DOM mutation.
+    await page.waitForFunction(({cinematic})=>{
       const node=document.getElementById('formatx-sales-readiness');
-      return node&&node.dataset.fxSalesState!=='checking'&&
-        node.dataset.fxSalesState!=='undefined';
-    },null,{timeout:15000});
+      if(!node||!['blocked','ready'].includes(node.dataset.fxSalesState)||
+         node.textContent.trim().length<=28||node.getAttribute('role')!=='status')return false;
+      const section=node.closest('#pricing');
+      if(section?.dataset.fxExpanded!=='true'||section.dataset.fxCommerceVisible!=='true')return false;
+      if(cinematic&&(document.documentElement.dataset.fxArchiveCinema!=='active'||
+        section.dataset.fxCinemaHostActive!=='true'||
+        !node.closest('.fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]')))return false;
+      const box=node.getBoundingClientRect();
+      if(box.width<20||box.height<16)return false;
+      for(let p=node;p;p=p.parentElement){
+        const style=getComputedStyle(p);
+        if(style.display==='none'||style.visibility==='hidden'||
+           Number(style.opacity||'1')<.02||style.contentVisibility==='hidden')return false;
+      }
+      return true;
+    },{cinematic:spec.archive==='1'},{timeout:15000});
     const state=await observe(page);
+    // Persist the original failing snapshot rather than replacing it with
+    // a later successful measurement in the catch block.
+    firstState=state;
     assert(['blocked','ready'].includes(state.salesStatus.state)&&
       state.salesStatus.visible&&state.salesStatus.text.length>28&&
       state.salesStatus.liveRole==='status',
@@ -210,7 +241,9 @@ async function runCase(browser,spec){
     const state=await observe(page).catch(()=>({}));
     await page.screenshot({path:path.join(OUTPUT,spec.name+'-FAIL.jpg'),type:'jpeg',
       quality:72,timeout:8000}).catch(()=>{});
-    console.error('COMMERCE_VISIBLE_FAIL '+spec.name+' '+JSON.stringify(state));
+    const diagnostic={initial:firstState,recheck:state,errors};
+    fs.writeFileSync(path.join(OUTPUT,spec.name+'-FAIL.json'),JSON.stringify(diagnostic,null,2)+'\n');
+    console.error('COMMERCE_VISIBLE_FAIL '+spec.name+' '+JSON.stringify(diagnostic));
     throw e;
   }finally{await context.close();}
 }

@@ -474,3 +474,6 @@ release_r2665_scope=Reuse unpublished discovery records, skip unchanged HUD text
 
 release_r2666=20261208-r2666-reference-node-reuse
 release_r2666_scope=Consume static topbar/heading/proof NodeLists directly, keep canonical priority and duplicate removal order, reuse proof child queries without replacing partial existing content. Exact R2510 and new frozen baseline regressions pass; no inline CSP or visual changes. Real browser improvement remains unverified.
+
+release_r2667=20261208-r2667-sales-visibility
+release_r2667_scope=Keep original legal sales status and its active licensing explanatory grid cell out of reveal containment; preserve legal sales lock and inactive folios. Wait for actual verified readable state with unchanged 15s deadline, retain strict visibility and checkout checks, record first failing snapshot and ancestor diagnostics. 18 simulated readiness cases pass; real browser validation pending.
