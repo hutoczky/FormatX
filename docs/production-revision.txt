@@ -438,3 +438,6 @@ release_r2653_scope=Reuse the already formatted telemetry string in twelve nativ
 
 release_r2654=20261208-r2654-program-uniform-validation
 release_r2654_scope=Repair legacy R2356 isolated-method test extraction after R2652 added vector2. Retain all original scalar and vector3 assertions and add vec2 isolated-program regression. No production runtime or quality gate changes beyond the already committed R2653 telemetry optimization.
+
+release_r2655=20261208-r2655-desktop-studio-material
+release_r2655_scope=Improve the existing unconstrained physical desktop WebGL2 material with restrained grazing optical coat and filtered anisotropic titanium/inlay reflections. Reuse absolute axes and tangent selection. Keep the existing desktop admission, mobile/software/audit shader output, vertex shader, mesh, draw topology, resolution and cadence policy. Add exhaustive source profile parity and real WebGL2 A/B material proof using frozen geometry. Physical GPU visual quality and performance remain unverified.

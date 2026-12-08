@@ -510,6 +510,77 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   console.log(`PASS ${name}:`, JSON.stringify(state));
 }
 
+
+// R2655: compile and draw both actual desktop material templates in an
+// isolated WebGL2 context. The fixture uses identical frozen full-detail
+// geometry and uniforms, so the comparison isolates the fragment material.
+// SwiftShader proves compilation and pixel differences, not physical GPU FPS.
+const studioMaterial=require('./fixtures/mag-studio-r2655.cjs');
+async function verifyDesktopStudioMaterial(browser){
+ const source=fs.readFileSync(path.resolve(__dirname,'../../docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'),'utf8');
+ const p={webgl2:true,mobile:false,softwareRenderer:false,constrained:false,auditMode:false};
+ const vertex=studioMaterial.shader(source,'vertexSource',p);
+ const before=studioMaterial.shader(studioMaterial.baseline(source),'constrainedFragmentSource',p);
+ const after=studioMaterial.shader(source,'constrainedFragmentSource',p);
+ const context=await browser.newContext({viewport:{width:640,height:640}});
+ try{
+  const page=await context.newPage();
+  const render=new Function('return function(payload){const reference=('+frozenGeometry.toString()+');'+
+   `const geometry=reference(false,false,false,false,(v,a,b)=>Math.max(a,Math.min(b,v)))(false);
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:true});
+   if(!gl)throw Error('Studio WebGL2 unavailable');
+   const names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
+   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+   const buffers=geometry.arrays.map((data,i)=>{
+    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,geometry.sizes[i],gl.FLOAT,false,0,0);return buffer;
+   });
+   const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
+   const vs=compile(gl.VERTEX_SHADER,payload.vertex);
+   const draw=fragment=>{
+    const fs=compile(gl.FRAGMENT_SHADER,fragment),program=gl.createProgram();
+    gl.attachShader(program,vs);gl.attachShader(program,fs);
+    names.forEach((name,i)=>gl.bindAttribLocation(program,i,name));
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);gl.viewport(0,0,512,512);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+    gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(const [name,value] of Object.entries({uTime:1.2,uEnergy:.43,uBreath:.12,uLayer:0,uMorph:0,uAspect:1,uSiteProgress:0,uSurfacePulse:-1})){
+     gl.uniform1f(gl.getUniformLocation(program,name),value);
+    }
+    gl.uniform2f(gl.getUniformLocation(program,'uPointer'),0,0);
+    gl.uniform3f(gl.getUniformLocation(program,'uRotation'),-.07,-.32,.008);
+    gl.drawArrays(gl.TRIANGLES,0,geometry.count);
+    const pixels=new Uint8Array(512*512*4);gl.readPixels(0,0,512,512,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    const error=gl.getError();if(error!==gl.NO_ERROR)throw Error('Studio GL error '+error);
+    const png=canvas.toDataURL('image/png').split(',')[1];
+    gl.deleteProgram(program);gl.deleteShader(fs);return {pixels,png};
+   };
+   const a=draw(payload.before),b=draw(payload.after);
+   let changedPixels=0,coveredPixels=0,alphaMismatches=0,maxDelta=0,sum=0;
+   for(let i=0;i<a.pixels.length;i+=4){
+    if(a.pixels[i+3])coveredPixels++;
+    if(a.pixels[i+3]!==b.pixels[i+3])alphaMismatches++;
+    let changed=false;
+    for(let k=0;k<3;k++){const d=Math.abs(a.pixels[i+k]-b.pixels[i+k]);if(d)changed=true;maxDelta=Math.max(maxDelta,d);sum+=d;}
+    if(changed)changedPixels++;
+   }
+   gl.deleteShader(vs);gl.deleteVertexArray(vao);for(const buffer of buffers)gl.deleteBuffer(buffer);
+   return {vertexCount:geometry.count,coveredPixels,changedPixels,alphaMismatches,maxDelta,meanDelta:sum/(512*512*3),beforePng:a.png,afterPng:b.png};
+   }`)();
+  const result=await page.evaluate(render,{vertex,before,after});
+  assert.ok(result.coveredPixels>1000,'Studio proof is empty');
+  assert.ok(result.changedPixels>0,'Desktop material has no visible pixel effect');
+  assert.equal(result.alphaMismatches,0,'Desktop silhouette coverage changed');
+  fs.writeFileSync(path.join(output,'r2655-desktop-material-before.png'),Buffer.from(result.beforePng,'base64'));
+  fs.writeFileSync(path.join(output,'r2655-desktop-material-after.png'),Buffer.from(result.afterPng,'base64'));
+  const {beforePng,afterPng,...report}=result;
+  console.log('R2655_DESKTOP_STUDIO_AB '+JSON.stringify(report));
+ }finally{await context.close();}
+}
+
 (async () => {
   const browser = await chromium.launch({
     headless: true,
@@ -519,6 +590,7 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     await verify(browser, 'desktop-1440', { width: 1440, height: 960 }, false, 1);
     await verify(browser, 'mobile-390', { width: 390, height: 844 }, true, 2);
     await verify(browser, 'mobile-430', { width: 430, height: 932 }, true, 2);
+    await verifyDesktopStudioMaterial(browser);
   } finally {
     await browser.close();
   }

@@ -2016,6 +2016,11 @@
         float opticCoating=cos(opticPhase)*opticDetailVisibility*
           smoothstep(.20,.39,od)*(1.0-smoothstep(.64,.82,od))*front;
         c+=vec3(.07,.17,.18)*opticCoating*(.045+.065*softboxB);
+        // R2655: neutral grazing coat and a second restrained optical lobe.
+        // Reuse the already band-limited coating, seat and studio samples.
+        float studioCoatEdge=seatAnnulus*coatF*(.65*softboxB+.35*softboxC);
+        c+=vec3(.32,.54,.60)*studioCoatEdge*.10;
+        c+=vec3(.22,.37,.40)*opticCoating*(.030+.060*softboxC);
         `:''}
         /* R2200: the same biological cyan/coral nucleus stays alive inside
            the recessed MAG iris after the titanium arms finish seating.
@@ -2063,19 +2068,26 @@
         // R2329: restrained, spatially filtered machining detail. Native
         // WebGL2 desktop only; no texture allocation, pass or geometry overlap.
         ${webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode?`
-        float machiningPhase=(min(abs(vLocal.x),abs(vLocal.y))*196.0+
-          max(abs(vLocal.x),abs(vLocal.y))*14.0+vLocal.z*9.0);
+        // R2655: reuse the same absolute axes for phase and tangent.
+        vec2 machiningAbs=abs(vLocal.xy);
+        float machiningPhase=(min(machiningAbs.x,machiningAbs.y)*196.0+
+          max(machiningAbs.x,machiningAbs.y)*14.0+vLocal.z*9.0);
         float machiningFootprint=fwidth(machiningPhase);
         float machiningVisibility=1.0-smoothstep(.55,2.4,machiningFootprint);
         float machiningMicro=cos(machiningPhase)*machiningVisibility;
-        vec3 machiningTangent=normalize(vec3(abs(vLocal.x)>abs(vLocal.y)?1.0:0.0,
-          abs(vLocal.x)>abs(vLocal.y)?0.0:1.0,.12));
+        bool machiningAlongX=machiningAbs.x>machiningAbs.y;
+        vec3 machiningTangent=normalize(vec3(machiningAlongX?1.0:0.0,
+          machiningAlongX?0.0:1.0,.12));
         float machiningAniso=1.0-abs(dot(metalHalfKey,machiningTangent));
         float machiningHighlight=machiningAniso*machiningAniso*
           (.28*metalSpec+.45*softboxB+.15*satinShoulder);
         titanium+=vec3(.17,.20,.21)*machiningHighlight;
         machinedSilver+=vec3(.22,.25,.25)*machiningMicro*
           (.035+.075*machiningHighlight);
+        // R2655: a spatially filtered directional titanium/inlay highlight.
+        float studioBrushedSpec=machiningHighlight*machiningVisibility;
+        titanium+=vec3(.20,.24,.25)*studioBrushedSpec*.18;
+        machinedSilver+=vec3(.42,.49,.50)*studioBrushedSpec*.20;
         `:''}
         // R2424: separate satin titanium, polished inlay and recessed metal
         // with existing studio-light samples. No additional pass or texture.
