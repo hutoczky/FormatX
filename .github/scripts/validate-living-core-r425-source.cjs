@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1866,3 +1866,23 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.ok(totalNew<totalOld);
  console.log('R2653 telemetry exact value reuse: PASS '+JSON.stringify({blocks:blocks.length,cases:blocks.length*200,oldCount:totalOld,newCount:totalNew,identicalWrites:updates}));
  }
+
+// R2656: compare the full seven geometry streams with the previous exact arithmetic.
+{
+ const changes=[["    // R2637: identical latitude-dependent organic terms across a row.","    // R2656: body and armour share the exact mesh-invariant exponent.\n    const shapeExponent=mobile?.78:.61,radialExponent=1/shapeExponent;\n    // R2637: identical latitude-dependent organic terms across a row."],["      const exponent=mobile?.78:.61;\n      let yTerm,yNormal;","      const exponent=shapeExponent;\n      let yTerm,yNormal;"],["Math.pow(Math.max(.0001,terms),1/exponent)","Math.pow(Math.max(.0001,terms),radialExponent)"],["    const magSkinZ=(x,y)=>{\n      const exponent=mobile?.78:.61;","    const magSkinZ=(x,y)=>{\n      const exponent=shapeExponent;"],["return axisZ*Math.pow(remaining,1/exponent);","return axisZ*Math.pow(remaining,radialExponent);"]];
+ let baseline=renderer;
+ for(const [old,current] of changes){assert.equal(baseline.split(current).length,2);baseline=baseline.replace(current,old);}
+ const build=s=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',s.slice(s.indexOf('  function normalize(vector)'),s.indexOf('  function boot(attempt=0)'))+'return buildOrganismGeometry;');
+ const before=build(baseline),after=build(renderer);
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false],[true,false,false,false,true],[false,false,false,false,true]];
+ let bytes=0,vertices=0;
+ for(const p of profiles){
+  const args=[...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v))];
+  const a=before(...args)(p[4]),b=after(...args)(p[4]);
+  for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a[k],b[k]);
+  assert.deepEqual(a.sizes,b.sizes);assert.equal(a.arrays.length,7);assert.equal(b.arrays.length,7);
+  for(let i=0;i<7;i++){const x=new Uint32Array(a.arrays[i].buffer),y=new Uint32Array(b.arrays[i].buffer);assert.equal(x.length,y.length);for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2656 geometry bit mismatch '+p+' '+i+' '+j);bytes+=x.byteLength;}
+  vertices+=b.count;
+ }
+ console.log('R2656 invariant exponent reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes}));
+}

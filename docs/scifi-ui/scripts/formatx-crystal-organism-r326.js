@@ -337,6 +337,8 @@
       return value - Math.floor(value);
     }
 
+    // R2656: body and armour share the exact mesh-invariant exponent.
+    const shapeExponent=mobile?.78:.61,radialExponent=1/shapeExponent;
     // R2637: identical latitude-dependent organic terms across a row.
     let organicPhi=NaN,organicPoleFade,organicPhase4,organicPhase7;
     // R2567: reuse the exact vertical field and normal ratio within each integer latitude row.
@@ -381,7 +383,7 @@
       const axisZ=mobile
         ? (direction[2]>=0?.64:.43)
         : (direction[2]>=0?.49:.34);
-      const exponent=mobile?.78:.61;
+      const exponent=shapeExponent;
       let yTerm,yNormal;
       if(Number.isInteger(latitudeIndex)){
         if(rowYIndex!==latitudeIndex){
@@ -401,7 +403,7 @@
         Math.pow(Math.abs(xNormal),exponent)+
         yTerm+
         Math.pow(Math.abs(zNormal),exponent);
-      const radial=1/Math.pow(Math.max(.0001,terms),1/exponent);
+      const radial=1/Math.pow(Math.max(.0001,terms),radialExponent);
       if(organicPhi!==phi){
         organicPhi=phi;
         organicPoleFade=sinPhi*sinPhi;
@@ -687,14 +689,14 @@
        pepper-speckle/z-fighting on the R2140 visual proof. All armour still
        shares the original R326 draw call. */
     const magSkinZ=(x,y)=>{
-      const exponent=mobile?.78:.61;
+      const exponent=shapeExponent;
       const axisX=mobile?(x>=0?.88:.86):(x>=0?1.02:.98);
       const axisY=mobile?(y>=0?1.09:.97):(y>=0?1.18:1.06);
       const axisZ=mobile?.64:.49;
       const remaining=Math.max(0,1-
         Math.pow(Math.abs(x)/axisX,exponent)-
         Math.pow(Math.abs(y)/axisY,exponent));
-      return axisZ*Math.pow(remaining,1/exponent);
+      return axisZ*Math.pow(remaining,radialExponent);
     };
     // R2178: the retired eight raised titanium winglets are deliberately
     // NOT built. They overlapped the R2153 four continuous arm hulls in 3D,

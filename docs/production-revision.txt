@@ -441,3 +441,6 @@ release_r2654_scope=Repair legacy R2356 isolated-method test extraction after R2
 
 release_r2655=20261208-r2655-desktop-studio-material
 release_r2655_scope=Improve the existing unconstrained physical desktop WebGL2 material with restrained grazing optical coat and filtered anisotropic titanium/inlay reflections. Reuse absolute axes and tangent selection. Keep the existing desktop admission, mobile/software/audit shader output, vertex shader, mesh, draw topology, resolution and cadence policy. Add exhaustive source profile parity and real WebGL2 A/B material proof using frozen geometry. Physical GPU visual quality and performance remain unverified.
+
+release_r2656=20261208-r2656-mesh-exponent-reuse
+release_r2656_scope=Reuse the exact invariant shape exponent and reciprocal in the MAG body and armoured skin mesh calculations. Preserve the full R2655 shader and all seven float32 streams. Add exact ten-profile regression and refresh the canonical renderer asset chain. Actual browser timing and Lighthouse improvement remain subject to CI.
