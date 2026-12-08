@@ -462,3 +462,6 @@ release_r2661_scope=Bounded exact Intl price string reuse per formatter; preserv
 
 release_r2662=20261208-r2662-desktop-warmup-payment-lane
 release_r2662_scope=Start concealed desktop native MAG warmup at 5s through one-shot independent timer and RAF latch; keep 10s film, mobile policy, reveal and fail-open timing. Constrain active licensing payment grid and sales notice to folio width, add browser containment assertion and handoff diagnostics. Real browser and release results remain pending.
+
+release_r2663=20261208-r2663-exact-intro-csp
+release_r2663_scope=Authorize the independently verified exact R2662 parser bootstrap SHA-256 in HTML and Worker meta/header policies, retain prior hash for rolling delivery, no unsafe-inline or policy relaxation. All inline script/style hashes and canonical CSS equality checked before commit.
