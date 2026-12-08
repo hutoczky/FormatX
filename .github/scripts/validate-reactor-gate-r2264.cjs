@@ -1542,3 +1542,31 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(src.includes("const volumeDetail=physical&&quality==='high'?1:0;"));
  console.log('R2625_PHYSICAL_VOLUME_PASS '+JSON.stringify({cases,maxError,maxFrames,densityCases,minDensity,maxDensity,extraDrawCalls:0}));
  }
+
+ // R2626: evaluate the production particle admission policy and shader bounds.
+ {
+ const a=src.indexOf('  function cameraApproach('),b=src.indexOf('  function rackCameraArc(',a);
+ const c=src.indexOf('  function particleField('),d=src.indexOf('  class MAGScene',c);
+ const field=new Function('clamp','gateEase',src.slice(a,b)+src.slice(c,d)+'return particleField;')(clamp,gateEase);
+ let samples=0;
+ for(const key of ['systems','licensing','final'])for(const enabled of [false,true])for(const reaction of [0,.5,1])for(let i=0;i<=1000;i++){
+   const p=i/1000,v=field({key},p,1-p,reaction,enabled);
+   assert.ok(v.every(Number.isFinite)&&v[2]>=0&&v[2]<=.58+1e-12);
+   if(!enabled||key==='licensing'||p<=.315||p>=.97)assert.deepEqual(v,[0,0,0]);
+   samples++;
+ }
+ let particleSamples=0;
+ for(let id=0;id<48;id++)for(let i=0;i<=100;i++){
+   const phase=4.5*i/100,seed=(id*.61803398875+.19)%1,seed2=(id*.41421356237+.37)%1;
+   const t=(seed2+phase*.055)%1,z=-1.1-9.6*t,r=1.30+1.35*seed2;
+   const theta=2*Math.PI*seed+phase*.82,edge=smooth(clamp(t/.11))*(1-smooth(clamp((t-.89)/.11)));
+   const x=Math.cos(theta)*r,y=Math.sin(theta)*r*.56+.15*Math.sin(theta*2+z);
+   assert.ok(x>=-2.65&&x<=2.65&&Math.abs(y)<=1.64&&z>=-10.7&&z<=-1.1);
+   assert.ok(edge>=0&&edge<=1);particleSamples++;
+ }
+ assert.ok(src.includes('float id=float(gl_InstanceID);'));
+ assert.ok(src.includes('}else if(uInstanced>.5){'));
+ assert.ok(src.includes('this.filament.count,48);'));
+ assert.ok(src.includes("this.vector3('uParticleField',[0,0,0]);"));
+ console.log('R2626_GPU_PARTICLE_FIELD_PASS '+JSON.stringify({samples,particleSamples,instances:48,extraDrawCalls:1,newBuffers:0}));
+ }

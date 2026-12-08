@@ -1791,3 +1791,24 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
  }
  html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 img{height:auto;object-fit:contain}
 }
+
+/* R2626: the legacy decorative particle footer is not part of the native
+   archive. It is aria-hidden and may be wider than the mobile reading lane.
+   Retain all original release links and the non-cinematic fallback. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #resources .fx-archive-cinema-folio-r2030 .particle-footer{
+   display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+}
+@media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #resources .fx-archive-cinema-folio-r2030 .release-layout{
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #resources .fx-archive-cinema-folio-r2030 .release-layout > *{
+   min-width:0!important;max-width:100%!important;width:auto!important;
+   box-sizing:border-box!important;overflow-wrap:anywhere!important;
+ }
+}

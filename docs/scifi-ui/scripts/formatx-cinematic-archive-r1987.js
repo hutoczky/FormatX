@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1803,6 +1803,13 @@
       clear(){center=phase=detail=batches=projector=null;}
     };
   }
+  // Finite optical envelope: no particles at chapter joins or over checkout.
+  function particleField(scene,p,travel,signal,enabled){
+    if(!enabled||scene.key==='licensing')return [0,0,0];
+    const weight=cameraApproach(p);
+    if(weight<=0)return [0,0,0];
+    return [p*3+clamp(travel)*1.5,clamp(signal),weight*.58];
+  }
   class MAGScene {
     constructor(gl){
       this.gl=gl;
@@ -1812,7 +1819,8 @@
       const allocated=[];
       const allocate=data=>{const mesh=this.buffer(data);allocated.push(mesh);return mesh;};
       this.program=null;
-      this.physicalCamera=new PhysicalCameraRig();
+      // Construct only when a real frame needs a camera; GPU allocation is independent.
+      this.physicalCamera=null;
       try{
         this.program=this.programFor(gl);
         this.box=allocate(cubeGeometry());
@@ -1827,7 +1835,7 @@
         // R2508: no hologram allocation until the first actual rotor draw.
         this.hologramGeometry=null;
         this.uniform={};
-        for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uVolumeDetail','uTypeTransfer','uSourcePanelOpacity','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
+        for(const name of ['uOffset','uScale','uColor','uCamera','uRotation','uTilt','uBend','uOpacity','uPanel','uFiber','uAspect','uMobile','uShadow','uReactorRingScale','uReactorRingVisibility','uReactorAxisX','uReactorAxisY','uReactorOpening','uArchiveCameraAngles','uRoomEnergy','uRoomCoreState','uVolumeDetail','uParticleField','uTypeTransfer','uSourcePanelOpacity','uInstanced','uFilamentPositions[0]','uFilamentTransforms[0]']){
           this.uniform[name]=gl.getUniformLocation(this.program,name);
         }
         // R2355: immutable per-mesh VAOs; R2552: one rollback owner for
@@ -1887,6 +1895,7 @@ uniform vec3 uOffset,uScale,uCamera,uArchiveCameraAngles;
 uniform vec2 uRoomCoreState;
 uniform vec3 uReactorRingScale,uReactorRingVisibility,uReactorAxisX,uReactorAxisY,uReactorOpening;
 uniform float uRotation,uTilt,uBend,uAspect,uMobile,uInstanced;
+uniform vec3 uParticleField;
 uniform vec4 uFilamentPositions[18],uFilamentTransforms[18];
 flat out float vInstanceOpacity;
 out vec3 vNormal;out vec2 vUv;out float vViewDistance;out float vReactorVisibility;out float vReactorLight;out vec3 vReactorView;out vec3 vMaterialPosition;
@@ -1903,7 +1912,25 @@ void main(){
  vec3 instanceOffset=uOffset;
  float instanceRotation=uRotation,instanceTilt=uTilt;
  vInstanceOpacity=1.0;
- if(uInstanced>.5){
+ if(uParticleField.z>0.0){
+   // R2626: GPU-evaluated, deterministic particles in physical world space.
+   // No CPU instance arrays or extra vertex buffer. Reuse closed tube mesh.
+   float id=float(gl_InstanceID);
+   float seed=fract(id*.61803398875+.19);
+   float seed2=fract(id*.41421356237+.37);
+   float theta=6.28318530718*seed+uParticleField.x*.82;
+   float z=-1.1-9.6*fract(seed2+uParticleField.x*.055);
+   float radius=1.30+1.35*seed2;
+   float size=.012+.015*seed;
+   p=aPosition*vec3(size,size,.035+.045*seed);
+   instanceOffset=vec3(cos(theta)*radius,sin(theta)*radius*.56+.15*sin(theta*2.0+z),z);
+   instanceRotation=theta*.45;
+   instanceTilt=.35*sin(theta);
+   // Continuous fade at wrap boundaries; particles cannot pop at the ends.
+   float depthPhase=fract(seed2+uParticleField.x*.055);
+   float edgeFade=smoothstep(0.0,.11,depthPhase)*(1.0-smoothstep(.89,1.0,depthPhase));
+   vInstanceOpacity=uParticleField.z*edgeFade*(.32+.68*seed)*(1.0+.18*uParticleField.y);
+ }else if(uInstanced>.5){
    vec4 position=uFilamentPositions[gl_InstanceID],transform=uFilamentTransforms[gl_InstanceID];
    p=aPosition*vec3(transform.x,transform.x,transform.y);
    instanceOffset=position.xyz;instanceRotation=transform.z;instanceTilt=transform.w;
@@ -2014,7 +2041,7 @@ void main(){
       const frag=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec2 vUv;in float vViewDistance;in float vReactorVisibility;in float vReactorLight;in vec3 vReactorView;in vec3 vMaterialPosition;
-uniform vec3 uColor,uCamera,uOffset;uniform vec2 uRoomEnergy,uRoomCoreState,uTypeTransfer;uniform float uOpacity,uPanel,uFiber,uShadow,uMobile,uSourcePanelOpacity,uVolumeDetail;
+uniform vec3 uColor,uCamera,uOffset,uParticleField;uniform vec2 uRoomEnergy,uRoomCoreState,uTypeTransfer;uniform float uOpacity,uPanel,uFiber,uShadow,uMobile,uSourcePanelOpacity,uVolumeDetail;
 flat in float vInstanceOpacity;
 out vec4 outColor;
 // R2296: integrate finite illuminated fog volumes along the camera ray.
@@ -2048,6 +2075,13 @@ float roomVolumeLength(vec3 origin,vec3 ray,vec3 center,vec3 invRadius){
   return path*density*.25;
 }
 void main(){
+ if(uParticleField.z>0.0){
+   // Emissive physical particle, depth-tested by the existing MAG context.
+   float rim=1.0-abs(dot(normalize(vNormal+vec3(.0001)),normalize(vReactorView+vec3(.0001))));
+   vec3 tint=mix(vec3(.25,.68,.91),vec3(.80,.96,1.0),.35+.40*rim);
+   outColor=vec4(tint,clamp(vInstanceOpacity*(.70+.30*rim),0.0,1.0));
+   return;
+ }
  if(uShadow>.5){
    // Soft analytical contact penumbra underneath the moving archive drawer.
    // No second depth buffer, post-process or fake bloom. Cost: one shared
@@ -2428,6 +2462,7 @@ void main(){
       const travel=current.travel||0;
       const targetCamera=CameraDirector.forScene(scene,pro,travel);
       const physical=!mobile()&&!softwareMagRenderer()&&!reduced.matches&&root.dataset.fxReferenceMotionPaused!=='true';
+      if(!this.physicalCamera)this.physicalCamera=new PhysicalCameraRig();
       const cam=this.physicalCamera.sample(targetCamera,frame.now,physical);
       syncRackProjection(scene,cam,frame.aspect);
       const limitedTransit=mobile()&&softwareMagRenderer();
@@ -2449,6 +2484,7 @@ void main(){
       this.vectorWrites=0;this.vectorSkips=0;
       // Camera is identical for every primitive in this scene frame.
       this.vector3('uCamera',cam);
+      this.vector3('uParticleField',[0,0,0]);
       gl.uniform2f(this.uniform.uTypeTransfer,0,0);
       this.scalar('uSourcePanelOpacity',1);
       const orientation=passageOrientation(scene,pro,mobile());
@@ -2723,6 +2759,15 @@ void main(){
         setData(root,'fxArchiveTypeTransferR2308','0.000,0.000');
         setData(root,'fxArchiveAssemblyR2309','1.000,1.000,0.000,0.000');
       }
+      // R2626: one extra instanced draw on hardware high tier only.
+      // Scroll phase is reversible; no autonomous simulation or RAF owner.
+      const field=particleField(scene,pro,travel,signal,physical&&quality==='high'&&typeof gl.drawArraysInstanced==='function');
+      if(field[2]>0){
+        this.vector3('uParticleField',field);
+        this.mesh(this.filament,[0,0,0],[1,1,1],hue,0,1,0,cam,true,0,false,this.filament.count,48);
+        this.vector3('uParticleField',[0,0,0]);
+      }
+      setData(root,'fxArchiveGpuParticlesR2626',field[2]>0?'48':'0');
       root.dataset.fxArchiveFilamentCount=String(filamentCount);
       setData(root,'fxArchiveFilamentGeometryR2336',filamentCount?'radial-optical-conduits':'clear');
       gl.bindVertexArray(null);

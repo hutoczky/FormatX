@@ -384,10 +384,14 @@ async function evaluate(viewport,isMobile,browser){
           return {owner:!!button,position:button?getComputedStyle(button).position:null,
             markerPosition:marker?getComputedStyle(marker).position:null,
             nonoverlap:!!a&&!!b&&a.bottom<=b.top+1,
-            width:panel?.clientWidth||0,scrollWidth:panel?.scrollWidth||0};
+            width:panel?.clientWidth||0,scrollWidth:panel?.scrollWidth||0,
+            overflowNodes:panel?Array.from(panel.querySelectorAll('*')).filter(n=>{
+              const r=n.getBoundingClientRect(),p=panel.getBoundingClientRect();
+              return r.width>0&&r.right>p.right+1&&getComputedStyle(n).display!=='none';
+            }).slice(0,12).map(n=>({tag:n.tagName,id:n.id,cls:String(n.className).slice(0,90),width:Math.round(n.getBoundingClientRect().width)})):[]};
         });
         assert.ok(hud.owner&&hud.position==='static'&&hud.markerPosition==='static'&&hud.nonoverlap&&hud.scrollWidth<=hud.width+2,
-          'R2624 mobile HUD must remain readable and stacked: '+JSON.stringify(hud));
+          'R2624 mobile HUD must remain readable and stacked: '+JSON.stringify({scene:scene.key,...hud}));
       }
       if(passed===0){
         const hotspot=page.locator('.fx-mag-scene-hotspot-r2602:not([hidden])');
