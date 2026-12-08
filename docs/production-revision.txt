@@ -390,3 +390,6 @@ release_r2634_scope=Synchronize remaining R2035 anti-banding validator with actu
 
 release_r2635=20261208-r2635-deferred-cinematic-layout
 release_r2635_scope=Remove one eager document scrollHeight read before deferred R536 boot; preserve exact boot/refresh geometry. Skip unchanged scene anatomy and pointer dataset writes. Add targeted deferred startup and scene identity regression. Native MAG, CSS, animation equations, payment and performance gates unchanged. Actual timing improvement requires measured evidence.
+
+release_r2636=20261208-r2636-archive-discovery-reuse
+release_r2636_scope=Reuse the exact current node set for ResizeObserver reconciliation, avoid repeated folio arrays, and write distinct-folio telemetry only on change. Preserve discovery ordering, scene identity, native content, WebGL rendering, payment and acceptance gates. Measured Lighthouse improvement remains unverified.

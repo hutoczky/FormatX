@@ -213,3 +213,32 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  retire([oldNode,live],[{node:live}]);assert.equal(writes,1);
  console.log('R2562 native folio rebind: PASS '+first.oldQueries+' -> '+first.newQueries+' panel queries, replacement and detached nodes, stale attribute cleanup');
 }
+
+
+/* R2636 — rediscovery shares its already calculated current-node set with
+   observer reconciliation; it must not iterate scene records again. */
+{
+ const start=s.indexOf('  function syncSceneObservation('),end=s.indexOf('  function discover(',start);
+ const sync=new Function(s.slice(start,end)+'return syncSceneObservation;')();
+ const live=new Set(),seen=new Set();let adds=0,removes=0,maps=0;
+ const observer={observe(n){live.add(n);adds++;},unobserve(n){live.delete(n);removes++;}};
+ const nodes=Array.from({length:8},()=>({}));
+ const list={map(fn){maps++;return nodes.map(node=>fn({node}));}};
+ const set=new Set(nodes);
+ for(let i=0;i<1000;i++)sync(observer,seen,list,set);
+ assert.equal(maps,0);assert.equal(adds,8);assert.equal(removes,0);
+ const replacement={},next=new Set([...nodes.slice(1),replacement]);
+ sync(observer,seen,list,next);assert.equal(adds,9);assert.equal(removes,1);
+ assert.deepEqual(seen,next);assert.deepEqual(live,next);
+ sync(observer,seen,list,new Set());assert.equal(removes,9);assert.equal(seen.size,0);
+ const before=s.indexOf('    const distinctFolios=new Set();'),after=s.indexOf('\n  }',before);
+ assert.ok(before>=0&&after>before);
+ const publish=new Function('scenes','root','setData',s.slice(before,after));
+ let writes=0;const root={dataset:{}},a={},b={};
+ const data=(node,key,value)=>{if(node.dataset[key]!==value){node.dataset[key]=value;writes++;}};
+ const scenes=[{cinemaPanel:a},{cinemaPanel:b},{cinemaPanel:a},{cinemaPanel:null}];
+ for(let i=0;i<1000;i++)publish(scenes,root,data);
+ assert.equal(root.dataset.fxArchiveDistinctFolios,'2');assert.equal(writes,1);
+ publish([{cinemaPanel:a}],root,data);assert.equal(root.dataset.fxArchiveDistinctFolios,'1');assert.equal(writes,2);
+ console.log('R2636 discovery reuse: PASS 1000 reconciliations, replacement/removal, folio identity and idempotent telemetry');
+}
