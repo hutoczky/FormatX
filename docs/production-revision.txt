@@ -411,3 +411,6 @@ release_r2641_scope=Allocate and upload only attributes reported active by the a
 
 release_r2642=20261208-r2642-transfer-task-reuse
 release_r2642_scope=Release inactive linked vertex streams in the adjacent active upload task, retaining one active transfer per task and isolated cancellable commit. Publish actual uploaded and skipped stream byte counts only after successful upload. Preserve all original CPU geometry, shaders, active buffer contents and visual quality. Browser timing verification remains required.
+
+release_r2644=20261208-r2644-shared-style-snapshot
+release_r2644_scope=Reuse the fresh post-paint deferred stylesheet snapshot for error listener registration and activation; inspect eligibility once per link per recovery tick. Preserve exact cascade order, media transitions, bounded CSS recovery, late-inserted links, explicit errors and all visual assets. No quality gate changes.

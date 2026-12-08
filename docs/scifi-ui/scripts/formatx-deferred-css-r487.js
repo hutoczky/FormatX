@@ -25,8 +25,9 @@
     );
     link.dataset.fxCssRecoveryReasonR2054 = reason;
   }
-  function observeStyleLinks() {
-    for (const link of document.querySelectorAll('link[data-fx-r487-deferred-style]')) {
+  // R2644: share the fresh activation snapshot with listener registration.
+  function observeStyleLinks(links=document.querySelectorAll('link[data-fx-r487-deferred-style]')) {
+    for (const link of links) {
       if (!(link instanceof HTMLLinkElement) || observedStyles.has(link)) continue;
       observedStyles.add(link);
       link.addEventListener('error', () => recoverStyle(link, 'stylesheet-load-error'));
@@ -49,8 +50,8 @@
     observer = null;
     document.removeEventListener('visibilitychange', onVisibility);
 
-    observeStyleLinks();
     const links = Array.from(document.querySelectorAll('link[data-fx-r487-deferred-style]'));
+    observeStyleLinks(links);
     let activatedCount = 0;
     let auditSkippedCount = 0;
     for (const link of links) {
@@ -82,11 +83,20 @@
       const mediaMatches = new Map();
       let unresolved = false;
       for (const link of links) {
+        // One sheet/connection/retry eligibility check per inspection.
+        if (!needsInspection(link)) {
+          completedWithoutSheet.delete(link);
+          continue;
+        }
         const media = link.media || 'all';
-        if (needsInspection(link) && media !== 'print' && media !== 'not all' && !mediaMatches.has(media)) {
+        if (media === 'print' || media === 'not all') {
+          completedWithoutSheet.delete(link);
+          continue;
+        }
+        if (!mediaMatches.has(media)) {
           mediaMatches.set(media, typeof window.matchMedia !== 'function' || window.matchMedia(media).matches);
         }
-        if (!needsInspection(link) || !mediaMatches.get(media)) {
+        if (!mediaMatches.get(media)) {
           completedWithoutSheet.delete(link);
           continue;
         }
