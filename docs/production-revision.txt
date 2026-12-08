@@ -477,3 +477,6 @@ release_r2666_scope=Consume static topbar/heading/proof NodeLists directly, keep
 
 release_r2667=20261208-r2667-sales-visibility
 release_r2667_scope=Keep original legal sales status and its active licensing explanatory grid cell out of reveal containment; preserve legal sales lock and inactive folios. Wait for actual verified readable state with unchanged 15s deadline, retain strict visibility and checkout checks, record first failing snapshot and ancestor diagnostics. 18 simulated readiness cases pass; real browser validation pending.
+
+release_r2668=20261208-r2668-lazy-historical-shaders
+release_r2668_scope=Do not eagerly construct two historical unused fragment shader templates during native MAG boot. Keep historical sources callable for inspection, preserve exact active vertex/fragment GLSL in all 32 profiles, R2329 optical proof and R2655 studio parity, unchanged inline CSP. No measured browser speedup asserted.

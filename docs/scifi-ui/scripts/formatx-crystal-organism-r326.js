@@ -1498,7 +1498,8 @@
         gl_Position=vec4(projected,-world.z*.13-titaniumDepthBias*.030,1.0);
       }`;
 
-    const fullFragmentSource = `${versionLine}precision highp float;
+    // R2668: historical shader retained for source inspection, never constructed by active boot.
+    const fullFragmentSource = () => `${versionLine}precision highp float;
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
@@ -2132,7 +2133,8 @@
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);
       }`;
 
-    const softwareFragmentSource = `${versionLine}precision highp float;
+    // R2668: historical shader retained for source inspection, never constructed by active boot.
+    const softwareFragmentSource = () => `${versionLine}precision highp float;
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;

@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1953,4 +1953,49 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  assert.equal(oldAllocations,36240);assert.equal(newAllocations,30);assert.equal(yields,2200);
  console.log('R2664 exact armour corner descriptor reuse: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,yields,oldAllocations,newAllocations,avoided:oldAllocations-newAllocations}));
+}
+
+/* R2668: real boot shader declarations and all 32 exact active profile outputs. */
+{
+ let baseline=renderer;
+ const historical=['fullFragmentSource','softwareFragmentSource'];
+ for(const name of historical){
+   const marker='    // R2668: historical shader retained for source inspection, never constructed by active boot.\n    const '+name+' = () => `';
+   assert.equal(baseline.split(marker).length,2);
+   baseline=baseline.replace(marker,'    const '+name+' = `');
+ }
+ const pick=z=>{
+   const start=z.indexOf('    const vertexSource = '),end=z.indexOf('    const fragmentSource = constrainedFragmentSource;',start);
+   assert.ok(start>=0&&end>start);
+   let source=z.slice(start,end)+'    const fragmentSource = constrainedFragmentSource;';
+   for(const name of ['vertexSource','fullFragmentSource','constrainedFragmentSource','softwareFragmentSource']){
+     const marker='const '+name+' = ';
+     const pos=source.indexOf(marker),opening=source.indexOf('`',pos),end=source.indexOf('`;',opening);
+     assert.ok(pos>=0&&opening>=0&&end>opening);
+     source=source.slice(0,opening+1)+'${countBuild("'+name+'")}'+source.slice(opening+1);
+   }
+   return new Function('webgl2','mobile','softwareRenderer','constrained','auditMode','constrainedMobile','countBuild',
+     "const versionLine=webgl2?'#version 300 es\\n':'',vertexIn=webgl2?'in':'attribute',vertexOut=webgl2?'out':'varying',fragmentIn=webgl2?'in':'varying',outputName=webgl2?'outColor':'gl_FragColor';"+
+     source+'return {vertexSource,fragmentSource,fullFragmentSource,softwareFragmentSource};');
+ };
+ const oldBuild=pick(baseline),newBuild=pick(renderer);
+ let profiles=0,oldUnused=0,newUnused=0,avoidedChars=0;
+ for(const webgl2 of [false,true])for(const mobile of [false,true])for(const software of [false,true])for(const constrained of [false,true])for(const audit of [false,true]){
+   const x=[],y=[],p=[webgl2,mobile,software,constrained,audit,mobile&&constrained];
+   const before=oldBuild(...p,n=>{x.push(n);return '';});
+   const after=newBuild(...p,n=>{y.push(n);return '';});
+   assert.equal(before.vertexSource,after.vertexSource);
+   assert.equal(before.fragmentSource,after.fragmentSource);
+   assert.deepEqual(x,['vertexSource','fullFragmentSource','constrainedFragmentSource','softwareFragmentSource']);
+   assert.deepEqual(y,['vertexSource','constrainedFragmentSource']);
+   oldUnused+=x.length-2;newUnused+=y.length-2;
+   for(const name of historical){
+     assert.equal(typeof after[name],'function');
+     assert.equal(after[name](),before[name]);
+     avoidedChars+=before[name].length;
+   }
+   profiles++;
+ }
+ assert.equal(profiles,32);assert.equal(oldUnused,64);assert.equal(newUnused,0);
+ console.log('R2668 exact active shader boot: PASS '+JSON.stringify({profiles,oldUnused,newUnused,avoidedChars}));
 }
