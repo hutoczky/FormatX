@@ -429,3 +429,6 @@ release_r2649_scope=Lossless compact absolute SVG path syntax for the four parse
 
 release_r2650=20261208-r2650-signed-axis-reuse
 release_r2650_scope=Reuse the exact signed X/Z axis ratios across the crystal radial field and vertex normal. Preserve all original float32 mesh streams, topology, shader code, quality and rendering. Retain the previous independent frozen geometry baseline and verify ten native profiles. Actual runtime performance requires browser verification.
+
+release_r2652=20261208-r2652-archive-vec2-cache
+release_r2652_scope=Reuse exact two-component uniform state for room energy, reactor core and typographic transfer within the private archive program. Preserve all original uniform values at draw boundaries, signed-zero transitions, disposal, GLSL, geometry and quality gates. Mock call savings verified; actual GPU timing remains unverified.

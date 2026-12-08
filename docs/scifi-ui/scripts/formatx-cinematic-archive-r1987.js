@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1878,6 +1878,17 @@
       this.scalarCache.set(name,value);
       this.scalarWrites++;
     }
+    // R2652: exact vec2 state owned by the private linked program.
+    vector2(name,x,y){
+      const previous=this.vectorCache.get(name);
+      if(previous&&Object.is(previous[0],x)&&Object.is(previous[1],y)){
+        this.vectorSkips++;return;
+      }
+      this.gl.uniform2f(this.uniform[name],x,y);
+      if(previous){previous[0]=x;previous[1]=y;}
+      else this.vectorCache.set(name,[x,y]);
+      this.vectorWrites++;
+    }
     // R2334: exact component comparisons, not array identity. The cache
     // owns copies, so a mutated caller array cannot hide a real update.
     vector3(name,value){
@@ -2492,15 +2503,15 @@ void main(){
       // Camera is identical for every primitive in this scene frame.
       this.vector3('uCamera',cam);
       this.vector3('uParticleField',[0,0,0]);
-      gl.uniform2f(this.uniform.uTypeTransfer,0,0);
+      this.vector2('uTypeTransfer',0,0);
       this.scalar('uSourcePanelOpacity',1);
       const orientation=passageOrientation(scene,pro,mobile());
       this.vector3('uArchiveCameraAngles',orientation);
       const energyTrack=roomEnergyTrack(scene,pro,travel);
-      gl.uniform2fv(this.uniform.uRoomEnergy,energyTrack);
+      this.vector2('uRoomEnergy',energyTrack[0],energyTrack[1]);
       const coreState=roomCoreState(scene,pro,travel);
       if(scene.key!=='licensing'&&signal>0)coreState[1]=Math.max(coreState[1],.23*signal);
-      gl.uniform2fv(this.uniform.uRoomCoreState,coreState);
+      this.vector2('uRoomCoreState',coreState[0],coreState[1]);
       setData(root,'fxArchiveLivingReactorR2303',coreState.map(x=>x.toFixed(3)).join(','));
       setData(root,'fxArchiveRotorsR2304',scene.key==='licensing'?'commerce-original':'two-counterrotating-physical-rings');
       setData(root,'fxArchiveEnergyR2300',energyTrack.map(x=>x.toFixed(3)).join(','));
@@ -2704,11 +2715,11 @@ void main(){
       let filamentCount=0;
       if(alpha>.001){
         const transmission=typographyTransfer(...typographyHandoff(scene,pro,travel,limitedTransit));
-        gl.uniform2fv(this.uniform.uTypeTransfer,transmission);
+        this.vector2('uTypeTransfer',transmission[0],transmission[1]);
         const assembly=holographicAssembly(scene,transmission,mobile());
         plate(x,y,z,(.88+align*.40)*assembly[0],(.78+align*.42)*assembly[1],hue,rotation,alpha,bend);
         setData(root,'fxArchiveAssemblyR2309',assembly.map(x=>x.toFixed(3)).join(','));
-        gl.uniform2f(this.uniform.uTypeTransfer,0,0);
+        this.vector2('uTypeTransfer',0,0);
         setData(root,'fxArchiveTypeTransferR2308',transmission.map(x=>x.toFixed(3)).join(','));
         // Every hardware tier keeps an actual 3D energy filament attached
         // to the SAME MAG. Low-end phones use 2 Bezier segments, not zero

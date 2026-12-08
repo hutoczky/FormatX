@@ -829,7 +829,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert.equal(track(scene,0,0)[1],0);
  assert(track(scene,.78,1)[1]<1e-10);
  assert(peak>.99&&lit.size===7);
- assert(src.includes('gl.uniform2fv(this.uniform.uRoomEnergy,energyTrack)'));
+ assert(src.includes('this.vector2(\'uRoomEnergy\',energyTrack[0],energyTrack[1])'));
  assert(src.includes('abs(local.z-uRoomEnergy.x)'));
  console.log('R2300_ENERGY_TRANSMISSION_PASS '+JSON.stringify({samples,litBays:lit.size,peak,extraDrawCalls:0,commerceOriginal:true}));
  }
@@ -906,7 +906,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert(geometry[i]*geometry[i+3]+geometry[i+1]*geometry[i+4]<0,'chamber normal must point inside');walls++;
  }
  assert.equal(walls,96);
- assert(src.includes('gl.uniform2fv(this.uniform.uRoomCoreState,coreState);'));
+ assert(src.includes('this.vector2(\'uRoomCoreState\',coreState[0],coreState[1]);'));
  assert(src.includes('if(core)vReactorView=p-uOffset+uCamera;'));
  console.log('R2303_LIVING_REACTOR_PASS '+JSON.stringify({samples,peakCharge:peak,peakRotation:rotation,correctedWallNormals:walls,extraDrawCalls:0}));
  }
@@ -1020,7 +1020,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert(transfer(1,1,1)[1]<1e-10);
  assert(peak>.99);
  assert(src.includes('typographyTransfer(...typographyHandoff(scene,pro,travel,limitedTransit))'));
- assert(src.includes('gl.uniform2fv(this.uniform.uTypeTransfer,transmission)'));
+ assert(src.includes('this.vector2(\'uTypeTransfer\',transmission[0],transmission[1])'));
  assert(src.includes('abs(vUv.y-uTypeTransfer.x)'));
  const css=fs.readFileSync('docs/scifi-ui/styles/formatx-cinematic-archive-r1987.css','utf8');
  assert(css.includes('--fx-type-transfer-position'));
