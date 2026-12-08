@@ -57,15 +57,11 @@ function plan(input){
     'formatx-crystal-organism-r326.js',scheduler,1);
   out[files[5]]=align(input[files[5]],'formatx-crystal-organism-r326.js',scheduler,1);
   out[files[6]]=align(input[files[6]],'formatx-crystal-organism-r326.js',scheduler,1);
-  // The strict gate must assert the same exact cache key as the complete
-  // runtime chain. Only these six known literal references may be rewritten.
+  // R2624.1: the gate now derives URLs and asserts equality. Never rewrite
+  // test literals to make an inconsistent production graph pass.
+  const gateContracts=["assert.equal(w[1],p[1]","assert.equal(m[1].split('?v=')[1],p[1])","formatx-motion-runtime-loader-r239.js?v=\"+p[1]","assert.equal(get(motion,'CURRENT_RENDERER'),renderer","assert.equal(fallback[1],renderer","assert.equal(get(motion,'CURRENT_MAG')","assert.equal(get(scheduler,'SRC')","assert.equal(tag[1],version"];
+  for(const token of gateContracts)assert(input[GATE].includes(token),'Missing dynamic cache gate: '+token);
   out[GATE]=input[GATE];
-  for(const [name,count] of [
-    ['formatx-p0-motion-scheduler-r490.js',2],
-    ['formatx-motion-runtime-loader-r239.js',2],
-    ['formatx-current-mag-loader-r422.js',1],
-    ['formatx-crystal-organism-r326.js',1]
-  ])out[GATE]=align(out[GATE],name,scheduler,count);
   return out;
 }
 function selfTest(){
@@ -79,9 +75,7 @@ function selfTest(){
     [files[4]]:ref('formatx-current-mag-loader-r422',old)+' '+ref('formatx-crystal-organism-r326',old),
     [files[5]]:ref('formatx-crystal-organism-r326',old),
     [files[6]]:ref('formatx-crystal-organism-r326',old),
-    [GATE]:[ref('formatx-p0-motion-scheduler-r490',old),ref('formatx-p0-motion-scheduler-r490',old),
-      ref('formatx-motion-runtime-loader-r239',old),ref('formatx-motion-runtime-loader-r239',old),
-      ref('formatx-current-mag-loader-r422',old),ref('formatx-crystal-organism-r326',old)].join('\n'),
+    [GATE]:"assert.equal(w[1],p[1]\nassert.equal(m[1].split('?v=')[1],p[1])\nformatx-motion-runtime-loader-r239.js?v=\"+p[1]\nassert.equal(get(motion,'CURRENT_RENDERER'),renderer\nassert.equal(fallback[1],renderer\nassert.equal(get(motion,'CURRENT_MAG')\nassert.equal(get(scheduler,'SRC')\nassert.equal(tag[1],version",
     [ACTIVE_WORKER]:ref('formatx-deferred-css-r487',old),
     [JOURNEY]:ref('formatx-deferred-css-r487',old)
   };
@@ -92,8 +86,8 @@ function selfTest(){
   assert.equal(repaired[HTML],input[HTML],'Canonical owner must not be changed');
   assert.throws(()=>plan({...input,[HTML]:input[HTML]+' '+input[HTML]}),/Ambiguous/);
   assert.throws(()=>plan({...input,[files[6]]:'missing'}),/Unexpected reference count/);
-  assert.throws(()=>plan({...input,[GATE]:input[GATE]+'\n'+input[GATE]}),/Unexpected reference count/);
-  assert.equal(repaired[GATE].split(rev).length-1,6,'All six exact gate references must align');
+  assert.throws(()=>plan({...input,[GATE]:'missing equality'}),/Missing dynamic cache gate/);
+  assert.equal(repaired[GATE],input[GATE],'Derived strict gate must remain immutable');
   assert.ok(repaired[WORKER].includes(deferredCss));
   assert.ok(repaired[ACTIVE_WORKER].includes(deferredCss));
   assert.ok(repaired[JOURNEY].includes(deferredCss));

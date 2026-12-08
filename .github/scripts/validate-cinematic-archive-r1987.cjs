@@ -375,6 +375,28 @@ async function evaluate(viewport,isMobile,browser){
       assert.equal(interaction.canvasPointer,'none');
       assert.equal(interaction.key,scene.key);
       assert.ok(interaction.visible&&interaction.hit,'Native hotspot must be clickable: '+JSON.stringify(interaction));
+      if(viewport.width<768){
+        const hud=await page.evaluate(()=>{
+          const panel=document.querySelector('[data-fx-cinema-panel-active="true"]');
+          const button=panel?.querySelector(':scope > .fx-mag-scene-hotspot-r2602');
+          const marker=panel?.querySelector(':scope > .fx-mag-folio-origin-r2041');
+          const a=button?.getBoundingClientRect(),b=marker?.getBoundingClientRect();
+          return {owner:!!button,position:button?getComputedStyle(button).position:null,
+            markerPosition:marker?getComputedStyle(marker).position:null,
+            nonoverlap:!!a&&!!b&&a.bottom<=b.top+1,
+            width:panel?.clientWidth||0,scrollWidth:panel?.scrollWidth||0};
+        });
+        assert.ok(hud.owner&&hud.position==='static'&&hud.markerPosition==='static'&&hud.nonoverlap&&hud.scrollWidth<=hud.width+2,
+          'R2624 mobile HUD must remain readable and stacked: '+JSON.stringify(hud));
+      }
+      if(passed===0){
+        const hotspot=page.locator('.fx-mag-scene-hotspot-r2602:not([hidden])');
+        await hotspot.dispatchEvent('pointerover',{pointerType:isMobile?'touch':'mouse',bubbles:true});
+        await page.waitForFunction(()=>Number(document.documentElement.dataset.fxArchiveReactionR2624)>=.95,null,{timeout:10000});
+        await hotspot.dispatchEvent('pointerout',{pointerType:isMobile?'touch':'mouse',bubbles:true});
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveReactionR2624==='0.000',null,{timeout:10000});
+        console.log('R2624_NATIVE_OPTICAL_RESPONSE_PASS',isMobile?'mobile':'desktop');
+      }
       if(scene.key==='network'||scene.key==='licensing'){
         assert.ok(cinema.hasActualInputs,'Original functional controls not transferred with '+scene.key);
       }
@@ -492,7 +514,11 @@ async function evaluate(viewport,isMobile,browser){
     'Old duplicate telemetry must NOT be visible above original native paper: '+JSON.stringify(handoff));
   assert.ok(handoff.nativeVisible&&handoff.nativeTag.startsWith('MAG // '),
     'Single original functional native papyrus must replace redundant overlay: '+JSON.stringify(handoff));
-  assert.ok(handoff.heroZ>4&&handoff.stageZ>4,'MAG WebGL stage is hidden below opaque section stacking contexts: '+JSON.stringify(handoff));
+  if(viewport.width<768){
+    assert.equal(handoff.heroZ,0,'Mobile background owner must use z-index 0');
+    assert.equal(handoff.stageZ,0,'Mobile native stage must use z-index 0');
+    assert.ok(handoff.stageOpacity>=.70&&handoff.stageOpacity<=.74,'Mobile background opacity outside contract');
+  }else assert.ok(handoff.heroZ>4&&handoff.stageZ>4,'MAG WebGL stage is hidden below opaque section stacking contexts: '+JSON.stringify(handoff));
   assert.ok(handoff.heroOpacity>.35&&handoff.stageOpacity>.35&&handoff.stageVisibility==='visible',
     'MAG scene is invisible despite GPU draw calls: '+JSON.stringify(handoff));
   assert.ok(handoff.nativeRect&&handoff.nativeRect.left>=-1
@@ -962,7 +988,7 @@ async function fallback(browser){
  assert.equal(cases,9);
  const c=jsSource.indexOf('  function cancelRackDelivery('),d=jsSource.indexOf('  function activateCurrentRack(){',c);
  // Supply local state in the same scope as the extracted production functions.
- const factory=new Function('reduced','document','sceneLeader','sceneHotspot','let rackDelivery=null;'+jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
+ const factory=new Function('reduced','document','sceneLeader','sceneHotspot','mobileHudQuery','let rackDelivery=null;'+jsSource.slice(a,d)+'return {playRackDelivery,cancelRackDelivery};');
  let created=0,removed=0,cancels=0,arrivals=0,arrivalCancels=0;const listeners={};
  const rect={left:0,top:0,right:100,bottom:100,width:100,height:100};
  const source={isConnected:true,getBoundingClientRect:()=>rect};
@@ -972,13 +998,15 @@ async function fallback(browser){
  return {cancel:()=>arrivalCancels++};}};
  const doc={hidden:false,body:{appendChild:()=>created++},createElement:()=>({setAttribute(){},remove(){removed++},animate(){return {cancel(){cancels++},addEventListener(n,f){listeners[n]=f}}}})};
  const mode={matches:false};
- const api=factory(mode,doc,null,source);
+ const hud={matches:false};
+ const api=factory(mode,doc,null,source,hud);
  assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
  assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),true);
  assert.equal(cancels,1);assert.equal(removed,1);assert.equal(arrivals,2);assert.equal(arrivalCancels,1);
  listeners.finish();assert.equal(removed,2);api.cancelRackDelivery();assert.equal(cancels,1);assert.equal(arrivalCancels,2);
  mode.matches=true;assert.equal(api.playRackDelivery({key:'licensing',cinemaPanel:panel}),false);
  mode.matches=false;doc.hidden=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),false);
+ doc.hidden=false;hud.matches=true;assert.equal(api.playRackDelivery({key:'network',cinemaPanel:panel}),false);
  assert.equal(created,2);assert.equal(arrivals,2);
  console.log('R2608 nine optical trajectories, native arrival synchronization and paired cleanup: PASS');
  }

@@ -463,7 +463,8 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  let schedulerLastFrame=123,schedulerTick=2,lastScrollTransit=123,last=123;
  let ambientPointerFrame=6,pendingAmbientPointer={clientX:0},surfaceFrameTimer=7;
  const delayed=new Set([7]),performance={now:()=>456};
- let stops=0,invalidates=0,draws=0,pulses=0;
+ let stops=0,invalidates=0,draws=0,pulses=0,reactionClears=0;
+ const clearArchiveReaction=()=>reactionClears++;
  let deliveryCancels=0,deliveryRemovals=0,arrivalCancels=0,rackDelivery=null;
  const armDelivery=()=>{rackDelivery={animation:{cancel:()=>deliveryCancels++},arrival:{cancel:()=>arrivalCancels++},node:{remove:()=>deliveryRemovals++}};};
  ${cancelDelivery}
@@ -475,7 +476,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  ${handlers}
  return {hide:p=>onPageHide({persisted:p}),show:p=>onPageShow({persisted:p}),
  arm:()=>{raf=1;domRaf=2;gpuTailTimer=3;scrollFrame=4;scrollSettleTimer=5;ambientPointerFrame=6;pendingAmbientPointer={clientX:0};surfaceFrameTimer=7;delayed.add(7);transitAckTimer=8;lastPaintedSelection={};lastSyncedCinemaHost={};cleared.clear();armDelivery();},
- state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,arrivalCancels,deliveryCleared:rackDelivery===null})};
+ state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,arrivalCancels,deliveryCleared:rackDelivery===null,reactionClears})};
  `)();
  const archive=simulate(a),renderer=simulate(n);
  for(let i=0;i<2;i++){
@@ -488,6 +489,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert.equal(archive.state().deliveryCancels,i+1);
    assert.equal(archive.state().deliveryRemovals,i+1);
    assert.equal(archive.state().arrivalCancels,i+1);
+   assert.equal(archive.state().reactionClears,i+1);
    assert.equal(renderer.state().raf,0);assert.equal(renderer.state().scrollFrame,0);assert.equal(renderer.state().scrollSettleTimer,0);
    assert.equal(renderer.state().scrollTransitPermit,false);
    assert.equal(renderer.state().ambientPointerFrame,0);assert.equal(renderer.state().pendingAmbientPointer,null);
@@ -502,6 +504,7 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  assert.equal(archive.state().deliveryCleared,true);
  assert.equal(archive.state().deliveryCancels,3);assert.equal(archive.state().deliveryRemovals,3);assert.equal(archive.state().arrivalCancels,3);
  assert.equal(archive.state().stops,1);assert.equal(renderer.state().stops,1);
+ assert.equal(archive.state().reactionClears,3);
  assert(src.includes("addEventListener('pagehide',onPageHide,{passive:true})"));
  assert(native.includes("listen(window,'pagehide',onPageHide,{passive:true})"));
  console.log('R2288_BFCACHE_RESUME_PASS '+JSON.stringify({cycles:2,permanentDisposal:true,staleFramesCleared:true}));
@@ -1476,4 +1479,28 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
    assert.ok(r>=p&&r<=1&&h.every(x=>x>=0&&x<=1));if(!s)assert.equal(r,p);reactions++;
  }
  console.log('R2624_SPATIAL_HUD_REACTION_PASS '+JSON.stringify({samples,reactions,extraDrawCalls:0}));
+ }
+
+ // R2624.1: execute the real optical state machine with fake timers; stale
+ // callbacks cannot revive a previous chapter or hidden/disposed renderer.
+ {
+ const a=src.indexOf('  let reactionSignal='),b=src.indexOf('  function reactionTarget(',a);
+ const build=new Function('mix','smooth','setTimeout','clearTimeout','requestArchiveFrame','document','reduced',
+ 'let disposed=false,archiveActive=true,current={s:{key:"systems"}};'+src.slice(a,b)+
+ 'return {setArchiveReaction,clearArchiveReaction,get state(){return reactionSignal},setKey:key=>{current={s:{key}}},dispose:()=>{disposed=true}};');
+ const timers=new Map();let id=0,frames=0;
+ const doc={hidden:false},reduced={matches:false};
+ const api=build(mix,smooth,fn=>{timers.set(++id,fn);return id;},n=>timers.delete(n),()=>frames++,doc,reduced);
+ function drain(){let steps=0;while(timers.size){const [n,fn]=timers.entries().next().value;timers.delete(n);fn();assert.ok(++steps<=8);}}
+ const owner={};api.setArchiveReaction(owner);assert.ok(api.state>0&&api.state<1);drain();
+ assert.equal(api.state,1);assert.equal(frames,4);assert.equal(timers.size,0);
+ api.setArchiveReaction(owner);assert.equal(frames,4);
+ api.setArchiveReaction(null);drain();assert.equal(api.state,0);assert.equal(frames,8);
+ api.setArchiveReaction(owner);const stale=[...timers.values()][0];
+ api.clearArchiveReaction();stale();assert.equal(api.state,0);assert.equal(timers.size,0);
+ api.setArchiveReaction(owner);api.setKey('licensing');drain();assert.equal(api.state,0);
+ api.setArchiveReaction(owner);doc.hidden=true;drain();assert.equal(api.state,0);
+ doc.hidden=false;api.setArchiveReaction(owner);reduced.matches=true;drain();assert.equal(api.state,0);
+ reduced.matches=false;api.setArchiveReaction(owner);api.dispose();drain();assert.equal(api.state,0);
+ console.log('R2624_REACTION_LIFECYCLE_PASS '+JSON.stringify({riseFrames:4,fallFrames:4,staleCallbackRejected:true,chapterHideReducedDisposeCleared:true}));
  }
