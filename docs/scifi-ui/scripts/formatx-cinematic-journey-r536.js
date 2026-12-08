@@ -149,7 +149,10 @@
       scene.height=Math.max(1,rect.height);
       scene.bottom=scene.top+scene.height;
     }
-    scenes=next.sort((x,y)=>x.top-y.top).map((item,index)=>({...item,index}));
+    // R2665: the unpublished discovery records are already exclusively owned.
+    next.sort((x,y)=>x.top-y.top);
+    for(let i=0;i<next.length;i++)next[i].index=i;
+    scenes=next;
     if(active>=scenes.length)active=scenes.length-1;
     root.dataset.fxCinematicGeometryR1624='cached-document-space';
     return true;
@@ -164,9 +167,12 @@
   function updateHud(scene) {
     if (!scene) return;
     const def = scene.def;
-    if (hudCode) hudCode.textContent = def.code;
-    if (hudTitle) hudTitle.textContent = def[language()];
-    if (hudMeta) hudMeta.textContent = language()==='en' ? 'LIVING SYSTEM / ONE CONTINUOUS SCENE' : 'ÉLŐ RENDSZER / EGY FOLYAMATOS JELENET';
+    // R2665: retain existing text nodes when the HUD content has not changed.
+    const lang=language(),title=def[lang];
+    const meta=lang==='en'?'LIVING SYSTEM / ONE CONTINUOUS SCENE':'ÉLŐ RENDSZER / EGY FOLYAMATOS JELENET';
+    if(hudCode&&hudCode.textContent!==def.code)hudCode.textContent=def.code;
+    if(hudTitle&&hudTitle.textContent!==title)hudTitle.textContent=title;
+    if(hudMeta&&hudMeta.textContent!==meta)hudMeta.textContent=meta;
   }
 
   function applyCoreScene(scene,reason='settled-scroll') {
@@ -381,14 +387,16 @@
       setPaintVar(root,'--fx-c617-tilt-y',(pointerNX*.96).toFixed(3)+'deg');
       setPaintVar(root,'--fx-c617-depth',localWave.toFixed(4));
 
-      scenes.forEach(scene=>{
-        if(Math.abs(scene.index-active)>1)return;
+      // R2665: discovery maintains sorted contiguous indices; visit only the
+      // three scenes whose optical variables can change in this frame.
+      for(let i=Math.max(0,active-1),end=Math.min(scenes.length,active+2);i<end;i++){
+        const scene=scenes[i];
         const sceneTop=scene.top-y;
         const lp=clamp((innerHeight*.72-sceneTop)/Math.max(1,scene.height+innerHeight*.36),0,1);
         const se=scene.index===active?clamp(.16+Math.sin(lp*Math.PI)*.68,.14,.84):.07;
         setPaintVar(scene.node,'--fx-c536-scene-local',lp.toFixed(4));
         setPaintVar(scene.node,'--fx-c536-scene-energy',se.toFixed(4));
-      });
+      }
 
       const progressValue=global.toFixed(3),localValue=local.toFixed(3);
       if(root.dataset.fxCinematicProgressR536!==progressValue)root.dataset.fxCinematicProgressR536=progressValue;

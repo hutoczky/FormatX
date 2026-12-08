@@ -94,3 +94,48 @@ console.log('PASS: R1948 cinematic journey preserves one canonical organism, kee
   assert.ok(index.includes('r2446-fast-scroll-math-r2635-deferred-layout'));
   console.log('R2635 deferred geometry and scene identity: PASS');
 }
+
+/* R2665: frozen discovery, HUD and paint baselines; preserve exact scene values. */
+{
+ const patches=[["    scenes=next.sort((x,y)=>x.top-y.top).map((item,index)=>({...item,index}));","    // R2665: the unpublished discovery records are already exclusively owned.\n    next.sort((x,y)=>x.top-y.top);\n    for(let i=0;i<next.length;i++)next[i].index=i;\n    scenes=next;"],["    if (hudCode) hudCode.textContent = def.code;\n    if (hudTitle) hudTitle.textContent = def[language()];\n    if (hudMeta) hudMeta.textContent = language()==='en' ? 'LIVING SYSTEM / ONE CONTINUOUS SCENE' : 'ÉLŐ RENDSZER / EGY FOLYAMATOS JELENET';","    // R2665: retain existing text nodes when the HUD content has not changed.\n    const lang=language(),title=def[lang];\n    const meta=lang==='en'?'LIVING SYSTEM / ONE CONTINUOUS SCENE':'ÉLŐ RENDSZER / EGY FOLYAMATOS JELENET';\n    if(hudCode&&hudCode.textContent!==def.code)hudCode.textContent=def.code;\n    if(hudTitle&&hudTitle.textContent!==title)hudTitle.textContent=title;\n    if(hudMeta&&hudMeta.textContent!==meta)hudMeta.textContent=meta;"],["      scenes.forEach(scene=>{\n        if(Math.abs(scene.index-active)>1)return;","      // R2665: discovery maintains sorted contiguous indices; visit only the\n      // three scenes whose optical variables can change in this frame.\n      for(let i=Math.max(0,active-1),end=Math.min(scenes.length,active+2);i<end;i++){\n        const scene=scenes[i];"],["        setPaintVar(scene.node,'--fx-c536-scene-energy',se.toFixed(4));\n      });","        setPaintVar(scene.node,'--fx-c536-scene-energy',se.toFixed(4));\n      }"]];
+ let previous=js;
+ for(const [old,current] of patches){assert.equal(previous.split(current).length,2);previous=previous.replace(current,old);}
+ const pick=(source,a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start);assert.ok(start>=0&&end>start);return source.slice(start,end);};
+ const makeDiscovery=source=>new Function('document','HTMLElement','anatomy','definitions','scrollY','root',
+ 'let scenes=[],active=0;'+pick(source,'  function discover()','  function cacheGeometry(')+'discover();return scenes;');
+ let discoveries=0;
+ for(const count of [1,2,3,8,13,32]){
+   for(let seed=0;seed<64;seed++){
+     class Node{constructor(i){this.dataset={};this.i=i;}getBoundingClientRect(){return {top:(this.i*17+seed*3)%11,height:1+this.i%5};}}
+     const nodes=Array.from({length:count},(_,i)=>new Node(i));
+     const defs=nodes.map((_,i)=>({selector:String(i),key:'k'+i,code:'c'+i}));
+     defs.push({...defs[0],key:'duplicate'});
+     const doc={querySelector:k=>nodes[Number(k)]},anatomy=()=>null,root={dataset:{}};
+     const a=makeDiscovery(previous)(doc,Node,anatomy,defs,150,root),b=makeDiscovery(js)(doc,Node,anatomy,defs,150,root);
+     assert.deepEqual(b.map(x=>[x.node.i,x.index,x.top,x.height,x.bottom]),a.map(x=>[x.node.i,x.index,x.top,x.height,x.bottom]));
+     assert.ok(b.every((x,i)=>x.index===i&&x.node===nodes[x.node.i]));
+     discoveries++;
+   }
+ }
+ const hud=source=>new Function('hudCode','hudTitle','hudMeta','language',pick(source,'  function updateHud(','  function applyCoreScene(')+'return updateHud;');
+ const buildHud=source=>{
+   let writes=0,lang='hu';
+   const cells=Array.from({length:3},()=>{let value='';return {get textContent(){return value;},set textContent(v){writes++;value=v;}};});
+   return {run:hud(source)(...cells,()=>lang),lang:v=>lang=v,values:()=>cells.map(x=>x.textContent),writes:()=>writes};
+ };
+ const h0=buildHud(previous),h1=buildHud(js);
+ const def={code:'MAG',hu:'MAG',en:'CORE'},heart={code:'SYS',hu:'RENDSZER',en:'SYSTEM'};
+ for(let i=0;i<1000;i++){const scene={def:i<750?def:heart};const lang=i<500?'hu':'en';h0.lang(lang);h1.lang(lang);h0.run(scene);h1.run(scene);assert.deepEqual(h0.values(),h1.values());}
+ assert.equal(h0.writes(),3000);assert.equal(h1.writes(),7);
+ const oldStart='      scenes.forEach(scene=>{',newStart='      // R2665: discovery maintains sorted contiguous indices;';
+ const makePaint=(source,start)=>new Function('scenes','active','y','innerHeight','clamp','setPaintVar',pick(source,start,'      const progressValue='));
+ let samples=0,oldVisits=0,newVisits=0;
+ const paint0=makePaint(previous,oldStart),paint1=makePaint(js,newStart);
+ for(const count of [1,2,3,8,13,32])for(let active=0;active<count;active++)for(const y of [0,20,900,4500,9000])for(const height of [390,768,2160]){
+   const scenes=Array.from({length:count},(_,index)=>({index,node:index,top:index*840,height:500+index*3}));
+   const x=[],z=[],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+   paint0(scenes,active,y,height,clamp,(...args)=>x.push(args));paint1(scenes,active,y,height,clamp,(...args)=>z.push(args));
+   assert.deepEqual(z,x);oldVisits+=count;newVisits+=z.length/2;samples++;
+ }
+ console.log('R2665 scene ownership and optical paint: PASS '+JSON.stringify({discoveries,samples,oldVisits,newVisits,hudBefore:h0.writes(),hudAfter:h1.writes()}));
+}

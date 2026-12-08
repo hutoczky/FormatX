@@ -468,3 +468,6 @@ release_r2663_scope=Authorize the independently verified exact R2662 parser boot
 
 release_r2664=20261208-r2664-corner-descriptors
 release_r2664_scope=Reuse three private temporary titanium corner descriptors, preserve all seven Float32 streams and 2200 cooperative yields across ten profiles. R2660 regression and unchanged inline CSP payloads verified. Actual browser speedup not yet measured.
+
+release_r2665=20261208-r2665-scene-ownership
+release_r2665_scope=Reuse unpublished discovery records, skip unchanged HUD text node replacement, visit only active and adjacent scene indices during optical paint. Exact frozen baseline output and all inline CSP payloads preserved; browser speedup remains unverified.
