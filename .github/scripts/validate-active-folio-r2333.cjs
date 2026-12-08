@@ -242,3 +242,37 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  publish([{cinemaPanel:a}],root,data);assert.equal(root.dataset.fxArchiveDistinctFolios,'1');assert.equal(writes,2);
  console.log('R2636 discovery reuse: PASS 1000 reconciliations, replacement/removal, folio identity and idempotent telemetry');
 }
+
+/* R2674: actual intro ownership transition, including parser skip,
+   late loading, completed film and real recovery. */
+{
+ const from=s.indexOf('  function reconcileIntroOwnership(){'),to=s.indexOf('  function init(){',from);
+ assert.ok(from>=0&&to>from);
+ const build=new Function('root','document','setData',
+   'let introDone=false,idleComposed=true;'+s.slice(from,to)+'return {step:reconcileIntroOwnership,state:()=>({introDone,idleComposed})};');
+ let scenarios=0;
+ for(const owner of ['automation-skip','explicit-skip','active','intro-startup-timeout-r2237',undefined])
+ for(const live of [undefined,'active','completed','automation-skip'])
+ for(const shell of [false,true])for(const overlay of [false,true])for(const attr of [null,'active']){
+   const state={shell,overlay,attr},root={dataset:{fxMagBirthOwnerR533:owner,fxMagBirthLiveR533:live},getAttribute:()=>state.attr};
+   const document={getElementById:()=>state.shell?{}:null,querySelector:()=>state.overlay?{}:null};
+   const api=build(root,document,(n,k,v)=>{n.dataset[k]=v;});
+   const expected=!shell&&!overlay&&attr!=='active'&&!(owner==='active'&&(!live||live==='active'));
+   assert.equal(api.step(),expected);
+   assert.equal(api.state().introDone,expected);
+   assert.equal(api.state().idleComposed,!expected);
+   assert.equal(api.step(),false);
+   if(!expected){
+     state.shell=false;state.overlay=false;state.attr=null;
+     root.dataset.fxMagBirthOwnerR533='automation-skip';
+     root.dataset.fxMagBirthLiveR533='automation-skip';
+     assert.equal(api.step(),true);
+     assert.equal(api.state().introDone,true);
+   }
+   scenarios++;
+ }
+ const init=s.slice(to,s.indexOf('  window.FormatXArchiveExperience=',to));
+ assert.ok(init.includes("document.addEventListener('DOMContentLoaded',()=>{\n        if(reconcileIntroOwnership())invalidate();"));
+ assert.ok(init.includes("document.addEventListener('formatx:magbirthcomplete'"));
+ console.log('R2674 intro ownership handoff: PASS '+scenarios+' state combinations and exact-once transition');
+}

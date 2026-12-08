@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -3229,6 +3229,20 @@ void main(){
     lastPanelNode=null;
     root.dataset.fxArchiveExperience='disposed';
   }
+  // R2674: the original HTML is safe only when no live or prepaint intro
+  // remains. Keep an active film protected even while its GPU loads.
+  function reconcileIntroOwnership(){
+    if(introDone)return false;
+    if(root.getAttribute('data-fx-mag-birth-live')==='active'||
+       document.getElementById('fx-mag-birth-prepaint-r1606')||
+       document.querySelector('[data-fx-mag-birth-live]'))return false;
+    if(root.dataset.fxMagBirthOwnerR533==='active'&&
+       (!root.dataset.fxMagBirthLiveR533||root.dataset.fxMagBirthLiveR533==='active'))return false;
+    introDone=true;
+    idleComposed=false;
+    setData(root,'fxArchiveIntroHandoffR2674','settled-no-live-overlay');
+    return true;
+  }
   function init(){
     if(reduced.matches||requestedHtmlFallback){
       root.dataset.fxArchiveExperience='reduced-html';
@@ -3283,9 +3297,15 @@ void main(){
     createHandoff();
     // If the introductory film completed before this deferred module loaded,
     // its overlay will already have been removed. It must never replay here.
-    if(root.getAttribute('data-fx-mag-birth-live')!=='active'
-        && !document.getElementById('fx-mag-birth-prepaint-r1606')
-        && !document.querySelector('[data-fx-mag-birth-live]'))introDone=true;
+    // R2674: defer modules may initialize before the parser removes the
+    // skipped intro shell at DOMContentLoaded. Reconcile again after parser
+    // ownership settles; skipped intro has no film-completion event.
+    reconcileIntroOwnership();
+    if(!introDone&&document.readyState!=='complete'){
+      document.addEventListener('DOMContentLoaded',()=>{
+        if(reconcileIntroOwnership())invalidate();
+      },{once:true});
+    }
     discover();
     if(scenes.length<2){root.dataset.fxArchiveExperience='no-scenes';return;}
     connect();
@@ -3303,6 +3323,7 @@ void main(){
     document.addEventListener('formatx:magbirthcomplete',()=>{
       introDone=true;
       idleComposed=false;
+      setData(root,'fxArchiveIntroHandoffR2674','film-complete');
       invalidate();
     },{passive:true});
     addEventListener('formatx:languagechange',()=>{
