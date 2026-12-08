@@ -14,6 +14,63 @@ const overlap = (a, b, gap = 2) => Boolean(a && b) && !(
   a.bottom + gap <= b.top || b.bottom + gap <= a.top
 );
 
+// R2643: read the real linked vertex inputs and backing buffer sizes.
+// Independent of the renderer's R2642 transfer counters.
+function verifyMagTransferAccounting(report) {
+  const {vertexCount, streams, uploadedStreams, skippedStreams, uploadedBytes, skippedBytes}=report;
+  assert.ok(Number.isSafeInteger(vertexCount)&&vertexCount>0, 'MAG vertex count unavailable');
+  assert.equal(streams.length,7,'all original stream descriptors must be present');
+  const widths=[3,3,3,3,2,3,1];
+  let expectedUploaded=0,expectedSkipped=0,expectedActive=0;
+  for(let i=0;i<streams.length;i++){
+    const stream=streams[i],bytes=vertexCount*widths[i]*4;
+    assert.equal(stream.width,widths[i]);
+    if(stream.location>=0){
+      assert.equal(stream.location,i,'linked canonical location changed');
+      assert.equal(stream.bufferBytes,bytes,'active WebGL backing store differs from original geometry');
+      assert.equal(stream.enabled,true,'active stream is not enabled');
+      expectedUploaded+=bytes;expectedActive++;
+    }else{
+      assert.equal(stream.bufferBytes,null);
+      expectedSkipped+=bytes;
+    }
+  }
+  assert.ok(expectedActive>0,'no active MAG vertex streams');
+  assert.equal(uploadedStreams,expectedActive);
+  assert.equal(skippedStreams,7-expectedActive);
+  assert.equal(uploadedBytes,expectedUploaded);
+  assert.equal(skippedBytes,expectedSkipped);
+  assert.equal(uploadedBytes+skippedBytes,vertexCount*18*4);
+  return {vertexCount,uploadedStreams,skippedStreams,uploadedBytes,skippedBytes,allGeometryBytes:vertexCount*18*4};
+}
+
+function readMagTransferAccounting(){
+  const root=document.documentElement;
+  const core=window.FormatXLivingCore;
+  const canvas=core?.canvas;
+  const gl=canvas?.getContext('webgl2')||canvas?.getContext('webgl');
+  const program=gl?.getParameter(gl.CURRENT_PROGRAM);
+  if(!program||gl.getAttribLocation(program,'aCrystal')!==1||gl.getAttribLocation(program,'aFacet')!==6)return null;
+  const names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
+  const widths=[3,3,3,3,2,3,1];
+  const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+  const number=key=>root.dataset[key]===undefined?null:Number(root.dataset[key]);
+  try{
+    const streams=names.map((name,i)=>{
+      const location=gl.getAttribLocation(program,name);
+      if(location<0)return {name,width:widths[i],location,bufferBytes:null,enabled:false};
+      const buffer=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);
+      const enabled=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_ENABLED);
+      if(!buffer)return {name,width:widths[i],location,bufferBytes:null,enabled};
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      return {name,width:widths[i],location,bufferBytes:gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE),enabled};
+    });
+    return {vertexCount:core.vertexCount,streams,
+      uploadedStreams:number('fxMagUploadStreamsR2642'),skippedStreams:number('fxMagSkippedStreamsR2642'),
+      uploadedBytes:number('fxMagUploadBytesR2642'),skippedBytes:number('fxMagSkippedBytesR2642')};
+  }finally{gl.bindBuffer(gl.ARRAY_BUFFER,previous);}
+}
+
 async function activateImmersiveRuntime(page, source) {
   await page.evaluate(value => {
     const root = document.documentElement;
@@ -77,6 +134,11 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
       && header.dataset.fxCoreShape === root.dataset.fxCoreShapeR337;
   }, null, { timeout: 30000 });
 
+  // Probe before activating additional shared-context scene passes.
+  await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:30000});
+  const transferReport=await page.evaluate(readMagTransferAccounting);
+  assert.ok(transferReport,`${name}: canonical MAG linked program is not active`);
+  console.log('R2643_MAG_REAL_TRANSFER '+JSON.stringify({name,...verifyMagTransferAccounting(transferReport)}));
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
   const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
   await hitLocator.waitFor({ state: 'visible', timeout: 30000 });
