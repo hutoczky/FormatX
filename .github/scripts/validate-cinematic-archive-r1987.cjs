@@ -927,6 +927,40 @@ async function verifyExperimentalPost(browser){
   console.log('R2628_REAL_WEBGL_POST_PASS',JSON.stringify(proof));
   await context.close();
 }
+
+async function verifyIntegratedPost(browser){
+  const context=await browser.newContext({viewport:{width:1280,height:800},deviceScaleFactor:1});
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(String(e.message)));
+  const address=new globalThis.URL(URL);
+  address.searchParams.set('mag-hdr','1');
+  address.searchParams.set('r486-optics-energy-check','1');
+  await page.goto(address.href,{waitUntil:'domcontentloaded',timeout:60000});
+  await page.waitForFunction(()=>window.FormatXLivingCore?.renderState?.postFrames>0,null,{timeout:90000});
+  await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveExperience==='ready',null,{timeout:90000});
+  await page.locator('#pricing').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing',null,{timeout:30000});
+  const before=await page.evaluate(()=>window.FormatXLivingCore.renderState.postFrames);
+  await page.evaluate(()=>window.FormatXLivingCore.requestRender(2));
+  await page.waitForFunction(n=>window.FormatXLivingCore?.renderState?.postFrames>n,before,{timeout:15000});
+  const state=await page.evaluate(()=>{
+    const api=window.FormatXLivingCore,canvas=api.canvas,gl=canvas.getContext('webgl2');
+    const rgba=new Uint8Array(4);let visible=0,colored=0;
+    for(let y=1;y<10;y++)for(let x=1;x<10;x++){
+      gl.readPixels(Math.floor(canvas.width*x/10),Math.floor(canvas.height*y/10),1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+      if(rgba[3]>15)visible++;
+      if(rgba[3]>15&&Math.max(rgba[0],rgba[1],rgba[2])>20)colored++;
+    }
+    return {post:api.renderState.postState,frames:api.renderState.postFrames,passes:api.renderState.scenePasses,
+      visible,colored,chapter:document.documentElement.dataset.fxArchiveCinemaChapter,
+      contexts:document.documentElement.dataset.fxCoreContexts,canvas:document.querySelectorAll('#hero .fx-crystal-organism-r326-stage canvas').length,
+      error:gl.getError(),defaultFramebuffer:gl.getParameter(gl.FRAMEBUFFER_BINDING)===null};
+  });
+  assert.ok(state.post==='rgba16f-bloom-shoulder'&&state.frames>before&&state.passes>=1&&state.visible>0&&state.colored>0&&state.contexts==='1'&&state.canvas===1&&state.chapter==='licensing'&&state.error===0&&state.defaultFramebuffer&&!errors.length,
+    'R2629 integrated MAG post failed '+JSON.stringify({state,errors}));
+  console.log('R2629_INTEGRATED_MAG_POST_PASS',JSON.stringify(state));
+  await context.close();
+}
 (async()=>{
   const browser=await chromium.launch({headless:true,args:[
     '--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader',
@@ -934,6 +968,7 @@ async function verifyExperimentalPost(browser){
   ]});
   try{
     await verifyExperimentalPost(browser);
+    await verifyIntegratedPost(browser);
     await evaluate({width:1440,height:900},false,browser);
     await evaluate({width:390,height:844},true,browser);
     await verifyNormalEntry(browser,false);

@@ -1190,8 +1190,9 @@
         return t;
       }catch(error){release(t);throw error;}
     }
+    function releaseTargets(){release(scene);release(bloom);scene=bloom=null;}
     function dispose(){
-      if(dead)return;dead=true;release(scene);release(bloom);scene=bloom=null;
+      if(dead)return;dead=true;releaseTargets();
       for(const p of programs)gl.deleteProgram(p);programs.length=0;
       if(vao)gl.deleteVertexArray(vao);vao=null;
     }
@@ -1201,7 +1202,8 @@
       const loc=(p,name)=>gl.getUniformLocation(p,name);
       const uniforms={thresholdScene:loc(threshold,'scene'),thresholdPixel:loc(threshold,'pixel'),scene:loc(combine,'scene'),bloom:loc(combine,'bloom'),pixel:loc(combine,'pixel')};
       function begin(w,h){
-        if(dead||!Number.isInteger(w)||!Number.isInteger(h)||w<2||h<2||w*h>2304000)return false;
+        if(dead)return false;
+        if(!Number.isInteger(w)||!Number.isInteger(h)||w<2||h<2||w*h>2304000){releaseTargets();return false;}
         if(!scene||scene.w!==w||scene.h!==h){
           release(scene);release(bloom);scene=bloom=null;
           const previousUnit=gl.getParameter(gl.ACTIVE_TEXTURE);
@@ -1229,7 +1231,7 @@
           gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
         }
       }
-      return {begin,present,dispose};
+      return {begin,present,dispose,releaseTargets};
     }catch(error){dispose();throw error;}
   }
 
@@ -2559,8 +2561,11 @@
        The canonical MAG owns the canvas, topology, renderer and frame budget. */
     const scenePasses=new Set();
     // Opt-in only until real hardware visual and GPU timing gates pass.
-    const postRequested=webgl2&&!mobile&&!softwareRenderer&&!auditMode&&!reduced.matches&&auditParams.get('mag-hdr')==='1';
-    let postAttempted=false,postPipeline=null;
+    // Only the explicit functional WebDriver proof may exercise software GL.
+    // Normal visitors retain the original hardware-only opt-in admission.
+    const postProof=navigator.webdriver===true&&surfaceEnergyFunctionalCheck;
+    const postRequested=webgl2&&!mobile&&(!softwareRenderer||postProof)&&!auditMode&&!reduced.matches&&auditParams.get('mag-hdr')==='1';
+    let postAttempted=false,postPipeline=null,postFrames=0,postState='direct';
     let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
@@ -2940,14 +2945,15 @@
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
       let postActive=false;
+      if(postPipeline&&reduced.matches){postPipeline.releaseTargets();postState='reduced-fallback';}
       if(postRequested&&!reduced.matches&&root.dataset.fxCoreFirstFrameR1913==='painted'){
         try{
           if(!postAttempted){postAttempted=true;postPipeline=createMagPostPipeline(gl);}
           if(postPipeline)postActive=postPipeline.begin(width,height);
-          const state=postActive?'rgba16f-bloom-shoulder':postPipeline?'pixel-budget-fallback':'unsupported-or-disabled';
-          if(root.dataset.fxMagPostR2628!==state)root.dataset.fxMagPostR2628=state;
-        }catch(error){postPipeline?.dispose();postPipeline=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);root.dataset.fxMagPostR2628='allocation-fallback';}
+          postState=postActive?'rgba16f-bloom-shoulder':postPipeline?'pixel-budget-fallback':postState.endsWith('-fallback')?postState:'unsupported-or-disabled';
+        }catch(error){postPipeline?.dispose();postPipeline=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);postState='allocation-fallback';}
       }
+      if(postRequested&&root.dataset.fxMagPostR2628!==postState)root.dataset.fxMagPostR2628=postState;
       // A shared scene pass may leave depth writes disabled after an error.
       // Restore the depth write mask BEFORE clearing the depth buffer.
       gl.depthMask(true);
@@ -2984,8 +2990,8 @@
         catch(error){scenePasses.delete(pass);console.warn('FormatX scene pass disabled:',error);}
       }
       if(postActive){
-        try{postPipeline.present(width,height);}
-        catch(error){postPipeline.dispose();postPipeline=null;root.dataset.fxMagPostR2628='presentation-fallback';schedule(2);}
+        try{postPipeline.present(width,height);postFrames++;}
+        catch(error){postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}
       }
       if(root.dataset.fxCoreFirstFrameR1913!=='painted'){
         if(postRequested)schedule(1);
@@ -3597,7 +3603,7 @@
         archiveLive:root.dataset.fxArchiveDock==='active',rafPending:Boolean(raf),
         scrollSettling:Boolean(scrollSettleTimer),transitPermit:scrollTransitPermit,
         burstFrames,scenePasses:scenePasses.size,lastScrollTransit:Number.isFinite(lastScrollTransit)?lastScrollTransit:null,
-        settle:root.dataset.fxCoreArchiveSettleR2352||null};},
+        settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:(pass)=>{
         if(!webgl2||typeof pass!=='function'||disposed)return()=>{};
         scenePasses.add(pass);schedule(1);
