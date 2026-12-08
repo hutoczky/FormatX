@@ -480,3 +480,6 @@ release_r2667_scope=Keep original legal sales status and its active licensing ex
 
 release_r2668=20261208-r2668-lazy-historical-shaders
 release_r2668_scope=Do not eagerly construct two historical unused fragment shader templates during native MAG boot. Keep historical sources callable for inspection, preserve exact active vertex/fragment GLSL in all 32 profiles, R2329 optical proof and R2655 studio parity, unchanged inline CSP. No measured browser speedup asserted.
+
+release_r2669=20261208-r2669-preload-snapshot
+release_r2669_scope=Single synchronous preload inventory for eleven critical MAG resources, absolute URL/type deduplication including newly appended requests. Exact ordered request parity across 2048 masks and duplicate URL alias fixture. No change to shader, geometry, admission timing or CSP inline payload. Actual browser speedup not yet measured.

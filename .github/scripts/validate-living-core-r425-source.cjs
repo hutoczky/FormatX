@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1998,4 +1998,47 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  assert.equal(profiles,32);assert.equal(oldUnused,64);assert.equal(newUnused,0);
  console.log('R2668 exact active shader boot: PASS '+JSON.stringify({profiles,oldUnused,newUnused,avoidedChars}));
+}
+
+/* R2669: compare the production prewarm implementation to its frozen baseline. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js','utf8');
+ const former="function warmAsset(href,as){\n  const absolute=new URL(href,document.baseURI).href;\n  if(Array.from(document.querySelectorAll('link[rel=\"preload\"]')).some(link=>link.href===absolute&&link.as===as))return;\n  const preload=document.createElement('link');preload.rel='preload';preload.as=as;preload.href=href;preload.fetchPriority='high';preload.dataset.fxR461CriticalWarm='true';document.head.appendChild(preload);\n}\nfunction warmCriticalOwners(){\n  if(root.dataset.fxCurrentMagWarmR461==='ready')return;\n  root.dataset.fxCurrentMagWarmR461='ready';\n  warmAsset(LANGUAGE_TOGGLE,'script');\n  warmAsset(CURRENT_MAG,'script');\n  warmAsset(CURRENT_SOLID_GLASS,'script');\n  warmAsset(CURRENT_RENDERER,'script');\n  warmAsset(CURRENT_STYLE,'style');\n  warmAsset(CURRENT_OPTICS,'style');\n  warmAsset(CURRENT_LIFE_STYLE,'style');\n  warmAsset(CURRENT_LIFE,'script');\n  warmAsset(FINAL_HEADER,'style');\n  warmAsset(DIALOGUE_STYLE,'style');\n  warmAsset(MAG_SHAPE_SYNC,'script');\n}\n",current="// R2669: one synchronous preload inventory, keyed by absolute URL and type.\n// No retained DOM cache, no early script execution, no change to GPU admission.\nfunction warmAsset(href,as,requested){\n  const absolute=new URL(href,document.baseURI).href;\n  let types=requested.get(absolute);\n  if(types?.has(as))return;\n  const preload=document.createElement('link');preload.rel='preload';preload.as=as;preload.href=href;preload.fetchPriority='high';preload.dataset.fxR461CriticalWarm='true';document.head.appendChild(preload);\n  if(!types){types=new Set();requested.set(absolute,types);}\n  types.add(as);\n}\nfunction warmCriticalOwners(){\n  if(root.dataset.fxCurrentMagWarmR461==='ready')return;\n  root.dataset.fxCurrentMagWarmR461='ready';\n  const requested=new Map();\n  for(const link of document.querySelectorAll('link[rel=\"preload\"]')){\n    let types=requested.get(link.href);\n    if(!types){types=new Set();requested.set(link.href,types);}\n    types.add(link.as);\n  }\n  warmAsset(LANGUAGE_TOGGLE,'script',requested);\n  warmAsset(CURRENT_MAG,'script',requested);\n  warmAsset(CURRENT_SOLID_GLASS,'script',requested);\n  warmAsset(CURRENT_RENDERER,'script',requested);\n  warmAsset(CURRENT_STYLE,'style',requested);\n  warmAsset(CURRENT_OPTICS,'style',requested);\n  warmAsset(CURRENT_LIFE_STYLE,'style',requested);\n  warmAsset(CURRENT_LIFE,'script',requested);\n  warmAsset(FINAL_HEADER,'style',requested);\n  warmAsset(DIALOGUE_STYLE,'style',requested);\n  warmAsset(MAG_SHAPE_SYNC,'script',requested);\n}\n";
+ assert.equal(source.split(current).length,2);
+ const baseline=source.replace(current,former);
+ const names=['LANGUAGE_TOGGLE','CURRENT_MAG','CURRENT_SOLID_GLASS','CURRENT_RENDERER','CURRENT_STYLE','CURRENT_OPTICS','CURRENT_LIFE_STYLE','CURRENT_LIFE','FINAL_HEADER','DIALOGUE_STYLE','MAG_SHAPE_SYNC'];
+ const types=['script','script','script','script','style','style','style','script','style','style','script'];
+ const values=names.map(name=>{const m=source.match(new RegExp("const "+name+"='([^']+)';"));assert.ok(m,name);return m[1];});
+ const base='https://formatx.example/scifi-ui/';
+ const absolute=src=>new URL(src,base).href;
+ const extract=z=>{const a=z.indexOf('function warmAsset('),b=z.indexOf('function ensureDialogueSurface(',a);assert.ok(a>=0&&b>a);return new Function('document','root','URL',...names,z.slice(a,b)+'return warmCriticalOwners;');};
+ const oldBuild=extract(baseline),newBuild=extract(source);
+ const run=(build,existing,constants=values)=>{
+   let scans=0,appended=[];
+   const links=existing.map(([href,as])=>({href:absolute(href),as}));
+   const root={dataset:{}};
+   const document={baseURI:base,querySelectorAll(q){assert.equal(q,'link[rel="preload"]');scans++;return links.slice();},
+     createElement(tag){assert.equal(tag,'link');return {dataset:{}};},
+     head:{appendChild(node){node.href=absolute(node.href);links.push(node);appended.push([node.href,node.as,node.rel,node.fetchPriority,node.dataset.fxR461CriticalWarm]);}}};
+   const warm=build(document,root,URL,...constants);
+   warm();warm();
+   assert.equal(root.dataset.fxCurrentMagWarmR461,'ready');
+   return {scans,appended};
+ };
+ let cases=0,beforeScans=0,afterScans=0;
+ for(let mask=0;mask<2**values.length;mask++){
+   const existing=[];
+   for(let i=0;i<values.length;i++)if(mask&(1<<i))existing.push([values[i],types[i]]);
+   // Same URL of another type must never suppress the real request.
+   existing.push([values[0],'style'],['/unrelated.css','style']);
+   const a=run(oldBuild,existing),b=run(newBuild,existing);
+   assert.deepEqual(a.appended,b.appended);
+   assert.equal(a.scans,11);assert.equal(b.scans,1);
+   beforeScans+=a.scans;afterScans+=b.scans;cases++;
+ }
+ // Explicitly exercise duplicate requested URLs of equal and different types.
+ const aliases=values.slice();aliases[1]=aliases[0];aliases[4]=aliases[0];
+ const a=run(oldBuild,[],aliases),b=run(newBuild,[],aliases);
+ assert.deepEqual(a.appended,b.appended);assert.equal(b.appended.length,10);
+ console.log('R2669 exact preload inventory: PASS '+JSON.stringify({cases,beforeScans,afterScans,avoidedScans:beforeScans-afterScans,aliasCases:1}));
 }
