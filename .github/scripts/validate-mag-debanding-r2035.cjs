@@ -195,7 +195,7 @@ for(const loader of [desk,mobile,motion]){
 {
  const get=(source,name)=>{const m=source.match(new RegExp("const "+name+"='([^']+)';"));assert.ok(m,name);return m[1];};
  const renderer=get(desk,'RENDERER'),version=renderer.split('?v=')[1];
- assert.ok(version.endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration'),'Missing R2621 renderer cache bust');
+ assert.ok(version.endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache'),'Missing R2632 renderer cache bust');
  const fallback=mobile.match(/const PRIMARY_RENDERER\s*=\s*'([^']+)';/);
  assert.ok(fallback);assert.equal(fallback[1],renderer,'Mobile fallback renderer must share the canonical URL');
  assert.equal(get(motion,'CURRENT_RENDERER'),renderer,'Preload and execution URL differ');

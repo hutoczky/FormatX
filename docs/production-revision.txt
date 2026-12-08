@@ -384,3 +384,6 @@ release_r2631_scope=Repair the R2630 live payment visibility failure by synchron
 
 release_r2633=20261208-r2633-post-uniform-cache-delivery
 release_r2633_scope=Complete R2632 post-program uniform caching delivery across canonical and mobile fallback loaders and Cloudflare Worker rewrites; retain exact URL parity and release gates. Shader sources, bloom resolution, visual algorithms and payment flows unchanged. Add repeat/resize/recreation uniform regression. Actual GPU performance, live dual-domain deployment and Lighthouse remain subject to verification.
+
+release_r2634=20261208-r2634-antibanding-cache-contract
+release_r2634_scope=Synchronize remaining R2035 anti-banding validator with actual R2632 renderer cache suffix. All exact URL and visual invariants retained; no renderer, CSS, payment or scoring changes. Require full CI and exact live deployment.
