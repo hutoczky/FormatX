@@ -420,3 +420,6 @@ release_r2645_scope=Reuse exact per-plan price strings and checkout URLs between
 
 release_r2647=20261208-r2647-archive-shader-link-order
 release_r2647_scope=Submit unchanged archive vertex and fragment shaders before the single link-status synchronization; retain full failure diagnostics and transactional resource cleanup. No shader arithmetic, geometry, render pass, quality or Lighthouse gate changes. Real driver timing remains to be verified.
+
+release_r2648=20261208-r2648-mini-context-handoff
+release_r2648_scope=Separate the first Mini MAG collision read from its DOM creation and copy writes with a rendering opportunity and separate task. Keep the existing closed-only information-safety CSS engaged until the first check, preserve explicit panel opening, all five collision samples, terminal ownership, and subsequent scroll/resize frame cadence. No shader, geometry, CSS or visual quality changes. Actual forced-layout timings require browser verification.

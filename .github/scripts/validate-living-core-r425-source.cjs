@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1765,4 +1765,35 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    cases++;
  }
  console.log('R2641 active linked attributes: PASS '+cases+' combinations of mobile/desktop, inactive streams, allocation failure and cancellation');
+ }
+
+
+ // R2648: initial layout reads must not execute inside the first RAF callback.
+ {
+ const a=mini.indexOf('  let terminalHidden='),b=mini.indexOf("  addEventListener('scroll',",a);
+ assert.ok(a>=0&&b>a);
+ const code=mini.slice(a,b);
+ function fixture(){
+   let reads=0,rects=0,visible=false,id=0,callback;
+   const frames=[],tasks=[],root={dataset:{}};
+   class E{constructor(){this.dataset={};}contains(x){return x===this;}matches(){return true;}closest(){return this;}getBoundingClientRect(){rects++;return {width:50,height:50,left:0,top:0};}}
+   const host=new E(),launcher=new E(),terminal=new E(),target=new E();
+   host.dataset.open='false';host.dataset.contextHidden='true';
+   const doc={getElementById:()=>terminal,querySelector:()=>null,elementsFromPoint:()=>{reads++;return [target];}};
+   class IO{constructor(fn){callback=fn;}observe(){}}
+   const safety=new Function('host','launcher','root','document','Element','HTMLElement','window','IntersectionObserver','requestAnimationFrame','getComputedStyle','innerWidth','innerHeight','setTimeout',code+'return {scheduleContextSafety};')(host,launcher,root,doc,E,E,{IntersectionObserver:IO},IO,fn=>{frames.push(fn);return ++id;},()=>({display:'block',visibility:visible?'visible':'hidden',opacity:'1'}),500,500,fn=>{tasks.push(fn);return ++id;});
+   return {host,root,frames,tasks,reads:()=>reads,rects:()=>rects,visible:v=>{visible=v;},terminal:v=>callback([{target:terminal,isIntersecting:v,intersectionRatio:v?.5:0}]),schedule:safety.scheduleContextSafety};
+ }
+ let x=fixture();x.schedule('install');x.schedule('scroll');assert.equal(x.frames.length,1);
+ x.frames.shift()();assert.equal(x.reads(),0);assert.equal(x.rects(),0);assert.equal(x.tasks.length,1);assert.equal(x.host.dataset.contextHidden,'true');
+ x.schedule('resize');assert.equal(x.frames.length,0);assert.equal(x.tasks.length,1);
+ x.tasks.shift()();assert.equal(x.reads(),5);assert.equal(x.host.dataset.contextHidden,'false');
+ x.visible(true);x.schedule('scroll');x.frames.shift()();assert.equal(x.reads(),6);assert.equal(x.tasks.length,0);assert.equal(x.host.dataset.contextHidden,'true');
+ x.visible(false);x.schedule('scroll');x.frames.shift()();assert.equal(x.reads(),11);assert.equal(x.host.dataset.contextHidden,'false');
+ x=fixture();x.schedule('install');x.frames.shift()();x.terminal(true);x.tasks.shift()();assert.equal(x.reads(),0);assert.equal(x.host.dataset.contextHidden,'true');assert.equal(x.root.dataset.fxMiniMagContextR560,'terminal-information-safe');
+ x.terminal(false);x.frames.shift()();assert.equal(x.reads(),5);assert.equal(x.host.dataset.contextHidden,'false');
+ x=fixture();x.schedule('install');x.frames.shift()();x.host.dataset.open='true';x.tasks.shift()();assert.equal(x.reads(),0);assert.equal(x.host.dataset.contextHidden,'false');
+ x.host.dataset.open='false';x.visible(true);x.schedule('panel-state');x.frames.shift()();assert.equal(x.reads(),1);assert.equal(x.host.dataset.contextHidden,'true');
+ assert.ok(mini.includes("host.dataset.contextHidden='true';host.setAttribute('aria-label','MAG');"));
+ console.log('R2648 Mini MAG first context handoff: PASS coalescing, protected startup, terminal entry/exit, explicit opening and unchanged subsequent scroll cadence');
  }

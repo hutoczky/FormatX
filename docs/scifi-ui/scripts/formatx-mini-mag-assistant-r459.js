@@ -30,7 +30,10 @@ addEventListener('formatx:heromagcontrollerrequest',()=>{const api=window.Format
 function install(){
   if(!document.body||document.body.dataset.fxPublicPage){root.dataset.fxMiniMagAssistantR459='public-page-skip';return;}
   if(document.querySelector('.fx-mini-mag-assistant-r459')){root.dataset.fxMiniMagAssistantR459='ready';return;}
-  const host=node('aside','fx-mini-mag-assistant-r459');host.dataset.open='false';host.setAttribute('aria-label','MAG');
+  const host=node('aside','fx-mini-mag-assistant-r459');host.dataset.open='false';
+  // R2648: the existing closed-only safety CSS protects content until the
+  // first real collision probe. Explicit panel opening remains available.
+  host.dataset.contextHidden='true';host.setAttribute('aria-label','MAG');
   const launcher=node('button','fx-mini-mag-launcher-r459');launcher.type='button';launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','fx-mini-mag-panel-r459');
   const glyph=node('span','fx-mini-mag-glyph-r459');glyph.setAttribute('aria-hidden','true');const status=node('span','fx-mini-mag-status-r459');status.setAttribute('aria-hidden','true');launcher.append(glyph,status);
   const panel=node('section','fx-mini-mag-panel-r459');panel.id='fx-mini-mag-panel-r459';panel.setAttribute('aria-hidden','true');
@@ -60,7 +63,7 @@ function install(){
   nav.addEventListener('click',event=>{const button=event.target instanceof Element?event.target.closest('[data-section]'):null;if(!(button instanceof HTMLButtonElement))return;if(scrollToSection(button.dataset.section||''))setOpen(false);});
   document.addEventListener('pointerdown',event=>{if(host.dataset.open!=='true'||!(event.target instanceof Node)||host.contains(event.target))return;setOpen(false);},{passive:true});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&host.dataset.open==='true'){event.preventDefault();setOpen(false);return;}if(event.altKey&&!event.ctrlKey&&!event.metaKey&&String(event.key).toLowerCase()==='m'){event.preventDefault();setOpen(host.dataset.open!=='true',true);}});
-  let terminalHidden=false,collisionHidden=false,contextFrame=0;
+  let terminalHidden=false,collisionHidden=false,contextFrame=0,contextTask=0,initialContextPending=true;
   // R2514: IntersectionObserver delivers changes, not a complete snapshot.
   const terminalVisible=new Set();
   const collisionSelector='a[href],button,input,select,textarea,[role="button"],h1,h2,h3,h4,p,li,label,small,th,td,output';
@@ -97,15 +100,23 @@ function install(){
     return false;
   }
   function updateContextSafety(source='runtime'){
-    contextFrame=0;
+    contextFrame=0;initialContextPending=false;
     // Terminal visibility already guarantees the closed launcher is hidden.
     // Re-evaluate collisions on exit; never retain a stale collision result.
     collisionHidden=terminalHidden?false:collidesWithInformation();
     applyContextSafety(source);
   }
   function scheduleContextSafety(source='event'){
-    if(contextFrame)return;
-    contextFrame=requestAnimationFrame(()=>updateContextSafety(source));
+    if(contextFrame||contextTask)return;
+    contextFrame=requestAnimationFrame(()=>{
+      contextFrame=0;
+      // R2648: initial installation just wrote the panel DOM and copy.
+      // Give the browser a rendering opportunity before reading its layout.
+      // Subsequent scroll/resize checks retain the original frame cadence.
+      if(initialContextPending){
+        contextTask=setTimeout(()=>{contextTask=0;updateContextSafety(source);},0);
+      }else updateContextSafety(source);
+    });
   }
   const terminalZones=[document.getElementById('resources'),document.querySelector('footer.site-footer')].filter(node=>node instanceof HTMLElement);
   if('IntersectionObserver' in window&&terminalZones.length){
