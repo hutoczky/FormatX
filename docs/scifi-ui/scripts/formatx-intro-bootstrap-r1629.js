@@ -33,7 +33,7 @@ function activateStyles(){
   }
 }
 
-const RUNTIME_SRC='/scifi-ui/scripts/formatx-mag-birth-live-r533.js?v=20261026-r2201-genesis-replay-cell-r2323-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2441-proof-owner-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2581-intro-teardown-r2594-renderer-owner-r2662-desktop-warmup';
+const RUNTIME_SRC='/scifi-ui/scripts/formatx-mag-birth-live-r533.js?v=20261026-r2201-genesis-replay-cell-r2323-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2441-proof-owner-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2476-fallback-sharpness-r2581-intro-teardown-r2594-renderer-owner-r2662-desktop-warmup';
 let retryCount=0,retryTimer=0,startupTimer=0,abandoned=false;
 const STARTUP_LIMIT_MS=4500;
 const RETRY_LIMIT=3;
@@ -123,5 +123,12 @@ function b(){
   startupTimer=setTimeout(()=>failOpen('intro-startup-timeout-r2237'),STARTUP_LIMIT_MS);
   requestRuntime('startup');
 }
-document.readyState==='loading'?document.addEventListener('DOMContentLoaded',b,{once:true}):b();
+// R2673: the parser has already registered its DOMContentLoaded callback.
+// A deferred rescue runs at interactive, BEFORE that callback. Observe it
+// rather than starting a competing request. Late/dynamic recovery still runs.
+const parserPending=document.readyState==='interactive'&&
+  Boolean(document.querySelector('script[data-fx-intro-bootstrap-r1629]'))&&
+  !(performance.getEntriesByType('navigation')[0]?.domContentLoadedEventStart>0);
+if(document.readyState==='loading'||parserPending)document.addEventListener('DOMContentLoaded',b,{once:true});
+else b();
 })();

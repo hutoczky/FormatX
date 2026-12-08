@@ -210,3 +210,33 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(source.includes('const DURATION = 10000;'));
  console.log('R2662 desktop warmup timer: PASS 16 scenarios, single dispatch, unchanged mobile/proof/film duration');
  }
+
+/* R2673: exact parser/rescue route, and byte-identical edge delivery for
+   canonical intro and on-demand engine assets. */
+{
+ const inline=home.match(/e\.src='([^']*formatx-mag-birth-live-r533\.js\?v=[^']+)'/)[1];
+ const deferred=rescue.match(/const RUNTIME_SRC='([^']+)'/)[1];
+ assert.equal(deferred,inline);
+ const block=rescue.slice(rescue.indexOf('// R2673: the parser'),rescue.lastIndexOf('})();'));
+ const run=new Function('document','performance','b',block);
+ let cases=0;
+ for(const state of ['loading','interactive','complete'])for(const parser of [false,true])for(const fired of [false,true]){
+   let immediate=0,listener=null;
+   run({readyState:state,querySelector:()=>parser?{}:null,
+     addEventListener:(name,fn,opts)=>{assert.equal(name,'DOMContentLoaded');assert.equal(opts.once,true);listener=fn;}},
+     {getEntriesByType:()=>[{domContentLoadedEventStart:fired?1:0}]},()=>immediate++);
+   const pending=state==='loading'||(state==='interactive'&&parser&&!fired);
+   assert.equal(Boolean(listener),pending);assert.equal(immediate,pending?0:1);
+   if(listener)listener();assert.equal(immediate,1);cases++;
+ }
+ const from=worker.indexOf('const R502_ASSET_REWRITES = new Map(['),to=worker.indexOf('function isSafeMethod(',from);
+ assert.ok(from>=0&&to>from);
+ const rewrites=new Function(worker.slice(from,to)+'return R502_ASSET_REWRITES;')();
+ const living=read('docs/scifi-ui/scripts/living-architecture.js');
+ for(const [path,source] of [['/scifi-ui/scripts/formatx-mag-birth-live-r533.js',birth],['/scifi-ui/scripts/living-architecture.js',living]]){
+   let delivered=source;
+   for(const [pattern,replacement] of rewrites.get(path).rewrites)delivered=delivered.replace(pattern,replacement);
+   assert.equal(delivered,source,'Edge delivery altered current canonical asset '+path);
+ }
+ console.log('R2673 parser ownership and canonical asset parity: PASS '+cases+' startup cases, 2 byte-identical assets');
+}

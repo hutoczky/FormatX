@@ -492,3 +492,6 @@ release_r2671_scope=Bounded exact checkout/QR URL string reuse; checkout cache i
 
 release_r2672=20261208-r2672-exclusive-mag
 release_r2672_scope=Reserve canonical MAG ownership during boot/recovery; retire three legacy renderer/prototype-patch queue entries on canonical pages, preserve nonvisual modules and legacy-only documents. Repair QR regression harness with actual production cache dependencies; full QR deterministic lifecycle and 24 renderer admission cases pass. No shader/geometry changes. Full engine migration not yet certified.
+
+release_r2673=20261208-r2673-parser-owner
+release_r2673_scope=Unify actual parser and deferred rescue intro URL, defer rescue until parser DOMContentLoaded callback when pending, retain existing recovery deadlines; align Worker asset rewrite URLs with actual canonical intro and immersive loader. Exact two-asset byte parity and 12 startup fixtures pass. Intro 5.5s proof and genome viewport failure still require browser verification; migration not complete.
