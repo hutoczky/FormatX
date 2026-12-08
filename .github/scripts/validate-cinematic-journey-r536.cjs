@@ -59,3 +59,38 @@ for (const token of [
 
 
 console.log('PASS: R1948 cinematic journey preserves one canonical organism, keeps the hero optically clean, opens global telemetry after the core scene and remains zero-idle.');
+
+
+/* R2635 — deferred bootstrap must not read document geometry before actual
+   boot. Existing scene nodes retain identity and do not receive no-op writes. */
+{
+  let layoutReads=0;
+  const root={dataset:{},get scrollHeight(){layoutReads++;return 4200;}};
+  const document={documentElement:root,readyState:'loading',addEventListener(){}};
+  const run=new Function('document','matchMedia','URLSearchParams','location','navigator','scrollY','innerHeight','performance','addEventListener','removeEventListener',js);
+  run(document,()=>({matches:false}),URLSearchParams,{search:'',hash:''},{userAgent:'Mozilla/5.0'},0,900,{now:()=>0},()=>{},()=>{});
+  assert.equal(layoutReads,0,'Deferred journey registration must not force document layout');
+  assert.equal(root.dataset.fxCinematicJourneyR536,'deferred-first-paint-r1737');
+  const start=js.indexOf('  function cacheGeometry('),end=js.indexOf('  function updateHud(',start);
+  assert.ok(start>=0&&end>start);
+  const measure=new Function('document','root','innerHeight', 'let scrollRange=1;'+js.slice(start,end)+'cacheGeometry("boot");return scrollRange;');
+  assert.equal(measure(document,root,900),3300);
+  assert.equal(measure(document,root,5000),1);
+  assert.equal(layoutReads,2);
+
+  const a=js.indexOf('  function anatomy('),b=js.indexOf('  function discover(',a);
+  let writes=0;
+  class HTMLElement {}
+  const layer=new HTMLElement(),bridge=new HTMLElement(),node=new HTMLElement();
+  node.classList={contains:()=>true,add(){writes++;}};
+  node.dataset=new Proxy({fxC536Kind:'core'},{set(o,k,v){writes++;o[k]=v;return true;}});
+  node.querySelector=s=>s.includes('anatomy')?layer:bridge;
+  const anatomy=new Function('HTMLElement','document',js.slice(a,b)+'return anatomy;')(HTMLElement,{});
+  assert.strictEqual(anatomy(node,'core'),layer);
+  assert.equal(writes,0,'Unchanged scene refresh must not rewrite attributes');
+  assert.strictEqual(anatomy(node,'heart'),layer);
+  assert.equal(writes,1);
+  assert.equal(node.dataset.fxC536Kind,'heart');
+  assert.ok(index.includes('r2446-fast-scroll-math-r2635-deferred-layout'));
+  console.log('R2635 deferred geometry and scene identity: PASS');
+}

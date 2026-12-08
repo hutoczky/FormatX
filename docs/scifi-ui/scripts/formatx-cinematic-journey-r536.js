@@ -69,7 +69,8 @@
   let lastCoreKey = '';
   let scrollBudgetState='';
   let scrollBudgetTimer=0;
-  let scrollRange=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  // R2635: boot/refresh owns document geometry; deferred registration must not force layout.
+  let scrollRange=1;
 
   function language() { return root.lang === 'en' ? 'en' : 'hu'; }
   function coreApi() { return window.FormatXLivingCore || window.FormatXCoreMobileV69 || null; }
@@ -103,8 +104,8 @@
 
   function anatomy(node,key) {
     if (!(node instanceof HTMLElement)) return null;
-    node.classList.add('fx-c536-scene');
-    node.dataset.fxC536Kind = key;
+    if(!node.classList.contains('fx-c536-scene'))node.classList.add('fx-c536-scene');
+    if(node.dataset.fxC536Kind!==key)node.dataset.fxC536Kind=key;
     let layer = node.querySelector(':scope > .fx-c536-anatomy');
     if (!(layer instanceof HTMLElement)) {
       layer = document.createElement('div');
@@ -506,7 +507,7 @@
     pointerTargetNX = clamp((sample.clientX / Math.max(1,innerWidth) - .5) * 2,-1,1);
     pointerTargetNY = clamp((sample.clientY / Math.max(1,innerHeight) - .5) * 2,-1,1);
     pointerTailFrames=6;
-    root.dataset.fxCinematicPointerR617 = 'active-bounded-inertia-r1944';
+    if(root.dataset.fxCinematicPointerR617!=='active-bounded-inertia-r1944')root.dataset.fxCinematicPointerR617='active-bounded-inertia-r1944';
     schedule();
   }
 
@@ -515,7 +516,7 @@
     pointerTargetNX = 0;
     pointerTargetNY = 0;
     pointerTailFrames=8;
-    root.dataset.fxCinematicPointerR617 = 'rest-bounded-inertia-r1944';
+    if(root.dataset.fxCinematicPointerR617!=='rest-bounded-inertia-r1944')root.dataset.fxCinematicPointerR617='rest-bounded-inertia-r1944';
     schedule();
   }
 

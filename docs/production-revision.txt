@@ -387,3 +387,6 @@ release_r2633_scope=Complete R2632 post-program uniform caching delivery across 
 
 release_r2634=20261208-r2634-antibanding-cache-contract
 release_r2634_scope=Synchronize remaining R2035 anti-banding validator with actual R2632 renderer cache suffix. All exact URL and visual invariants retained; no renderer, CSS, payment or scoring changes. Require full CI and exact live deployment.
+
+release_r2635=20261208-r2635-deferred-cinematic-layout
+release_r2635_scope=Remove one eager document scrollHeight read before deferred R536 boot; preserve exact boot/refresh geometry. Skip unchanged scene anatomy and pointer dataset writes. Add targeted deferred startup and scene identity regression. Native MAG, CSS, animation equations, payment and performance gates unchanged. Actual timing improvement requires measured evidence.
