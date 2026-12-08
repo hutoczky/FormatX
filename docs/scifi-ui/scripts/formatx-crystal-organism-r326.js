@@ -658,6 +658,9 @@
     // Keep distinct per-corner UVs and the original double normalization.
     // Weak keys do not retain completed sections or optical ring stations.
     const armorVertexCache=new WeakMap();
+    // R2664: private descriptors, used only by synchronous triangle emission.
+    const makeArmorCorner=()=>({sphere:null,crystal:null,sphereNormal:null,crystalNormal:null,uv:null});
+    const armorCornerA=makeArmorCorner(),armorCornerB=makeArmorCorner(),armorCornerC=makeArmorCorner();
     function armorVertex(position, uv=[.5,.5]) {
       let shared=armorVertexCache.get(position);
       if(!shared){
@@ -665,7 +668,13 @@
         shared=surfaceVertex(position,normal,uv,.91);
         armorVertexCache.set(position,shared);
       }
-      return {sphere:shared.sphere,crystal:shared.crystal,sphereNormal:shared.sphereNormal,crystalNormal:shared.crystalNormal,uv};
+      // Noncanonical UV arrays (including the frozen R2660 baseline) retain
+      // independent descriptors, even when the previous emitter is restored.
+      const item=typeof armorUvA==='undefined'?makeArmorCorner():
+        uv===armorUvA?armorCornerA:uv===armorUvB?armorCornerB:uv===armorUvC?armorCornerC:makeArmorCorner();
+      item.sphere=shared.sphere;item.crystal=shared.crystal;
+      item.sphereNormal=shared.sphereNormal;item.crystalNormal=shared.crystalNormal;item.uv=uv;
+      return item;
     }
     function armorTri(a,b,c,facet=2.40) {
       armorTriangleSlots[0]=armorVertex(a,armorUvA);

@@ -465,3 +465,6 @@ release_r2662_scope=Start concealed desktop native MAG warmup at 5s through one-
 
 release_r2663=20261208-r2663-exact-intro-csp
 release_r2663_scope=Authorize the independently verified exact R2662 parser bootstrap SHA-256 in HTML and Worker meta/header policies, retain prior hash for rolling delivery, no unsafe-inline or policy relaxation. All inline script/style hashes and canonical CSS equality checked before commit.
+
+release_r2664=20261208-r2664-corner-descriptors
+release_r2664_scope=Reuse three private temporary titanium corner descriptors, preserve all seven Float32 streams and 2200 cooperative yields across ten profiles. R2660 regression and unchanged inline CSP payloads verified. Actual browser speedup not yet measured.
