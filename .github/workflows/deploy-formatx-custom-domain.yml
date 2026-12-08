@@ -317,7 +317,8 @@ jobs:
             tmp="$(mktemp -d)"
             curl -fsSL --proto-redir '=https' --max-redirs 4 --retry 4 --retry-delay 2 --max-time 35 \
               "$base/scifi-ui/scripts/formatx-crystal-organism-r326.js?rev=${GITHUB_RUN_ID}-visible-mag" -o "$tmp/renderer.js"
-            grep -Fq 'R2142: smooth vertex normals across the machined metal' "$tmp/renderer.js"
+            cmp docs/scifi-ui/scripts/formatx-crystal-organism-r326.js "$tmp/renderer.js"
+            grep -Fq 'const normal=normalize([position[0]*1.14,position[1]*1.14,1.40])' "$tmp/renderer.js"
             grep -Fq 'R2144: raised 48-piece optical bezel now has a true sloped crown' "$tmp/renderer.js"
             # Do not pin the geometry comment to R2151: R2153 replaces those
             # detached winglets with a continuous four-arm metal assembly.
@@ -333,9 +334,11 @@ jobs:
             grep -Fq 'c=mix(c,titanium,machinedArmor*.99)' "$tmp/renderer.js"
             curl -fsSL --proto-redir '=https' --max-redirs 4 --retry 4 --retry-delay 2 --max-time 35 \
               "$base/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js?rev=${GITHUB_RUN_ID}-mag-loader" -o "$tmp/scheduler.js"
+            cmp docs/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js "$tmp/scheduler.js"
             grep -Fq "formatx-motion-runtime-loader-r239.js?v=${MAG_CACHE}-" "$tmp/scheduler.js"
             curl -fsSL --proto-redir '=https' --max-redirs 4 --retry 4 --retry-delay 2 --max-time 35 \
               "$base/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js?rev=${GITHUB_RUN_ID}-mag-runtime" -o "$tmp/motion.js"
+            cmp docs/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js "$tmp/motion.js"
             grep -Fq "formatx-crystal-organism-r326.js?v=${MAG_CACHE}-" "$tmp/motion.js"
             echo "Raised ${MAG_GEOMETRY} titanium MAG geometry and ${MAG_CACHE} load chain verified on $base"
             rm -rf "$tmp"

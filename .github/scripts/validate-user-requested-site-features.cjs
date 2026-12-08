@@ -113,7 +113,18 @@ assert.ok(includesAll(feedbackApi, ['runWithFeedbackTable', 'publish_permission 
 assert.ok(includesAll(feedbackEntry, ["['/downloads/', '/scifi-ui/downloads/']", 'handleFeedbackRequest(request, env)']), 'public alias/feedback routing missing');
 assert.ok(includesAll(feedbackUi, ['function renderPublicReviews', "rootMargin: '800px 0px'", 'paragraph.textContent']), 'lazy public comment rendering missing');
 
-assert.ok(includesAll(living, ["ROOT.dataset.fxThreeLoader = 'deferred-user-activation'", "addEventListener('formatx:immersiveactivate', loadThreeExperience, { once: true })", "image.loading = 'lazy'"]), 'heavy renderer/QR work is not deferred');
+assert.ok(includesAll(living, ["ROOT.dataset.fxThreeLoader = 'deferred-user-activation'", "addEventListener('formatx:immersiveactivate', loadThreeExperience, { once: true })"]), 'heavy renderer work is not deferred');
+// R2627.1: enforce two-phase QR delivery, not an unconditional lazy-image
+// literal which leaves a moved fixed-position native licensing folio blank.
+assert.ok(includesAll(living, [
+  "const loading = qrDockActivated ? 'eager' : 'lazy';",
+  "if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency);",
+  "if (ROOT.dataset.fxArchiveCinemaChapter === 'licensing')",
+  "if (archiveChanged && ROOT.dataset.fxArchiveCinemaChapter === 'licensing') prepareQrDock();",
+  "qrDockObserver.observe(dock);",
+  "qrDockObserver?.disconnect();",
+  "image.loading = 'eager';"
+]), 'QR delivery must remain deferred before entry and eager inside the active licensing chapter');
 assert.ok(!living.includes("document.addEventListener('formatx:introcomplete', loadThreeExperience"), 'heavy renderer must not auto-load after intro');
 assert.ok(includesAll(apex, ["const RELEASE_API = './data/current-release.json'", 'requestAnimationFrame(progress)', 'requestAnimationFrame(apply)']), 'frame-throttled local release metadata contract missing');
 assert.ok(!apex.includes('https://api.github.com/repos/hutoczky/FormatX-Updates/releases/latest'), 'homepage must not call GitHub release API directly');
