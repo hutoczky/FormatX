@@ -405,3 +405,6 @@ release_r2639_scope=Keep existing autonomous sweep deadlines on unchanged stage 
 
 release_r2640=20261208-r2640-shape-snapshot
 release_r2640_scope=Share one synchronous fresh DOM snapshot across MAG readiness synchronization and compositor-life application. Retain dynamic node replacement, motion accessibility, pulse and visibility behavior. Reduce readiness selectors from 13 to 6 without persistent node caching; retain all rendering and quality gates. Browser performance verification remains required.
+
+release_r2641=20261208-r2641-active-attribute-upload
+release_r2641_scope=Allocate and upload only attributes reported active by the actual linked WebGL program. Keep all seven original CPU geometry streams and their exact values; preserve active input indices, draw count, shader sources, visual policy, context restoration and rollback. Avoid invalid negative attribute index calls. Actual driver savings and Lighthouse require browser verification.

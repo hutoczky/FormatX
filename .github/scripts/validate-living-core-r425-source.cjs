@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1726,4 +1726,38 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    cases++;
  }
  console.log('R2639 observer deadline: PASS 2000 duplicate reports and '+cases+' stable selection cases');
+ }
+
+
+ // R2641: only linked active attributes allocate/transfer; exact active data.
+ {
+ const a=renderer.indexOf("    const attributeNames=['aSphere'"),b=renderer.indexOf('    const uniforms={};',a);
+ const from=renderer.indexOf('    // R2597: desktop transfers'),to=renderer.indexOf('    // R2521: bufferData',from);
+ assert.ok(a>=0&&b>a&&from>=0&&to>from);
+ const setup=new Function('gl','program','geometry',renderer.slice(a,b)+'return {buffers,attributes};');
+ const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout',renderer.slice(from,to)+'geometry.arrays.length=0; gl.complete(); }');
+ let cases=0;
+ for(const mobile of [false,true])for(const mask of [0,1,32,33,127])for(const cancel of [false,true])for(const fail of [false,true]){
+   const widths=[3,3,3,3,2,3,1],names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
+   const attrs=widths.map((w,i)=>mask&(1<<i)?-1:i);
+   const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
+   const expected=geometry.arrays.map(x=>Array.from(x)),alloc=[],copies=[],queue=[],deleted=[],stage={isConnected:true},root={dataset:{}};
+   let complete=0,failed=0,released=0,programDeleted=0,allocation=0;
+   const active=attrs.filter(i=>i>=0),failIndex=fail?active[0]:undefined;
+   const gl={getAttribLocation:(p,n)=>attrs[names.indexOf(n)],createBuffer:()=>{const i=active[allocation++];alloc.push(i);return i===failIndex?null:{i};},isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
+   const {buffers,attributes}=setup(gl,{},geometry);
+   assert.deepEqual(attributes,attrs);assert.deepEqual(alloc,active);
+   run(buffers,(buffer,data,index,size)=>{assert.ok(index>=0);assert.equal(buffer.i,index);assert.equal(size,widths[index]);copies.push([index,Array.from(data)]);},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
+   let tasks=0;
+   while(queue.length){if(cancel)stage.isConnected=false;queue.shift()();tasks++;}
+   assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
+   if(failIndex!==undefined||cancel){
+     assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,active.filter(i=>i!==failIndex));
+     assert.equal(failed+released,1);
+   }else{
+     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,7);
+   }
+   cases++;
+ }
+ console.log('R2641 active linked attributes: PASS '+cases+' combinations of mobile/desktop, inactive streams, allocation failure and cancellation');
  }

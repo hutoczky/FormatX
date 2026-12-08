@@ -2490,9 +2490,12 @@
     root.dataset.fxNativeMagVisualR1701='continuous-asymmetric-obsidian-silhouette-faceted-depth-no-sawtooth';
     root.dataset.fxNativeMagVisualR1704='mobile-software-smoked-obsidian-readable-glass-lens-sharpness-floor';
     root.dataset.fxNativeMagPerformanceR1704='mobile-software-resolution-floor-with-lite-shader-60fps-priority';
-    const buffers=geometry.arrays.map(()=>gl.createBuffer());
     const attributeNames=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
     const attributes=attributeNames.map(name=>gl.getAttribLocation(program,name));
+    // R2641: link-time elimination can remove an unused vertex input.
+    // Keep every original CPU stream, but never allocate/upload an inactive
+    // attribute or issue an invalid vertexAttribPointer(-1).
+    const buffers=attributes.map(index=>index<0?null:gl.createBuffer());
     const uniforms={};
     ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
@@ -2523,9 +2526,11 @@
       if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
       try{
         const i=uploadIndex++;
-        if(!buffers[i])throw Error('MAG buffer allocation failed');
-        upload(buffers[i],geometry.arrays[i],attributes[i],geometry.sizes[i]);
-        // R2601: bufferData has copied this stream; drop CPU ownership immediately.
+        if(attributes[i]>=0){
+          if(!buffers[i])throw Error('MAG buffer allocation failed');
+          upload(buffers[i],geometry.arrays[i],attributes[i],geometry.sizes[i]);
+        }
+        // R2601/R2641: release a copied or link-inactive CPU stream immediately.
         geometry.arrays[i]=null;
       }catch(error){abortUpload(error);return;}
       if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
@@ -3576,7 +3581,7 @@
       raf=0;scrollTransitPermit=false;
       if(ambientPointerFrame)cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;pendingAmbientPointer=null;
       controller.abort();ro.disconnect();io.disconnect();organObserver.disconnect();
-      if(!contextLost){postPipeline?.dispose();buffers.forEach(buffer=>gl.deleteBuffer(buffer));gl.deleteProgram(program);}
+      if(!contextLost){postPipeline?.dispose();buffers.forEach(buffer=>{if(buffer)gl.deleteBuffer(buffer);});gl.deleteProgram(program);}
       postPipeline=null;
       for(const pass of scenePasses){try{pass.dispose?.();}catch(_){}}scenePasses.clear();
       releaseBootVisuals();
