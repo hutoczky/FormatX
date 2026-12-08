@@ -335,9 +335,9 @@ assert.ok(c>=0&&d>c);
 const calls=[],gl={deleteShader:s=>calls.push(s),deleteProgram:p=>calls.push(p)};
 const discard=new Function('gl','pendingProgram',renderer.slice(c,d)+'return discardPendingProgram;')(gl,{vertex:'vertex',fragment:'fragment',program:'program'});
 discard();discard();assert.deepEqual(calls,['vertex','fragment','program']);
-assert.ok(renderer.includes('if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}'));
-assert.ok(renderer.includes('if(shaderPollCount>750){discardPendingProgram();failShader('));
-assert.ok(renderer.includes('pendingProgram=null; // ownership passes to the live renderer'));
+assert.ok(renderer.includes('if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}'));
+assert.ok(renderer.includes('if(shaderPollCount>750){abortBoot('));
+assert.ok(renderer.includes('pendingProgram=null; // ownership passes to the two-result boot join'));
 assert.ok(renderer.includes('if (!gl) {\n      releaseBootVisuals();'));
 assert.ok(renderer.includes('releaseBootVisuals();\n      if(window.FormatXCoreMobileV69?.destroy===destroy)'));
 console.log('R2522 idempotent native visual and pending shader cleanup: PASS');
@@ -732,7 +732,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
   assert.deepEqual(r.calls.slice(-3),['delete:v','delete:f','delete:p']);
  }
  assert.ok(source.includes('setTimeout(finishWhenReady,0);'));
- assert.ok(source.includes('if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}'));
+ assert.ok(source.includes('if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}'));
  console.log('R2620 shader finish: PASS 11 cases; two fewer status queries on successful link, failure diagnostics and cleanup retained');
 }
 
@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2041,4 +2041,75 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const a=run(oldBuild,[],aliases),b=run(newBuild,[],aliases);
  assert.deepEqual(a.appended,b.appended);assert.equal(b.appended.length,10);
  console.log('R2669 exact preload inventory: PASS '+JSON.stringify({cases,beforeScans,afterScans,avoidedScans:beforeScans-afterScans,aliasCases:1}));
+}
+
+/* R2670: execute the real two-result boot join with a deterministic scheduler.
+   No transfer before both owners are ready; failure/cancellation frees once. */
+{
+ const start=renderer.indexOf('    root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ?');
+ const end=renderer.indexOf('    function finishBoot(program,geometry)',start);
+ assert.ok(start>=0&&end>start);
+ const source=renderer.slice(start,end).replace(/\n    return;\s*$/,'');
+ const factory=new Function('root','pendingProgram','gl','stage','finishProgram','releaseBootVisuals','console',
+   'performance','runGeometrySlices','buildOrganismGeometrySteps','softwareRenderer','recordBootPhase',
+   'publishBootTiming','bootTimingStart','setTimeout','finishBoot',source);
+ function run(spec){
+   let clock=0,serial=0,queue=[],polls=0,builds=0,commits=0,releases=0,geometryDelivered=0;
+   const events=[],deleted=[],root={dataset:{}},stage={isConnected:true},mesh={arrays:[1,2,3]};
+   const pending={program:'p',vertex:'v',fragment:'f',parallel:spec.parallel?{}:null};
+   let lost=false;
+   const gl={deleteShader:x=>deleted.push(x),deleteProgram:x=>deleted.push(x),isContextLost:()=>lost};
+   const enqueue=(fn,delay=0)=>{queue.push({fn,at:clock+delay,serial:serial++});};
+   if(spec.cancelAt!==undefined)enqueue(()=>{if(spec.contextLoss)lost=true;else stage.isConnected=false;},spec.cancelAt);
+   factory(root,pending,gl,stage,()=>{
+      polls++;events.push(['poll',clock]);
+      if(spec.linkFail&&polls>=spec.polls){deleted.push('v','f','p');throw Error('link failure');}
+      if(polls<spec.polls)return null;
+      deleted.push('v','f');events.push(['linked',clock]);return 'p';
+    },()=>{releases++;},{warn(){}},{now:()=>clock},
+    (iterator,alive,ready,abort)=>{
+      builds++;events.push(['build',clock]);
+      enqueue(()=>{
+        if(!alive()){abort();return;}
+        if(spec.meshFail){abort(Error('mesh failure'));return;}
+        geometryDelivered++;events.push(['mesh',clock]);
+        ready(mesh,1,{completedAt:clock,handoffMs:0,maxSliceMs:1,sliceCount:1});
+      },spec.meshDelay);
+    },()=>({}),false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
+      assert.equal(program,'p');assert.equal(geometry,mesh);assert.equal(mesh.arrays.length,3);
+      commits++;events.push(['commit',clock]);
+    });
+   let steps=0;
+   while(queue.length){queue.sort((a,b)=>a.at-b.at||a.serial-b.serial);const q=queue.shift();clock=q.at;q.fn();if(++steps>900)throw Error('unbounded boot');}
+   assert.ok(commits<=1);assert.ok(builds<=1);
+   const linked=events.findIndex(x=>x[0]==='linked'),built=events.findIndex(x=>x[0]==='build');
+   if(commits){assert.ok(linked>=0&&events.findIndex(x=>x[0]==='mesh')>=0);assert.equal(deleted.filter(x=>x==='p').length,0);assert.equal(releases,0);}
+   else{assert.equal(deleted.filter(x=>x==='p').length,1);assert.equal(releases,1);}
+   assert.equal(deleted.filter(x=>x==='v').length,1);assert.equal(deleted.filter(x=>x==='f').length,1);
+   if(spec.expect==='success')assert.equal(commits,1);else assert.equal(commits,0);
+   if(spec.parallel&&spec.polls>1&&built>=0&&linked>=0)assert.ok(built<linked);
+   if(!spec.parallel&&linked>=0)assert.ok(linked<built);
+   if(!commits&&geometryDelivered)assert.equal(mesh.arrays.length,0);
+   return {commits,builds,polls,events,final:root.dataset.fxCoreReal3d||'joined'};
+ }
+ const specs=[
+  {parallel:false,polls:1,meshDelay:7,expect:'success'},
+  {parallel:true,polls:1,meshDelay:7,expect:'success'},
+  {parallel:true,polls:4,meshDelay:7,expect:'success'},
+  {parallel:true,polls:2,meshDelay:40,expect:'success'},
+  {parallel:true,polls:4,meshDelay:7,linkFail:true},
+  {parallel:true,polls:2,meshDelay:40,linkFail:true},
+  {parallel:false,polls:1,meshDelay:7,linkFail:true},
+  {parallel:true,polls:4,meshDelay:7,meshFail:true},
+  {parallel:true,polls:2,meshDelay:40,meshFail:true},
+  {parallel:true,polls:4,meshDelay:7,cancelAt:10},
+  {parallel:true,polls:2,meshDelay:40,cancelAt:20,contextLoss:true},
+  {parallel:false,polls:1,meshDelay:40,cancelAt:20},
+  {parallel:true,polls:800,meshDelay:7}
+ ];
+ const result=specs.map(run);
+ assert.equal(result[2].events.find(x=>x[0]==='commit')[1],48);
+ assert.equal(result[3].events.find(x=>x[0]==='commit')[1],40);
+ assert.equal(result[12].polls,751);
+ console.log('R2670 two-result native boot join: PASS '+JSON.stringify({cases:specs.length,success:result.filter(x=>x.commits).length,cleanAbort:result.filter(x=>!x.commits).length,parallelOverlap:true}));
 }

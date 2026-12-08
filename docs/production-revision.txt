@@ -483,3 +483,6 @@ release_r2668_scope=Do not eagerly construct two historical unused fragment shad
 
 release_r2669=20261208-r2669-preload-snapshot
 release_r2669_scope=Single synchronous preload inventory for eleven critical MAG resources, absolute URL/type deduplication including newly appended requests. Exact ordered request parity across 2048 masks and duplicate URL alias fixture. No change to shader, geometry, admission timing or CSP inline payload. Actual browser speedup not yet measured.
+
+release_r2670=20261208-r2670-parallel-boot
+release_r2670_scope=Overlap cooperative CPU geometry with pending KHR parallel shader compile; join both successful results before any GPU upload. Preserve synchronous driver path, shader/mesh bytes, CSP, original timeout and cleanup. Thirteen deterministic join scenarios plus historical cleanup checks pass. Browser improvement not yet measured.

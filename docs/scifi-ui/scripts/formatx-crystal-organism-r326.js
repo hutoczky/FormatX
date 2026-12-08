@@ -2471,24 +2471,35 @@
       root.dataset.fxCrystalOrganismR326='shader-failed';
       root.dataset.fxCoreReal3d='shader-failed';
     }
-    function finishWhenReady() {
-      if(!stage.isConnected){discardPendingProgram();releaseBootVisuals();return;}
-      let program;
-      try { program=finishProgram(gl,pendingProgram); }
-      catch(error){ failShader(error); return; }
-      if(!program){
-        shaderPollCount+=1;
-        if(shaderPollCount>750){discardPendingProgram();failShader(new Error('crystal organism parallel shader compile timeout'));return;}
-        setTimeout(finishWhenReady,16);
-        return;
-      }
-      root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-ready' : 'sync-ready';
-      publishBootTiming('fxMagShaderReadyMsR2516',bootTimingStart);
-      pendingProgram=null; // ownership passes to the live renderer
+    // R2670: only overlap CPU mesh construction with genuinely pending
+    // KHR_parallel_shader_compile. Both successful results are required before
+    // any GPU upload; synchronous drivers retain their original ordering.
+    let readyProgram=null,readyGeometry=null,geometryStarted=false,bootTerminal=false;
+    function abortBoot(error){
+      if(bootTerminal)return;
+      bootTerminal=true;
+      discardPendingProgram();
+      if(readyProgram){gl.deleteProgram(readyProgram);readyProgram=null;}
+      if(readyGeometry){readyGeometry.arrays.length=0;readyGeometry=null;}
+      if(error)failShader(error);
+      else{releaseBootVisuals();root.dataset.fxCrystalOrganismR326='boot-aborted';root.dataset.fxCoreReal3d='boot-aborted';}
+    }
+    function commitBoot(){
+      if(bootTerminal||!readyProgram||!readyGeometry)return;
+      if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}
+      bootTerminal=true;
+      const program=readyProgram,geometry=readyGeometry;
+      readyProgram=null;readyGeometry=null; // ownership passes to the live renderer
+      finishBoot(program,geometry);
+    }
+    function startGeometry(){
+      if(geometryStarted||bootTerminal)return;
+      geometryStarted=true;
       const geometryStart=performance.now();
       runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),
-        ()=>stage.isConnected&&!gl.isContextLost(),
+        ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
+          if(bootTerminal){geometry.arrays.length=0;return;}
           root.dataset.fxMagGeometryBuildMsR2516=Math.max(0,stats.completedAt-geometryStart).toFixed(2);
           root.dataset.fxMagGeometryHandoffMsR2526=stats.handoffMs.toFixed(2);
           root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
@@ -2496,14 +2507,36 @@
           root.dataset.fxMagGeometrySliceCountR2525=String(stats.sliceCount);
           recordBootPhase('geometry-build-wall',geometryStart,stats.completedAt);
           recordBootPhase('geometry-handoff',stats.completedAt,performance.now());
-          finishBoot(program,geometry);
+          readyGeometry=geometry;
+          commitBoot();
         },
-        error=>{
-          gl.deleteProgram(program);
-          if(error)failShader(error);
-          else{releaseBootVisuals();root.dataset.fxCrystalOrganismR326='boot-aborted';root.dataset.fxCoreReal3d='boot-aborted';}
-        },
+        error=>abortBoot(error),
         ()=>performance.now(),fn=>setTimeout(fn,0));
+    }
+    function finishWhenReady() {
+      if(bootTerminal)return;
+      if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}
+      let program;
+      try { program=finishProgram(gl,pendingProgram); }
+      catch(error){
+        // finishProgram owns deletion on a failed link.
+        pendingProgram=null;
+        abortBoot(error);
+        return;
+      }
+      if(!program){
+        shaderPollCount+=1;
+        if(shaderPollCount>750){abortBoot(new Error('crystal organism parallel shader compile timeout'));return;}
+        if(pendingProgram.parallel)startGeometry();
+        setTimeout(finishWhenReady,16);
+        return;
+      }
+      root.dataset.fxCoreShaderCompileR600 = pendingProgram.parallel ? 'parallel-ready' : 'sync-ready';
+      publishBootTiming('fxMagShaderReadyMsR2516',bootTimingStart);
+      pendingProgram=null; // ownership passes to the two-result boot join
+      readyProgram=program;
+      startGeometry();
+      commitBoot();
     }
     // R2620: never combine shader submission with the first potentially
     // blocking link-status query in the same main-thread task.
