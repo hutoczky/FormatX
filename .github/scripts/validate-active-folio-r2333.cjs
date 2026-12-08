@@ -310,3 +310,32 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.equal(scenes,2);assert.equal(r.state().stops,0);
  console.log('R2675 archive context generation and exactly-once disposal: PASS');
 }
+
+/* R2677: actual canonical registry, not a mock replacement. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('    function createScenePassRegistry('),end=source.indexOf('    const scenePasses=createScenePassRegistry',start);
+ assert.ok(start>=0&&end>start);
+ const create=new Function(source.slice(start,end)+'return createScenePassRegistry;')();
+ let allowed=true,wakes=0,releases=0,cases=0;
+ const reg=create(()=>allowed,()=>wakes++);
+ const check=(a,b)=>{assert.strictEqual(a,b);cases++;};
+ const pass=()=>{};pass.dispose=()=>releases++;
+ const first=reg.register(pass);
+ check(reg.size,1);check(wakes,1);check(reg.register(pass),first);check(wakes,1);
+ first();first();check(reg.size,0);check(releases,1);
+ const second=reg.register(pass);first();check(reg.size,1);check(releases,1);
+ reg.remove(pass);second();check(reg.size,0);check(releases,2);
+ const bad=()=>{throw Error('draw');};bad.dispose=()=>{releases++;throw Error('dispose');};
+ const other=()=>{};other.dispose=()=>releases++;
+ const badLease=reg.register(bad),otherLease=reg.register(other);
+ for(const fn of reg){try{fn();}catch(_){reg.remove(fn);}}
+ check(reg.size,1);check(releases,3);badLease();check(releases,3);
+ allowed=false;reg.clear();otherLease();reg.clear();check(reg.size,0);check(releases,4);
+ reg.register(pass)();check(reg.size,0);check(releases,4);
+ allowed=true;reg.register(pass);check(reg.size,1);check(wakes,5);
+ allowed=false;reg.clear();check(releases,5);check(reg.size,0);
+ assert.ok(source.includes('catch(error){scenePasses.remove(pass);'));
+ assert.ok(source.includes('registerScenePass:pass=>scenePasses.register(pass)'));
+ console.log('R2677 canonical scene pass lease: PASS '+cases+' assertions');
+}

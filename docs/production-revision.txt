@@ -504,3 +504,6 @@ release_r2675_scope=Restore native HTML on WebGL context loss without permanentl
 
 release_r2676=20261209-r2676-intro-generation
 release_r2676_scope=Reject stale, lost, detached and disposed native MAG generations during cinematic intro handoff, refresh API before final handoff, reset ignition on generation change. Preserve original film shaders, animation and CSP with exact new parser/rescue URL and hash. Deterministic generation fixtures; browser and physical GPU acceptance pending. Full engine migration remains open.
+
+release_r2677=20261209-r2677-pass-lease
+release_r2677_scope=Canonical WebGL2 scene pass generation-bound registration leases; duplicate registration does not wake or duplicate GPU disposal, throwing passes dispose immediately, stale detach cannot remove a new registration, lost context refuses new passes. Original draw sequence, materials and shaders unchanged. Deterministic registry assertions; real browser and hardware acceptance pending. Full migration remains open.

@@ -2659,7 +2659,37 @@
     root.dataset.fxCoreShapeModeR413='single-living-organism-fixed-anatomy-r1723';
     /* Archive extension passes share this native WebGL context and render loop.
        The canonical MAG owns the canvas, topology, renderer and frame budget. */
-    const scenePasses=new Set();
+    // R2677: each registration owns a single generation-bound disposal lease.
+    function createScenePassRegistry(canRegister,wake){
+      const leases=new Map();
+      function remove(pass,lease){
+        if(leases.get(pass)!==lease)return false;
+        leases.delete(pass);
+        try{pass.dispose?.();}catch(_){}
+        return true;
+      }
+      return {
+        get size(){return leases.size;},
+        [Symbol.iterator](){return leases.keys();},
+        register(pass){
+          if(typeof pass!=='function'||!canRegister())return()=>{};
+          const existing=leases.get(pass);
+          if(existing)return existing;
+          const lease=()=>remove(pass,lease);
+          leases.set(pass,lease);
+          wake();
+          return lease;
+        },
+        remove(pass){
+          const lease=leases.get(pass);
+          return lease?lease():false;
+        },
+        clear(){
+          for(const [pass,lease] of leases)remove(pass,lease);
+        }
+      };
+    }
+    const scenePasses=createScenePassRegistry(()=>webgl2&&!disposed&&!contextLost,()=>schedule(1));
     // Opt-in only until real hardware visual and GPU timing gates pass.
     // Only the explicit functional WebDriver proof may exercise software GL.
     // Normal visitors retain the original hardware-only opt-in admission.
@@ -3087,7 +3117,7 @@
       if(scenePasses.size)scalarUniforms.invalidate();
       for(const pass of scenePasses){
         try{pass({gl,canvas,stage,width,height,aspect,now,siteProgress});}
-        catch(error){scenePasses.delete(pass);console.warn('FormatX scene pass disabled:',error);}
+        catch(error){scenePasses.remove(pass);console.warn('FormatX scene pass disabled:',error);}
       }
       if(postActive){
         try{postPipeline.present(width,height);postFrames++;}
@@ -3665,7 +3695,7 @@
       controller.abort();ro.disconnect();io.disconnect();organObserver.disconnect();
       if(!contextLost){postPipeline?.dispose();buffers.forEach(buffer=>{if(buffer)gl.deleteBuffer(buffer);});gl.deleteProgram(program);}
       postPipeline=null;
-      for(const pass of scenePasses){try{pass.dispose?.();}catch(_){}}scenePasses.clear();
+      scenePasses.clear();
       releaseBootVisuals();
       if(window.FormatXCoreMobileV69?.destroy===destroy)delete window.FormatXCoreMobileV69;
       if(window.FormatXLivingCore?.destroy===destroy)delete window.FormatXLivingCore;
@@ -3720,11 +3750,7 @@
         scrollSettling:Boolean(scrollSettleTimer),transitPermit:scrollTransitPermit,
         burstFrames,scenePasses:scenePasses.size,lastScrollTransit:Number.isFinite(lastScrollTransit)?lastScrollTransit:null,
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
-      registerScenePass:(pass)=>{
-        if(!webgl2||typeof pass!=='function'||disposed)return()=>{};
-        scenePasses.add(pass);schedule(1);
-        return()=>{scenePasses.delete(pass);try{pass.dispose?.();}catch(_){}};
-      },
+      registerScenePass:pass=>scenePasses.register(pass),
       sharedWebGL2:webgl2,
       destroy,
       canvas,
