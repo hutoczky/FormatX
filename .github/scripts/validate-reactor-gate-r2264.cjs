@@ -1449,3 +1449,31 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  assert.ok(src.includes('0,contactAlpha,0,cam,false,0,true);'));
  console.log('R2617_CONTACT_SHADOW_PASS '+JSON.stringify({samples,plateau,joins,commerce,firstEntry,maxJump,extraDrawCalls:0}));
  }
+
+ // R2624: camera visits the physical shelf and returns to a common join.
+ {
+ const a=src.indexOf('  function cameraApproach('),b=src.indexOf('  function cubeGeometry(',a);
+ const build=new Function('gateEase',src.slice(a,b)+'return rackCameraArc;');
+ const arc=build(gateEase);
+ let samples=0;
+ for(let index=0;index<8;index++)for(const portrait of [false,true]){
+   const scene={index,key:index===5?'licensing':'other'};
+   for(let i=0;i<=1000;i++){
+     const p=i/1000,v=arc(scene,p,portrait);
+     assert.ok(v.every(Number.isFinite));assert.ok(Math.abs(v[0])<=1.1&&Math.abs(v[1])<=.32&&Math.abs(v[2])<=.87);
+     if(p<=.315||p>=.97)assert.ok(v.every(x=>Math.abs(x)<1e-12));
+     samples++;
+   }
+   const peak=arc(scene,.85,portrait);
+   assert.ok(peak[0]*(index%2===0?-1:1)>0&&peak[2]<0);
+ }
+ const a2=src.indexOf('  function reactiveHue('),b2=src.indexOf('  let reactionSignal=',a2);
+ const {reactiveHue,reactiveRackPulse}=new Function('clamp','mix',src.slice(a2,b2)+'return {reactiveHue,reactiveRackPulse};')(clamp,mix);
+ let reactions=0;const hue=[.4,.7,.9];
+ assert.equal(reactiveHue(hue,0),hue);
+ for(let i=0;i<=100;i++)for(let j=0;j<=100;j++){
+   const p=i/100,s=j/100,r=reactiveRackPulse(p,s),h=reactiveHue(hue,s);
+   assert.ok(r>=p&&r<=1&&h.every(x=>x>=0&&x<=1));if(!s)assert.equal(r,p);reactions++;
+ }
+ console.log('R2624_SPATIAL_HUD_REACTION_PASS '+JSON.stringify({samples,reactions,extraDrawCalls:0}));
+ }

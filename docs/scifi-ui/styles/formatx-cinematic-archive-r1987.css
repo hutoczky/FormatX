@@ -1742,3 +1742,34 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
    background:#010306!important;
  }
 }
+
+/* R2624: sub-768px native static HUD, above the single fixed 3D world.
+   The original folio and all purchase controls remain in document ownership. */
+@media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #hero .hero-space > .fx-crystal-organism-r326-stage.fx-archive-native-docked{
+   position:fixed!important;inset:0!important;z-index:0!important;opacity:.72!important;
+   pointer-events:none!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   top:20dvh!important;bottom:auto!important;max-height:73dvh!important;
+   opacity:1!important;overflow-y:auto!important;overscroll-behavior-y:contain;
+ }
+ html[data-fx-archive-cinema="active"] .fx-mag-scene-hotspot-r2602[data-fx-hud-layout="stacked"]:not([hidden]){
+   position:static!important;inset:auto!important;transform:none!important;translate:none!important;
+   display:block!important;width:100%!important;max-width:100%!important;min-height:44px;
+   box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.45;
+   margin:0 0 10px!important;transition:none!important;text-align:left;
+ }
+ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 > .fx-mag-folio-origin-r2041{
+   position:static!important;top:auto!important;width:100%!important;max-width:100%!important;
+   overflow-wrap:anywhere;white-space:normal!important;
+ }
+ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 :is(.cards,.pricing,.system-grid,.fx-category-grid){
+   grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+ }
+ html[data-fx-archive-cinema="active"] :is(.fx-mag-rack-guide-r2604,.fx-mag-rack-hit-r2605,.fx-mag-optical-delivery-r2606){
+   display:none!important;pointer-events:none!important;
+ }
+}

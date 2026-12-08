@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -32,6 +32,7 @@
   const gateEase=t=>{t=clamp(t);return t*t*t*(10+t*(-15+6*t));};
   const mobileQuery=matchMedia('(max-width: 900px)');
   const mobile=()=>mobileQuery.matches;
+  const mobileHudQuery=matchMedia('(max-width: 767.98px)');
   const blueprint=[
     {selector:'#experience',key:'ecosystem',hu:'FORMATX ÖKOSZISZTÉMA',en:'FORMATX ECOSYSTEM',source:'left-shelf',color:[.50,.81,.94]},
     {selector:'#live-os-overview, .fx-category-deck--standalone',key:'systems',hu:'LIVE OS / RENDSZERKATEGÓRIÁK',en:'LIVE OS / SYSTEM CATEGORIES',source:'rotor',color:[.65,.78,.99]},
@@ -65,7 +66,11 @@
     // Stable active frames need no lookup or new property array. Restore
     // the captured owner even if the original hero has been detached.
     if(!active&&!heroVisualState)return;
-    if(active&&heroVisualState?.hero.isConnected)return;
+    if(active&&heroVisualState?.hero.isConnected){
+      const z=mobileHudQuery.matches?'0':'55';
+      if(heroVisualState.hero.style.getPropertyValue('z-index')!==z)heroVisualState.hero.style.setProperty('z-index',z,'important');
+      return;
+    }
     if(heroVisualState){
       for(const [name,value,priority] of heroVisualState.prior){
         if(value)heroVisualState.hero.style.setProperty(name,value,priority);
@@ -83,7 +88,7 @@
       ])};
       // The MAG owns the visual lane without stealing gestures from the
       // active native HTML paper. The original Ask/Pause controls stay live.
-      hero.style.setProperty('z-index','55','important');
+      hero.style.setProperty('z-index',mobileHudQuery.matches?'0':'55','important');
       hero.style.setProperty('pointer-events','none','important');
       hero.style.setProperty('background','transparent','important');
       hero.style.setProperty('box-shadow','none','important');
@@ -597,6 +602,7 @@
   }
   function syncRackProjection(scene,camera,aspect){
     if(!sceneHotspot||sceneHotspot.hidden||hotspotScene?.key!==scene.key)return;
+    if(mobileHudQuery.matches){hideSceneLeader();return;}
     const [x,y]=projectArchiveRack(scene.index,camera,aspect,mobile());
     // Clamp the label to the uncovered reading lane in CSS.
     setMotionStyle(sceneHotspot,'--fx-rack-x',x.toFixed(2)+'vw');
@@ -650,7 +656,7 @@
   }
   function playRackDelivery(scene,returning=false){
     cancelRackDelivery();
-    if(reduced.matches||document.hidden||!scene?.cinemaPanel?.isConnected)return false;
+    if(reduced.matches||document.hidden||mobileHudQuery.matches||!scene?.cinemaPanel?.isConnected)return false;
     const source=sceneLeader?.svg.dataset.fxGuideActive==='true'?sceneLeader.target:sceneHotspot;
     if(!source?.isConnected)return false;
     const panel=scene.cinemaPanel;
@@ -737,7 +743,7 @@
   function syncSceneHotspot(scene){
     hotspotScene=scene||null;
     if(!scene){
-      if(sceneHotspot)sceneHotspot.hidden=true;
+      if(sceneHotspot){sceneHotspot.hidden=true;if(sceneHotspot.parentElement!==document.body)document.body.appendChild(sceneHotspot);}
       hideSceneLeader();
       cancelRackDelivery();
       return;
@@ -756,9 +762,17 @@
       hideSceneLeader();
       cancelRackDelivery();
     }
+    const hud=mobileHudQuery.matches&&scene.cinemaPanel?.isConnected;
+    const parent=hud?scene.cinemaPanel:document.body;
+    if(sceneHotspot.parentElement!==parent){
+      if(hud)parent.prepend(sceneHotspot);else parent.appendChild(sceneHotspot);
+    }
+    setData(sceneHotspot,'fxHudLayout',hud?'stacked':'spatial');
+    if(hud){hideSceneLeader();clearMotionStyle(sceneHotspot,'--fx-rack-x');clearMotionStyle(sceneHotspot,'--fx-rack-y');delete sceneHotspot.dataset.fxRackProjection;}
     const english=root.lang==='en';
     const title=english?scene.en:scene.hu;
-    const action=scene.key==='licensing'?(english?'PAYMENT QR CODES':'FIZETÉSI QR-KÓDOK'):title;
+    const source=(sourceNames[scene.source]||[scene.source,scene.source])[english?1:0];
+    const action=scene.key==='licensing'?(english?'PAYMENT QR CODES':'FIZETÉSI QR-KÓDOK'):hud?(english?'SOURCE / ':'FORRÁS / ')+source:title;
     if(sceneHotspot.textContent!==action)sceneHotspot.textContent=action;
     setData(sceneHotspot,'fxMagSource',scene.source);
     setData(sceneHotspot,'fxMagChapter',scene.key);
@@ -1092,6 +1106,16 @@
   function cameraApproach(p){
     return gateEase((p-.315)/.535)*(1-gateEase((p-.85)/.12));
   }
+  // R2624: a reversible physical dolly towards the selected shelf.
+  // C2 envelope is zero at both chapter joins; no camera teleport.
+  function rackCameraArc(scene,p,portrait){
+    const t=cameraApproach(p);
+    const side=scene.index%2===0?-1:1,level=Math.floor(scene.index/2);
+    const bend=Math.sin(Math.PI*t)*.14;
+    return [side*(portrait?.42:.95)*t+side*bend,
+      (1.05-level*.68)*(portrait?.16:.30)*t,
+      -(portrait?.42:.86)*t];
+  }
   class CameraDirector {
     static forScene(scene,p,travel=0){
       // The camera lives in ONE archive, so chapter changes must not teleport
@@ -1107,8 +1131,9 @@
       // R2289: travel THROUGH the bulkhead, rather than only scaling it.
       // Native HTML progress and the checkout are not moved or retimed.
       const passage=passageFlight(scene,p,mobile());
-      return [orbit+flight.x+passage.x,lift+mix(-.025,.027,approach)+flight.y+passage.y,
-        dolly+mix(-.035,.085,approach)+flight.z+passage.z];
+      const rack=rackCameraArc(scene,p,mobile());
+      return [orbit+flight.x+passage.x+rack[0],lift+mix(-.025,.027,approach)+flight.y+passage.y+rack[1],
+        dolly+mix(-.035,.085,approach)+flight.z+passage.z+rack[2]];
     }
   }
   function cubeGeometry(){
@@ -1374,6 +1399,59 @@
       mix(roomNeutralHue[1],scene.color[1],amount),
       mix(roomNeutralHue[2],scene.color[2],amount)];
   }
+  // R2624: finite optical response through existing shader/material inputs.
+  // No added particles, draw calls, WebGL contexts or perpetual RAF loops.
+  function reactiveHue(hue,signal){
+    const t=.16*clamp(signal);
+    return t>0?[mix(hue[0],.72,t),mix(hue[1],.94,t),mix(hue[2],1,t)]:hue;
+  }
+  function reactiveRackPulse(pulse,signal){
+    return pulse+(1-pulse)*.28*clamp(signal);
+  }
+  let reactionSignal=0,reactionTimer=0,reactionKey='',reactionOwner=null;
+  let reactionEpoch=0;
+  function clearArchiveReaction(render=false){
+    if(reactionTimer)clearTimeout(reactionTimer);
+    reactionTimer=0;reactionEpoch++;reactionOwner=null;reactionKey='';
+    const changed=reactionSignal!==0;
+    reactionSignal=0;
+    if(render&&changed)requestArchiveFrame();
+  }
+  function setArchiveReaction(owner){
+    if(disposed||document.hidden||reduced.matches||!archiveActive||!current){clearArchiveReaction();return;}
+    const key=current.s.key;
+    if(reactionKey!==key){clearArchiveReaction();reactionKey=key;}
+    if(owner===reactionOwner)return;
+    reactionOwner=owner;
+    if(reactionTimer)clearTimeout(reactionTimer);
+    const epoch=++reactionEpoch,from=reactionSignal,to=owner?1:0;
+    let step=0;
+    const advance=()=>{
+      reactionTimer=0;
+      if(epoch!==reactionEpoch)return;
+      if(disposed||document.hidden||reduced.matches||!archiveActive||current?.s.key!==key){clearArchiveReaction();return;}
+      reactionSignal=mix(from,to,smooth(++step/4));
+      requestArchiveFrame();
+      if(step<4)reactionTimer=setTimeout(advance,70);
+    };
+    advance();
+  }
+  function reactionTarget(node){
+    if(!node||typeof node.closest!=='function')return null;
+    const card=node.closest('.fx-mag-scene-hotspot-r2602,.fx-mag-chapter-title,.card,.price-card,article,.system-card');
+    return card&&current?.s.cinemaPanel?.contains(card)?card:
+      card===sceneHotspot&&!sceneHotspot?.hidden?card:null;
+  }
+  function onReactionEnter(event){
+    const owner=reactionTarget(event.target);
+    if(owner)setArchiveReaction(owner);
+  }
+  function onReactionLeave(event){
+    if(!reactionOwner||reactionTarget(event.target)!==reactionOwner)return;
+    const next=reactionTarget(event.relatedTarget);
+    if(next!==reactionOwner)setArchiveReaction(next);
+  }
+  function releaseTouchReaction(event){if(event.pointerType!=='mouse')setArchiveReaction(null);}
   function roomDolly(scene,p,portrait){
     if(scene.key==='licensing')return 0;
     const t=clamp((p-.315)/.465);
@@ -2320,7 +2398,8 @@ void main(){
       const gateVertices=candidateIngress?reactorVisibleVertices(candidateIngress.progress,this.reactor.count):0;
       const ingress=gateVertices>0?candidateIngress:null;
       const transfer=reactorHandoff(scene,pro);
-      const hue=scene.color,metal=[.23,.32,.39],edge=[.56,.71,.77];
+      const signal=reactionKey===scene.key?reactionSignal:0;
+      const hue=reactiveHue(scene.color,signal),metal=[.23,.32,.39],edge=[.56,.71,.77];
       gl.useProgram(this.program);this.boundMesh=null;
       // R2356: uniforms belong to this private linked program, not GL's
       // current program binding. Other native passes cannot invalidate
@@ -2337,6 +2416,7 @@ void main(){
       const energyTrack=roomEnergyTrack(scene,pro,travel);
       gl.uniform2fv(this.uniform.uRoomEnergy,energyTrack);
       const coreState=roomCoreState(scene,pro,travel);
+      if(scene.key!=='licensing'&&signal>0)coreState[1]=Math.max(coreState[1],.23*signal);
       gl.uniform2fv(this.uniform.uRoomCoreState,coreState);
       setData(root,'fxArchiveLivingReactorR2303',coreState.map(x=>x.toFixed(3)).join(','));
       setData(root,'fxArchiveRotorsR2304',scene.key==='licensing'?'commerce-original':'two-counterrotating-physical-rings');
@@ -2427,7 +2507,7 @@ void main(){
         const [rx,ry,rz]=archiveRackCenter(rack);
         const active=rack===index?activation:0;
         const rc=scenes[rack].color;
-        const pulse=readingEnergy(travel,rack,rackCount);
+        const pulse=reactiveRackPulse(readingEnergy(travel,rack,rackCount),rack===index?signal:0);
         const strength=rackLightMix(active,pulse);
         const rackColor=strength>=1?rc:strength<=0?metal:[mix(metal[0],rc[0],strength),mix(metal[1],rc[1],strength),mix(metal[2],rc[2],strength)];
         box(rx,ry,rz,.90,.042,.18,rackColor,0,.19+.34*active+pulse*.29);
@@ -2765,6 +2845,7 @@ void main(){
     // The same native scrolling and eight source anchors remain intact.
     const inArchive=Boolean(next);
     current=inArchive?next:null;
+    if(reactionKey&&reactionKey!==current?.s.key)clearArchiveReaction();
     setData(root,'fxArchiveCurrent',current?.s.key||'none');
     if(current)setData(root,'fxArchivePhase',String(Math.min(9,Math.floor(current.progress*10))));
     return inArchive;
@@ -2970,6 +3051,14 @@ void main(){
   function stop(){
     if(disposed)return;
     disposed=true;
+    clearArchiveReaction();
+    document.removeEventListener('pointerover',onReactionEnter,true);
+    document.removeEventListener('pointerout',onReactionLeave,true);
+    document.removeEventListener('focusin',onReactionEnter,true);
+    document.removeEventListener('focusout',onReactionLeave,true);
+    document.removeEventListener('pointerdown',onReactionEnter,true);
+    document.removeEventListener('pointerup',releaseTouchReaction,true);
+    document.removeEventListener('pointercancel',releaseTouchReaction,true);
     root.dataset.fxArchiveStopReason='lifecycle-stop';
     if(raf)cancelAnimationFrame(raf);
     if(domRaf)cancelAnimationFrame(domRaf);
@@ -3079,11 +3168,13 @@ void main(){
       addEventListener('hashchange',()=>startJourney(null),{passive:true});
       addEventListener('formatx:mag-chapter-toggle',()=>startJourney(null),{passive:true});
     }
+    for(const [type,handler] of [['pointerover',onReactionEnter],['pointerout',onReactionLeave],['focusin',onReactionEnter],['focusout',onReactionLeave],['pointerdown',onReactionEnter],['pointerup',releaseTouchReaction],['pointercancel',releaseTouchReaction]])
+      document.addEventListener(type,handler,{passive:true,capture:true});
     sceneObserver=new ResizeObserver(()=>invalidate());
     createHandoff();
     // If the introductory film completed before this deferred module loaded,
     // its overlay will already have been removed. It must never replay here.
-    if(root.dataset.fxMagBirthOwnerR533!=='active'
+    if(root.getAttribute('data-fx-mag-birth-live')!=='active'
         && !document.getElementById('fx-mag-birth-prepaint-r1606')
         && !document.querySelector('[data-fx-mag-birth-live]'))introDone=true;
     discover();
@@ -3112,6 +3203,7 @@ void main(){
     // R2288: preserve original folios, controls and native scene pass
     // when the document is put into the browser back/forward cache.
     function onPageHide(event){
+      clearArchiveReaction();
       cancelRackDelivery();
       if(!event.persisted){stop();return;}
       if(raf)cancelAnimationFrame(raf);
@@ -3131,7 +3223,7 @@ void main(){
     }
     addEventListener('pageshow',onPageShow,{passive:true});
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden)cancelRackDelivery();
+      if(document.hidden){clearArchiveReaction();cancelRackDelivery();}
       else{idleComposed=false;invalidate();}
     },{passive:true});
     reduced.addEventListener('change',()=>{if(reduced.matches)stop();},{passive:true});
