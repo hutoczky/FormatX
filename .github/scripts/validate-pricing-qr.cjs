@@ -54,9 +54,14 @@ function extract(source, start, end) {
   return source.slice(a,b);
 }
 const delivery=extract(living,'  function qrApiUrl(','  function loadThreeExperience()');
+// R2672: use the real production cache declaration and supported plan list.
+const qrCache=extract(living,'  const checkoutStrings=','  function checkoutHref(');
+const plans=extract(living,'  const PLAN_IDS =','  const PLANS =');
 const load=extract(living,'  function loadQrImage(','  function updateCommerce()');
 const makeQr=new Function(`
   const ROOT={dataset:{}},qrRequests=new WeakMap();
+  ${plans}
+  ${qrCache}
   ${delivery}
   ${load}
   return {load:loadQrImage,api:qrApiUrl,local:qrLocalUrl,root:ROOT};

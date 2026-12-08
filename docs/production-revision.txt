@@ -489,3 +489,6 @@ release_r2670_scope=Overlap cooperative CPU geometry with pending KHR parallel s
 
 release_r2671=20261208-r2671-checkout-url-cache
 release_r2671_scope=Bounded exact checkout/QR URL string reuse; checkout cache invalidates on baseURI changes, supported plan/currency/language combinations only, fallback input encoding unchanged. Deterministic URL fixture 12000 paired requests and base changes pass; native WHATWG URL tests and browser performance remain pending. No sales gate, QR delivery or graphics changes.
+
+release_r2672=20261208-r2672-exclusive-mag
+release_r2672_scope=Reserve canonical MAG ownership during boot/recovery; retire three legacy renderer/prototype-patch queue entries on canonical pages, preserve nonvisual modules and legacy-only documents. Repair QR regression harness with actual production cache dependencies; full QR deterministic lifecycle and 24 renderer admission cases pass. No shader/geometry changes. Full engine migration not yet certified.

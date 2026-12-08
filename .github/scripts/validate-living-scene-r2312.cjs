@@ -137,3 +137,31 @@ console.log('R2312 living scene regression: PASS (400 formatting samples, 4 form
  assert.deepEqual(after.sizes(),[12,6]);
  console.log('R2671 exact checkout/QR URL cache: PASS '+JSON.stringify({samples,oldCheckoutConstructions:samples,newCheckoutConstructions:12,oldQrConstructions:samples,newQrConstructions:6,baseChanges:3,capacity:18}));
 }
+
+/* R2672: the old on-demand visual engine cannot race the canonical owner.
+   Test the actual queue loader, retaining its original legacy-only path. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/igloo-parity.js','utf8');
+ const start=source.indexOf('  function load(index)'),end=source.indexOf('  load(0);',start);
+ assert.ok(start>=0&&end>start);
+ const build=new Function('root','document','queue','matchMedia','setTimeout','clearTimeout','console',
+   source.slice(start,end)+'return load;');
+ const legacy=['./scripts/formatx-apex-scene-stability.js','./scripts/formatx-apex-native.js','./scripts/formatx-three-host-safe.js'];
+ const queue=['./scripts/organism-voice.js',...legacy,'./scripts/interaction-genome.js','./scripts/formatx-accessibility-finalizer.js'];
+ let cases=0;
+ for(const state of ['', 'booting','ready-v69','shader-failed','context-lost','context-unavailable'])for(const canonical of [false,true])for(const reduced of [false,true]){
+   const root={dataset:{fxCoreReal3d:state}},loaded=[],callbacks=new Map();
+   const doc={querySelector:q=>canonical&&q.includes('data-fx-motion-runtime-loader-r239')?{}:null,
+     createElement:()=>({dataset:{},addEventListener:(name,fn)=>callbacks.set(name,fn)}),
+     head:{appendChild(node){loaded.push(node.src);callbacks.get('load')();}}};
+   build(root,doc,queue,()=>({matches:reduced}),()=>1,()=>{},{warn(){}})(0);
+   const settled=['ready-v69','shader-failed','context-lost','context-unavailable'].includes(state);
+   const expected=queue.filter(src=>canonical?!legacy.includes(src):
+     (settled&&(src===legacy[1]||src===legacy[2]))||(reduced&&src===legacy[1])?false:true);
+   assert.deepEqual(loaded,expected);assert.equal(root.dataset.fxTranscendLoader,'safe-ready-v28');
+   assert.equal(root.dataset.fxTranscendProgress,'100');
+   if(canonical)assert.equal(root.dataset.fxLegacy3dAdmissionR2672,'retired-canonical-mag-reserved');
+   cases++;
+ }
+ console.log('R2672 canonical 3D admission: PASS '+cases+' startup/recovery/accessibility combinations');
+}

@@ -268,6 +268,18 @@
     }
 
     const source = queue[index];
+    // R2672: canonical ownership is reserved before the renderer is ready.
+    // Never start the obsolete background GPU engine, iframe host or global
+    // WebGL prototype patch during shader compilation or context recovery.
+    const canonicalOwner=Boolean(document.querySelector('script[data-fx-motion-runtime-loader-r239],script[data-fx-p0-motion-scheduler-r490],script[src*="formatx-crystal-organism-r326.js"]'));
+    if(canonicalOwner&&(source.includes('formatx-apex-native.js')||
+        source.includes('formatx-three-host-safe.js')||source.includes('formatx-apex-scene-stability.js'))){
+      root.dataset.fxLegacy3dAdmissionR2672='retired-canonical-mag-reserved';
+      root.dataset.fxNativeApex='retired-for-dedicated-core-v69';
+      root.dataset.fxTranscendProgress=String(Math.round((index+1)/queue.length*100));
+      load(index+1);
+      return;
+    }
     const dedicatedCoreReady = /^(?:ready-v20|ready-v69)$/.test(root.dataset.fxCoreReal3d || '');
     const dedicatedCoreSettled = dedicatedCoreReady
       || ['context-unavailable', 'webgl2-unavailable', 'shader-failed', 'context-lost'].includes(root.dataset.fxCoreReal3d);
