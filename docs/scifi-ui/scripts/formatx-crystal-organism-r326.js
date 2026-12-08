@@ -3230,11 +3230,15 @@
       }else if(detail.phase==='cancel')tapCandidate=null;
     }
     function onPause(event){
+      const wasPaused=paused;
       paused=event.detail?.paused===true||root.dataset.fxReferenceMotionPaused==='true';
       if(paused){
         surfacePulseStart=-Infinity;
         root.dataset.fxCoreSurfacePulseR454='idle';
-        if(!disposed&&!contextLost&&resize())render(performance.now());
+        // R2638: repeated pause notifications must not redraw an already
+        // painted, unchanged backing store. A new pause or first frame still
+        // follows the original synchronous path; real size changes render.
+        if(!disposed&&!contextLost&&resize(wasPaused&&root.dataset.fxCoreFirstFrameR1913==='painted'))render(performance.now());
       }else schedule(1);
       scheduleSurfacePulse();
     }
@@ -3529,13 +3533,17 @@
     const ro=new ResizeObserver(()=>{if(!disposed&&!contextLost&&resize(true))schedule(1);});
     ro.observe(stage);
     function onStageIntersection(entries){
+      const wasVisible=visible;
       visible=entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>.04);
       // The archive uses the canonical canvas outside its hero intersection.
       // Match blocked(): a stale/offscreen hero observation must not cancel
       // the queued physical gate or the final settled archive render.
       const archiveLive=root.dataset.fxArchiveDock==='active';
-      if(visible)schedule(1);
-      else if(!archiveLive&&raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
+      // R2638: duplicate visible reports cannot wake a settled renderer.
+      // Initial paint and offscreen-to-visible transitions remain mandatory.
+      if(visible){
+        if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
+      }else if(!archiveLive&&raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
       scheduleSurfacePulse();
     }
     const io=new IntersectionObserver(onStageIntersection,{threshold:[0,.04]});

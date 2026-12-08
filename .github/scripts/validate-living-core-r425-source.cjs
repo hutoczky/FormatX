@@ -1512,7 +1512,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1646,4 +1646,45 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.ok(bCount.rows<aCount.rows);oldRows+=aCount.rows;newRows+=bCount.rows;vertices+=b.count;
  }
  console.log('R2637 organic row cache: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldRows,newRows}));
+ }
+
+
+ // R2638: redundant lifecycle reports must not wake a settled GPU.
+ {
+ const take=(a,b)=>{const i=renderer.indexOf(a),j=renderer.indexOf(b,i);assert.ok(i>=0&&j>i);return renderer.slice(i,j);};
+ const code=take('    function onPause(event){','    function onReducedMotionChange(){')+take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
+ const factory=new Function('root','counts',`
+ let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false;
+ const performance={now:()=>42};
+ const resize=onlyChanged=>{counts.resize++;return !onlyChanged||changed;};
+ const render=()=>{counts.draw++;};
+ const schedule=()=>{counts.schedule++;};
+ const scheduleSurfacePulse=()=>{counts.pulse++;};
+ const cancelAnimationFrame=()=>{counts.cancel++;};
+ `+code+`
+ return {pause:v=>onPause({detail:{paused:v}}),report:(v,r)=>onStageIntersection([{isIntersecting:v,intersectionRatio:r}]),
+ configure:o=>{if('changed' in o)changed=o.changed;if('raf' in o)raf=o.raf;if('permit' in o)scrollTransitPermit=o.permit;if('lost' in o)contextLost=o.lost;if('disposed' in o)disposed=o.disposed;},
+ state:()=>({paused,visible,raf,scrollTransitPermit})};`);
+ const counts={draw:0,schedule:0,cancel:0,resize:0,pulse:0};
+ const root={dataset:{fxCoreFirstFrameR1913:'painted'}};
+ const x=factory(root,counts);
+ x.pause(true);assert.equal(counts.draw,1);
+ for(let i=0;i<1000;i++)x.pause(true);
+ assert.equal(counts.draw,1);
+ x.configure({changed:true});x.pause(true);assert.equal(counts.draw,2);
+ x.configure({changed:false});x.pause(false);assert.equal(counts.schedule,1);
+ root.dataset.fxCoreFirstFrameR1913='pending';
+ x.pause(true);x.pause(true);assert.equal(counts.draw,4);
+ x.configure({lost:true});x.pause(true);assert.equal(counts.draw,4);
+ x.configure({lost:false,disposed:true});x.pause(true);assert.equal(counts.draw,4);
+ root.dataset.fxCoreFirstFrameR1913='painted';
+ const start=counts.schedule;
+ for(let i=0;i<1000;i++)x.report(true,.2);
+ assert.equal(counts.schedule,start);
+ x.configure({raf:5,permit:true});x.report(false,0);assert.equal(counts.cancel,1);assert.equal(x.state().raf,0);assert.equal(x.state().scrollTransitPermit,false);
+ x.report(true,.2);assert.equal(counts.schedule,start+1);
+ root.dataset.fxCoreFirstFrameR1913='pending';x.report(true,.2);assert.equal(counts.schedule,start+2);
+ root.dataset.fxArchiveDock='active';x.configure({raf:5,permit:true});x.report(false,0);
+ assert.equal(counts.cancel,1);assert.equal(x.state().raf,5);assert.equal(x.state().scrollTransitPermit,true);
+ console.log('R2638 lifecycle wake guard: PASS 2000 duplicate reports, resize, first paint, resume, context loss and archive ownership');
  }
