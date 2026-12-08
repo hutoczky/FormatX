@@ -698,9 +698,20 @@
     return value;
   }
 
+  // R2676: the intro never retains a lost or disposed native generation.
+  function resolveNativeCore(currentWindow, currentStage) {
+    if (!currentStage?.isConnected) return null;
+    const api=currentWindow.FormatXLivingCore || currentWindow.FormatXCoreMobileV69;
+    if (!api || api.stage!==currentStage || !api.canvas?.isConnected) return null;
+    const state=api.renderState;
+    if (!state || state.contextLost || state.disposed) return null;
+    return api;
+  }
+
   function locateStage() {
     const candidate = document.querySelector('#hero .fx-crystal-organism-r326-stage');
-    if (candidate instanceof HTMLElement && candidate !== stage) {
+    if (!(candidate instanceof HTMLElement) || !candidate.isConnected) stage=null;
+    else if (candidate !== stage) {
       stage = candidate;
       // R2174: native WebGL is allowed to mount early for GPU warmup, but it
       // must never flash on screen before the DNA -> embryo -> armour film.
@@ -711,7 +722,12 @@
         stage.dataset.fxBirthConcealedR2174='true';
       }
     }
-    coreApi = window.FormatXLivingCore || window.FormatXCoreMobileV69 || coreApi;
+    const nextApi=resolveNativeCore(window,stage);
+    if(nextApi!==coreApi){
+      coreApi=nextApi;
+      ignitionDone=false;
+      lastMorphSync=-Infinity;
+    }
     return stage;
   }
 
@@ -1067,6 +1083,7 @@
 
     try { requestCoreWarmup('finish-'+String(source||'unknown')); } catch (_) {}
     try {
+      locateStage();
       coreApi?.setMorph?.(0,'r611-final-living-handoff');
       coreApi?.setShape?.('organism','r611-final-living-handoff');
       coreApi?.requestRender?.(2);
@@ -1202,7 +1219,8 @@
     }
     // Only inspect the native stage when the cinematic timeline is complete.
     // Earlier frames should not query the DOM for a handoff they cannot perform.
-    const nativeReady=ROOT.dataset.fxCrystalOrganismR326==='ready' && locateStage() instanceof HTMLElement;
+    locateStage();
+    const nativeReady=ROOT.dataset.fxCrystalOrganismR326==='ready' && Boolean(coreApi);
     if(MOBILE && FORCE && !nativeReady && now-startedAt<10500){
       requestCoreWarmup('forced-mobile-handoff-wait');
       ROOT.dataset.fxMagBirthHandoffR623='waiting-for-native-core';
@@ -1507,7 +1525,6 @@
   addEventListener('formatx:real3dready',()=>{
     locateStage();
     syncTarget(true);
-    coreApi=window.FormatXLivingCore||window.FormatXCoreMobileV69||coreApi;
   },interactionOptions);
   addEventListener('resize',()=>sizeCanvas(),interactionOptions);
   addEventListener('orientationchange',()=>{

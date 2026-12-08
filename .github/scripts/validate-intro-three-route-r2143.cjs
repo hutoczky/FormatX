@@ -240,3 +240,37 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  }
  console.log('R2673 parser ownership and canonical asset parity: PASS '+cases+' startup cases, 2 byte-identical assets');
 }
+
+/* R2676: native intro handoff accepts only the current, connected generation. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function resolveNativeCore('),end=source.indexOf('  function locateStage()',start);
+ assert.ok(start>=0&&end>start);
+ const resolve=new Function(source.slice(start,end)+'return resolveNativeCore;')();
+ const stage={isConnected:true},other={isConnected:true};
+ const make=(st=stage)=>({stage:st,canvas:{isConnected:true},renderState:{contextLost:false,disposed:false}});
+ let cases=0;
+ function check(win,st,expected){assert.strictEqual(resolve(win,st),expected);cases++;}
+ const old=make(),fresh=make(),wrong=make(other);
+ check({FormatXLivingCore:old},stage,old);
+ check({FormatXCoreMobileV69:old},stage,old);
+ check({},stage,null);
+ check({FormatXLivingCore:wrong,FormatXCoreMobileV69:old},stage,null);
+ old.renderState.contextLost=true;
+ check({FormatXLivingCore:old},stage,null);
+ check({FormatXLivingCore:fresh,FormatXCoreMobileV69:old},stage,fresh);
+ old.renderState.contextLost=false;old.renderState.disposed=true;
+ check({FormatXLivingCore:old},stage,null);
+ fresh.canvas.isConnected=false;
+ check({FormatXLivingCore:fresh},stage,null);
+ fresh.canvas.isConnected=true;stage.isConnected=false;
+ check({FormatXLivingCore:fresh},stage,null);
+ stage.isConnected=true;
+ check({FormatXLivingCore:fresh},stage,fresh);
+ check({FormatXLivingCore:{stage,canvas:{isConnected:true}}},stage,null);
+ check({FormatXLivingCore:fresh},null,null);
+ assert.ok(source.includes("const nativeReady=ROOT.dataset.fxCrystalOrganismR326==='ready' && Boolean(coreApi);"));
+ assert.ok(source.includes("locateStage();\n      coreApi?.setMorph?.(0,'r611-final-living-handoff');"));
+ assert.ok(!/\|\|\s*coreApi\s*;/.test(source));
+ console.log('R2676 native intro generation: PASS '+cases+' cases');
+}

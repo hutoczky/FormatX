@@ -501,3 +501,6 @@ release_r2674_scope=Reconcile cinematic archive intro ownership after parser DOM
 
 release_r2675=20261208-r2675-context-rebind
 release_r2675_scope=Restore native HTML on WebGL context loss without permanently terminating the archive event/observer owners. Rebind exactly one archive pass on fresh native MAG API, reject lost/disposed/stale API and dispose each pass once. Add actual WEBGL_lose_context browser recovery gate and deterministic generation/disposal regression; browser test not yet executed. Preserve shaders, CSP and legal checkout. R2674 local archive browser gate passed; exact dual-domain deployment and live commerce remained blocked.
+
+release_r2676=20261209-r2676-intro-generation
+release_r2676_scope=Reject stale, lost, detached and disposed native MAG generations during cinematic intro handoff, refresh API before final handoff, reset ignition on generation change. Preserve original film shaders, animation and CSP with exact new parser/rescue URL and hash. Deterministic generation fixtures; browser and physical GPU acceptance pending. Full engine migration remains open.
