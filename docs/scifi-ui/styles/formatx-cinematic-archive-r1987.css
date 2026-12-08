@@ -1812,3 +1812,38 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
    box-sizing:border-box!important;overflow-wrap:anywhere!important;
  }
 }
+
+/* R2627: original evidence block is content-box in the old stylesheet.
+   Its padding must be contained in the mobile folio, not overflow it. */
+html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033{
+ box-sizing:border-box!important;min-width:0!important;
+}
+@media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ .fx-archive-canonical-proof-r2033 :is(.fx-award-proof,.fx-award-proof__grid,.fx-award-proof__grid > *){
+   box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
+   overflow-wrap:anywhere!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ .fx-archive-canonical-proof-r2033 .fx-award-proof__grid{
+   grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+/* The commerce folio owns all three original payment QR cards. No collapse,
+   perspective transform or legacy reveal may obscure a valid QR image. */
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #pricing .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-plan-qr-dock{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ content-visibility:visible!important;transform:none!important;translate:none!important;
+ min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #pricing .fx-plan-qr-card.is-qr-ready .fx-plan-qr-link img{
+ display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;
+}
+@media(max-width:767.98px){
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #pricing .fx-plan-qr-grid{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
+ #pricing .fx-plan-qr-card{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;box-sizing:border-box!important;}
+}

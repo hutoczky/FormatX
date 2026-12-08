@@ -116,6 +116,7 @@ async function evaluate(viewport,isMobile,browser){
       ask:!!document.querySelector('#hero .fx-reference-ask'),sound:!!document.querySelector('#hero .fx-three-sound')};
   });
   assert.deepEqual(legacyFurniture.leaks,[],'Legacy overlays compete with native 3D world');
+  assert.equal(await page.locator('script[src*="formatx-living-habitat-r1530.js"],#fx-apex-canvas,#fx-particle-canvas').count(),0,'Retired renderers and empty canvases must not exist');
   assert.ok(legacyFurniture.nativeVisible&&legacyFurniture.nav&&legacyFurniture.ask&&legacyFurniture.sound,
     'Legacy suppression must preserve canonical controls and native MAG: '+JSON.stringify(legacyFurniture));
   const proofContract=await page.evaluate(()=>{
@@ -400,6 +401,19 @@ async function evaluate(viewport,isMobile,browser){
         await hotspot.dispatchEvent('pointerout',{pointerType:isMobile?'touch':'mouse',bubbles:true});
         await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveReactionR2624==='0.000',null,{timeout:10000});
         console.log('R2624_NATIVE_OPTICAL_RESPONSE_PASS',isMobile?'mobile':'desktop');
+      }
+      if(scene.key==='licensing'){
+        await page.waitForFunction(()=>{
+          const panel=document.querySelector('[data-fx-cinema-panel-active="true"]');
+          const cards=[...panel?.querySelectorAll('#formatx-plan-qr-dock [data-plan-qr]')||[]];
+          return cards.length===3&&cards.every(card=>{
+            const image=card.querySelector('[data-plan-qr-image]'),link=card.querySelector('a[href]');
+            return image?.complete&&image.naturalWidth>=32&&image.naturalHeight>=32&&
+              card.classList.contains('is-qr-ready')&&Number(getComputedStyle(image).opacity)>.95&&
+              getComputedStyle(image).visibility==='visible'&&new URL(link.href).searchParams.get('plan')===card.dataset.planQr;
+          });
+        },null,{timeout:25000});
+        console.log('R2627_NATIVE_PAYMENT_QR_PASS',isMobile?'mobile':'desktop');
       }
       if(scene.key==='network'||scene.key==='licensing'){
         assert.ok(cinema.hasActualInputs,'Original functional controls not transferred with '+scene.key);

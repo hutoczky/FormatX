@@ -188,7 +188,14 @@
   function prepareQrDock() {
     const dock = document.getElementById('formatx-plan-qr-dock');
     revealQrDock();
-    if (!dock || qrDockActivated || qrDockObserver) return;
+    if (!dock || qrDockActivated) return;
+    // Native folios are moved and made visible by the archive, not by normal
+    // document intersection. Entering the licensing chapter is sufficient.
+    if (ROOT.dataset.fxArchiveCinemaChapter === 'licensing') {
+      activateQrDock();
+      return;
+    }
+    if (qrDockObserver) return;
     if (!('IntersectionObserver' in window)) {
       activateQrDock();
       return;
@@ -233,7 +240,7 @@
 
     card.classList.remove('is-qr-ready', 'is-qr-error');
     card.classList.add('is-qr-loading');
-    image.loading = 'lazy';
+    image.loading = 'eager';
     image.decoding = 'async';
     image.dataset.fxQrFallback = 'false';
 
@@ -309,7 +316,8 @@
         if (link.getAttribute('aria-label') !== label) link.setAttribute('aria-label', label);
       }
       if (!image) return;
-      if (image.loading !== 'lazy') image.loading = 'lazy';
+      const loading = qrDockActivated ? 'eager' : 'lazy';
+      if (image.loading !== loading) image.loading = loading;
       if (image.decoding !== 'async') image.decoding = 'async';
       const alt = plan.name + ' — '
         + (language() === 'hu' ? 'fizetési oldal QR-kódja' : 'payment page QR code');
@@ -333,15 +341,18 @@
     const observer = new MutationObserver(entries => {
       let sceneChanged = false;
       let languageChanged = false;
+      let archiveChanged = false;
       for (const entry of entries) {
         if (entry.type !== 'attributes') continue;
         if (entry.attributeName === 'data-fx-scene') sceneChanged = true;
         if (entry.attributeName === 'lang') languageChanged = true;
+        if (entry.attributeName === 'data-fx-archive-cinema-chapter') archiveChanged = true;
       }
       if (sceneChanged || languageChanged) syncScene();
       if (languageChanged) scheduleCommerce();
+      if (archiveChanged && ROOT.dataset.fxArchiveCinemaChapter === 'licensing') prepareQrDock();
     });
-    const observeState = () => observer.observe(ROOT, { attributes: true, attributeFilter: ['data-fx-scene', 'lang'] });
+    const observeState = () => observer.observe(ROOT, { attributes: true, attributeFilter: ['data-fx-scene', 'lang', 'data-fx-archive-cinema-chapter'] });
     observeState();
     document.addEventListener('click', event => {
       if (!(event.target instanceof Element) || !event.target.closest('[data-currency], .fx-language-toggle, [data-language], [data-language-choice]')) return;

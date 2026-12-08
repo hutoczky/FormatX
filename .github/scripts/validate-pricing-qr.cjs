@@ -130,3 +130,21 @@ activeOwner({dataset:{fxQrOwner:'living-v3-performance'}},{
   querySelectorAll(){throw new Error('Legacy loader touched live QR nodes')}
 });
 console.log('R2388 QR request reuse, currency isolation, fallback, retry and single ownership: PASS');
+
+/* R2627: native chapter entry must bypass an already-armed intersection
+   observer, without duplicating requests or waiting for manual scrolling. */
+{
+ const code=extract(living,'  function activateQrDock()','  function syncScene()');
+ const root={dataset:{}};let updates=0,disconnects=0,observed=0;
+ const observer={observe(){observed++},disconnect(){disconnects++}};
+ const dock={};
+ const api=new Function('ROOT','document','window','IntersectionObserver','revealQrDock','updateCommerce',
+ 'let qrDockActivated=false,qrDockObserver=null;'+code+'return {prepareQrDock,get active(){return qrDockActivated}};')(
+ root,{getElementById:()=>dock},{IntersectionObserver:true},function(){return observer},()=>{},()=>updates++);
+ api.prepareQrDock();assert.equal(observed,1);assert.equal(updates,0);
+ root.dataset.fxArchiveCinemaChapter='licensing';api.prepareQrDock();
+ assert.equal(api.active,true);assert.equal(disconnects,1);assert.equal(updates,1);
+ for(let i=0;i<20;i++)api.prepareQrDock();
+ assert.equal(updates,1);assert.equal(observed,1);
+ console.log('R2627_QR_CHAPTER_ACTIVATION_PASS one request owner; prior intersection observer disconnected');
+}
