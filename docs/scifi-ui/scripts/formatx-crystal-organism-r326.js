@@ -2627,7 +2627,9 @@
       finishUpload();
     }
     // R2598: use the same cooperative upload path on mobile.
-    uploadSlice();
+    // R2679: separate initial driver queries/allocation from the first transfer.
+    // Recheck ownership in uploadSlice before the first byte is uploaded.
+    setTimeout(uploadSlice,0);
 
     function finishUpload(){
 

@@ -309,16 +309,17 @@ function fixture(mobile,failAt=-1,cancelAt=-1){
  const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
  run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
  let tasks=0;
- assert.equal(copies.length,1);
+ assert.equal(copies.length,0);assert.equal(queue.length,1);
  while(queue.length){for(let i=0;i<copies.length;i++)assert.equal(geometry.arrays[i],null);for(let i=copies.length;i<7;i++)assert.ok(geometry.arrays[i] instanceof Float32Array);if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
  if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
- else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,7);}
+ else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,8);}
 }
 fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
 fixture(false,-1,7);fixture(true,-1,7);
+fixture(false,-1,0);fixture(true,-1,0);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
-console.log('R2618 exact seven streams, isolated commit task, immediate CPU release, desktop/mobile rollback including final handoff: PASS');
+console.log('R2679 exact seven streams, isolated first transfer and commit tasks, immediate CPU release, desktop/mobile rollback including pre-upload and final handoff: PASS');
 }
 
 // R2522: execute the real cleanup closures, including repeated invocation.
@@ -1512,7 +1513,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1756,7 +1757,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      assert.equal(failed+released,1);
      assert.equal(root.dataset.fxMagUploadBytesR2642,undefined);
    }else{
-     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,Math.max(1,active.length));
+     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,Math.max(1,active.length)+1);
      assert.equal(root.dataset.fxMagUploadStreamsR2642,String(active.length));
      assert.equal(root.dataset.fxMagSkippedStreamsR2642,String(7-active.length));
      assert.equal(root.dataset.fxMagUploadBytesR2642,String(active.reduce((sum,i)=>sum+expected[i].length*4,0)));
