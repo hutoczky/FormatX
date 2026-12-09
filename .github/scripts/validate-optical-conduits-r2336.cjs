@@ -207,3 +207,40 @@ console.log('R2507 exact hologram cache parity: PASS '+exactSamples+' samples');
  assert.equal(before.projector-after.projector,30);
  console.log('R2569 exact hologram endpoints: PASS '+frames+' frames, '+compared+' numeric values; trig '+JSON.stringify({before,after}));
 }
+
+/* R2680: byte-exact immutable optical conduit geometry against R2679. */
+{
+  function referenceTubeGeometry(sides=8){
+    const data=[];
+    const ring=(i,z,cap=0)=>{
+      const a=2*Math.PI*(i%sides)/sides,x=Math.cos(a),y=Math.sin(a);
+      return [x*.5,y*.5,z,cap?0:x,cap?0:y,cap,0,0];
+    };
+    const center=z=>[0,0,z,0,0,Math.sign(z),0,0];
+    for(let i=0;i<sides;i++){
+      const a=ring(i,-.5),b=ring(i+1,-.5),c=ring(i+1,.5),d=ring(i,.5);
+      data.push(...a,...b,...c,...a,...c,...d);
+      data.push(...center(-.5),...ring(i+1,-.5,-1),...ring(i,-.5,-1));
+      data.push(...center(.5),...ring(i,.5,1),...ring(i+1,.5,1));
+    }
+    return new Float32Array(data);
+  }
+
+ const start=s.indexOf('  function filamentTubeGeometry('),end=s.indexOf('  function filamentPose(',start);
+ const actual=new Function(s.slice(start,end)+'return filamentTubeGeometry;')();
+ let profiles=0,bytes=0,vertices=0;
+ for(let sides=3;sides<=64;sides++){
+   const a=referenceTubeGeometry(sides),b=actual(sides);
+   const x=new Uint32Array(a.buffer),y=new Uint32Array(b.buffer);
+   assert.equal(x.length,y.length);
+   for(let i=0;i<x.length;i++)assert.equal(x[i],y[i],'R2680 bit mismatch '+sides+' '+i);
+   profiles++;bytes+=b.byteLength;vertices+=b.length/8;
+ }
+ let calls=0;
+ const tracked=Object.create(Math);
+ tracked.cos=x=>{calls++;return Math.cos(x);};
+ tracked.sin=x=>{calls++;return Math.sin(x);};
+ const count=new Function('Math',s.slice(start,end)+'return filamentTubeGeometry;')(tracked);
+ count(8);assert.equal(calls,16);
+ console.log('R2680 optical conduit parity: PASS '+profiles+' profiles, '+vertices+' vertices, '+bytes+' bytes; 128 -> 16 trig calls at 8 sides');
+}

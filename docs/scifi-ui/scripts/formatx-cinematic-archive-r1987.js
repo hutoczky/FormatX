@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -1634,19 +1634,33 @@
   // R2336: one immutable, closed optical conduit with smooth radial
   // normals. Local Z is the segment axis; radius is one half unit.
   function filamentTubeGeometry(sides=8){
-    const data=[];
+    // R2680: one radial basis per side and a directly written immutable stream.
+    // Keep every original triangle, winding, signed zero, normal and UV.
+    const data=new Float32Array(sides*12*8);
+    const radial=Array.from({length:sides},(_,i)=>{
+      const a=2*Math.PI*i/sides;
+      return [Math.cos(a),Math.sin(a)];
+    });
+    let cursor=0;
     const ring=(i,z,cap=0)=>{
-      const a=2*Math.PI*(i%sides)/sides,x=Math.cos(a),y=Math.sin(a);
-      return [x*.5,y*.5,z,cap?0:x,cap?0:y,cap,0,0];
+      const [x,y]=radial[i%sides];
+      data[cursor++]=x*.5;data[cursor++]=y*.5;data[cursor++]=z;
+      data[cursor++]=cap?0:x;data[cursor++]=cap?0:y;data[cursor++]=cap;
+      data[cursor++]=0;data[cursor++]=0;
     };
-    const center=z=>[0,0,z,0,0,Math.sign(z),0,0];
+    const center=z=>{
+      data[cursor++]=0;data[cursor++]=0;data[cursor++]=z;
+      data[cursor++]=0;data[cursor++]=0;data[cursor++]=Math.sign(z);
+      data[cursor++]=0;data[cursor++]=0;
+    };
     for(let i=0;i<sides;i++){
-      const a=ring(i,-.5),b=ring(i+1,-.5),c=ring(i+1,.5),d=ring(i,.5);
-      data.push(...a,...b,...c,...a,...c,...d);
-      data.push(...center(-.5),...ring(i+1,-.5,-1),...ring(i,-.5,-1));
-      data.push(...center(.5),...ring(i,.5,1),...ring(i+1,.5,1));
+      ring(i,-.5);ring(i+1,-.5);ring(i+1,.5);
+      ring(i,-.5);ring(i+1,.5);ring(i,.5);
+      center(-.5);ring(i+1,-.5,-1);ring(i,-.5,-1);
+      center(.5);ring(i,.5,1);ring(i+1,.5,1);
     }
-    return new Float32Array(data);
+    if(cursor!==data.length)throw Error('Optical conduit vertex count mismatch');
+    return data;
   }
   function filamentPose(prev,point,thickness){
     const dx=point[0]-prev[0],dy=point[1]-prev[1],dz=point[2]-prev[2];

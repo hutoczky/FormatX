@@ -513,3 +513,6 @@ release_r2678_scope=Repair R2677 regression: align mobile fallback with the cano
 
 release_r2679=20261209-r2679-upload-start
 release_r2679_scope=Separate native GPU driver allocation/attribute/uniform setup from the first transfer, preserving original transfer order, bytes, shader sources and geometry. Check ownership before first upload; extend actual upload fixtures to cancellation before any copy. Synchronize desktop/mobile/Worker cache chain and strict exact revision assertions. Performance improvement and browser acceptance pending.
+
+release_r2680=20261209-r2680-filament-stream
+release_r2680_scope=Direct immutable Float32 optical conduit geometry and shared radial basis; exact signed-zero and vertex-stream parity for 62 integer side counts. Default trigonometric evaluations 128 to 16. Original archive shaders, drawing, detail and topology unchanged. Lighthouse and physical GPU impact not yet measured. Full engine migration remains open.
