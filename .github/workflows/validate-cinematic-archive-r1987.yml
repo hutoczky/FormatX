@@ -68,6 +68,7 @@ jobs:
       - name: Install Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
+          sudo apt-get update -o Acquire::Retries=3
           "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
       - name: Serve source website
         run: |

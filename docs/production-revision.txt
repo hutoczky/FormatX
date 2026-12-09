@@ -531,3 +531,6 @@ release_r2684_scope=Replace obsolete R2326 direct iris disposal token with execu
 
 release_r2685=20261209-r2685-terminal-owner
 release_r2685_scope=Unify absolute intro watchdog and normal shutdown; release render, audio, input and timers even after external overlay removal, publish completion exactly once, preserve existing cinematic duration and native handoff. Parser/rescue and strict CSP updated. Browser and production acceptance pending; full engine migration open.
+
+release_r2686=20261209-r2686-genome-lifecycle
+release_r2686_scope=Preserve Interaction Genome GPU owner through BFCache suspension and restore; terminal pagehide destroys once, late initialization rejected. Synchronize existing lazy loader and edge revisions; preserve shader, geometry and quality settings. Refresh package indexes before Chromium dependency installation in archive and Genome CI. Six local lifecycle fixtures passed; real browser, physical 4K and production acceptance pending. Full motor migration remains open.

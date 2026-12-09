@@ -8,6 +8,25 @@ function assert(value, message) {
   if (!value) throw new Error(message);
 }
 
+
+/* R2686: source-extracted GPU lifecycle, independent of browser timing. */
+{
+ const source=require('node:fs').readFileSync('docs/scifi-ui/scripts/interaction-genome-webgl-adapter.js','utf8');
+ const a=source.indexOf('  function onPageHide('),b=source.indexOf('  async function initialise()',a);
+ assert(a>=0&&b>a,'R2686 lifecycle source');
+ const run=new Function('mode',"let destroyed=false,suspended=false,stops=0,starts=0,resizes=0,disposes=0,disconnects=0;\nconst overlay={dataset:{open:mode==='closed'?'false':'true'}},document={hidden:mode==='hidden'};\nconst stop=()=>stops++,start=()=>starts++,resize=()=>resizes++;\nconst observer={disconnect(){disconnects++}},resizeObserver=observer;\nlet renderer={destroy(){disposes++}};\n"+source.slice(a,b)+"if(mode==='terminal'){onPageHide({persisted:false});onPageShow({persisted:true});onPageHide({persisted:false});}\nelse if(mode==='restore-then-terminal'){onPageHide({persisted:true});onPageShow({persisted:true});onPageHide({persisted:false});}\nelse if(mode==='unpaired'){onPageShow({persisted:true});}\nelse{onPageHide({persisted:true});onPageShow({persisted:true});onPageShow({persisted:true});}\nreturn [destroyed,suspended,stops,starts,resizes,disposes,disconnects,renderer!==null];");
+ const cases=[
+ ['open',[false,false,1,1,1,0,0,true]],
+ ['closed',[false,false,1,0,0,0,0,true]],
+ ['hidden',[false,false,1,0,0,0,0,true]],
+ ['terminal',[true,true,1,0,0,1,2,false]],
+ ['restore-then-terminal',[true,true,2,1,1,1,2,false]],
+ ['unpaired',[false,false,0,0,0,0,0,true]]
+ ];
+ for(const [mode,expected] of cases)assert(JSON.stringify(run(mode))===JSON.stringify(expected),'R2686 lifecycle '+mode);
+ console.log('R2686 Genome BFCache lifecycle: PASS '+cases.length+' cases');
+}
+
 async function clearIntro(page) {
   const skip = page.locator('.fx-intro-skip');
   if (await skip.isVisible({ timeout: 5000 }).catch(() => false)) await skip.click({ force: true });
@@ -207,6 +226,17 @@ async function verify(browser, contextOptions, name, minimumCanvas, expectations
   if (expectations.reduced) assert(/reduced/.test(status.quality), name + ' reduced-motion profile missing: ' + JSON.stringify(status));
 
   await verifyFrameCeiling(page, status.targetFps, name);
+  // R2686: exercise actual adapter page lifecycle listeners without
+  // depending on the test runner's BFCache eligibility.
+  const before=await page.evaluate(()=>{
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    return Number(document.querySelector('.fx-genome-webgl-canvas').dataset.fxRenderedFrame);
+  });
+  await page.waitForTimeout(300);
+  const paused=await page.evaluate(()=>Number(document.querySelector('.fx-genome-webgl-canvas').dataset.fxRenderedFrame));
+  assert(paused===before,name+' BFCache suspension rendered a frame');
+  await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await page.waitForFunction(previous=>Number(document.querySelector('.fx-genome-webgl-canvas').dataset.fxRenderedFrame)>previous,before,{timeout:30000});
   await verifyStopsWhenClosed(page, name);
 
   const meaningful = errors.filter(error => !/WebGL stall|GPU stall|favicon|ERR_ABORTED/i.test(error));

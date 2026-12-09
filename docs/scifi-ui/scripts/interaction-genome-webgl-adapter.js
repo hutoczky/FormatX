@@ -15,6 +15,7 @@
   let resizeObserver = null;
   let targetFrameInterval = 1000 / 45;
   let destroyed = false;
+  let suspended = false;
   let pointerStartX = 0;
   let pointerStartY = 0;
   let pointerTravel = 0;
@@ -70,6 +71,7 @@
     return new Promise((resolve, reject) => {
       const started = performance.now();
       function check() {
+        if (destroyed) { reject(new Error('Genome lifecycle ended')); return; }
         const api = window.FormatXInteractionGenome;
         const genomeOverlay = document.getElementById('fx-interaction-genome');
         const original = document.getElementById('fx-genome-canvas');
@@ -151,7 +153,7 @@
   }
 
   function renderOnce(now) {
-    if (!renderer || !canvas || destroyed) return false;
+    if (!renderer || !canvas || destroyed || suspended) return false;
     const genomeState = window.FormatXInteractionGenome?.getState?.();
     if (!genomeState) return false;
     renderer.setData(genomeState.items, genomeState.selected);
@@ -166,7 +168,7 @@
 
   function renderLoop(now) {
     frame = 0;
-    if (destroyed || document.hidden || overlay?.dataset.open !== 'true') return;
+    if (destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
     const current = status();
     targetFrameInterval = 1000 / effectiveTargetFps(current);
     if (!lastRenderedAt || now - lastRenderedAt >= targetFrameInterval - 1) {
@@ -178,7 +180,7 @@
   }
 
   function start() {
-    if (frame || destroyed || document.hidden || overlay?.dataset.open !== 'true') return;
+    if (frame || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
     frame = requestAnimationFrame(renderLoop);
   }
 
@@ -189,7 +191,7 @@
   }
 
   function resize() {
-    if (!renderer || destroyed) return;
+    if (!renderer || destroyed || suspended) return;
     renderer.resize();
     publishTelemetry();
     if (overlay?.dataset.open === 'true' && !document.hidden) renderOnce(performance.now());
@@ -200,12 +202,37 @@
     return { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
   }
 
+  // R2686: BFCache is a suspension, not a terminal GPU teardown.
+  function onPageHide(event) {
+    if (destroyed) return;
+    suspended = true;
+    stop();
+    if (event.persisted) return;
+    destroyed = true;
+    observer?.disconnect();
+    resizeObserver?.disconnect();
+    const previous = renderer;
+    renderer = null;
+    previous?.destroy();
+  }
+
+  function onPageShow(event) {
+    if (!event.persisted || destroyed || !suspended) return;
+    suspended = false;
+    if (overlay?.dataset.open === 'true' && !document.hidden) {
+      resize();
+      start();
+    }
+  }
+
   async function initialise() {
     try {
       loadStyle('./styles/formatx-4k-polish.css?v=20260728-4k-polish-2', 'data-fx-4k-polish-style');
       loadStyle('./styles/interaction-genome-webgl.css?v=20260728-genome-cinematic-v3', 'data-fx-genome-webgl-style');
       await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3', 'data-fx-genome-renderer-script');
+      if (destroyed) return;
       const { api, genomeOverlay, original } = await waitForGenome();
+      if (destroyed) return;
       overlay = genomeOverlay;
       stage = original.closest('.fx-genome-stage');
       if (!stage || !window.FormatXGenomeRenderer3D) throw new Error('WebGL Genome stage unavailable');
@@ -327,14 +354,6 @@
       resize();
       if (overlay.dataset.open === 'true') start();
 
-      addEventListener('pagehide', () => {
-        destroyed = true;
-        stop();
-        observer?.disconnect();
-        resizeObserver?.disconnect();
-        renderer?.destroy();
-      }, { once: true });
-
       window.FormatXGenome3DAdapter = Object.freeze({
         version: 'cinematic-adaptive-v3-gesture-safe-4k-eco',
         getStatus: () => {
@@ -353,11 +372,14 @@
         detail: window.FormatXGenome3DAdapter.getStatus()
       }));
     } catch (error) {
+      if (destroyed) return;
       console.warn('FormatX Interaction Genome cinematic adapter fallback:', error);
       root.dataset.fxGenomeWebglAdapter = 'error';
     }
   }
 
+  addEventListener('pagehide', onPageHide, { passive: true });
+  addEventListener('pageshow', onPageShow, { passive: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialise, { once: true });
   else initialise();
 }());

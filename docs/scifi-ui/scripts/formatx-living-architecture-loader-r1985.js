@@ -24,7 +24,7 @@
 
   root.dataset.fxLivingArchitectureLoaderR1985 = 'loading-normal-runtime';
   const script = document.createElement('script');
-  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261204-r2536-settled-loop-landing-parent-r2627-qr-activation-r2631-qr-presentation-r2645-shared-plan-quote-r2661-price-string-cache-r2671-checkout-url-cache-r2672-exclusive-mag';
+  script.src = '/scifi-ui/scripts/living-architecture.js?v=20261204-r2536-settled-loop-landing-parent-r2627-qr-activation-r2631-qr-presentation-r2645-shared-plan-quote-r2661-price-string-cache-r2671-checkout-url-cache-r2672-exclusive-mag-r2686-genome-lifecycle';
   script.async = false;
   script.dataset.fxLivingArchitectureRuntimeR1985 = 'true';
   script.addEventListener('load', () => {
