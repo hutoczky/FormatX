@@ -593,6 +593,9 @@
   let schedulerTick = 0;
   let startedAt = 0;
   let finished = false;
+  let overlayReleased = false;
+  let absoluteWatchdogTimer = 0;
+  let forcedOverlayTimer = 0;
   let exitTimer = 0;
   let hardFinishTimer = 0;
   let frameTimer = 0;
@@ -1052,6 +1055,11 @@
   }
 
   function safeTeardownOverlay(source) {
+    if(overlayReleased)return;
+    overlayReleased=true;
+    clearTimeout(exitTimer);exitTimer=0;
+    clearTimeout(absoluteWatchdogTimer);absoluteWatchdogTimer=0;
+    clearTimeout(forcedOverlayTimer);forcedOverlayTimer=0;
     try { releaseStageStyle(); } catch (_) {}
     try { ROOT.removeAttribute('data-fx-mag-birth-live'); } catch (_) {}
     try { ROOT.removeAttribute('data-fx-mag-birth-phase'); } catch (_) {}
@@ -1112,8 +1120,8 @@
     // finish() again, because finish() owns a one-shot guard. If any browser or
     // extension interrupts the graceful branch, the film layer still cannot
     // survive past the reference endpoint + exit allowance.
-    window.setTimeout(()=>{
-      if(overlay.isConnected) safeTeardownOverlay('forced-overlay-cleanup-r655');
+    forcedOverlayTimer=window.setTimeout(()=>{
+      if(!overlayReleased) safeTeardownOverlay('forced-overlay-cleanup-r655');
     },(REDUCED ? 20 : EXIT_MS)+140);
   }
 
@@ -1403,29 +1411,12 @@
       waitForFixedRenderer();
       return;
     }
-    window.setTimeout(()=>{
-      if(!overlay.isConnected)return;
-      try{
-        locateStage();
-        if(stage instanceof HTMLElement){
-          stage.style.removeProperty('opacity');
-          stage.style.removeProperty('transition');
-        }
-        coreApi?.setMorph?.(0,'r653-absolute-dom-watchdog');
-        coreApi?.setShape?.('organism','r653-absolute-dom-watchdog');
-        coreApi?.requestRender?.(1);
-      }catch(_){}
-      ROOT.removeAttribute('data-fx-mag-birth-live');
-      ROOT.removeAttribute('data-fx-mag-birth-phase');
-      ROOT.dataset.fxMagBirthLiveR533='absolute-dom-watchdog-r653';
-      try{filmRenderer?.destroy?.();}catch(_){}
-      filmRenderer=null;
-      overlay.remove();
-      try{
-        document.dispatchEvent(new CustomEvent('formatx:magbirthcomplete',{
-          detail:{source:'absolute-dom-watchdog-r653',revision:'r653-independent-overlay-watchdog'}
-        }));
-      }catch(_){}
+    absoluteWatchdogTimer=window.setTimeout(()=>{
+      if(overlayReleased)return;
+      // R2685: watchdog and normal exit share the same terminal owner.
+      // Even if the overlay was removed externally, stop renderer/input work.
+      try{finish('absolute-dom-watchdog-r653');}
+      finally{safeTeardownOverlay('absolute-dom-watchdog-r653');}
     },VALIDATED_SKIP_MODE ? 35000 : ((MOBILE && FORCE && AUTOMATION) ? 10800 : DURATION+550));
 
     // R652: the film itself remains exactly 10.0 s. The bounded fail-open is

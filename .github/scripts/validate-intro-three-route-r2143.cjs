@@ -335,3 +335,19 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(source.includes('if(!canvas.isConnected)return null;'));
  console.log('R2682 genesis resource ownership: PASS '+checks+' assertions');
 }
+
+/* R2685: execute actual intro terminal paths with deterministic timers. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function safeTeardownOverlay('),end=source.indexOf('  function queueRender(',start);
+ const wa=source.indexOf('    absoluteWatchdogTimer=window.setTimeout('),wb=source.indexOf('    // R652: the film itself',wa);
+ assert.ok(start>=0&&end>start&&wa>=0&&wb>wa);
+ const simulate=new Function('mode',"\nlet finished=false,overlayReleased=false,absoluteWatchdogTimer=0,forcedOverlayTimer=0,exitTimer=0,hardFinishTimer=0,frameTimer=0,orientationTimer=0,raf=1,interactionMoveRaf=2,pendingInteraction={},pendingRendererInteraction={};\nlet threeWaitTimer=0,events=0,disposed=0,aborts=0,audioClosed=0,released=0,removed=0,id=10;\nconst tasks=new Map(),phaseTimers=new Set();\nconst setTimeout=(cb,ms)=>{tasks.set(++id,{cb,ms});return id;};\nconst clearTimeout=key=>tasks.delete(key);\nconst window={setTimeout};const cancelAnimationFrame=()=>{};\nconst interactionController={abort(){aborts++;}};\nlet audioContext={close(){audioClosed++;}};\nlet filmRenderer={destroy(){disposed++;}};\nconst overlay={isConnected:mode!=='external-removal',dataset:{},remove(){removed++;this.isConnected=false;},classList:{add(){}}};\nconst ROOT={dataset:{},removeAttribute(){}},percent={},progress={},status={},copy={statuses:[['','done']]};\nconst document={dispatchEvent(){events++;}};\nconst CustomEvent=class{constructor(type,options){this.type=type;this.detail=options.detail;}};\nconst requestCoreWarmup=()=>{},locateStage=()=>{},coreApi={},setStageOpacity=()=>{};\nconst releaseStageStyle=()=>{released++;};\nconst REDUCED=false,EXIT_MS=180,VALIDATED_SKIP_MODE=false,MOBILE=false,FORCE=false,AUTOMATION=false,DURATION=10000;\n"+source.slice(start,end)+source.slice(wa,wb)+"\nconst watchdog=tasks.get(absoluteWatchdogTimer).cb;\nif(mode==='normal'){finish('normal');tasks.get(exitTimer).cb();}\nelse if(mode==='forced'){finish('normal');tasks.get(forcedOverlayTimer).cb();}\nelse if(mode==='normal-then-watchdog'){finish('normal');watchdog();}\nelse watchdog();\nwatchdog();finish('late');safeTeardownOverlay('late');\nreturn {finished,overlayReleased,events,disposed,aborts,audioClosed,released,removed,remaining:tasks.size,renderer:filmRenderer};\n");
+ let checks=0;
+ for(const mode of ['normal','forced','normal-then-watchdog','watchdog-first','external-removal']){
+  const state=simulate(mode);
+  for(const key of ['events','disposed','aborts','audioClosed','released','removed']){assert.equal(state[key],1,mode+' '+key);checks++;}
+  assert.equal(state.finished,true);assert.equal(state.overlayReleased,true);assert.equal(state.remaining,0);assert.equal(state.renderer,null);checks+=4;
+ }
+ console.log('R2685 intro terminal ownership: PASS '+checks+' assertions in 5 scenarios');
+}

@@ -528,3 +528,6 @@ release_r2683_scope=Repair R2682 production source gate with executable actual d
 
 release_r2684=20261209-r2684-optical-contract
 release_r2684_scope=Replace obsolete R2326 direct iris disposal token with execution of actual genesis teardown in six scenarios covering iris, microfiber and environment textures, detached ownership, duplicate material, texture arrays, render target and disposal error isolation. Retain all optical resolution, geometry and triangle-budget gates. No runtime change; production acceptance pending.
+
+release_r2685=20261209-r2685-terminal-owner
+release_r2685_scope=Unify absolute intro watchdog and normal shutdown; release render, audio, input and timers even after external overlay removal, publish completion exactly once, preserve existing cinematic duration and native handoff. Parser/rescue and strict CSP updated. Browser and production acceptance pending; full engine migration open.

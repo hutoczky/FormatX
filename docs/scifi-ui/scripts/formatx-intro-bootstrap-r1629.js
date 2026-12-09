@@ -33,7 +33,7 @@ function activateStyles(){
   }
 }
 
-const RUNTIME_SRC='/scifi-ui/scripts/formatx-mag-birth-live-r533.js?v=20261026-r2201-genesis-replay-cell-r2323-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2441-proof-owner-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2476-fallback-sharpness-r2581-intro-teardown-r2594-renderer-owner-r2662-desktop-warmup-r2676-intro-generation-r2681-proof-turn-r2682-resource-owner';
+const RUNTIME_SRC='/scifi-ui/scripts/formatx-mag-birth-live-r533.js?v=20261026-r2201-genesis-replay-cell-r2323-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2441-proof-owner-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2476-fallback-sharpness-r2581-intro-teardown-r2594-renderer-owner-r2662-desktop-warmup-r2676-intro-generation-r2681-proof-turn-r2682-resource-owner-r2685-terminal-owner';
 let retryCount=0,retryTimer=0,startupTimer=0,abandoned=false;
 const STARTUP_LIMIT_MS=4500;
 const RETRY_LIMIT=3;
