@@ -236,3 +236,19 @@
     box-shadow: none;
   }
 }
+
+/* R2687: give the actual 3D viewport priority on compact desktop.
+   Keep the inspector readable, the original mobile stack, and UHD layout. */
+@media (min-width: 981px) and (max-width: 1280px) {
+  .fx-genome-overlay .fx-genome-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, min(400px, 34vw));
+  }
+  .fx-genome-overlay .fx-genome-inspector {
+    min-width: 0;
+  }
+  .fx-genome-overlay .fx-genome-metrics > div,
+  .fx-genome-overlay .fx-genome-selected dl > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

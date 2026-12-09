@@ -228,7 +228,7 @@
   async function initialise() {
     try {
       loadStyle('./styles/formatx-4k-polish.css?v=20260728-4k-polish-2', 'data-fx-4k-polish-style');
-      loadStyle('./styles/interaction-genome-webgl.css?v=20260728-genome-cinematic-v3', 'data-fx-genome-webgl-style');
+      loadStyle('./styles/interaction-genome-webgl.css?v=20260728-genome-cinematic-v3-r2687-compact-desktop', 'data-fx-genome-webgl-style');
       await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3', 'data-fx-genome-renderer-script');
       if (destroyed) return;
       const { api, genomeOverlay, original } = await waitForGenome();

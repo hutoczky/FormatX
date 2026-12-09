@@ -27,6 +27,29 @@ function assert(value, message) {
  console.log('R2686 Genome BFCache lifecycle: PASS '+cases.length+' cases');
 }
 
+
+/* R2687: verify the compact-desktop CSS contract and cache path, without
+ * relaxing any of the existing actual canvas/geometry/quality gates. */
+{
+ const fs=require('node:fs');
+ const css=fs.readFileSync('docs/scifi-ui/styles/interaction-genome-webgl.css','utf8');
+ const adapter=fs.readFileSync('docs/scifi-ui/scripts/interaction-genome-webgl-adapter.js','utf8');
+ assert(css.includes('@media (min-width: 981px) and (max-width: 1280px)'), 'R2687 responsive scope');
+ assert(css.includes('grid-template-columns: minmax(0, 1fr) minmax(300px, min(400px, 34vw));'), 'R2687 viewport allocation');
+ assert(adapter.includes('interaction-genome-webgl.css?v=20260728-genome-cinematic-v3-r2687-compact-desktop'), 'R2687 stylesheet revision');
+ // At the previously observed 1180px profile, a 420px inspector and
+ // 631px canvas leave 1051px for both columns. The revised 400px cap
+ // reallocates 20px while retaining the original 640px browser gate.
+ let checks=0;
+ for(let width=981;width<=1280;width++){
+   const inspector=Math.max(300,Math.min(400,.34*width));
+   assert(inspector>=300&&inspector<=400&&inspector<420,'R2687 inspector budget');
+   checks++;
+ }
+ assert(631+420-Math.max(300,Math.min(400,.34*1180))>=640,'R2687 measured deficit projection');
+ console.log('R2687 responsive allocation: PASS '+checks+' width-budget cases (not browser measurements)');
+}
+
 async function clearIntro(page) {
   const skip = page.locator('.fx-intro-skip');
   if (await skip.isVisible({ timeout: 5000 }).catch(() => false)) await skip.click({ force: true });
@@ -187,6 +210,14 @@ async function verify(browser, contextOptions, name, minimumCanvas, expectations
   assert(['cinematic-adaptive-v3', 'cinematic-adaptive-v3-4k-eco'].includes(state.resourcePolicy), name + ' resource policy: ' + JSON.stringify(state));
   assert(state.geometry === 'instanced-meshes', name + ' instanced geometry marker missing: ' + JSON.stringify(state));
   assert(state.canvasCount === 1, name + ' WebGL canvas count: ' + JSON.stringify(state));
+  if (expectations.reduced) {
+    const layout=await page.evaluate(()=>{
+      const grid=document.querySelector('.fx-genome-grid'),inspector=document.querySelector('.fx-genome-inspector');
+      return {tracks:getComputedStyle(grid).gridTemplateColumns,inspector:inspector.getBoundingClientRect().width,scrollWidth:inspector.scrollWidth,clientWidth:inspector.clientWidth};
+    });
+    assert(layout.inspector>=300&&layout.inspector<=401,name+' compact inspector allocation: '+JSON.stringify(layout));
+    assert(layout.scrollWidth<=layout.clientWidth+2,name+' inspector overflow: '+JSON.stringify(layout));
+  }
   assert(state.canvas[0] >= minimumCanvas[0] && state.canvas[1] >= minimumCanvas[1], name + ' canvas CSS size: ' + JSON.stringify(state));
   assert(state.backing[0] > 0 && state.backing[1] > 0, name + ' backing resolution missing: ' + JSON.stringify(state));
   assert(state.webgl2 && state.depth && state.antialias, name + ' WebGL2 quality context missing: ' + JSON.stringify(state));

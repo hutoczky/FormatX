@@ -195,7 +195,7 @@
     root.dataset.fxGenomeWebglAdapter = 'lazy-requested';
 
     const script = document.createElement('script');
-    script.src = './scripts/interaction-genome-webgl-adapter.js?v=20260729-genome-webgl-lazy-1-r2686-bfcache';
+    script.src = './scripts/interaction-genome-webgl-adapter.js?v=20260729-genome-webgl-lazy-1-r2686-bfcache-r2687-compact-desktop';
     script.defer = true;
     script.dataset.fxGenomeWebglAdapter = 'true';
     script.addEventListener('load', () => {

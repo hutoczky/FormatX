@@ -534,3 +534,6 @@ release_r2685_scope=Unify absolute intro watchdog and normal shutdown; release r
 
 release_r2686=20261209-r2686-genome-lifecycle
 release_r2686_scope=Preserve Interaction Genome GPU owner through BFCache suspension and restore; terminal pagehide destroys once, late initialization rejected. Synchronize existing lazy loader and edge revisions; preserve shader, geometry and quality settings. Refresh package indexes before Chromium dependency installation in archive and Genome CI. Six local lifecycle fixtures passed; real browser, physical 4K and production acceptance pending. Full motor migration remains open.
+
+release_r2687=20261209-r2687-genome-compact-desktop
+release_r2687_scope=Reallocate compact desktop Genome grid width at 981-1280px; cap inspector at 400px with minimum 300px and preserve mobile/large desktop rules, shader and GPU geometry settings. Original 640px reduced-motion canvas gate retained; add inspector overflow check and synchronized cache chain. 300 width-budget projections passed; real browser acceptance pending. Full 3D integration and Lighthouse remain open.
