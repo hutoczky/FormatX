@@ -274,3 +274,32 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(!/\|\|\s*coreApi\s*;/.test(source));
  console.log('R2676 native intro generation: PASS '+cases+' cases');
 }
+
+/* R2681: retain the original proof gates while bounding RAF starvation. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function scheduleProofTurn('),end=source.indexOf('  function start()',start);
+ assert.ok(start>=0&&end>start);
+ const schedule=new Function(source.slice(start,end)+'return scheduleProofTurn;')();
+ let cases=0;
+ for(const mode of ['normal','no-first-frame','no-second-frame','late-first-frame','late-second-frame']){
+   const frames=new Map(),timers=new Map();let id=0,calls=0;
+   const add=(map,cb)=>{map.set(++id,cb);return id;};
+   schedule(()=>calls++,cb=>add(frames,cb),key=>frames.delete(key),(cb,ms)=>{assert.equal(ms,250);return add(timers,cb);},key=>timers.delete(key));
+   const first=[...frames.values()][0],timeout=[...timers.values()][0];
+   if(mode==='normal'||mode==='no-second-frame'||mode==='late-second-frame')first();
+   const second=[...frames.values()].at(-1);
+   if(mode==='normal')second();else timeout();
+   if(mode==='late-first-frame')first();
+   if(mode==='late-second-frame')second();
+   timeout();
+   assert.equal(calls,1);assert.equal(timers.size,0);
+   // Mock delivers RAF callbacks manually, rather than automatically consuming them.
+   cases++;
+ }
+ assert.equal((source.match(/proofTurn\(settleProof\)/g)||[]).length,2);
+ assert.ok(source.includes('proofTurn(renderFixedFrame)'));
+ assert.ok(source.includes('if(peak<8 && proofAttempts<8)'));
+ assert.ok(source.includes("ROOT.dataset.fxMagBirthVisualFrameR659='ready'"));
+ console.log('R2681 proof scheduler: PASS '+cases+' deterministic scheduling scenarios');
+}

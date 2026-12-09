@@ -516,3 +516,6 @@ release_r2679_scope=Separate native GPU driver allocation/attribute/uniform setu
 
 release_r2680=20261209-r2680-filament-stream
 release_r2680_scope=Direct immutable Float32 optical conduit geometry and shared radial basis; exact signed-zero and vertex-stream parity for 62 integer side counts. Default trigonometric evaluations 128 to 16. Original archive shaders, drawing, detail and topology unchanged. Lighthouse and physical GPU impact not yet measured. Full engine migration remains open.
+
+release_r2681=20261209-r2681-proof-turn
+release_r2681_scope=Bound deterministic intro compositor RAF starvation using a single-winner timer fallback. Same original fixed-time render, readback, attempt count and visual acceptance gates. Parser and rescue URLs synchronized, exact CSP hashes preserved. Browser visual proof and Lighthouse rerun pending; full motor migration open.

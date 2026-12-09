@@ -1244,6 +1244,22 @@
     finish('complete');
   }
 
+  // R2681: deterministic proof compositor turns cannot depend exclusively
+  // on RAF delivery. A bounded timer runs the SAME readback/settle callback.
+  function scheduleProofTurn(callback,raf,cancelRaf,timer,cancelTimer){
+    let first=0,second=0,deadline=0,done=false;
+    const run=()=>{
+      if(done)return;
+      done=true;
+      if(first)cancelRaf(first);
+      if(second)cancelRaf(second);
+      if(deadline)cancelTimer(deadline);
+      callback();
+    };
+    deadline=timer(run,250);
+    first=raf(()=>{first=0;if(!done)second=raf(()=>{second=0;run();});});
+  }
+
   function start() {
     // Mark the session only after a real intro begins; retain deterministic proof mode.
     try { if (!HAS_VISUAL_FRAME) sessionStorage.setItem(KEY,'1'); } catch (_) {}
@@ -1322,6 +1338,7 @@
       const seconds=clamp(VISUAL_FRAME,0,10);
       const fixedR=seconds/10;
       const fixedTime=seconds*1000;
+      const proofTurn=callback=>scheduleProofTurn(callback,requestAnimationFrame,cancelAnimationFrame,setTimeout,clearTimeout);
       const renderFixedFrame=()=>{
         if(finished||!overlay.isConnected)return;
         try{applyPhase(phaseTargetFor(fixedR),'visual-frame-r659');}catch(_){}
@@ -1348,7 +1365,7 @@
           }
           const peak=Number(ROOT.dataset.fxMagBirthFramePeakR1557||0);
           if(peak<8 && proofAttempts<8){
-            requestAnimationFrame(()=>requestAnimationFrame(settleProof));
+            proofTurn(settleProof);
             return;
           }
           ROOT.dataset.fxMagBirthVisualFrameSeconds=seconds.toFixed(3);
@@ -1362,7 +1379,7 @@
             }));
           }catch(_){}
         };
-        requestAnimationFrame(()=>requestAnimationFrame(settleProof));
+        proofTurn(settleProof);
       };
       // R2441: the lazy owner may not have created its attach promise yet.
       // Wait for the actual renderer, not a snapshot of a nullable promise.
@@ -1371,7 +1388,7 @@
         if(finished||!overlay.isConnected)return;
         if(filmRenderer&& (PROOF_REFERENCE_RENDERER||!filmRendererFallbackStarted)){
           ROOT.dataset.fxMagBirthProofOwnerR2441='renderer-attached';
-          requestAnimationFrame(()=>requestAnimationFrame(renderFixedFrame));
+          proofTurn(renderFixedFrame);
           return;
         }
         if(filmRendererFallbackStarted||performance.now()>=proofDeadline){
