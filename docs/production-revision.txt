@@ -522,3 +522,6 @@ release_r2681_scope=Bound deterministic intro compositor RAF starvation using a 
 
 release_r2682=20261209-r2682-resource-owner
 release_r2682_scope=Release each shared intro geometry, material and texture once, keep render-target attachment ownership separate, close the temporary software capability probe, reject detached canvas after delayed import. No changes to shaders, geometry, animation or quality policy. Exact cache and CSP updated; browser and GPU performance acceptance pending. Full migration remains open.
+
+release_r2683=20261209-r2683-genesis-contract
+release_r2683_scope=Repair R2682 production source gate with executable actual destroy method tests covering shared embryo map/bumpMap, detached texture, empty scene, duplicated material, render-target ownership and repeated destroy. Preserve every prior visual and material assertion. No runtime or shader changes. Production CI and Lighthouse pending.
