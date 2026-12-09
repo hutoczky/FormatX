@@ -525,3 +525,6 @@ release_r2682_scope=Release each shared intro geometry, material and texture onc
 
 release_r2683=20261209-r2683-genesis-contract
 release_r2683_scope=Repair R2682 production source gate with executable actual destroy method tests covering shared embryo map/bumpMap, detached texture, empty scene, duplicated material, render-target ownership and repeated destroy. Preserve every prior visual and material assertion. No runtime or shader changes. Production CI and Lighthouse pending.
+
+release_r2684=20261209-r2684-optical-contract
+release_r2684_scope=Replace obsolete R2326 direct iris disposal token with execution of actual genesis teardown in six scenarios covering iris, microfiber and environment textures, detached ownership, duplicate material, texture arrays, render target and disposal error isolation. Retain all optical resolution, geometry and triangle-budget gates. No runtime change; production acceptance pending.
