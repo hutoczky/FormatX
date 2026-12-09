@@ -519,3 +519,6 @@ release_r2680_scope=Direct immutable Float32 optical conduit geometry and shared
 
 release_r2681=20261209-r2681-proof-turn
 release_r2681_scope=Bound deterministic intro compositor RAF starvation using a single-winner timer fallback. Same original fixed-time render, readback, attempt count and visual acceptance gates. Parser and rescue URLs synchronized, exact CSP hashes preserved. Browser visual proof and Lighthouse rerun pending; full motor migration open.
+
+release_r2682=20261209-r2682-resource-owner
+release_r2682_scope=Release each shared intro geometry, material and texture once, keep render-target attachment ownership separate, close the temporary software capability probe, reject detached canvas after delayed import. No changes to shaders, geometry, animation or quality policy. Exact cache and CSP updated; browser and GPU performance acceptance pending. Full migration remains open.

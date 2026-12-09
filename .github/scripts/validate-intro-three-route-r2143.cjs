@@ -303,3 +303,35 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(source.includes("ROOT.dataset.fxMagBirthVisualFrameR659='ready'"));
  console.log('R2681 proof scheduler: PASS '+cases+' deterministic scheduling scenarios');
 }
+
+/* R2682: shared resource ownership, texture coverage and temporary context release. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js','utf8');
+ const start=source.indexOf('  function disposeGenesisResources('),end=source.indexOf('  class FormatXGenesisThree',start);
+ assert.ok(start>=0&&end>start);
+ const dispose=new Function(source.slice(start,end)+'return disposeGenesisResources;')();
+ let checks=0;
+ const eq=(a,b)=>{assert.equal(a,b);checks++;};
+ const resource=(texture=false)=>({isTexture:texture,count:0,dispose(){this.count++;}});
+ const geo=resource(),material=resource(),texture=resource(true),uniform=resource(true),extra=resource(true),background=resource(true),attachment=resource(true),target=resource();
+ target.texture=attachment;material.map=texture;material.normalMap=texture;material.envMap=attachment;
+ material.uniforms={uTex:{value:uniform},uOther:{value:[uniform,texture]}};
+ const nodes=[{geometry:geo,material},{geometry:geo,material:[material,material]}];
+ const scene={background,environment:attachment,traverse:cb=>nodes.forEach(cb)};
+ dispose(scene,[texture,extra,extra,attachment],target);
+ for(const item of [geo,material,texture,uniform,extra,background,target])eq(item.count,1);
+ eq(attachment.count,0);
+ const a=source.indexOf('  function isSoftwareWebGL('),b=source.indexOf('  let loader=',a);
+ const probe=new Function('document',source.slice(a,b)+'return isSoftwareWebGL;');
+ for(const [name,expected] of [['AMD Radeon',false],['SwiftShader',true]]){
+   let lost=0;
+   const gl={RENDERER:1,getParameter:()=>name,getExtension:key=>key==='WEBGL_lose_context'?{loseContext:()=>lost++}:null};
+   eq(probe({createElement:()=>({getContext:()=>gl})})(),expected);eq(lost,1);
+ }
+ eq(probe({createElement:()=>({getContext:()=>null})})(),true);
+ let lost=0;
+ const broken={getParameter(){throw Error('probe');},getExtension:key=>key==='WEBGL_lose_context'?{loseContext:()=>lost++}:null};
+ eq(probe({createElement:()=>({getContext:()=>broken})})(),true);eq(lost,1);
+ assert.ok(source.includes('if(!canvas.isConnected)return null;'));
+ console.log('R2682 genesis resource ownership: PASS '+checks+' assertions');
+}

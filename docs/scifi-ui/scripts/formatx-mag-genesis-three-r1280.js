@@ -42,6 +42,32 @@
     });
   }
 
+  // R2682: each shared GPU resource is released once. Render-target
+  // attachments belong to their target, not to the material texture owner.
+  function disposeGenesisResources(scene,extraTextures,target){
+    const geometries=new Set(),materials=new Set(),textures=new Set();
+    const addTexture=value=>{
+      if(value?.isTexture&&value!==target?.texture)textures.add(value);
+      else if(Array.isArray(value))for(const item of value)if(item?.isTexture&&item!==target?.texture)textures.add(item);
+    };
+    scene?.traverse(node=>{
+      if(node.geometry)geometries.add(node.geometry);
+      for(const material of Array.isArray(node.material)?node.material:[node.material]){
+        if(!material||materials.has(material))continue;
+        materials.add(material);
+        for(const value of Object.values(material))addTexture(value);
+        for(const uniform of Object.values(material.uniforms||{}))addTexture(uniform?.value);
+      }
+    });
+    for(const texture of extraTextures)addTexture(texture);
+    addTexture(scene?.background);addTexture(scene?.environment);
+    const release=resource=>{try{resource?.dispose?.();}catch(error){console.warn('FormatX genesis resource cleanup:',error);}};
+    for(const geometry of geometries)release(geometry);
+    for(const material of materials)release(material);
+    for(const texture of textures)release(texture);
+    release(target);
+  }
+
   class FormatXGenesisThree {
     constructor(THREE,canvas,getTarget){
       this.THREE=THREE;
@@ -3288,31 +3314,27 @@
     destroy(){
       if(this.disposed)return;
       this.disposed=true;
-      this.scene.traverse(node=>{
-        node.geometry?.dispose?.();
-        const m=node.material;
-        if(Array.isArray(m))m.forEach(x=>x?.dispose?.());
-        else m?.dispose?.();
-      });
-      this.embryoTexture?.dispose?.();
-      this.irisTexture?.dispose?.();
-      this.microFiberTexture?.dispose?.();
-      this.studioEnvironmentTexture?.dispose?.();
-      this.studioEnvTarget?.dispose?.();
+      disposeGenesisResources(this.scene,[
+        this.embryoTexture,this.irisTexture,this.microFiberTexture,this.studioEnvironmentTexture
+      ],this.studioEnvTarget);
       this.renderer.dispose();
     }
   }
 
   function isSoftwareWebGL(){
+    let gl=null;
     try{
       const probe=document.createElement('canvas');
-      const gl=probe.getContext('webgl2',{powerPreference:'high-performance'})||probe.getContext('webgl',{powerPreference:'high-performance'});
+      gl=probe.getContext('webgl2',{powerPreference:'high-performance'})||probe.getContext('webgl',{powerPreference:'high-performance'});
       if(!gl)return true;
       const ext=gl.getExtension('WEBGL_debug_renderer_info');
       const renderer=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'').toLowerCase();
       return /swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(renderer);
     }catch(_){
       return true;
+    }finally{
+      // The capability probe has its own disposable canvas, never the film canvas.
+      try{gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch(_){}
     }
   }
 
@@ -3327,6 +3349,8 @@
       }
       loader ||= loadThree();
       const THREE=await loader;
+      // A late module import must not allocate a renderer for a removed intro.
+      if(!canvas.isConnected)return null;
       const engine=new FormatXGenesisThree(THREE,canvas,getTarget);
       return {
         resize:()=>engine.resize(),
