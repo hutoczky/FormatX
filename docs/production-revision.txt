@@ -567,3 +567,6 @@ release_r2696_scope=Rollback partially constructed Three intro resources; mark f
 
 release_r2697=20261210-r2697-cancel-import
 release_r2697_scope=Cancel late Three module attachment when the intro ends, reset rejected shared module promise, release the private film WebGL context exactly once on terminal destruction. Synchronize cache chain and strict CSP, refresh navigation CI package indexes before Chromium dependencies. Source-extracted asynchronous lifecycle tests passed; actual browser/physical GPU/production acceptance pending.
+
+release_r2698=20261210-r2698-proof-row-readback
+release_r2698_scope=Replace 225 synchronous one-pixel reads with at most 15 row reads on deterministic intro proof only; identical sample positions, thresholds, multiplicity and measured values; reuse buffer. Preserve double render and proof-ready gate, production animation and shaders. Exact cache and CSP synchronized. Local source-extracted parity passed; actual GPU timing, browser and release acceptance pending.

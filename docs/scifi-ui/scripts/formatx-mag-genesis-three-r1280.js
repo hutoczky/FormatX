@@ -42,6 +42,31 @@
     });
   }
 
+  // R2698: sample the same 225 framebuffer coordinates, but synchronize
+  // with the GPU once per distinct sample row, rather than once per pixel.
+  // This is proof-only; normal production rendering still never reads pixels.
+  function readGenesisProofGrid(gl,row){
+    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+    if(w<1||h<1)return {peak:0,lit:0,row};
+    const xs=Array.from({length:15},(_,i)=>Math.max(0,Math.min(w-1,Math.floor(w*(.12+i*.054)))));
+    const first=xs[0],width=xs[14]-first+1;
+    if(!row||row.length!==width*4)row=new Uint8Array(width*4);
+    let peak=0,lit=0,lastY=-1;
+    for(let yi=0;yi<15;yi++){
+      const y=Math.max(0,Math.min(h-1,Math.floor(h*(.10+yi*.057))));
+      if(y!==lastY){
+        gl.readPixels(first,y,width,1,gl.RGBA,gl.UNSIGNED_BYTE,row);
+        lastY=y;
+      }
+      for(const x of xs){
+        const i=(x-first)*4;
+        peak=Math.max(peak,row[i],row[i+1],row[i+2]);
+        if(row[i+1]>35&&row[i+2]>45)lit++;
+      }
+    }
+    return {peak,lit,row};
+  }
+
   // R2682: each shared GPU resource is released once. Render-target
   // attachments belong to their target, not to the material texture owner.
   function disposeGenesisResources(scene,extraTextures,target){
@@ -3226,18 +3251,8 @@
         // renderer, and therefore reported a false blank GPU frame.
         try{
           const gl=this.renderer.getContext();
-          const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
-          let peak=0,lit=0;
-          const px=this.proofPixel;
-          for(let yi=0;yi<15;yi++){
-            const y=Math.max(0,Math.min(h-1,Math.floor(h*(.10+yi*.057))));
-            for(let xi=0;xi<15;xi++){
-              const x=Math.max(0,Math.min(w-1,Math.floor(w*(.12+xi*.054))));
-              gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
-              peak=Math.max(peak,px[0],px[1],px[2]);
-              if(px[1]>35&&px[2]>45)lit++;
-            }
-          }
+          const {peak,lit,row}=readGenesisProofGrid(gl,this.proofPixel);
+          this.proofPixel=row;
           const root=document.documentElement;
           // R2183 visual-proof-only: inspect the ACTUAL assembled Three.js
           // donor graph in the scene, rather than trusting source markers.

@@ -429,3 +429,39 @@ async function verifyR2697Attach(){
 }
 
 verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
+
+/* R2698: compare exact original sample values and GPU readback call counts. */
+{
+ const a=engine.indexOf('  function readGenesisProofGrid('),b=engine.indexOf('  // R2682:',a);
+ assert.ok(a>=0&&b>a);
+ const read=new Function(engine.slice(a,b)+'return readGenesisProofGrid;')();
+ const previous=new Function('gl', 'const ctx={proofPixel:new Uint8Array(4)};return function(){'+"          const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;\n          let peak=0,lit=0;\n          const px=this.proofPixel;\n          for(let yi=0;yi<15;yi++){\n            const y=Math.max(0,Math.min(h-1,Math.floor(h*(.10+yi*.057))));\n            for(let xi=0;xi<15;xi++){\n              const x=Math.max(0,Math.min(w-1,Math.floor(w*(.12+xi*.054))));\n              gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);\n              peak=Math.max(peak,px[0],px[1],px[2]);\n              if(px[1]>35&&px[2]>45)lit++;\n            }\n          }"+'return {peak,lit};}.call(ctx);');
+ let profiles=0,oldReads=0,newReads=0,samples=0;
+ for(const [w,h] of [[1,1],[2,3],[7,11],[15,15],[16,18],[390,844],[824,1830],[1280,720],[1920,1080],[3840,2160],[2160,3840],[4096,4096]]){
+   for(const pattern of ['black','threshold','varied','bright']){
+     let calls=0;
+     const gl={drawingBufferWidth:w,drawingBufferHeight:h,RGBA:1,UNSIGNED_BYTE:2,
+       readPixels(x,y,width,height,format,type,buffer){
+         assert.ok(x>=0&&y>=0&&x+width<=w&&y+height<=h&&height===1&&format===1&&type===2&&buffer.length>=width*4);
+         calls++;
+         for(let i=0;i<width;i++){
+           const p=(x+i)*4;
+           const seed=((x+i)*19+y*23)>>>0;
+           const rgb=pattern==='black'?[0,0,0]:pattern==='bright'?[255,255,255]:pattern==='threshold'?[8,35+(seed%2),45+((seed>>>1)%2)]:[seed%256,(seed*7)%256,(seed*13)%256];
+           buffer.set([...rgb,255],i*4);
+         }
+       }};
+     const old=previous(gl);assert.equal(calls,225);oldReads+=calls;calls=0;
+     const result=read(gl,null);assert.deepEqual({peak:result.peak,lit:result.lit},old);
+     assert.ok(calls<=15);newReads+=calls;calls=0;
+     const repeat=read(gl,result.row);assert.equal(repeat.row,result.row);
+     assert.deepEqual({peak:repeat.peak,lit:repeat.lit},old);
+     profiles++;samples+=225;
+   }
+ }
+ const empty=read({drawingBufferWidth:0,drawingBufferHeight:0,readPixels(){throw Error('empty read');}},null);
+ assert.deepEqual(empty,{peak:0,lit:0,row:null});
+ assert.ok(engine.includes('if(this.proofReadback){'));
+ assert.ok(engine.includes('const {peak,lit,row}=readGenesisProofGrid(gl,this.proofPixel);'));
+ console.log('R2698 exact proof grid readback: PASS '+JSON.stringify({profiles,samples,oldReads,newReads,avoided:oldReads-newReads}));
+}
