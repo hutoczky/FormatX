@@ -549,3 +549,6 @@ release_r2690_scope=Remove eager reference-film script from HTML. Request the or
 
 release_r2691=20261210-r2691-admission-task
 release_r2691_scope=Coalesce archive GPU initialization outside the canonical ready-event dispatch, resolve current native generation at execution, cancel queued work on release and BFCache suspension, resume on restore, reject stale failure shutdown. Keep all existing shaders, geometry, HTML and quality. Local queue and previous recovery contracts passed; real browser, timing and Lighthouse acceptance pending. Full 3D migration remains open.
+
+release_r2692=20261210-r2692-bfcache-admission-contract
+release_r2692_scope=Integrate actual R2691 archive admission queue into R2288 lifecycle fixture; verify two BFCache cycles cancel pending work, resume once and reject terminal stale admission. Preserve existing assertions, render code, shaders, geometry and thresholds. Production acceptance pending.

@@ -456,6 +456,9 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  const deliveryStart=src.indexOf('  function cancelRackDelivery(){'),deliveryEnd=src.indexOf('  function playRackDelivery(',deliveryStart);
  assert.ok(deliveryStart>=0&&deliveryEnd>deliveryStart);
  const cancelDelivery=src.slice(deliveryStart,deliveryEnd);
+ const queueStart=src.indexOf('  function createArchiveConnectQueue('),queueEnd=src.indexOf('  let archiveConnectSuspended=',queueStart);
+ assert(queueStart>=0&&queueEnd>queueStart);
+ const queueSource=src.slice(queueStart,queueEnd);
  const simulate=handlers=>new Function(`
  let raf=1,domRaf=2,gpuTailTimer=3,scrollFrame=4,scrollSettleTimer=5;
  let transitAckTimer=8,lastPaintedSelection={},lastSyncedCinemaHost={};
@@ -471,16 +474,25 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  const cleared=new Set();
  const root={dataset:{}},mobile=false,cancelAnimationFrame=()=>{},clearTimeout=id=>cleared.add(id);
  const stop=()=>stops++,destroy=stop,invalidate=()=>invalidates++;
+ ${queueSource}
+ let archiveConnectSuspended=false,connects=0,connectId=100,queuedConnect=null;
+ const archiveConnectQueue=createArchiveConnectQueue(()=>connects++,()=>!archiveConnectSuspended&&!stops,
+   fn=>{queuedConnect=fn;return ++connectId;},id=>cleared.add(id));
+ const flushConnect=()=>{const fn=queuedConnect;queuedConnect=null;fn?.();};
  ${cancelAck}
  const boost=()=>{},schedule=()=>draws++,scheduleSurfacePulse=()=>pulses++;
  ${handlers}
  return {hide:p=>onPageHide({persisted:p}),show:p=>onPageShow({persisted:p}),
+ requestConnect:()=>archiveConnectQueue.request(),flushConnect,
  arm:()=>{raf=1;domRaf=2;gpuTailTimer=3;scrollFrame=4;scrollSettleTimer=5;ambientPointerFrame=6;pendingAmbientPointer={clientX:0};surfaceFrameTimer=7;delayed.add(7);transitAckTimer=8;lastPaintedSelection={};lastSyncedCinemaHost={};cleared.clear();armDelivery();},
- state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,arrivalCancels,deliveryCleared:rackDelivery===null,reactionClears})};
+ state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,arrivalCancels,deliveryCleared:rackDelivery===null,reactionClears,connects,archiveConnectSuspended,connectId})};
  `)();
  const archive=simulate(a),renderer=simulate(n);
  for(let i=0;i<2;i++){
-   archive.arm();renderer.arm();archive.hide(true);renderer.hide(true);
+   archive.arm();renderer.arm();archive.requestConnect();archive.hide(true);renderer.hide(true);
+   archive.flushConnect();
+   assert.equal(archive.state().archiveConnectSuspended,true);
+   assert.equal(archive.state().connects,i);
    assert.equal(archive.state().stops,0);assert.equal(renderer.state().stops,0);
    assert.equal(archive.state().raf,0);assert.equal(archive.state().domRaf,0);assert.equal(archive.state().gpuTailTimer,0);
    assert.equal(archive.state().transitAckTimer,0);assert.equal(archive.state().lastPaintedSelection,null);
@@ -495,19 +507,24 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert.equal(renderer.state().ambientPointerFrame,0);assert.equal(renderer.state().pendingAmbientPointer,null);
    assert.equal(renderer.state().surfaceFrameTimer,0);assert.equal(renderer.state().delayedCount,0);
    archive.show(true);renderer.show(true);
+   archive.requestConnect();archive.flushConnect();
+   assert.equal(archive.state().archiveConnectSuspended,false);
+   assert.equal(archive.state().connects,i+1);
    assert.equal(archive.state().lastGpu,0);assert.equal(renderer.state().schedulerLastFrame,0);
    assert.equal(archive.state().lastSyncedCinemaHost,undefined);
    assert.equal(renderer.state().lastScrollTransit,-Infinity);assert.equal(renderer.state().last,456);
    assert.equal(archive.state().invalidates,i+1);assert.equal(renderer.state().draws,i+1);
  }
- archive.arm();archive.hide(false);renderer.hide(false);
+ archive.arm();archive.requestConnect();archive.hide(false);renderer.hide(false);
+ archive.flushConnect();archive.show(true);archive.requestConnect();archive.flushConnect();
+ assert.equal(archive.state().connects,2);
  assert.equal(archive.state().deliveryCleared,true);
  assert.equal(archive.state().deliveryCancels,3);assert.equal(archive.state().deliveryRemovals,3);assert.equal(archive.state().arrivalCancels,3);
  assert.equal(archive.state().stops,1);assert.equal(renderer.state().stops,1);
  assert.equal(archive.state().reactionClears,3);
  assert(src.includes("addEventListener('pagehide',onPageHide,{passive:true})"));
  assert(native.includes("listen(window,'pagehide',onPageHide,{passive:true})"));
- console.log('R2288_BFCACHE_RESUME_PASS '+JSON.stringify({cycles:2,permanentDisposal:true,staleFramesCleared:true}));
+ console.log('R2288_BFCACHE_RESUME_PASS '+JSON.stringify({cycles:2,permanentDisposal:true,staleFramesCleared:true,archiveQueueResumed:2,staleAdmissionRejected:true}));
  }
 
  // R2289: the physical gate camera shares the existing native scene.
