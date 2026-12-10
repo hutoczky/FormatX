@@ -558,3 +558,6 @@ release_r2693_scope=Replace obsolete adjacent-line BFCache assertion with actual
 
 release_r2694=20261210-r2694-transit-failure-contract
 release_r2694_scope=Replace obsolete R2348 unguarded shutdown source assertion with actual draw callback execution for success, current failure, retired generation, detached generation and terminal disposal. Preserve all acknowledgement, cancellation, exact cache identity and worker rewrite checks. No runtime change; production acceptance pending.
+
+release_r2695=20261210-r2695-transactional-admission
+release_r2695_scope=Make native archive GPU admission transactional: own GPU allocation before registration, reject retired API and rejected scene lease, remove context-loss listener at disposal, roll back resources and original HTML on failed setup. Seven actual source-extracted admission scenarios and prior context recovery and cache contracts passed. No shader or geometry change; browser and production acceptance pending.

@@ -429,3 +429,47 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.ok(s.includes('queueMicrotask(()=>{if(!disposed&&registeredApi===api)stop();});'));
  console.log('R2691 archive admission queue: PASS '+checks+' assertions; 100 ready notifications coalesced');
 }
+
+/* R2695: actual transactional admission, including partial GPU/DOM failure. */
+{
+ const start=s.indexOf('  function connect(){'),end=s.indexOf('  function stop(){',start);
+ assert.ok(start>=0&&end>start);
+ const simulate=new Function('mode',`
+ let disposed=false,force=true,audit=false,isolatedMagCheck=false,detach=null,registeredApi=null,registeredCanvas=null,drawPass=null,stage=null,heroHost=null,quality='high',archiveActive=false;
+ let count=0,allocated=0,freed=0,listeners=0,restores=0,warnings=0,detaches=0,dom=0;
+ const root={dataset:{}},reduced={matches:false},document={querySelector:()=>({})},window={};
+ const console={warn(){warnings++;}},PerformanceManager={frameInterval:()=>16};
+ const softwareMagRenderer=()=>false,queueMicrotask=()=>{},setData=()=>{},cancelTransitAck=()=>{};
+ const setLegacyHeroHidden=()=>{},setHeroCanvasLaneFront=()=>{},restoreExistingCinemaControls=()=>{},ResponsiveExperience={restore(){}};
+ const createHandoff=()=>{dom++;if(mode==='dom-error')throw Error('DOM fixture');};
+ const ensureAIScrollStation=()=>{},discover=()=>{},invalidate=()=>{};
+ function releaseArchive(recover){restores++;dom=0;}
+ function stop(){disposed=true;}
+ const api={sharedWebGL2:true,stage:{},get renderState(){return {contextLost:false,disposed:false,scenePasses:count};},
+ canvas:{getContext:()=>mode==='missing-context'?null:{},
+ addEventListener(){if(mode==='listener-error')throw Error('listener fixture');listeners++;},
+ removeEventListener(){if(listeners)listeners--;}},
+ registerScenePass(pass){
+   if(mode==='throw-registration')throw Error('registration fixture');
+   if(mode==='reject-registration')return()=>{detaches++;};
+   count++;return()=>{detaches++;count--;pass.dispose();};
+ }};
+ window.FormatXLivingCore=api;
+ class MAGScene{constructor(){allocated++;if(mode==='retired')window.FormatXLivingCore={};}dispose(){freed++;}render(){}}
+ `+s.slice(start,end)+`
+ connect();
+ if(mode==='success'){connect();detach();}
+ return {count,allocated,freed,listeners,restores,warnings,detaches,dom,status:root.dataset.fxArchiveExperience};
+ `);
+ const cases=[
+ ['success', {count:0,allocated:1,freed:1,listeners:0,restores:0,warnings:0,detaches:1,dom:1,status:'ready'}],
+ ['missing-context',{count:0,allocated:0,freed:0,listeners:0,restores:1,warnings:1,detaches:0,dom:0,status:'context-error'}],
+ ['retired',{count:0,allocated:1,freed:1,listeners:0,restores:1,warnings:1,detaches:0,dom:0,status:'context-error'}],
+ ['throw-registration',{count:0,allocated:1,freed:1,listeners:0,restores:1,warnings:1,detaches:0,dom:0,status:'context-error'}],
+ ['reject-registration',{count:0,allocated:1,freed:1,listeners:0,restores:1,warnings:1,detaches:1,dom:0,status:'context-error'}],
+ ['listener-error',{count:0,allocated:1,freed:1,listeners:0,restores:1,warnings:1,detaches:1,dom:0,status:'context-error'}],
+ ['dom-error',{count:0,allocated:1,freed:1,listeners:0,restores:1,warnings:1,detaches:1,dom:0,status:'context-error'}]
+ ];
+ for(const [mode,expected] of cases)assert.deepEqual(simulate(mode),expected,mode);
+ console.log('R2695 transactional archive admission: PASS '+cases.length+' scenarios');
+}
