@@ -384,3 +384,33 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.ok(source.includes('catch(error){scenePasses.remove(pass,lease);'));
  console.log('R2688 frame generation isolation: PASS '+checks+' assertions');
 }
+
+/* R2691: verify actual shared-archive admission queue, including stale tasks. */
+{
+ const from=s.indexOf('  function createArchiveConnectQueue('),to=s.indexOf('  let archiveConnectSuspended=',from);
+ assert.ok(from>=0&&to>from);
+ const create=new Function(s.slice(from,to)+'return createArchiveConnectQueue;')();
+ let checks=0,allowed=true,api='A',id=0;
+ const jobs=new Map(),cancelled=[],connected=[];
+ const queue=create(()=>connected.push(api),()=>allowed,callback=>{jobs.set(++id,callback);return id;},timer=>cancelled.push(timer));
+ const eq=(actual,expected)=>{assert.strictEqual(actual,expected);checks++;};
+ for(let i=0;i<100;i++)queue.request();
+ eq(id,1);eq(connected.length,0);
+ api='B';jobs.get(1)();jobs.get(1)();
+ eq(connected.join(','),'B');
+ queue.request();eq(id,2);queue.cancel();queue.cancel();
+ eq(cancelled.join(','),'2');
+ queue.request();eq(id,3);
+ jobs.get(2)();eq(connected.join(','),'B');
+ api='C';jobs.get(3)();eq(connected.join(','),'B,C');
+ allowed=false;queue.request();eq(id,3);
+ allowed=true;queue.request();eq(id,4);allowed=false;
+ jobs.get(4)();eq(connected.join(','),'B,C');
+ allowed=true;queue.request();eq(id,5);api='D';jobs.get(5)();
+ eq(connected.join(','),'B,C,D');
+ assert.ok(s.includes("addEventListener('formatx:real3dready',()=>archiveConnectQueue.request(),{passive:true});"));
+ assert.ok(s.includes('archiveConnectSuspended=true;\n      archiveConnectQueue.cancel();'));
+ assert.ok(s.includes('archiveConnectSuspended=false;\n        archiveConnectQueue.request();'));
+ assert.ok(s.includes('queueMicrotask(()=>{if(!disposed&&registeredApi===api)stop();});'));
+ console.log('R2691 archive admission queue: PASS '+checks+' assertions; 100 ready notifications coalesced');
+}

@@ -546,3 +546,6 @@ release_r2689_scope=Batch native MAG body triangle barycentric and facet stream 
 
 release_r2690=20261210-r2690-reference-demand
 release_r2690_scope=Remove eager reference-film script from HTML. Request the original Canvas compatibility renderer only on the active intro fallback path; deduplicate requests, retain initial SVG while pending, bound failure/timeout to 3 seconds, ignore late completion, cancel terminal timer. Preserve visual proof route and original renderer asset unchanged. Exact CSP and cache route updated. Local source-extracted scenarios passed; real browser and Lighthouse acceptance pending.
+
+release_r2691=20261210-r2691-admission-task
+release_r2691_scope=Coalesce archive GPU initialization outside the canonical ready-event dispatch, resolve current native generation at execution, cancel queued work on release and BFCache suspension, resume on restore, reject stale failure shutdown. Keep all existing shaders, geometry, HTML and quality. Local queue and previous recovery contracts passed; real browser, timing and Lighthouse acceptance pending. Full 3D migration remains open.

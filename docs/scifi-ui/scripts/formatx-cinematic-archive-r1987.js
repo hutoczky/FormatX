@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -3107,6 +3107,34 @@ void main(){
       try{update();}catch(e){raf=0;root.dataset.fxArchiveError=String(e?.message||e);console.error('FormatX archive update error',e);}
     });
   }
+  // R2691: GPU scene admission must not run inside the native ready-event
+  // listener fanout. Coalesce notifications into one cancellable task and
+  // resolve the current API at execution, not at notification time.
+  function createArchiveConnectQueue(connectNow,allowed,enqueue,cancel){
+    let pending=null;
+    return {
+      request(){
+        if(pending||!allowed())return;
+        const ticket={id:0};
+        pending=ticket;
+        ticket.id=enqueue(()=>{
+          if(pending!==ticket)return;
+          pending=null;
+          if(allowed())connectNow();
+        });
+      },
+      cancel(){
+        if(!pending)return;
+        const ticket=pending;
+        pending=null;
+        cancel(ticket.id);
+      }
+    };
+  }
+  let archiveConnectSuspended=false;
+  const archiveConnectQueue=createArchiveConnectQueue(connect,
+    ()=>!disposed&&!archiveConnectSuspended&&!reduced.matches&&(force||(!audit&&!isolatedMagCheck)),
+    callback=>setTimeout(callback,0),timer=>clearTimeout(timer));
   function connect(){
     if(disposed||reduced.matches||(!force&&(audit||isolatedMagCheck)))return;
     const api=window.FormatXLivingCore;
@@ -3155,7 +3183,8 @@ void main(){
           cancelTransitAck();
           // The core removes a throwing pass. Restore original native HTML
           // instead of leaving a stale cinematic panel with no renderer.
-          queueMicrotask(()=>stop());
+          // A failure from a retired generation must not stop a new owner.
+          queueMicrotask(()=>{if(!disposed&&registeredApi===api)stop();});
           throw error;
         }
       };
@@ -3191,6 +3220,7 @@ void main(){
     // R2675: recoverable loss is not page teardown. Keep the existing event
     // and observer owners so a restored native API can recreate one pass.
     if(!recover)disposed=true;
+    archiveConnectQueue.cancel();
     clearArchiveReaction();
     if(!recover){
       document.removeEventListener('pointerover',onReactionEnter,true);
@@ -3347,8 +3377,8 @@ void main(){
     }
     discover();
     if(scenes.length<2){root.dataset.fxArchiveExperience='no-scenes';return;}
-    connect();
-    addEventListener('formatx:real3dready',()=>{connect();},{passive:true});
+    archiveConnectQueue.request();
+    addEventListener('formatx:real3dready',()=>archiveConnectQueue.request(),{passive:true});
     addEventListener('scroll',invalidate,{passive:true});
     addEventListener('resize',()=>{idleComposed=false;invalidate();},{passive:true});
     addEventListener('formatx:cinematicscene',invalidate,{passive:true});
@@ -3372,6 +3402,8 @@ void main(){
     // R2288: preserve original folios, controls and native scene pass
     // when the document is put into the browser back/forward cache.
     function onPageHide(event){
+      archiveConnectSuspended=true;
+      archiveConnectQueue.cancel();
       clearArchiveReaction();
       cancelRackDelivery();
       if(!event.persisted){stop();return;}
@@ -3384,6 +3416,8 @@ void main(){
     }
     function onPageShow(event){
       if(event.persisted){
+        archiveConnectSuspended=false;
+        archiveConnectQueue.request();
         lastSyncedCinemaHost=undefined;
         lastGpu=0;
         root.dataset.fxArchiveLifecycleR2288='restored';
