@@ -537,3 +537,6 @@ release_r2686_scope=Preserve Interaction Genome GPU owner through BFCache suspen
 
 release_r2687=20261209-r2687-genome-compact-desktop
 release_r2687_scope=Reallocate compact desktop Genome grid width at 981-1280px; cap inspector at 400px with minimum 300px and preserve mobile/large desktop rules, shader and GPU geometry settings. Original 640px reduced-motion canvas gate retained; add inspector overflow check and synchronized cache chain. 300 width-budget projections passed; real browser acceptance pending. Full 3D integration and Lighthouse remain open.
+
+release_r2688=20261210-r2688-frame-snapshot
+release_r2688_scope=Isolate canonical shared scene-pass frame generations with mutation-only snapshots, exact lease failure removal and reentrant disposal guard. Preserve original draw order for unchanged registrations, shaders and geometry. Synchronize desktop/mobile/edge cache chain. Local source-extracted registry and cache gates passed; browser, Lighthouse and physical GPU acceptance pending. Full migration remains open.

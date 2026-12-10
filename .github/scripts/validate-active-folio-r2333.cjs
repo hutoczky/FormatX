@@ -335,7 +335,52 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  reg.register(pass)();check(reg.size,0);check(releases,4);
  allowed=true;reg.register(pass);check(reg.size,1);check(wakes,5);
  allowed=false;reg.clear();check(releases,5);check(reg.size,0);
- assert.ok(source.includes('catch(error){scenePasses.remove(pass);'));
+ assert.ok(source.includes('catch(error){scenePasses.remove(pass,lease);'));
  assert.ok(source.includes('registerScenePass:pass=>scenePasses.register(pass)'));
  console.log('R2677 canonical scene pass lease: PASS '+cases+' assertions');
+}
+
+/* R2688: frame ownership snapshots and reentrant disposal. */
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('    function createScenePassRegistry('),end=source.indexOf('    const scenePasses=createScenePassRegistry',start);
+ const make=new Function(source.slice(start,end)+'return createScenePassRegistry;')();
+ let checks=0;
+ const eq=(actual,expected)=>{assert.strictEqual(actual,expected);checks++;};
+ let wakes=0,removed=0;
+ const reg=make(()=>true,()=>wakes++);
+ const late=()=>{},b=()=>{};
+ let oldLease,newLease;
+ const a=()=>{oldLease();newLease=reg.register(a);reg.register(late);throw Error('old generation');};
+ a.dispose=()=>removed++;
+ oldLease=reg.register(a);reg.register(b);
+ let calls=[];
+ for(const [pass,lease] of reg.entries()){
+   calls.push(pass===a?'a':pass===b?'b':'late');
+   if(pass===a){try{pass();}catch(_){eq(reg.remove(pass,lease),false);}}
+ }
+ eq(calls.join(','),'a,b');eq(reg.size,3);eq(removed,1);
+ eq(reg.register(a),newLease);eq(wakes,4);
+ eq([...reg].map(p=>p===a?'a':p===b?'b':'late').join(','),'b,a,late');
+ let disposedB=0;
+ b.dispose=()=>{disposedB++;reg.register(b);};
+ reg.remove(b);eq(disposedB,1);eq(reg.size,2);
+ const reg2=make(()=>true,()=>{});
+ let cRemoved=0,dRemoved=0;
+ const c=()=>{},d=()=>{},z=()=>{};
+ c.dispose=()=>{cRemoved++;reg2.register(z);reg2.register(c);reg2.clear();};
+ d.dispose=()=>dRemoved++;
+ reg2.register(c);reg2.register(d);reg2.clear();
+ eq(cRemoved,1);eq(dRemoved,1);eq(reg2.size,0);
+ reg2.register(z);eq(reg2.size,1);
+ const reg3=make(()=>true,()=>{});
+ const p=()=>{},q=()=>{};
+ reg3.register(p);reg3.register(q);
+ const iterator=reg3.entries();eq(iterator.next().value[0],p);
+ reg3.remove(q);reg3.register(q);
+ eq(iterator.next().done,true);
+ eq([...reg3].length,2);
+ assert.ok(source.includes('for(const [pass,lease] of scenePasses.entries())'));
+ assert.ok(source.includes('catch(error){scenePasses.remove(pass,lease);'));
+ console.log('R2688 frame generation isolation: PASS '+checks+' assertions');
 }

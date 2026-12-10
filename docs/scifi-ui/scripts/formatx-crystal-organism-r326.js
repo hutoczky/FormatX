@@ -2663,31 +2663,44 @@
        The canonical MAG owns the canvas, topology, renderer and frame budget. */
     // R2677: each registration owns a single generation-bound disposal lease.
     function createScenePassRegistry(canRegister,wake){
-      const leases=new Map();
+      const leases=new Map(),disposing=new Set();
+      let snapshot=[],clearing=false;
+      // R2688: copy only when ownership changes, never during stable frames.
+      // An active frame retains its original ordered generation snapshot.
+      function publish(){snapshot=Array.from(leases);}
       function remove(pass,lease){
-        if(leases.get(pass)!==lease)return false;
+        if(!lease||leases.get(pass)!==lease)return false;
         leases.delete(pass);
+        publish();
+        disposing.add(pass);
         try{pass.dispose?.();}catch(_){}
+        finally{disposing.delete(pass);}
         return true;
+      }
+      function* entries(){
+        const frame=snapshot;
+        for(const entry of frame)if(leases.get(entry[0])===entry[1])yield entry;
       }
       return {
         get size(){return leases.size;},
-        [Symbol.iterator](){return leases.keys();},
+        entries,
+        *[Symbol.iterator](){for(const [pass] of entries())yield pass;},
         register(pass){
-          if(typeof pass!=='function'||!canRegister())return()=>{};
+          if(typeof pass!=='function'||clearing||disposing.has(pass)||!canRegister())return()=>{};
           const existing=leases.get(pass);
           if(existing)return existing;
           const lease=()=>remove(pass,lease);
           leases.set(pass,lease);
+          publish();
           wake();
           return lease;
         },
-        remove(pass){
-          const lease=leases.get(pass);
-          return lease?lease():false;
-        },
+        remove(pass,lease=leases.get(pass)){return remove(pass,lease);},
         clear(){
-          for(const [pass,lease] of leases)remove(pass,lease);
+          if(clearing)return;
+          clearing=true;
+          try{for(const [pass,lease] of snapshot)remove(pass,lease);}
+          finally{clearing=false;}
         }
       };
     }
@@ -3117,9 +3130,9 @@
       // Invalidate before invoking shared-context callbacks, including callbacks
       // that throw or unregister themselves. Restore all scalar values next frame.
       if(scenePasses.size)scalarUniforms.invalidate();
-      for(const pass of scenePasses){
+      for(const [pass,lease] of scenePasses.entries()){
         try{pass({gl,canvas,stage,width,height,aspect,now,siteProgress});}
-        catch(error){scenePasses.remove(pass);console.warn('FormatX scene pass disabled:',error);}
+        catch(error){scenePasses.remove(pass,lease);console.warn('FormatX scene pass disabled:',error);}
       }
       if(postActive){
         try{postPipeline.present(width,height);postFrames++;}
