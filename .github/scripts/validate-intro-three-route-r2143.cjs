@@ -174,7 +174,7 @@ for(const home of [
 }
 console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
 
- // R2662: assert the real one-shot desktop warmup without changing the film duration.
+ // R2699: assert the 3.5s one-shot desktop warmup without changing film duration.
  {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
  const start=source.indexOf('    if(!HAS_VISUAL_FRAME){\n      armPhaseTimeline();'),end=source.indexOf('    document.body.prepend(overlay);',start);
@@ -191,20 +191,20 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
    const armPhaseTimeline=()=>phaseCalls++;
  `+source.slice(latchStart,latchEnd)+source.slice(start,end)+`
    const delays=[...timers.values()].map(t=>t.delay);
-   if(scenario==='raf-first')requestCoreWarmup('timeline-50');
+   if(scenario==='raf-first')requestCoreWarmup('timeline-'+Math.round(CORE_WARMUP_PROGRESS*100));
    if(scenario==='finished')finished=true;
    for(const t of timers.values())t.fn();
-   if(scenario==='timer-first')requestCoreWarmup('timeline-50');
+   if(scenario==='timer-first')requestCoreWarmup('timeline-'+Math.round(CORE_WARMUP_PROGRESS*100));
    return {delays,phaseCalls,events,remaining:phaseTimers.size,progress:CORE_WARMUP_PROGRESS};
  `);
  for(const [mobile,reduced,proof] of [[false,false,false],[true,false,false],[false,true,false],[false,false,true]]){
    for(const scenario of ['normal','raf-first','finished','timer-first']){
      const x=fixture(mobile,reduced,proof,scenario),enabled=!mobile&&!reduced&&!proof;
-     assert.deepEqual(x.delays,enabled?[5000]:[]);
+     assert.deepEqual(x.delays,enabled?[3500]:[]);
      assert.equal(x.phaseCalls,proof?0:1);
-     assert.equal(x.progress,mobile?.72:.50);
+     assert.equal(x.progress,mobile?.72:.35);
      assert.equal(x.remaining,0);
-     assert.deepEqual(x.events,scenario==='raf-first'?['timeline-50']:enabled&&scenario!=='finished'?['desktop-timer-r2662']:scenario==='timer-first'?['timeline-50']:[]);
+     assert.deepEqual(x.events,scenario==='raf-first'?['timeline-'+Math.round(x.progress*100)]:enabled&&scenario!=='finished'?['desktop-timer-r2662']:scenario==='timer-first'?['timeline-'+Math.round(x.progress*100)]:[]);
    }
  }
  assert.ok(source.includes('const DURATION = 10000;'));

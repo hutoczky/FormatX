@@ -202,7 +202,9 @@ async function verifyFullBirth(browser){
     if(timeline.coreReadyPhase===null){
       const debug=await page.evaluate(()=>({
         state:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([k])=>/^fx(?:MagBirth|IntroAwareMag|CurrentMag|CrystalOrganism|CoreShader|CoreReal3d|MagBoot)/.test(k))),
-        scripts:[...document.scripts].map(x=>x.src).filter(x=>/formatx-(?:current-mag|crystal-organism|motion-runtime-loader)/.test(x))
+        scripts:[...document.scripts].map(x=>x.src).filter(x=>/formatx-(?:current-mag|crystal-organism|motion-runtime-loader)/.test(x)),
+        timing:performance.getEntriesByType('resource').filter(x=>/formatx-(?:current-mag|crystal-organism|motion-runtime-loader)/.test(x.name)).map(x=>({asset:x.name.split('?')[0],start:Math.round(x.startTime),end:Math.round(x.responseEnd),duration:Math.round(x.duration),transferSize:x.transferSize})),
+        boot:performance.getEntriesByType('measure').filter(x=>x.name.startsWith('fx-mag-boot-r2548:')).map(x=>({phase:x.name,start:Math.round(x.startTime),duration:Math.round(x.duration)}))
       }));
       writeJson('desktop-native-handoff-timeout.json',{timeline,debug,errors});
       console.error('R2662_NATIVE_HANDOFF_DIAGNOSTIC '+JSON.stringify({timeline,debug,errors}));

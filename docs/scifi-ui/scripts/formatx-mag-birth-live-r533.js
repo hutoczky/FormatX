@@ -58,7 +58,9 @@
   const EXIT_MS = 180;
   // R2662: give the hidden desktop native core five seconds to prepare.
   // Mobile keeps its existing exclusive intro policy and visual reveal is unchanged.
-  const CORE_WARMUP_PROGRESS = MOBILE ? .72 : .50;
+  // R2699: give the desktop native boot 6.5s of runway inside the unchanged 10s film.
+  // Mobile keeps its existing fetch-only warmup and exclusive GPU budget.
+  const CORE_WARMUP_PROGRESS = MOBILE ? .72 : .35;
   ROOT.dataset.fxMagBirthProductionPathR1674='absolute-scifi-ui-runtime-assets';
 
   let seen = false;

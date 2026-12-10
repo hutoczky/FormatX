@@ -570,3 +570,6 @@ release_r2697_scope=Cancel late Three module attachment when the intro ends, res
 
 release_r2698=20261210-r2698-proof-row-readback
 release_r2698_scope=Replace 225 synchronous one-pixel reads with at most 15 row reads on deterministic intro proof only; identical sample positions, thresholds, multiplicity and measured values; reuse buffer. Preserve double render and proof-ready gate, production animation and shaders. Exact cache and CSP synchronized. Local source-extracted parity passed; actual GPU timing, browser and release acceptance pending.
+
+release_r2699=20261210-r2699-desktop-runway
+release_r2699_scope=Advance existing desktop native warmup from 5.0s to 3.5s inside unchanged 10s intro; retain mobile .72 and fetch-only guard, proof and reduced-motion behavior, one-shot latch and original readiness gates. Add resource and boot timing diagnostics on failed live handoff, refresh Chromium dependency indexes. Source-extracted 16 scenarios passed; timing improvement and live acceptance pending. Full 3D migration open.
