@@ -3346,8 +3346,8 @@
   }
 
   let loader=null;
-  async function attach(canvas,getTarget){
-    if(!(canvas instanceof HTMLCanvasElement))return null;
+  async function attach(canvas,getTarget,signal){
+    if(!(canvas instanceof HTMLCanvasElement)||signal?.aborted)return null;
     let constructing=false;
     try{
       const visualProof=new URLSearchParams(location.search).get('visualintro')==='1';
@@ -3355,8 +3355,12 @@
         document.documentElement.dataset.fxMagBirthR1280='software-webgl-r649-fallback';
         return null;
       }
-      loader ||= loadThree();
-      const THREE=await loader;
+      // R2697: share in-flight imports but never retain a rejected promise.
+      const pending=loader||(loader=loadThree());
+      let THREE;
+      try{THREE=await pending;}
+      catch(error){if(loader===pending)loader=null;throw error;}
+      if(signal?.aborted)return null;
       // A late module import must not allocate a renderer for a removed intro.
       if(!canvas.isConnected)return null;
       constructing=true;
@@ -3364,13 +3368,19 @@
       return {
         resize:()=>engine.resize(),
         draw:(r,time)=>engine.render(r,time),
-        destroy:()=>engine.destroy(),
+        destroy:()=>{
+          if(engine.disposed)return;
+          // This film owns a private canvas, never the permanent MAG context.
+          try{engine.destroy();}
+          finally{try{engine.renderer?.forceContextLoss?.();}catch(_){}}
+        },
         engine,
         revision:'r1240-organic-gyri-lock'
       };
     }catch(error){
       // A WebGL-owned canvas cannot subsequently provide a 2D context.
       if(constructing)canvas.dataset.fxGenesisCanvasRetiredR2696='true';
+      if(signal?.aborted)return null;
       console.error('FormatX R1280 genesis renderer failed:',error);
       document.documentElement.dataset.fxMagBirthR1280='fallback-r649';
       return null;

@@ -564,3 +564,6 @@ release_r2695_scope=Make native archive GPU admission transactional: own GPU all
 
 release_r2696=20261210-r2696-canvas-recovery
 release_r2696_scope=Rollback partially constructed Three intro resources; mark failed WebGL canvas and replace only that canvas before Canvas2D fallback. Preserve healthy renderer and all authored rendering code. Parser/rescue and edge cache chain synchronized with exact CSP. Six source-extracted rollback and canvas scenarios passed; real browser acceptance pending. Full 3D migration remains open.
+
+release_r2697=20261210-r2697-cancel-import
+release_r2697_scope=Cancel late Three module attachment when the intro ends, reset rejected shared module promise, release the private film WebGL context exactly once on terminal destruction. Synchronize cache chain and strict CSP, refresh navigation CI package indexes before Chromium dependencies. Source-extracted asynchronous lifecycle tests passed; actual browser/physical GPU/production acceptance pending.

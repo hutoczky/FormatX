@@ -393,3 +393,39 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(source.includes("if(constructing)canvas.dataset.fxGenesisCanvasRetiredR2696='true';"));
  console.log('R2696 construction rollback and canvas recovery: PASS 6 scenarios');
 }
+
+/* R2697: execute the actual asynchronous attach with controllable imports. */
+async function verifyR2697Attach(){
+ const start=engine.indexOf('  let loader=null;'),end=engine.indexOf('  document.documentElement.dataset.fxMagBirthThreeR658',start);
+ assert.ok(start>=0&&end>start);
+ const make=new Function("\nlet imports=0,probes=0,constructed=0,disposed=0,lost=0,errors=0;\nconst jobs=[],document={documentElement:{dataset:{}}},location={search:''};\nconst URLSearchParams=class{get(){return '1';}};\nconst console={error(){errors++;}};\nclass HTMLCanvasElement{constructor(){this.isConnected=true;this.dataset={};}}\nfunction isSoftwareWebGL(){probes++;return false;}\nfunction loadThree(){imports++;return new Promise((resolve,reject)=>jobs.push({resolve,reject}));}\nclass FormatXGenesisThree{\n constructor(){constructed++;this.disposed=false;this.renderer={forceContextLoss(){lost++;}};}\n resize(){} render(){}\n destroy(){if(this.disposed)return;this.disposed=true;disposed++;}\n}\n"+engine.slice(start,end)+'return {attach,HTMLCanvasElement,jobs,stats:()=>[imports,probes,constructed,disposed,lost,errors]};');
+ let f=make(),canvas=new f.HTMLCanvasElement(),signal={aborted:true};
+ assert.equal(await f.attach(canvas,()=>({}),signal),null);
+ assert.deepEqual(f.stats(),[0,0,0,0,0,0]);
+ signal.aborted=false;
+ let pending=f.attach(canvas,()=>({}),signal);
+ signal.aborted=true;f.jobs[0].resolve({});
+ assert.equal(await pending,null);assert.deepEqual(f.stats(),[1,0,0,0,0,0]);
+ signal.aborted=false;canvas.isConnected=false;
+ assert.equal(await f.attach(canvas,()=>({}),signal),null);
+ assert.deepEqual(f.stats(),[1,0,0,0,0,0]);
+ canvas.isConnected=true;
+ let renderer=await f.attach(canvas,()=>({}),signal);
+ renderer.destroy();renderer.destroy();
+ assert.deepEqual(f.stats(),[1,0,1,1,1,0]);
+ f=make();canvas=new f.HTMLCanvasElement();
+ const a=f.attach(canvas,()=>({})),b=f.attach(canvas,()=>({}));
+ assert.equal(f.jobs.length,1);f.jobs[0].reject(Error('module unavailable'));
+ assert.equal(await a,null);assert.equal(await b,null);
+ assert.deepEqual(f.stats(),[1,0,0,0,0,2]);
+ pending=f.attach(canvas,()=>({}));assert.equal(f.jobs.length,2);
+ f.jobs[1].resolve({});renderer=await pending;renderer.destroy();
+ assert.deepEqual(f.stats(),[2,0,1,1,1,2]);
+ f=make();canvas=new f.HTMLCanvasElement();signal={aborted:false};
+ pending=f.attach(canvas,()=>({}),signal);signal.aborted=true;f.jobs[0].reject(Error('aborted'));
+ assert.equal(await pending,null);assert.deepEqual(f.stats(),[1,0,0,0,0,0]);
+ assert.ok(birth.includes('window.FormatXMagGenesisThreeR1360.attach(canvas,()=>({x:targetX,y:targetY}),interactionController.signal)'));
+ console.log('R2697 cancellable Three attachment and private context release: PASS');
+}
+
+verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
