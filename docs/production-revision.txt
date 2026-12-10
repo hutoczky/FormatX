@@ -543,3 +543,6 @@ release_r2688_scope=Isolate canonical shared scene-pass frame generations with m
 
 release_r2689=20261210-r2689-triangle-stream
 release_r2689_scope=Batch native MAG body triangle barycentric and facet stream writes; exact seven-stream Float32 output, topology and cooperative yield boundaries preserved across eight profiles. Source-extracted parity and canonical cache gates passed. No measured GPU or Lighthouse improvement asserted; real browser acceptance pending.
+
+release_r2690=20261210-r2690-reference-demand
+release_r2690_scope=Remove eager reference-film script from HTML. Request the original Canvas compatibility renderer only on the active intro fallback path; deduplicate requests, retain initial SVG while pending, bound failure/timeout to 3 seconds, ignore late completion, cancel terminal timer. Preserve visual proof route and original renderer asset unchanged. Exact CSP and cache route updated. Local source-extracted scenarios passed; real browser and Lighthouse acceptance pending.

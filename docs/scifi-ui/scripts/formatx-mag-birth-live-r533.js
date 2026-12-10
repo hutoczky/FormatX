@@ -580,6 +580,8 @@
   let filmRendererPromise = null;
   let pendingRendererInteraction = null;
   let filmRendererFallbackStarted = false;
+  let referenceOwnerRequested=false,referenceOwnerPending=false,referenceOwnerTimer=0;
+  const REFERENCE_OWNER_SRC='/scifi-ui/scripts/formatx-mag-reference-film-r649.js?v=20261025-r2182-studio-depth-first-genome-r2586-lazy-lattice';
   let softwareFallbackActive = SOFTWARE_SAFE;
   let lastSoftwareFallbackPhase = -1;
   let threeWaitStartedAt = 0;
@@ -854,10 +856,38 @@
     });
   }
 
+  // R2690: the reference film is an on-demand compatibility owner.
+  // Never claim the canvas until the real film arrives or the load expires.
+  function requestReferenceOwner(){
+    referenceOwnerRequested=true;
+    referenceOwnerPending=true;
+    const script=document.createElement('script');
+    script.src=REFERENCE_OWNER_SRC;
+    script.async=true;
+    script.dataset.fxMagReferenceLazyR2690='true';
+    const settle=()=>{
+      if(!referenceOwnerPending)return;
+      referenceOwnerPending=false;
+      clearTimeout(referenceOwnerTimer);referenceOwnerTimer=0;
+      if(finished)return;
+      ROOT.dataset.fxMagReferenceLoaderR2690=window.FormatXMagReferenceFilmR649?.attach?'loaded':'unavailable';
+      startR649Fallback();
+    };
+    referenceOwnerTimer=setTimeout(settle,3000);
+    script.addEventListener('load',settle,{once:true});
+    script.addEventListener('error',settle,{once:true});
+    ROOT.dataset.fxMagReferenceLoaderR2690='requested';
+    try{document.head.appendChild(script);}catch(_){settle();}
+  }
+
   function startR649Fallback(){
-    if(finished || filmRendererFallbackStarted || filmRenderer || !(canvas instanceof HTMLCanvasElement))return;
+    if(finished || filmRendererFallbackStarted || referenceOwnerPending || filmRenderer || !(canvas instanceof HTMLCanvasElement))return;
     // R2594: an in-flight Three attach owns the canvas until it settles.
     if(filmRendererPromise)return;
+    if(!window.FormatXMagReferenceFilmR649?.attach&&!referenceOwnerRequested){
+      requestReferenceOwner();
+      return;
+    }
     filmRendererFallbackStarted=true;
     if(ROOT.dataset.fxMagBirthR1545==='software-webgl-reference-film-fallback')softwareFallbackActive=true;
     ROOT.dataset.fxMagBirthFallbackPolicyR1730=softwareFallbackActive
@@ -940,7 +970,7 @@
       return;
     }
     // R2594: never reattach Three after fallback has claimed the canvas.
-    if(filmRendererFallbackStarted||filmRendererPromise)return;
+    if(filmRendererFallbackStarted||referenceOwnerPending||filmRendererPromise)return;
     ensureThreeOwner();
     if(window.FormatXMagGenesisThreeR1360?.attach){
       if(threeWaitTimer){clearTimeout(threeWaitTimer);threeWaitTimer=0;}
@@ -1020,6 +1050,7 @@
       releaseFirstFrameDnaR2181('gpu-film-first-frame');
       return;
     }
+    if(referenceOwnerPending)return;
     if(r>=.23)releaseFirstFrameDnaR2181('dna-chapter-fallback-handoff');
     if(filmRendererPromise)return;
     if(!ctx)return;
@@ -1108,6 +1139,7 @@
     if(audioContext){try{void audioContext.close();}catch(_){}audioContext=null;}
     try { filmRenderer?.destroy?.(); } catch (_) {}
     filmRenderer=null;
+    clearTimeout(referenceOwnerTimer);referenceOwnerTimer=0;referenceOwnerPending=false;
     if(threeWaitTimer){try{clearTimeout(threeWaitTimer);}catch(_){}threeWaitTimer=0;}
     try { overlay.classList.add('is-leaving'); } catch (_) {}
 
