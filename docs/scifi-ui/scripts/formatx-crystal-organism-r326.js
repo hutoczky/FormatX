@@ -2805,9 +2805,19 @@
       return true;
     }
 
+    // R2700: the Three birth film owns every visible frame until its final
+    // titanium body starts the authored crossfade. Desktop may construct and
+    // upload this native owner early, but a concealed stage must not run a
+    // competing RAF while the intro renderer is presenting DNA and embryo.
+    function introOwnsVisibleFrame(){
+      const introActive=root.getAttribute('data-fx-mag-birth-live')==='active'
+        || root.dataset.fxMagBirthLiveR533==='active';
+      return introActive&&stage.dataset.fxBirthConcealedR2174==='true';
+    }
     function blocked(){
       const archiveLive=root.dataset.fxArchiveDock==='active';
-      return !readyPublished||disposed||contextLost||document.hidden||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
+      return !readyPublished||disposed||contextLost||document.hidden||introOwnsVisibleFrame()
+        ||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
     }
     // R2291: preserve elapsed simulation time between consecutive rendered frames.
     // Reset only after real idle, not after every render or high-refresh divisor.
@@ -3788,6 +3798,9 @@
     const readyQueuedAt=performance.now();
     recordBootPhase('public-api-install',apiStart,readyQueuedAt);
     listen(window,'pagehide',onPageHide,{passive:true});
+    // If the intro finishes through a watchdog or fallback before the normal
+    // crossfade request, wake the same native owner after its lease is released.
+    listen(document,'formatx:magbirthcomplete',()=>schedule(2),{passive:true});
     recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);
     later(()=>{
     if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;

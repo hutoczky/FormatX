@@ -573,3 +573,6 @@ release_r2698_scope=Replace 225 synchronous one-pixel reads with at most 15 row 
 
 release_r2699=20261210-r2699-desktop-runway
 release_r2699_scope=Advance existing desktop native warmup from 5.0s to 3.5s inside unchanged 10s intro; retain mobile .72 and fetch-only guard, proof and reduced-motion behavior, one-shot latch and original readiness gates. Add resource and boot timing diagnostics on failed live handoff, refresh Chromium dependency indexes. Source-extracted 16 scenarios passed; timing improvement and live acceptance pending. Full 3D migration open.
+
+release_r2700=20261210-r2700-intro-visible-lease
+release_r2700_scope=Keep the permanent native owner compiling and uploading during desktop intro warmup, but suppress its concealed RAF submissions until the authored titanium crossfade or terminal intro completion. Preserve the Three film, shaders, geometry, mobile fetch-only policy, reduced motion and fallback. Source-extracted ownership assertions and full production validation required; physical GPU and visual acceptance remain open.

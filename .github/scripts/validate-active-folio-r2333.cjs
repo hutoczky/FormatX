@@ -13,6 +13,25 @@ function step(active){
  assert.ok(hosts.every(h=>h.inert===(active!==null&&h!==active)));
  return list.length;
 }
+
+/* R2700: the permanent renderer may compile during the Three intro, but it
+   cannot submit concealed frames until the authored titanium crossfade. */
+{
+ const native=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const from=native.indexOf('    function introOwnsVisibleFrame(){');
+ const to=native.indexOf('    function blocked(){',from);
+ assert.ok(from>=0&&to>from,'native intro lease bounds');
+ const make=new Function('root','stage',native.slice(from,to)+'return introOwnsVisibleFrame;');
+ const state=(attribute,live,concealed)=>make({
+   getAttribute:()=>attribute,dataset:{fxMagBirthLiveR533:live}
+ },{dataset:{fxBirthConcealedR2174:concealed}})();
+ assert.equal(state('active','active','true'),true);
+ assert.equal(state('active','active','post-assembly-reveal'),false);
+ assert.equal(state(null,'complete','true'),false);
+ assert.equal(state(null,'active','true'),true);
+ assert.ok(native.includes("listen(document,'formatx:magbirthcomplete',()=>schedule(2),{passive:true});"));
+ console.log('R2700 intro/native visible-frame lease: PASS 5 assertions');
+}
 assert.equal(step(null),8);
 for(let i=0;i<1000;i++)assert.equal(step(null),0);
 let transitions=0;
