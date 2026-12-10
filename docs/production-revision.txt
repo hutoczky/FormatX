@@ -555,3 +555,6 @@ release_r2692_scope=Integrate actual R2691 archive admission queue into R2288 li
 
 release_r2693=20261210-r2693-folio-restore-contract
 release_r2693_scope=Replace obsolete adjacent-line BFCache assertion with actual restore-handler execution for persisted and ordinary pageshow. Run entire active-folio validator locally against current archive and native renderer source; preserve all other contracts. No runtime changes. Production acceptance pending.
+
+release_r2694=20261210-r2694-transit-failure-contract
+release_r2694_scope=Replace obsolete R2348 unguarded shutdown source assertion with actual draw callback execution for success, current failure, retired generation, detached generation and terminal disposal. Preserve all acknowledgement, cancellation, exact cache identity and worker rewrite checks. No runtime change; production acceptance pending.
