@@ -198,7 +198,7 @@ const emitterStart=optimized.indexOf('      // R2516: material weights');
 const emitterEnd=optimized.indexOf('\n    }\n\n    /* R1931',emitterStart);
 assert.ok(emitterStart>=0&&emitterEnd>emitterStart,'R2516 triangle emitter boundary missing');
 const anchor=optimized.slice(emitterStart,emitterEnd);
-assert.ok(anchor.includes('facets.push(facet);')&&anchor.includes('barycentrics.push('),'R2516 stream emission missing');
+assert.ok(anchor.includes('facets.push(facet,facet,facet);')&&anchor.includes('barycentrics.push('),'R2516 stream emission missing');
 const former="      const barycentric = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];\n      /* R1941e — two-sided closed shell no longer needs per-triangle expansion.\n         Removing overlap also removes software/mobile z-fighting speckles. */\n      const bodySeamOverlap=0;\n      const sphereCentre=bodySeamOverlap?[0,1,2].map(axis=>\n        (vertices[0].sphere[axis]+vertices[1].sphere[axis]+vertices[2].sphere[axis])/3\n      ):null;\n      vertices.forEach((item, index) => {\n        if(bodySeamOverlap){\n          const k=1+bodySeamOverlap;\n          sphere.push(\n            sphereCentre[0]+(item.sphere[0]-sphereCentre[0])*k,\n            sphereCentre[1]+(item.sphere[1]-sphereCentre[1])*k,\n            sphereCentre[2]+(item.sphere[2]-sphereCentre[2])*k\n          );\n          crystal.push(\n            centre[0]+(item.crystal[0]-centre[0])*k,\n            centre[1]+(item.crystal[1]-centre[1])*k,\n            centre[2]+(item.crystal[2]-centre[2])*k\n          );\n        }else{\n          sphere.push(...item.sphere);\n          crystal.push(...item.crystal);\n        }\n        sphereNormals.push(...item.sphereNormal);\n        const smoothNormal=item.crystalNormal||crystalNormal;\n        /* R1941f — the signature body keeps authored sharp silhouette geometry,\n           but uses the analytical smooth normal exclusively. Auxiliary geometry\n           may still retain a small face-normal contribution. */\n        // R2144: the machined raised armour is truly bevelled. A controlled\n        // contribution from its 3D face normal reveals the roof planes without\n        // the fully flat, per-triangle checkerboarding of earlier builds.\n        const metalFacet=facet>=5.0&&facet<6.0;\n        // R2177: avoid jagged per-triangle metal shading on the phone.\n        const smoothWeight=metalFacet?(facet>=5.65?(mobile?.81:.67):(mobile?.88:.77)):\n          (facet<2.0?(mobile?.985:(software?.94:.90)):\n          (software?.95:(mobile?.985:(constrained?.972:.978))));\n        const faceWeight=1-smoothWeight;\n        const hybridNormal=normalize([\n          smoothNormal[0]*smoothWeight+crystalNormal[0]*faceWeight,\n          smoothNormal[1]*smoothWeight+crystalNormal[1]*faceWeight,\n          smoothNormal[2]*smoothWeight+crystalNormal[2]*faceWeight\n        ]);\n        crystalNormals.push(...hybridNormal);\n        uvs.push(...item.uv);\n        barycentrics.push(...barycentric[index]);\n        facets.push(facet);\n      });";
 assert.ok(optimized.includes(anchor));
 const baseline=optimized.replace(anchor,former);
@@ -1513,7 +1513,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2113,4 +2113,35 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(result[3].events.find(x=>x[0]==='commit')[1],40);
  assert.equal(result[12].polls,751);
  console.log('R2670 two-result native boot join: PASS '+JSON.stringify({cases:specs.length,success:result.filter(x=>x.commits).length,cleanAbort:result.filter(x=>!x.commits).length,parallelOverlap:true}));
+}
+
+/* R2689: compare the full seven geometry streams and cooperative yields. */
+{
+ const source=renderer.slice(renderer.indexOf('  function normalize(vector)'),renderer.indexOf('  function boot(attempt=0)'));
+ const oldBlock="        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);\n        facets.push(facet);\n      }\n",newBlock="      }\n      // R2689: these two streams depend only on triangle order and material.\n      // Append complete triangles once, with identical Float32 output.\n      barycentrics.push(1,0,0,0,1,0,0,0,1);\n      facets.push(facet,facet,facet);\n";
+ assert.equal(source.split(newBlock).length,2);
+ const previous=source.replace(newBlock,oldBlock);
+ const profiles=[[false,false,false,false,false],[true,false,false,false,false],[true,true,true,false,false],[false,true,false,false,false],[true,true,true,true,true],[false,true,false,true,true],[true,false,false,true,false],[false,false,false,true,false]];
+ const build=(code,p,old)=>{
+  const marker=old?oldBlock:newBlock;
+  const instrumented=code.replace('  function* buildOrganismGeometrySteps(software=false) {','  let attributePushes=0;\n  function* buildOrganismGeometrySteps(software=false) {').replace(marker,marker.replace(/(barycentrics|facets)\.push\(/g,'attributePushes++;$1.push('));
+  const api=new Function('mobile','constrained','constrainedMobile','auditMode','clamp',instrumented+'return {steps:buildOrganismGeometrySteps,calls:()=>attributePushes};')(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)));
+  const it=api.steps(p[4]);let yields=0,step;do{step=it.next();if(!step.done)yields++;}while(!step.done);
+  return {g:step.value,yields,calls:api.calls()};
+ };
+ let bytes=0,vertices=0,oldCalls=0,newCalls=0;
+ for(const p of profiles){
+   const a=build(previous,p,true),b=build(source,p,false);
+   for(const k of ['count','topology','tendrils','microFibers'])assert.equal(a.g[k],b.g[k]);
+   assert.deepEqual(a.g.sizes,b.g.sizes);assert.equal(a.yields,b.yields);
+   assert.equal(a.calls,b.calls*3);
+   for(let i=0;i<7;i++){
+     const x=new Uint32Array(a.g.arrays[i].buffer),y=new Uint32Array(b.g.arrays[i].buffer);
+     assert.equal(x.length,y.length);
+     for(let j=0;j<x.length;j++)if(x[j]!==y[j])throw Error('R2689 bit mismatch '+p+' '+i+' '+j);
+     bytes+=x.byteLength;
+   }
+   vertices+=b.g.count;oldCalls+=a.calls;newCalls+=b.calls;
+ }
+ console.log('R2689 triangle attribute batching: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldCalls,newCalls,avoided:oldCalls-newCalls}));
 }

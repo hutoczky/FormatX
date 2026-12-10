@@ -540,3 +540,6 @@ release_r2687_scope=Reallocate compact desktop Genome grid width at 981-1280px; 
 
 release_r2688=20261210-r2688-frame-snapshot
 release_r2688_scope=Isolate canonical shared scene-pass frame generations with mutation-only snapshots, exact lease failure removal and reentrant disposal guard. Preserve original draw order for unchanged registrations, shaders and geometry. Synchronize desktop/mobile/edge cache chain. Local source-extracted registry and cache gates passed; browser, Lighthouse and physical GPU acceptance pending. Full migration remains open.
+
+release_r2689=20261210-r2689-triangle-stream
+release_r2689_scope=Batch native MAG body triangle barycentric and facet stream writes; exact seven-stream Float32 output, topology and cooperative yield boundaries preserved across eight profiles. Source-extracted parity and canonical cache gates passed. No measured GPU or Lighthouse improvement asserted; real browser acceptance pending.

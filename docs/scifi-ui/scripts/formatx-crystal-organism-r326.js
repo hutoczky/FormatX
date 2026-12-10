@@ -479,9 +479,11 @@
         const hLength=Math.hypot(hx,hy,hz)||1;
         crystalNormals.push(hx/hLength,hy/hLength,hz/hLength);
         uvs.push(item.uv[0],item.uv[1]);
-        barycentrics.push(index===0?1:0,index===1?1:0,index===2?1:0);
-        facets.push(facet);
       }
+      // R2689: these two streams depend only on triangle order and material.
+      // Append complete triangles once, with identical Float32 output.
+      barycentrics.push(1,0,0,0,1,0,0,0,1);
+      facets.push(facet,facet,facet);
     }
 
     /* R1931 — clean P0-derived body topology.
