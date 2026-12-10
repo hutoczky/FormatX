@@ -561,3 +561,6 @@ release_r2694_scope=Replace obsolete R2348 unguarded shutdown source assertion w
 
 release_r2695=20261210-r2695-transactional-admission
 release_r2695_scope=Make native archive GPU admission transactional: own GPU allocation before registration, reject retired API and rejected scene lease, remove context-loss listener at disposal, roll back resources and original HTML on failed setup. Seven actual source-extracted admission scenarios and prior context recovery and cache contracts passed. No shader or geometry change; browser and production acceptance pending.
+
+release_r2696=20261210-r2696-canvas-recovery
+release_r2696_scope=Rollback partially constructed Three intro resources; mark failed WebGL canvas and replace only that canvas before Canvas2D fallback. Preserve healthy renderer and all authored rendering code. Parser/rescue and edge cache chain synchronized with exact CSP. Six source-extracted rollback and canvas scenarios passed; real browser acceptance pending. Full 3D migration remains open.

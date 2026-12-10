@@ -459,7 +459,7 @@
   const percent = overlay.querySelector('.fxb-percent');
   const progress = overlay.querySelector('.fxb-progress');
   const status = overlay.querySelector('.fxb-status');
-  const canvas = prepaintCanvas;
+  let canvas = prepaintCanvas;
   const dnaStage = overlay.querySelector('.fxb-dna-stage');
   const dnaHelix = overlay.querySelector('.fxb-dna-helix');
   const dna = overlay.querySelector('.fxb-dna');
@@ -587,7 +587,7 @@
   let threeWaitStartedAt = 0;
   let threeWaitTimer = 0;
   let threeOwnerRequested = false;
-  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner';
+  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback';
   let particles = [];
   let raf = 0;
   let schedulerLastFrame = 0;
@@ -887,6 +887,15 @@
     if(!window.FormatXMagReferenceFilmR649?.attach&&!referenceOwnerRequested){
       requestReferenceOwner();
       return;
+    }
+    // R2696: only a failed Three construction can retire the film canvas.
+    // Preserve original attributes and position without reusing WebGL ownership.
+    if(canvas.dataset?.fxGenesisCanvasRetiredR2696==='true'){
+      const replacement=canvas.cloneNode(false);
+      delete replacement.dataset.fxGenesisCanvasRetiredR2696;
+      canvas.replaceWith(replacement);
+      canvas=replacement;
+      ROOT.dataset.fxGenesisCanvasRecoveryR2696='fresh-2d-canvas';
     }
     filmRendererFallbackStarted=true;
     if(ROOT.dataset.fxMagBirthR1545==='software-webgl-reference-film-fallback')softwareFallbackActive=true;

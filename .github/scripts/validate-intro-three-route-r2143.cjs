@@ -373,3 +373,23 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(source.includes('if(referenceOwnerPending)return;'));
  console.log('R2690 demand reference owner: PASS '+cases.length+' scenarios');
 }
+
+/* R2696: execute the real partial constructor and destruction code. */
+{
+ const source=engine;
+ const a=source.indexOf('  function disposeGenesisResources('),b=source.indexOf('    makeLights(){',a);
+ const d=source.indexOf('    destroy(){',b),e=source.indexOf('\n  }',d);
+ assert.ok(a>=0&&b>a&&d>b&&e>d);
+ const run=new Function('mode',"\nlet disposed=0,lost=0,geometry=0,material=0,texture=0,threw=false,reason=null;\nconst seeded=()=>()=>0,location={search:''};\nconst URLSearchParams=class{has(){return false;}};\nconst matchMedia=()=>({matches:false}),navigator={hardwareConcurrency:8,deviceMemory:8},innerWidth=1920,innerHeight=1080;\nconst document={documentElement:{dataset:{}}},console={warn(){}};\nconst geo={dispose(){geometry++;}},mat={dispose(){material++;}},tex={isTexture:true,dispose(){texture++;}};\nclass Group{add(){}}\nclass Scene extends Group{traverse(fn){fn({geometry:geo,material:mat});}}\nconst gl={getParameter:()=>4096,getExtension:()=>null};\nconst T={WebGLRenderer:class{constructor(){if(mode==='renderer-failure')throw Error('renderer');}getContext(){return gl;}setClearColor(){if(mode==='early-failure')throw Error('early');}dispose(){disposed++;}forceContextLoss(){lost++;}},\n Scene,Group,Color:class{},FogExp2:class{},PerspectiveCamera:class{position={set(){}}}};\n"+source.slice(a,b)+source.slice(d,e)+'\n  }'+"\nfor(const name of ['makeLights','makeStudioEnvironment','makeCosmicAtmosphere','makeParticles','makeDebris','makeDNAField','makeGenomeParticles','makeCore','makeEmbryoFilm','makeCinematicBiophotons','makeOrganicLayer','makeCellularLayer','makeMechanicalLayer','makeAssemblyWeld','makeTentacles','resize']){\n FormatXGenesisThree.prototype[name]=function(){if(name==='makeStudioEnvironment')this.studioEnvironmentTexture=tex;if(mode==='late-failure'&&name==='makeTentacles')throw Error('late');};\n}\ntry{const instance=new FormatXGenesisThree(T,{},()=>({}));instance.destroy();instance.destroy();}catch(error){threw=true;reason=error.message;}\nreturn [disposed,lost,geometry,material,texture,threw,reason];");
+ for(const [mode,expected] of [
+ ['renderer-failure',[0,0,0,0,0,true,'renderer']],['early-failure',[1,1,0,0,0,true,'early']],
+ ['late-failure',[1,1,1,1,1,true,'late']],['success',[1,0,1,1,1,false,null]]
+ ])assert.deepEqual(run(mode),expected,mode);
+ const start=birth.indexOf('    if(canvas.dataset?.fxGenesisCanvasRetiredR2696'),end=birth.indexOf('    filmRendererFallbackStarted=true;',start);
+ assert.ok(start>=0&&end>start);
+ const simulate=new Function('retired',"\nlet replaced=0,cloned=0;\nconst ROOT={dataset:{}},original={dataset:retired?{fxGenesisCanvasRetiredR2696:'true'}:{},cloneNode(deep){if(deep)throw Error('deep');cloned++;return {dataset:{...this.dataset}};},replaceWith(){replaced++;}};\nlet canvas=original;\n"+birth.slice(start,end)+"return [replaced,cloned,canvas===original,Boolean(canvas.dataset.fxGenesisCanvasRetiredR2696),ROOT.dataset.fxGenesisCanvasRecoveryR2696||null];");
+ assert.deepEqual(simulate(false),[0,0,true,false,null]);
+ assert.deepEqual(simulate(true),[1,1,false,false,'fresh-2d-canvas']);
+ assert.ok(source.includes("if(constructing)canvas.dataset.fxGenesisCanvasRetiredR2696='true';"));
+ console.log('R2696 construction rollback and canvas recovery: PASS 6 scenarios');
+}

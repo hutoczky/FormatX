@@ -78,6 +78,8 @@
       this.height=1;
       this.lastRender=0;
       this.disposed=false;
+      // R2696: failed construction still owns any already-created resources.
+      try{
       // R2146: inspect real GPU pixels only in deterministic visual proofs.
       // Never stall a user's normal cinematic with gl.readPixels.
       this.proofReadback=new URLSearchParams(location.search).has('introframe');
@@ -141,6 +143,11 @@
       this.makeAssemblyWeld();
       this.makeTentacles();
       this.resize();
+      }catch(error){
+        try{this.destroy();}catch(cleanupError){console.warn('FormatX genesis construction rollback:',cleanupError);}
+        try{this.renderer?.forceContextLoss?.();}catch(_){}
+        throw error;
+      }
     }
 
     makeLights(){
@@ -3314,10 +3321,10 @@
     destroy(){
       if(this.disposed)return;
       this.disposed=true;
-      disposeGenesisResources(this.scene,[
+      try{disposeGenesisResources(this.scene,[
         this.embryoTexture,this.irisTexture,this.microFiberTexture,this.studioEnvironmentTexture
-      ],this.studioEnvTarget);
-      this.renderer.dispose();
+      ],this.studioEnvTarget);}
+      finally{this.renderer?.dispose?.();}
     }
   }
 
@@ -3341,6 +3348,7 @@
   let loader=null;
   async function attach(canvas,getTarget){
     if(!(canvas instanceof HTMLCanvasElement))return null;
+    let constructing=false;
     try{
       const visualProof=new URLSearchParams(location.search).get('visualintro')==='1';
       if(!visualProof && isSoftwareWebGL()){
@@ -3351,6 +3359,7 @@
       const THREE=await loader;
       // A late module import must not allocate a renderer for a removed intro.
       if(!canvas.isConnected)return null;
+      constructing=true;
       const engine=new FormatXGenesisThree(THREE,canvas,getTarget);
       return {
         resize:()=>engine.resize(),
@@ -3360,6 +3369,8 @@
         revision:'r1240-organic-gyri-lock'
       };
     }catch(error){
+      // A WebGL-owned canvas cannot subsequently provide a 2D context.
+      if(constructing)canvas.dataset.fxGenesisCanvasRetiredR2696='true';
       console.error('FormatX R1280 genesis renderer failed:',error);
       document.documentElement.dataset.fxMagBirthR1280='fallback-r649';
       return null;
