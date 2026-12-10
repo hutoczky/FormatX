@@ -30,7 +30,22 @@ assert.equal(step(null),8);
 previous=undefined;assert.equal(step(null),8);
 assert.ok(s.includes('lastSyncedCinemaHost=activeHost;'));
 assert.ok(s.includes('function discover(){\n    lastSyncedCinemaHost=undefined;'));
-assert.ok(s.includes('if(event.persisted){\n        lastSyncedCinemaHost=undefined;'));
+// R2693: execute the actual restore handler rather than requiring adjacent
+// source lines. R2691 legitimately resumes admission before folio resync.
+{
+ const start=s.indexOf('    function onPageShow(event){'),end=s.indexOf("    addEventListener('pageshow',onPageShow",start);
+ assert.ok(start>=0&&end>start);
+ const simulate=new Function('persisted',`
+ let archiveConnectSuspended=true,lastSyncedCinemaHost={},lastGpu=123,idleComposed=true,requests=0,invalidates=0;
+ const root={dataset:{}},archiveConnectQueue={request(){requests++;}},invalidate=()=>invalidates++;
+ `+s.slice(start,end)+`
+ onPageShow({persisted});
+ return {archiveConnectSuspended,hostReset:lastSyncedCinemaHost===undefined,lastGpu,idleComposed,requests,invalidates,state:root.dataset.fxArchiveLifecycleR2288};
+ `);
+ assert.deepEqual(simulate(true),{archiveConnectSuspended:false,hostReset:true,lastGpu:0,idleComposed:false,requests:1,invalidates:1,state:'restored'});
+ assert.deepEqual(simulate(false),{archiveConnectSuspended:true,hostReset:false,lastGpu:123,idleComposed:false,requests:0,invalidates:1,state:undefined});
+}
+
 console.log('R2333 active folio traversal: PASS; '+visits+' visits');
 
 let inertWrites=0,stored=false;

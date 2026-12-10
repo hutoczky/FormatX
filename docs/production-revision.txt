@@ -552,3 +552,6 @@ release_r2691_scope=Coalesce archive GPU initialization outside the canonical re
 
 release_r2692=20261210-r2692-bfcache-admission-contract
 release_r2692_scope=Integrate actual R2691 archive admission queue into R2288 lifecycle fixture; verify two BFCache cycles cancel pending work, resume once and reject terminal stale admission. Preserve existing assertions, render code, shaders, geometry and thresholds. Production acceptance pending.
+
+release_r2693=20261210-r2693-folio-restore-contract
+release_r2693_scope=Replace obsolete adjacent-line BFCache assertion with actual restore-handler execution for persisted and ordinary pageshow. Run entire active-folio validator locally against current archive and native renderer source; preserve all other contracts. No runtime changes. Production acceptance pending.
