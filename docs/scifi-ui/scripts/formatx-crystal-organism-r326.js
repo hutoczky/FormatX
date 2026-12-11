@@ -2814,9 +2814,12 @@
         || root.dataset.fxMagBirthLiveR533==='active';
       return introActive&&stage.dataset.fxBirthConcealedR2174==='true';
     }
+    function genomeOwnsVisibleFrame(){
+      return document.body?.classList.contains('fx-genome-open')===true;
+    }
     function blocked(){
       const archiveLive=root.dataset.fxArchiveDock==='active';
-      return !readyPublished||disposed||contextLost||document.hidden||introOwnsVisibleFrame()
+      return !readyPublished||disposed||contextLost||document.hidden||introOwnsVisibleFrame()||genomeOwnsVisibleFrame()
         ||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
     }
     // R2291: preserve elapsed simulation time between consecutive rendered frames.
@@ -3382,7 +3385,7 @@
         // R2638: repeated pause notifications must not redraw an already
         // painted, unchanged backing store. A new pause or first frame still
         // follows the original synchronous path; real size changes render.
-        if(!disposed&&!contextLost&&resize(wasPaused&&root.dataset.fxCoreFirstFrameR1913==='painted'))render(performance.now());
+        if(!disposed&&!contextLost&&!genomeOwnsVisibleFrame()&&resize(wasPaused&&root.dataset.fxCoreFirstFrameR1913==='painted'))render(performance.now());
       }else schedule(1);
       scheduleSurfacePulse();
     }
@@ -3596,6 +3599,17 @@
     listen(hero,'pointerleave',onLeave,{passive:true});
     listen(window,'formatx:coreinteraction',onCoreInteraction,{passive:true});
     listen(window,'formatx:referencepause',onPause,{passive:true});
+    // R2709: release the native frame lease while Genome covers the page.
+    listen(document,'formatx:genome-overlay-state',()=>{
+      if(genomeOwnsVisibleFrame()){
+        if(raf){cancelAnimationFrame(raf);raf=0;}
+        if(surfaceFrameTimer){clearTimeout(surfaceFrameTimer);delayed.delete(surfaceFrameTimer);surfaceFrameTimer=0;}
+        scrollTransitPermit=false;
+        burstFrames=0;
+      }else{
+        schedule(2);
+      }
+    },{passive:true});
     listen(reduced,'change',onReducedMotionChange,{passive:true});
     listen(window,'scroll',onScroll,{passive:true});
     listen(window,'resize',()=>{resize();boost(.30,mobile?1:2);startSurfacePulse('resize');},{passive:true});

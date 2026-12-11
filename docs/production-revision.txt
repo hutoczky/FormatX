@@ -600,3 +600,6 @@ release_r2707_scope=Stop concealed Canvas2D animation while the Genome WebGL2 re
 
 release_r2708=20261211-r2708-genome-overlay-lifecycle
 release_r2708_scope=Publish explicit Genome overlay ownership transitions and prevent a late animation callback from rearming after closure or context loss. Preserve existing PBR and Canvas2D fallback. Three syntax checks and two extracted scheduler assertions passed. Shared native context migration remains open.
+
+release_r2709=20261212-r2709-genome-native-lease
+release_r2709_scope=Gate native MAG RAF and direct pause redraw while the Genome overlay owns visible frames; cancel queued native frames on open and resume through normal guards on close. Synchronize runtime cache chain and Genome open event ordering. Source checks only; physical GPU and browser acceptance pending. Shared context migration remains open.

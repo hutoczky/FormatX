@@ -282,8 +282,8 @@
   function open() {
     state.opened = true;
     elements.overlay.dataset.open = 'true';
-    document.dispatchEvent(new CustomEvent('formatx:genome-overlay-state', { detail: { open: true } }));
     document.body.classList.add('fx-genome-open');
+    document.dispatchEvent(new CustomEvent('formatx:genome-overlay-state', { detail: { open: true } }));
     elements.close.focus({ preventScroll: true });
     resizeCanvas();
     startRender();
