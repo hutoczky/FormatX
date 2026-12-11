@@ -359,8 +359,13 @@
     return 'rgba(' + (map[item?.type] || map.scroll) + ',' + alpha + ')';
   }
 
+  // R2707: only the visible renderer owns the animation loop.
+  function webglOwnsFrame() {
+    return root.dataset.fxInteractionGenomeRenderer === 'webgl2-cinematic-pbr';
+  }
+
   function drawCanvas(now) {
-    if (!elements.canvas) return;
+    if (!elements.canvas || webglOwnsFrame()) return;
     const canvas = elements.canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -441,9 +446,13 @@
 
   function startRender() {
     cancelAnimationFrame(state.renderFrame);
+    state.renderFrame = 0;
+    if (!state.opened || document.hidden || webglOwnsFrame()) return;
     function frame(now) {
+      state.renderFrame = 0;
+      if (!state.opened || document.hidden || webglOwnsFrame()) return;
       drawCanvas(now);
-      if (state.opened && !reducedMotion) state.renderFrame = requestAnimationFrame(frame);
+      if (!reducedMotion) state.renderFrame = requestAnimationFrame(frame);
     }
     state.renderFrame = requestAnimationFrame(frame);
   }
@@ -604,6 +613,8 @@
     }
     createUi();
     bindRecording();
+    document.addEventListener('formatx:genome-render-owner', startRender);
+    document.addEventListener('visibilitychange', startRender);
     expose();
     if (!state.items.length) record('init', text().init, null, true); else updateFingerprint();
     root.dataset.fxInteractionGenome = 'ready';

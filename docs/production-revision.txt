@@ -594,3 +594,6 @@ release_r2705_scope=Restore the R2703 verified renderer and matching loader/cach
 
 release_r2706=20261211-r2706-genome-context-fallback
 release_r2706_scope=Restore the interactive Canvas2D instrument on Genome context loss or initialization failure, stop its WebGL scheduling, and release owned resources. Preserve normal PBR rendering and existing native handoff. Syntax and extracted fallback idempotence test passed; browser acceptance and unified context migration remain open.
+
+release_r2707=20261211-r2707-genome-visible-frame-owner
+release_r2707_scope=Stop concealed Canvas2D animation while the Genome WebGL2 renderer owns visible frames; restore Canvas2D animation on fallback and visibility recovery, retain interaction and reduced motion. Syntax and five extracted scheduler scenarios passed. Shared native MAG context migration and real browser acceptance remain open.

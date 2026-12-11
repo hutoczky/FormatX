@@ -215,6 +215,7 @@
     if (stage) stage.dataset.renderer = 'canvas2d-fallback';
     root.dataset.fxInteractionGenomeRenderer = 'canvas2d-fallback';
     root.dataset.fxGenomeWebglAdapter = 'fallback';
+    document.dispatchEvent(new CustomEvent('formatx:genome-render-owner'));
   }
 
   function pointerPosition(event) {
@@ -298,6 +299,7 @@
       stage.dataset.quality = current.quality;
       root.dataset.fxInteractionGenomeRenderer = 'webgl2-cinematic-pbr';
       root.dataset.fxGenomeWebglAdapter = 'ready-v3';
+      document.dispatchEvent(new CustomEvent('formatx:genome-render-owner'));
       root.dataset.fxGenomeResourcePolicy = fourKResourceMode ? 'cinematic-adaptive-v3-4k-eco' : 'cinematic-adaptive-v3';
       publishTelemetry();
       addHud();
