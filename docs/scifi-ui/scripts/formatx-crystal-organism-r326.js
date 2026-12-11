@@ -1409,25 +1409,6 @@
     const softwareRenderer=/swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(rendererName);
     root.dataset.fxCoreRendererClassR1541=softwareRenderer?'software-adaptive':'hardware-full';
 
-    // R2704: a software WebGL driver cannot prepare the hidden permanent MAG
-    // without stealing the main thread from the active Three birth film. Keep
-    // the fetched source warm, release this temporary context, then construct
-    // the native owner after the film publishes its terminal handoff. Real GPU
-    // warmup remains unchanged, and no user-agent or audit signal is involved.
-    const introActive=root.getAttribute('data-fx-mag-birth-live')==='active'
-      || document.querySelector('.fx-mag-birth-r533:not(.fx-mag-birth-prepaint-r1606)') instanceof HTMLElement;
-    if(softwareRenderer&&introActive){
-      root.dataset.fxNativeSoftwareIntroAdmissionR2704='deferred-until-birth-complete';
-      try{gl.getExtension('WEBGL_lose_context')?.loseContext();}catch(_){ }
-      gl=null;
-      releaseBootVisuals();
-      document.addEventListener('formatx:magbirthcomplete',()=>{
-        root.dataset.fxNativeSoftwareIntroAdmissionR2704='resuming-after-birth-complete';
-        setTimeout(()=>boot(),0);
-      },{once:true,passive:true});
-      return;
-    }
-
     const vertexIn = webgl2 ? 'in' : 'attribute';
     const vertexOut = webgl2 ? 'out' : 'varying';
     const fragmentIn = webgl2 ? 'in' : 'varying';
