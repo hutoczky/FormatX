@@ -828,6 +828,16 @@
       runtime.bloomB = createColorTarget(gl, runtime.bloomWidth, runtime.bloomHeight, false);
     }
 
+    // R2703: release transient render targets while the instrument is closed.
+    function releaseTargets() {
+      destroyTarget(gl, runtime.sceneTarget);
+      destroyTarget(gl, runtime.bloomA);
+      destroyTarget(gl, runtime.bloomB);
+      runtime.sceneTarget = runtime.bloomA = runtime.bloomB = null;
+      runtime.backingPixels = 0;
+      runtime.lastFrameNow = 0;
+    }
+
     function resize() {
       const rectangle = canvas.getBoundingClientRect();
       const width = Math.max(1, rectangle.width);
@@ -846,7 +856,7 @@
       runtime.resolutionScale = resolutionScale;
       runtime.backingPixels = backingWidth * backingHeight;
 
-      if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+      if (!runtime.sceneTarget || canvas.width !== backingWidth || canvas.height !== backingHeight) {
         canvas.width = backingWidth;
         canvas.height = backingHeight;
         recreateTargets(backingWidth, backingHeight);
@@ -1195,6 +1205,7 @@
         runtime.selected = Number.isInteger(selected) ? clamp(selected, -1, runtime.items.length - 1) : -1;
       },
       resize,
+      releaseTargets,
       render,
       pointerMove,
       pointerLeave() {

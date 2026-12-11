@@ -582,3 +582,6 @@ release_r2701_scope=Wait for platform stylesheet before inserting fetched platfo
 
 release_r2702=20261211-r2702-platform-release-recovery
 release_r2702_scope=Restore unique production revision for the R2701 platform stylesheet readiness fix. No renderer migration claimed; browser acceptance pending.
+
+release_r2703=20261211-r2703-genome-target-lifecycle
+release_r2703_scope=Release Genome scene and bloom framebuffer targets on close, recreate on reopen even at unchanged dimensions, and prevent hidden resize/render submissions. Preserve shaders, geometry and quality profiles. Syntax and extracted release idempotence test passed; full shared-context migration and browser acceptance pending.

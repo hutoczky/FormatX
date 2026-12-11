@@ -153,7 +153,7 @@
   }
 
   function renderOnce(now) {
-    if (!renderer || !canvas || destroyed || suspended) return false;
+    if (!renderer || !canvas || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return false;
     const genomeState = window.FormatXInteractionGenome?.getState?.();
     if (!genomeState) return false;
     renderer.setData(genomeState.items, genomeState.selected);
@@ -191,7 +191,7 @@
   }
 
   function resize() {
-    if (!renderer || destroyed || suspended) return;
+    if (!renderer || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
     renderer.resize();
     publishTelemetry();
     if (overlay?.dataset.open === 'true' && !document.hidden) renderOnce(performance.now());
@@ -229,7 +229,7 @@
     try {
       loadStyle('./styles/formatx-4k-polish.css?v=20260728-4k-polish-2', 'data-fx-4k-polish-style');
       loadStyle('./styles/interaction-genome-webgl.css?v=20260728-genome-cinematic-v3-r2687-compact-desktop', 'data-fx-genome-webgl-style');
-      await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3', 'data-fx-genome-renderer-script');
+      await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3-r2703-target-lifecycle', 'data-fx-genome-renderer-script');
       if (destroyed) return;
       const { api, genomeOverlay, original } = await waitForGenome();
       if (destroyed) return;
@@ -332,7 +332,11 @@
         if (overlay.dataset.open === 'true') {
           resize();
           start();
-        } else stop();
+        } else {
+          stop();
+          renderer?.releaseTargets();
+          publishTelemetry();
+        }
       });
       observer.observe(overlay, { attributes: true, attributeFilter: ['data-open'] });
 
@@ -351,8 +355,13 @@
         }
       });
 
-      resize();
-      if (overlay.dataset.open === 'true') start();
+      if (overlay.dataset.open === 'true') {
+        resize();
+        start();
+      } else {
+        renderer.releaseTargets();
+        publishTelemetry();
+      }
 
       window.FormatXGenome3DAdapter = Object.freeze({
         version: 'cinematic-adaptive-v3-gesture-safe-4k-eco',
