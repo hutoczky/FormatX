@@ -603,3 +603,6 @@ release_r2708_scope=Publish explicit Genome overlay ownership transitions and pr
 
 release_r2709=20261212-r2709-genome-native-lease
 release_r2709_scope=Gate native MAG RAF and direct pause redraw while the Genome overlay owns visible frames; cancel queued native frames on open and resume through normal guards on close. Synchronize runtime cache chain and Genome open event ordering. Source checks only; physical GPU and browser acceptance pending. Shared context migration remains open.
+
+release_r2710=20261212-r2710-genome-lease-fixture
+release_r2710_scope=Repair source-extracted pause lifecycle fixture to include actual Genome ownership predicate and assert no synchronous redraw while overlay owns frame. Preserve R2709 runtime, no weakened assertions. Extracted regression block passed; full CI pending.

@@ -1653,9 +1653,10 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  // R2638: redundant lifecycle reports must not wake a settled GPU.
  {
  const take=(a,b)=>{const i=renderer.indexOf(a),j=renderer.indexOf(b,i);assert.ok(i>=0&&j>i);return renderer.slice(i,j);};
- const code=take('    function onPause(event){','    function onReducedMotionChange(){')+take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
+ const code=take('    function genomeOwnsVisibleFrame(){','    function blocked(){')+take('    function onPause(event){','    function onReducedMotionChange(){')+take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
  const factory=new Function('root','counts',`
- let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false;
+ let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false,genomeOpen=false;
+ const document={body:{classList:{contains:name=>name==='fx-genome-open'&&genomeOpen}}};
  const performance={now:()=>42};
  const resize=onlyChanged=>{counts.resize++;return !onlyChanged||changed;};
  const render=()=>{counts.draw++;};
@@ -1664,7 +1665,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const cancelAnimationFrame=()=>{counts.cancel++;};
  `+code+`
  return {pause:v=>onPause({detail:{paused:v}}),report:(v,r)=>onStageIntersection([{isIntersecting:v,intersectionRatio:r}]),
- configure:o=>{if('changed' in o)changed=o.changed;if('raf' in o)raf=o.raf;if('permit' in o)scrollTransitPermit=o.permit;if('lost' in o)contextLost=o.lost;if('disposed' in o)disposed=o.disposed;},
+ configure:o=>{if('genomeOpen' in o)genomeOpen=o.genomeOpen;if('changed' in o)changed=o.changed;if('raf' in o)raf=o.raf;if('permit' in o)scrollTransitPermit=o.permit;if('lost' in o)contextLost=o.lost;if('disposed' in o)disposed=o.disposed;},
  state:()=>({paused,visible,raf,scrollTransitPermit})};`);
  const counts={draw:0,schedule:0,cancel:0,resize:0,pulse:0};
  const root={dataset:{fxCoreFirstFrameR1913:'painted'}};
@@ -1676,6 +1677,8 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  x.configure({changed:false});x.pause(false);assert.equal(counts.schedule,1);
  root.dataset.fxCoreFirstFrameR1913='pending';
  x.pause(true);x.pause(true);assert.equal(counts.draw,4);
+ x.configure({genomeOpen:true});x.pause(true);assert.equal(counts.draw,4);
+ x.configure({genomeOpen:false});
  x.configure({lost:true});x.pause(true);assert.equal(counts.draw,4);
  x.configure({lost:false,disposed:true});x.pause(true);assert.equal(counts.draw,4);
  root.dataset.fxCoreFirstFrameR1913='painted';
