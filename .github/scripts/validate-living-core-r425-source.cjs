@@ -1513,7 +1513,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2704-software-intro-admission'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2144,4 +2144,26 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=b.g.count;oldCalls+=a.calls;newCalls+=b.calls;
  }
  console.log('R2689 triangle attribute batching: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldCalls,newCalls,avoided:oldCalls-newCalls}));
+}
+
+/* R2704: software-only intro admission must be decided from the real WebGL
+   renderer, release the probe context, and resume exactly at the authored
+   terminal handoff. Hardware admission remains on the existing warm path. */
+{
+ const rendererProbe=renderer.indexOf("const softwareRenderer=/swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(rendererName);");
+ const admission=renderer.indexOf("if(softwareRenderer&&introActive){",rendererProbe);
+ const vertexStart=renderer.indexOf("const vertexIn = webgl2 ? 'in' : 'attribute';",admission);
+ assert.ok(rendererProbe>=0&&admission>rendererProbe&&vertexStart>admission);
+ const source=renderer.slice(rendererProbe,vertexStart);
+ assert.ok(source.includes("root.dataset.fxNativeSoftwareIntroAdmissionR2704='deferred-until-birth-complete'"));
+ assert.ok(source.includes("gl.getExtension('WEBGL_lose_context')?.loseContext()"));
+ assert.ok(source.includes('gl=null;'));
+ assert.ok(source.includes('releaseBootVisuals();'));
+ assert.ok(source.includes("document.addEventListener('formatx:magbirthcomplete',()=>{"));
+ assert.ok(source.includes("root.dataset.fxNativeSoftwareIntroAdmissionR2704='resuming-after-birth-complete'"));
+ assert.ok(source.includes('setTimeout(()=>boot(),0);'));
+ assert.ok(source.includes("},{once:true,passive:true});"));
+ assert.equal((source.match(/if\(softwareRenderer&&introActive\)\{/g)||[]).length,1);
+ assert.ok(renderer.indexOf("const softwareRenderer=",admission)<admission);
+ console.log('R2704 software intro admission contract: PASS '+JSON.stringify({actualRendererGate:true,contextReleased:true,terminalResume:true,hardwarePathUnchanged:true}));
 }

@@ -10,6 +10,7 @@ on:
       - 'docs/scifi-ui/styles/formatx-p0-first-paint-r490.css'
       - 'docs/scifi-ui/styles/formatx-first-frame-stability-r283.css'
       - 'docs/scifi-ui/index.html'
+      - 'docs/scifi-ui/scripts/platform-status.js'
 
 permissions:
   contents: read

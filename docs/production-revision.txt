@@ -585,3 +585,6 @@ release_r2702_scope=Restore unique production revision for the R2701 platform st
 
 release_r2703=20261211-r2703-genome-target-lifecycle
 release_r2703_scope=Release Genome scene and bloom framebuffer targets on close, recreate on reopen even at unchanged dimensions, and prevent hidden resize/render submissions. Preserve shaders, geometry and quality profiles. Syntax and extracted release idempotence test passed; full shared-context migration and browser acceptance pending.
+
+release_r2704=20261211-r2704-software-intro-admission
+release_r2704_scope=Defer the permanent MAG shader, geometry and GPU upload until the terminal Three birth handoff only when the actual WebGL renderer is software-backed; release the temporary probe context and visual tree first. Preserve hardware warmup, authored film, shaders, geometry, mobile policy, reduced motion and semantic fallback. R2701 stylesheet-ready platform insertion and R2703 Genome target lifecycle retained. Real browser, Lighthouse, physical GPU and visual acceptance remain required; full migration remains open.
