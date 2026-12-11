@@ -12,12 +12,34 @@
   }
 
   function ensureStyle() {
-    if (document.querySelector('link[data-fx-platform-status-style]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = '/scifi-ui/styles/platform-status.css';
-    link.dataset.fxPlatformStatusStyle = 'true';
-    document.head.appendChild(link);
+    // R2701: never mount unstyled cards into the live document.
+    const href = '/scifi-ui/styles/platform-status.css';
+    let link = document.querySelector('link[data-fx-platform-status-style]')
+      || Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(node =>
+        new URL(node.href, document.baseURI).pathname === href);
+    if (link && link.sheet) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const fresh = !link;
+      if (fresh) {
+        link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.dataset.fxPlatformStatusStyle = 'true';
+      }
+      const finish = (error) => {
+        clearTimeout(timer);
+        link.removeEventListener('load', loaded);
+        link.removeEventListener('error', failed);
+        if (error) reject(error); else resolve();
+      };
+      const loaded = () => finish();
+      const failed = () => finish(new Error('platform stylesheet failed'));
+      const timer = setTimeout(() => finish(new Error('platform stylesheet timeout')), 15000);
+      link.addEventListener('load', loaded, { once: true });
+      link.addEventListener('error', failed, { once: true });
+      if (fresh) document.head.appendChild(link);
+      if (link.sheet) finish();
+    });
   }
 
   function text(value, lang) {
@@ -325,11 +347,14 @@
   }
 
   async function load() {
-    ensureStyle();
     try {
-      const response = await fetch(DATA_URL, { cache: 'no-store', credentials: 'same-origin' });
-      if (!response.ok) throw new Error('status ' + response.status);
-      const data = await response.json();
+      const [data] = await Promise.all([
+        fetch(DATA_URL, { cache: 'no-store', credentials: 'same-origin' }).then(response => {
+          if (!response.ok) throw new Error('status ' + response.status);
+          return response.json();
+        }),
+        ensureStyle()
+      ]);
       ROOT.__FORMATX_PLATFORM_STATUS__ = data;
       installDefaultTargets(data);
       ROOT.dataset.fxPlatformStatus = 'ready';
