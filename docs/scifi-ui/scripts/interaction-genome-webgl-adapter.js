@@ -9,6 +9,7 @@
   let canvas = null;
   let stage = null;
   let overlay = null;
+  let originalCanvas = null;
   let frame = 0;
   let lastRenderedAt = 0;
   let observer = null;
@@ -180,7 +181,7 @@
   }
 
   function start() {
-    if (frame || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
+    if (!renderer || frame || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
     frame = requestAnimationFrame(renderLoop);
   }
 
@@ -195,6 +196,25 @@
     renderer.resize();
     publishTelemetry();
     if (overlay?.dataset.open === 'true' && !document.hidden) renderOnce(performance.now());
+  }
+
+  // R2706: a lost or failed private context must never hide the usable
+  // Canvas2D instrument. Keep the fallback interactive until a reload.
+  function activateFallback() {
+    stop();
+    observer?.disconnect();
+    resizeObserver?.disconnect();
+    const previous = renderer;
+    renderer = null;
+    try { previous?.destroy(); } catch (_) {}
+    canvas?.remove();
+    if (originalCanvas) {
+      originalCanvas.style.opacity = '';
+      originalCanvas.style.pointerEvents = '';
+    }
+    if (stage) stage.dataset.renderer = 'canvas2d-fallback';
+    root.dataset.fxInteractionGenomeRenderer = 'canvas2d-fallback';
+    root.dataset.fxGenomeWebglAdapter = 'fallback';
   }
 
   function pointerPosition(event) {
@@ -234,6 +254,7 @@
       const { api, genomeOverlay, original } = await waitForGenome();
       if (destroyed) return;
       overlay = genomeOverlay;
+      originalCanvas = original;
       stage = original.closest('.fx-genome-stage');
       if (!stage || !window.FormatXGenomeRenderer3D) throw new Error('WebGL Genome stage unavailable');
 
@@ -266,14 +287,10 @@
       });
 
       if (!renderer) {
-        canvas.remove();
-        original.style.opacity = '';
-        original.style.pointerEvents = '';
-        stage.dataset.renderer = 'canvas2d-fallback';
-        root.dataset.fxInteractionGenomeRenderer = 'canvas2d-fallback';
-        root.dataset.fxGenomeWebglAdapter = 'fallback';
+        activateFallback();
         return;
       }
+      canvas.addEventListener('webglcontextlost', activateFallback, { once: true });
 
       const current = status();
       targetFrameInterval = 1000 / effectiveTargetFps(current);
@@ -383,7 +400,7 @@
     } catch (error) {
       if (destroyed) return;
       console.warn('FormatX Interaction Genome cinematic adapter fallback:', error);
-      root.dataset.fxGenomeWebglAdapter = 'error';
+      activateFallback();
     }
   }
 

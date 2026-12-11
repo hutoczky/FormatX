@@ -591,3 +591,6 @@ release_r2704_scope=Defer the permanent MAG shader, geometry and GPU upload unti
 
 release_r2705=20261211-r2705-native-handoff-recovery
 release_r2705_scope=Restore the R2703 verified renderer and matching loader/cache/CSP/source contracts after R2704 software admission caused desktop native readiness failure in production and P0 CI. Preserve R2701 platform fix, R2703 Genome target lifecycle and expanded CLS trigger. No full engine migration claimed. Real browser and production acceptance pending.
+
+release_r2706=20261211-r2706-genome-context-fallback
+release_r2706_scope=Restore the interactive Canvas2D instrument on Genome context loss or initialization failure, stop its WebGL scheduling, and release owned resources. Preserve normal PBR rendering and existing native handoff. Syntax and extracted fallback idempotence test passed; browser acceptance and unified context migration remain open.
