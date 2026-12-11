@@ -169,7 +169,7 @@
 
   function renderLoop(now) {
     frame = 0;
-    if (destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
+    if (!renderer || destroyed || suspended || document.hidden || overlay?.dataset.open !== 'true') return;
     const current = status();
     targetFrameInterval = 1000 / effectiveTargetFps(current);
     if (!lastRenderedAt || now - lastRenderedAt >= targetFrameInterval - 1) {
@@ -177,7 +177,8 @@
     } else {
       canvas.dataset.fxSkippedFrames = String(Number(canvas.dataset.fxSkippedFrames || 0) + 1);
     }
-    frame = requestAnimationFrame(renderLoop);
+    // A render callback may close the overlay or lose its context.
+    start();
   }
 
   function start() {

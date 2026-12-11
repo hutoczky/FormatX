@@ -195,7 +195,7 @@
     root.dataset.fxGenomeWebglAdapter = 'lazy-requested';
 
     const script = document.createElement('script');
-    script.src = './scripts/interaction-genome-webgl-adapter.js?v=20260729-genome-webgl-lazy-1-r2686-bfcache-r2687-compact-desktop-r2706-context-fallback-r2707-frame-owner';
+    script.src = './scripts/interaction-genome-webgl-adapter.js?v=20260729-genome-webgl-lazy-1-r2686-bfcache-r2687-compact-desktop-r2706-context-fallback-r2707-frame-owner-r2708-close-guard';
     script.defer = true;
     script.dataset.fxGenomeWebglAdapter = 'true';
     script.addEventListener('load', () => {
@@ -254,7 +254,7 @@
     './scripts/formatx-three-host-safe.js?v=20260808-native-apex-fallback-1',
     './scripts/formatx-render-visibility.js?v=20260805-immersive-visibility-3',
     './scripts/formatx-living-core-launcher.js?v=20260727-living-core-1',
-    './scripts/interaction-genome.js?v=20260728-genome-3d-1-r2707-frame-owner',
+    './scripts/interaction-genome.js?v=20260728-genome-3d-1-r2707-frame-owner-r2708-overlay-state',
     './scripts/formatx-language-copy-stability.js?v=20260807-full-release-1',
     './scripts/formatx-premium-finish.js?v=20260920-r570-main-nav-delegated',
     './scripts/formatx-accessibility-finalizer.js?v=20260808-a11y-1'
