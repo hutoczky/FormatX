@@ -576,3 +576,9 @@ release_r2699_scope=Advance existing desktop native warmup from 5.0s to 3.5s ins
 
 release_r2700=20261210-r2700-intro-visible-lease
 release_r2700_scope=Keep the permanent native owner compiling and uploading during desktop intro warmup, but suppress its concealed RAF submissions until the authored titanium crossfade or terminal intro completion. Preserve the Three film, shaders, geometry, mobile fetch-only policy, reduced motion and fallback. Source-extracted ownership assertions and full production validation required; physical GPU and visual acceptance remain open.
+
+release_r2701=20261211-r2701-platform-style-readiness
+release_r2701_scope=Wait for platform stylesheet before inserting fetched platform cards. Source syntax checked; production candidate rejected missing release marker.
+
+release_r2702=20261211-r2702-platform-release-recovery
+release_r2702_scope=Restore unique production revision for the R2701 platform stylesheet readiness fix. No renderer migration claimed; browser acceptance pending.
