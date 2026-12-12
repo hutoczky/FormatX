@@ -47,28 +47,12 @@ function verifyMagTransferAccounting(report) {
 function readMagTransferAccounting(){
   const root=document.documentElement;
   const core=window.FormatXLivingCore;
-  const canvas=core?.canvas;
-  const gl=canvas?.getContext('webgl2')||canvas?.getContext('webgl');
-  const program=gl?.getParameter(gl.CURRENT_PROGRAM);
-  if(!program||gl.getAttribLocation(program,'aCrystal')!==1||gl.getAttribLocation(program,'aFacet')!==6)return null;
-  const names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
-  const widths=[3,3,3,3,2,3,1];
-  const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+  const geometry=core?.inspectNativeGeometryR2722?.();
+  if(!geometry||!Array.isArray(geometry.streams))return null;
   const number=key=>root.dataset[key]===undefined?null:Number(root.dataset[key]);
-  try{
-    const streams=names.map((name,i)=>{
-      const location=gl.getAttribLocation(program,name);
-      if(location<0)return {name,width:widths[i],location,bufferBytes:null,enabled:false};
-      const buffer=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);
-      const enabled=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_ENABLED);
-      if(!buffer)return {name,width:widths[i],location,bufferBytes:null,enabled};
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      return {name,width:widths[i],location,bufferBytes:gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE),enabled};
-    });
-    return {vertexCount:core.vertexCount,streams,
-      uploadedStreams:number('fxMagUploadStreamsR2642'),skippedStreams:number('fxMagSkippedStreamsR2642'),
-      uploadedBytes:number('fxMagUploadBytesR2642'),skippedBytes:number('fxMagSkippedBytesR2642')};
-  }finally{gl.bindBuffer(gl.ARRAY_BUFFER,previous);}
+  return {vertexCount:geometry.vertexCount,streams:geometry.streams,
+    uploadedStreams:number('fxMagUploadStreamsR2642'),skippedStreams:number('fxMagSkippedStreamsR2642'),
+    uploadedBytes:number('fxMagUploadBytesR2642'),skippedBytes:number('fxMagSkippedBytesR2642')};
 }
 
 // R2651: compare uploaded vertex bits against the independent frozen R2514

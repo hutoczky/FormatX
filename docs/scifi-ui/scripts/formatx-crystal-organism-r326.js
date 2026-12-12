@@ -3756,6 +3756,33 @@
     resize();
     const apiStart=performance.now();
     recordBootPhase('initial-resize',resizeStart,apiStart);
+    // R2722: report the live GPU vertex allocation through the owning VAO.
+    // Diagnostics must not assume that canonical geometry lives in the shared
+    // default VAO. Preserve both bindings so inspection cannot perturb a
+    // following native, archive or borrowed-context frame.
+    function inspectNativeGeometryR2722(){
+      if(disposed||contextLost)return null;
+      const previousBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+      const previousVao=webgl2?gl.getParameter(gl.VERTEX_ARRAY_BINDING):null;
+      try{
+        if(nativeVao)gl.bindVertexArray(nativeVao);
+        return {
+          vertexCount:geometry.count,
+          streams:attributes.map((location,index)=>{
+            const width=geometry.sizes[index];
+            if(location<0)return {location,width,bufferBytes:null,enabled:false};
+            const buffer=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);
+            const enabled=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_ENABLED);
+            if(!buffer)return {location,width,bufferBytes:null,enabled};
+            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+            return {location,width,bufferBytes:gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE),enabled};
+          })
+        };
+      }finally{
+        if(nativeVao)gl.bindVertexArray(previousVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER,previousBuffer);
+      }
+    }
     const publicApi={
       version:VERSION,
       revision:REVISION,
@@ -3801,6 +3828,7 @@
         burstFrames,scenePasses:scenePasses.size,lastScrollTransit:Number.isFinite(lastScrollTransit)?lastScrollTransit:null,
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
+      inspectNativeGeometryR2722,
       sharedWebGL2:webgl2,
       destroy,
       canvas,

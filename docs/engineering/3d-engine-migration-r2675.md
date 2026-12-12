@@ -4,7 +4,7 @@ This is an engineering inventory, not a completion certificate.
 
 | Component | Owner / source | Migration status | Acceptance still required |
 |---|---|---|---|
-| Permanent MAG | formatx-crystal-organism-r326.js | Native WebGL2; canonical permanent owner; R2700 keeps concealed warmup at zero submitted frames until the authored intro crossfade | Physical desktop GPU and UHD cadence |
+| Permanent MAG | formatx-crystal-organism-r326.js | Native WebGL2; canonical permanent owner; R2700 keeps concealed warmup at zero submitted frames until the authored intro crossfade; R2720 owns a private VAO and R2722 exposes non-mutating live GPU allocation evidence through that VAO | Physical desktop GPU and UHD cadence |
 | Cinematic archive | formatx-cinematic-archive-r1987.js | Registered pass in permanent MAG context; R2675 recovery rebind implemented | Actual context-loss/restore test, one pass, same native HTML |
 | Intro | formatx-mag-birth-live-r533.js + formatx-mag-genesis-three-r1280.js | Separate Three.js film engine; R2700 grants it the sole visible-frame lease through DNA/embryo/assembly while the permanent owner may compile/upload without a competing RAF | R2712 private context loss routes to R649; R2718 opt-in borrowed-context ownership prototype; R2719 wires actual desktop browser gate into studio workflow and requires fresh proof pixels; actual shared context migration, real visual parity, full DNA/cell/titanium continuity |
 | Intro fallback | formatx-mag-reference-film-r649.js | Legitimate Canvas2D fallback, not native 3D | Preserve accessibility and unavailable-GPU path |

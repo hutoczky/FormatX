@@ -639,3 +639,6 @@ release_r2720_scope=Dedicated native MAG WebGL2 vertex array, explicit upload an
 
 release_r2721=20261212-r2721-native-vao-regression-fixture
 release_r2721_scope=Repair older extracted upload lifecycle fixture for explicit WebGL2 and VAO ownership; assert deletion on cancellation, preserve WebGL1 and add allocation failure scenarios. 15 lifecycle plus 1024 attribute combinations plus four VAO boundaries pass locally. Runtime unchanged; full CI pending.
+
+release_r2722=20261212-r2722-native-vao-inspection
+release_r2722_scope=Read live canonical vertex allocations through the native MAG owned VAO and restore the previous VAO and array-buffer bindings after inspection. Replace the obsolete default-VAO browser assumption without weakening byte, stream, visual or timing assertions. Shared intro compositor and physical GPU acceptance remain pending.
