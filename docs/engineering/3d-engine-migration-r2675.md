@@ -15,3 +15,5 @@ This is an engineering inventory, not a completion certificate.
 Release gates: real desktop/mobile browser; forward/reverse eight sources; visible and actionable native content; legal checkout and QR; real context loss and restoration; strict CSP; exact deployed revision on both domains; Lighthouse 100/100/100/100; physical native UHD 60 FPS and visual comparison. Do not equate simulation, source equality, or an accepted render request with measured device FPS.
 
 R2674 candidate and local archive browser workflow passed; deployment exact revision convergence failed and live commerce was still on a nonconverged release. R2675 source fixtures pass, actual browser gate pending. Full migration remains open.
+
+R2720: permanent MAG owns a dedicated WebGL2 VAO across upload, draw, disposal and failure paths. This isolates geometry state for future shared-context rendering; the existing archive and intro still retain their current presentation contracts. Physical/browser acceptance pending.

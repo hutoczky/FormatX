@@ -1513,7 +1513,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1738,29 +1738,29 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const a=renderer.indexOf("    const attributeNames=['aSphere'"),b=renderer.indexOf('    const uniforms={};',a);
  const from=renderer.indexOf('    // R2597: desktop transfers'),to=renderer.indexOf('    // R2521: bufferData',from);
  assert.ok(a>=0&&b>a&&from>=0&&to>from);
- const setup=new Function('gl','program','geometry',renderer.slice(a,b)+'return {buffers,attributes};');
- const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout',renderer.slice(from,to)+'geometry.arrays.length=0; gl.complete(); }');
+ const setup=new Function('gl','program','geometry','webgl2',renderer.slice(a,b)+'return {buffers,attributes,nativeVao};');
+ const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout','webgl2','nativeVao',renderer.slice(from,to)+'geometry.arrays.length=0; gl.complete(); }');
  let cases=0;
  for(const mobile of [false,true])for(let mask=0;mask<128;mask++)for(const cancel of [false,true])for(const fail of [false,true]){
    const widths=[3,3,3,3,2,3,1],names=['aSphere','aCrystal','aSphereNormal','aCrystalNormal','aUv','aBary','aFacet'];
    const attrs=widths.map((w,i)=>mask&(1<<i)?-1:i);
    const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
    const expected=geometry.arrays.map(x=>Array.from(x)),alloc=[],copies=[],queue=[],deleted=[],stage={isConnected:true},root={dataset:{}};
-   let complete=0,failed=0,released=0,programDeleted=0,allocation=0;
+   let complete=0,failed=0,released=0,programDeleted=0,allocation=0,vaoDeleted=0;
    const active=attrs.filter(i=>i>=0),failIndex=fail?active[0]:undefined;
-   const gl={getAttribLocation:(p,n)=>attrs[names.indexOf(n)],createBuffer:()=>{const i=active[allocation++];alloc.push(i);return i===failIndex?null:{i};},isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
-   const {buffers,attributes}=setup(gl,{},geometry);
+   const gl={getAttribLocation:(p,n)=>attrs[names.indexOf(n)],createBuffer:()=>{const i=active[allocation++];alloc.push(i);return i===failIndex?null:{i};},isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++,createVertexArray:()=>({owner:'mag'}),deleteVertexArray:()=>vaoDeleted++};
+   const {buffers,attributes,nativeVao}=setup(gl,{},geometry,true);
    assert.deepEqual(attributes,attrs);assert.deepEqual(alloc,active);
-   run(buffers,(buffer,data,index,size)=>{assert.ok(index>=0);assert.equal(buffer.i,index);assert.equal(size,widths[index]);copies.push([index,Array.from(data)]);},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
+   run(buffers,(buffer,data,index,size)=>{assert.ok(index>=0);assert.equal(buffer.i,index);assert.equal(size,widths[index]);copies.push([index,Array.from(data)]);},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn),true,nativeVao);
    let tasks=0;
    while(queue.length){if(cancel)stage.isConnected=false;queue.shift()();tasks++;}
    assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
    if(failIndex!==undefined||cancel){
-     assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,active.filter(i=>i!==failIndex));
+     assert.equal(complete,0);assert.equal(programDeleted,1);assert.equal(vaoDeleted,1);assert.deepEqual(deleted,active.filter(i=>i!==failIndex));
      assert.equal(failed+released,1);
      assert.equal(root.dataset.fxMagUploadBytesR2642,undefined);
    }else{
-     assert.equal(complete,1);assert.equal(programDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,Math.max(1,active.length)+1);
+     assert.equal(complete,1);assert.equal(programDeleted,0);assert.equal(vaoDeleted,0);assert.deepEqual(copies,active.map(i=>[i,expected[i]]));assert.equal(tasks,Math.max(1,active.length)+1);
      assert.equal(root.dataset.fxMagUploadStreamsR2642,String(active.length));
      assert.equal(root.dataset.fxMagSkippedStreamsR2642,String(7-active.length));
      assert.equal(root.dataset.fxMagUploadBytesR2642,String(active.reduce((sum,i)=>sum+expected[i].length*4,0)));
@@ -1769,6 +1769,19 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    cases++;
  }
  console.log('R2641 active linked attributes: PASS '+cases+' combinations of mobile/desktop, inactive streams, allocation failure and cancellation');
+ const ua=renderer.indexOf('    function upload(buffer,data,index,size){'),ub=renderer.indexOf('    gl.useProgram(program);',ua);
+ const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{gl.drawArrays'),db=renderer.indexOf('      /* Draw external',da);
+ assert.ok(ua>=0&&ub>ua&&da>=0&&db>da);
+ for(const own of [false,true])for(const fail of [false,true]){
+   const binds=[],nativeVao=own?{}:null;
+   const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){if(fail)throw Error('draw');}};
+   const f=new Function('gl','nativeVao','geometry',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3});
+   for(const action of [()=>f.upload({},new Float32Array(3),0,3),()=>f.draw()]){
+     let threw=false;try{action();}catch(_){threw=true;}assert.equal(threw,fail);
+   }
+   assert.deepEqual(binds,own?[nativeVao,null,nativeVao,null]:[]);
+ }
+ console.log('R2720 native VAO isolation: PASS 4 scenarios');
  }
 
 

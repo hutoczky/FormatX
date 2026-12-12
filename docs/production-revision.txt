@@ -633,3 +633,6 @@ release_r2718_scope=Explicit experimental borrowed WebGL2 ownership in the real 
 
 release_r2719=20261212-r2719-required-desktop-borrowed-proof
 release_r2719_scope=Wire the existing actual desktop storyboard and borrowed context browser test into mandatory studio CI with retained evidence. Require fresh proof pixels and reject foreign canvas context. Syntax and workflow wiring verified locally; actual browser proof is pending. Production rendering unchanged.
+
+release_r2720=20261212-r2720-native-vao-isolation
+release_r2720_scope=Dedicated native MAG WebGL2 vertex array, explicit upload and draw binding/unbinding and failure/teardown release; preserve WebGL1 fallback. Existing 1024 active-attribute combinations and four VAO boundary scenarios pass in extracted source tests. Cache chain updated. Full browser validation and shared intro compositor pending.

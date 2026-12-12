@@ -2561,15 +2561,20 @@
     // Keep every original CPU stream, but never allocate/upload an inactive
     // attribute or issue an invalid vertexAttribPointer(-1).
     const buffers=attributes.map(index=>index<0?null:gl.createBuffer());
+    // R2720: permanent geometry owns its VAO, never a shared default VAO.
+    const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
     ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(index);
-      gl.vertexAttribPointer(index,size,gl.FLOAT,false,0,0);
+      if(nativeVao)gl.bindVertexArray(nativeVao);
+      try{
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(index);
+        gl.vertexAttribPointer(index,size,gl.FLOAT,false,0,0);
+      }finally{if(nativeVao)gl.bindVertexArray(null);}
     }
     gl.useProgram(program);
     // R2448: uLayer is a constant of the opaque MAG program, not frame state.
@@ -2590,6 +2595,7 @@
       if(uploadFinished)return;
       uploadFinished=true;
       for(const buffer of buffers)if(buffer)gl.deleteBuffer(buffer);
+      if(nativeVao)gl.deleteVertexArray(nativeVao);
       gl.deleteProgram(program);
       geometry.arrays.length=0;
       if(error)failShader(error);
@@ -2599,6 +2605,7 @@
       if(uploadFinished)return;
       if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
       try{
+        if(webgl2&&!nativeVao)throw Error('MAG vertex array allocation failed');
         skipInactiveStreams();
         if(uploadIndex<buffers.length){
           const i=uploadIndex++;
@@ -3139,7 +3146,9 @@
          experiment increased pinholes; the actual speckle source was the
          per-triangle material randomization, now removed above. */
       gl.disable(gl.CULL_FACE);
-      gl.drawArrays(gl.TRIANGLES,0,geometry.count);
+      if(nativeVao)gl.bindVertexArray(nativeVao);
+      try{gl.drawArrays(gl.TRIANGLES,0,geometry.count);}
+      finally{if(nativeVao)gl.bindVertexArray(null);}
       /* Draw external WebGL2 scene passes only after the original MAG. Modules
          must use their own VAO and restore GL state before returning. */
       // Invalidate before invoking shared-context callbacks, including callbacks
@@ -3734,7 +3743,7 @@
       raf=0;scrollTransitPermit=false;
       if(ambientPointerFrame)cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;pendingAmbientPointer=null;
       controller.abort();ro.disconnect();io.disconnect();organObserver.disconnect();
-      if(!contextLost){postPipeline?.dispose();buffers.forEach(buffer=>{if(buffer)gl.deleteBuffer(buffer);});gl.deleteProgram(program);}
+      if(!contextLost){postPipeline?.dispose();if(nativeVao)gl.deleteVertexArray(nativeVao);buffers.forEach(buffer=>{if(buffer)gl.deleteBuffer(buffer);});gl.deleteProgram(program);}
       postPipeline=null;
       scenePasses.clear();
       releaseBootVisuals();
