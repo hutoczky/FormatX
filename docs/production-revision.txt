@@ -615,3 +615,6 @@ release_r2712_scope=Handle actual Three film WebGL context loss by retiring its 
 
 release_r2713=20261212-r2713-intro-frame-recovery
 release_r2713_scope=Catch cinematic render exceptions and transfer failed Three rendering to existing context recovery. If reference draw itself fails, safely finish the intro rather than strand animation. Preserve normal frame path and shaders. Three extracted scenarios and JavaScript syntax passed; full CI and shared context migration pending.
+
+release_r2714=20261212-r2714-intro-frame-commit
+release_r2714_scope=Commit cinematic frame bookkeeping only after successful drawing; invalidate frame state on Three context loss and allow bounded reference owner recovery at the endpoint. Syntax and five extracted success/failure/pending assertions passed. Full browser and shared context acceptance pending.

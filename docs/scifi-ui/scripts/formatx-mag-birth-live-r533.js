@@ -930,6 +930,9 @@
     const previous=filmRenderer;
     filmRenderer=null;
     canvas.dataset.fxGenesisCanvasRetiredR2696='true';
+    finalParticleFrameDrawn=false;
+    lastParticleDraw=0;
+    lastSoftwareFallbackPhase=-1;
     ROOT.dataset.fxMagBirthRendererR1450='three-context-lost-fallback';
     try{previous.destroy?.();}catch(_){}
     startR649Fallback();
@@ -1086,12 +1089,12 @@
       // A successfully drawn frame replaces the cold-start SVG in the SAME
       // animation tick, never exposing a black intermediate viewport.
       releaseFirstFrameDnaR2181('gpu-film-first-frame');
-      return;
+      return true;
     }
-    if(referenceOwnerPending)return;
+    if(referenceOwnerPending)return false;
     if(r>=.23)releaseFirstFrameDnaR2181('dna-chapter-fallback-handoff');
-    if(filmRendererPromise)return;
-    if(!ctx)return;
+    if(filmRendererPromise)return false;
+    if(!ctx)return false;
     const w=innerWidth,h=innerHeight;
     ctx.clearRect(0,0,w,h);
     const gather=clamp((r-.38)/.40,0,1);
@@ -1121,6 +1124,7 @@
       ctx.fill();
     }
     ctx.globalCompositeOperation='source-over';
+    return true;
   }
 
   function safeTeardownOverlay(source) {
@@ -1281,11 +1285,16 @@
     const shouldDraw=phaseDrivenFallback
       ? (lastSoftwareFallbackPhase!==visiblePhase || finalFrameDue)
       : (!lastParticleDraw || (r<1 && now-lastParticleDraw>=particleCadence) || finalFrameDue);
-    if(shouldDraw){
+    // R2714: commit presentation bookkeeping only after successful drawing.
+    if(shouldDraw&&drawParticles(r,now)===true){
       if(r>=1)finalParticleFrameDrawn=true;
       lastParticleDraw=now;
       if(phaseDrivenFallback)lastSoftwareFallbackPhase=visiblePhase;
-      drawParticles(r,now);
+    }
+    if(finished)return;
+    if(r>=1&&!finalParticleFrameDrawn&&referenceOwnerPending&&now-startedAt<DURATION+3000){
+      queueRender(120);
+      return;
     }
 
     if(r<1 || visiblePhase<4){
