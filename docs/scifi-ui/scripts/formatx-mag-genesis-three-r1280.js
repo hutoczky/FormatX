@@ -3148,7 +3148,9 @@
     }
 
     render(r,time){
-      if(this.disposed)return;
+      if(this.disposed)return false;
+      const frameContext=this.renderer.getContext();
+      if(frameContext.isContextLost())return false;
       this.updateStudioCadence(time);
       const t=clamp(r)*10;
       this.updateCamera(t,time);
@@ -3245,6 +3247,7 @@
       if(this.mechLight)this.mechLight.intensity+=flash*.34*eyeWake;
 
       this.renderer.render(this.scene,this.camera);
+      if(frameContext.isContextLost())return false;
       if(this.proofReadback){
         // R2146: real framebuffer evidence for the canonical R1280 Three.js
         // owner. The former visual proof only supported the retired R1360
@@ -3331,6 +3334,7 @@
           document.documentElement.dataset.fxMagBirthFrameR1557='r2146-three-readback-unavailable';
         }
       }
+      return true;
     }
 
     destroy(){

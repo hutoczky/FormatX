@@ -790,8 +790,9 @@
       : runtimeConstrained
         ? (innerWidth<900?.58:.56)
         : (innerWidth<900?.92:.78);
-    let renderAverage=0,lastQualityAdjust=0,panicSamples=0;
+    let renderAverage=0,lastQualityAdjust=0,panicSamples=0,resizePending=false;
     function resize(){
+      resizePending=false;
       sw=innerWidth;sh=innerHeight;
       const baseDpr=proofFrame
         ? (sw<900?2.05:1.45)
@@ -815,8 +816,8 @@
       scale=Math.max(sw/W,sh/H);ox=(sw-W*scale)*.5;oy=(sh-H*scale)*.5;
     }
     function draw(r,time){
-      if(!ctx)resize();
-      if(!ctx)return;
+      if(!ctx||resizePending)resize();
+      if(!ctx||ctx.isContextLost?.())return false;
       ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sw,sh);ctx.translate(ox,oy);ctx.scale(scale,scale);
       let target=null;
       try{const p=getTarget?.();if(p)target={x:(p.x-ox)/scale,y:(p.y-oy)/scale}}catch(_){}
@@ -847,7 +848,7 @@
           qualityScale=Math.min(qualityScale,sw<900?.46:.42);
           if(Math.abs(previous-qualityScale)>.001 || cost>42){
             lastQualityAdjust=time;
-            resize();
+            resizePending=true;
           }
         }
       }else if(cost<9){
@@ -867,7 +868,7 @@
         else if(renderAverage<6.5)qualityScale=Math.min(ceiling,qualityScale+.010);
         if(Math.abs(previous-qualityScale)>.001){
           lastQualityAdjust=time;
-          resize();
+          resizePending=true;
         }
       }
       document.documentElement.dataset.fxMagFallbackTargetFpsR1601='60';
@@ -877,6 +878,7 @@
       document.documentElement.dataset.fxMagFallbackFramePanicR1727=String(panicSamples);
       document.documentElement.dataset.fxMagFallbackRenderMsR1601=renderAverage.toFixed(2);
       document.documentElement.dataset.fxMagFallbackQualityScaleR1601=qualityScale.toFixed(2);
+      return !ctx.isContextLost?.();
     }
     resize();return{
       resize,draw,minimumFrameMs:16.67,targetFps:60,

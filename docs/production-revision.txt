@@ -621,3 +621,6 @@ release_r2714_scope=Commit cinematic frame bookkeeping only after successful dra
 
 release_r2715=20261212-r2715-intro-frame-contract
 release_r2715_scope=Synchronize reference-owner source test with explicit unsuccessful frame return and execute actual draw/commit code across success, failure, pending and absent renderer cases. Preserve R2714 runtime, no weakened gates. Six existing demand scenarios and four new frame scenarios passed locally; full production validation pending.
+
+release_r2716=20261212-r2716-cinematic-frame-result
+release_r2716_scope=Unify explicit cinematic draw result between Three and Canvas2D. Reject disposed or lost contexts, prevent false frame commits, defer Canvas2D adaptive backing-store resize until the next draw to preserve the just-painted frame. Six demand and five frame scenarios, three extracted Three admission checks and syntax passed. Shared WebGL2 context migration and real browser acceptance remain pending.

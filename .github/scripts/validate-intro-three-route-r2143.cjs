@@ -380,7 +380,7 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  const frame=new Function('mode',`
  let referenceOwnerPending=mode==='pending',filmRendererPromise=null,ctx=null;
  let recovered=0,finished=false,released=0,retries=0;
- let filmRenderer=mode==='pending'||mode==='absent'?null:{draw(){if(mode==='failed')throw Error('draw');}};
+ let filmRenderer=mode==='pending'||mode==='absent'?null:{draw(){if(mode==='failed')throw Error('draw');return mode!=='rejected';}};
  const overlay={dataset:{fxRenderer:'three'}},canvas={};
  const recoverLostThreeContext=()=>{recovered++;},finish=()=>{finished=true;};
  const releaseFirstFrameDnaR2181=()=>released++;
@@ -395,12 +395,13 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  for(const [mode,expected] of [
   ['success',[true,10000,4,0,1,0]],
   ['failed',[false,0,-1,1,0,0]],
+  ['rejected',[false,0,-1,1,0,0]],
   ['pending',[false,0,-1,0,0,1]],
   // The semantic DNA chapter releases its prepaint even without a renderer,
   // but must never publish a successful cinematic frame.
   ['absent',[false,0,-1,0,1,0]]
  ])assert.deepEqual(frame(mode),expected,mode);
- console.log('R2715 cinematic frame commit: PASS 4 scenarios');
+ console.log('R2716 cinematic frame commit: PASS 5 scenarios');
  console.log('R2690 demand reference owner: PASS '+cases.length+' scenarios');
 }
 
