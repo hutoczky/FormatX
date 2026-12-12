@@ -17,3 +17,5 @@ Release gates: real desktop/mobile browser; forward/reverse eight sources; visib
 R2674 candidate and local archive browser workflow passed; deployment exact revision convergence failed and live commerce was still on a nonconverged release. R2675 source fixtures pass, actual browser gate pending. Full migration remains open.
 
 R2720: permanent MAG owns a dedicated WebGL2 VAO across upload, draw, disposal and failure paths. This isolates geometry state for future shared-context rendering; the existing archive and intro still retain their current presentation contracts. Physical/browser acceptance pending.
+
+R2724: shared scene callbacks restore native framebuffer, viewport, color/depth masks, test/cull/blend state and native program at the pass boundary, including exceptions. A canonical browser fault injection gate verifies the state after a failed and a successful pass. No intro takeover yet.

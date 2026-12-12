@@ -221,6 +221,34 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   assert.equal(parity.streams,accounting.uploadedStreams);
   assert.equal(parity.bytes,accounting.uploadedBytes);
   console.log('R2651_MAG_GPU_BIT_PARITY '+JSON.stringify({name,...parity}));
+  if(!isMobile){
+    // Use the canonical live WebGL2 context, not an isolated mock.
+    const shared=await page.evaluate(()=>new Promise((resolve,reject)=>{
+      const core=window.FormatXLivingCore;
+      const gl=core.canvas.getContext('webgl2');
+      let failed=0,checked=0,between=false,lease1,lease2;
+      const clean=()=>!gl.isEnabled(gl.SCISSOR_TEST)&&!gl.isEnabled(gl.RASTERIZER_DISCARD)&&
+        gl.isEnabled(gl.DEPTH_TEST)&&Array.from(gl.getParameter(gl.COLOR_WRITEMASK)).every(Boolean)&&
+        gl.getParameter(gl.DEPTH_WRITEMASK)===true&&gl.getParameter(gl.DEPTH_FUNC)===gl.LEQUAL;
+      const contaminate=()=>{
+        gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);
+        gl.enable(gl.RASTERIZER_DISCARD);gl.disable(gl.DEPTH_TEST);
+        gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.NEVER);
+      };
+      const timer=setTimeout(()=>{lease1?.();lease2?.();reject(Error('R2724 scene pass test timed out'));},8000);
+      lease1=core.registerScenePass(()=>{failed++;contaminate();throw Error('R2724 intentional scene pass fault');});
+      lease2=core.registerScenePass(()=>{
+        checked++;between=clean();contaminate();lease2();
+        queueMicrotask(()=>{
+          clearTimeout(timer);
+          resolve({failed,checked,between,after:clean(),contextAlive:!gl.isContextLost()});
+        });
+      });
+      core.requestRender(2);
+    }));
+    assert.deepEqual(shared,{failed:1,checked:1,between:true,after:true,contextAlive:true});
+    console.log('R2724_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
+  }
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
   const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
   await hitLocator.waitFor({ state: 'visible', timeout: 30000 });

@@ -3076,6 +3076,37 @@
       const hz=Math.max(30,Math.min(360,1000/Math.max(2.7,refreshMs)));
       return Math.min(1000/60,Math.max(2.7,refreshMs)*refreshDivisor(hz));
     }
+    // R2724: shared passes may fail after modifying GL state. Restore the
+    // canonical boundary without querying the driver or clearing drawn pixels.
+    function restoreNativeSceneBoundary(postActive){
+      if(disposed||contextLost||gl.isContextLost())return;
+      if(postActive&&postPipeline){
+        postPipeline.begin(width,height);
+      }else{
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.viewport(0,0,width,height);
+      }
+      if(webgl2){
+        gl.bindVertexArray(null);
+        gl.disable(gl.RASTERIZER_DISCARD);
+        gl.drawBuffers([postActive&&postPipeline?gl.COLOR_ATTACHMENT0:gl.BACK]);
+      }
+      gl.disable(gl.SCISSOR_TEST);
+      gl.disable(gl.STENCIL_TEST);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+      gl.disable(gl.SAMPLE_COVERAGE);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.DEPTH_TEST);
+      gl.colorMask(true,true,true,true);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthRange(0,1);
+      gl.clearDepth(1);
+      gl.clearColor(0,0,0,0);
+      gl.useProgram(program);
+    }
     function render(now){
       const begin=performance.now();
       const dt=Math.min(48,Math.max(1,now-last));last=now;
@@ -3154,10 +3185,19 @@
       // Invalidate before invoking shared-context callbacks, including callbacks
       // that throw or unregister themselves. Restore all scalar values next frame.
       if(scenePasses.size)scalarUniforms.invalidate();
+      let sharedStateDirty=false;
       for(const [pass,lease] of scenePasses.entries()){
+        sharedStateDirty=true;
         try{pass({gl,canvas,stage,width,height,aspect,now,siteProgress});}
-        catch(error){scenePasses.remove(pass,lease);console.warn('FormatX scene pass disabled:',error);}
+        catch(error){
+          scenePasses.remove(pass,lease);
+          console.warn('FormatX scene pass disabled:',error);
+          // Keep the following scene pass and the post compositor usable.
+          restoreNativeSceneBoundary(postActive);
+          sharedStateDirty=false;
+        }
       }
+      if(sharedStateDirty)restoreNativeSceneBoundary(postActive);
       if(postActive){
         try{postPipeline.present(width,height);postFrames++;}
         catch(error){postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}

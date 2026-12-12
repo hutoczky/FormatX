@@ -645,3 +645,6 @@ release_r2722_scope=Read live canonical vertex allocations through the native MA
 
 release_r2723=20261212-r2723-vao-bit-readback
 release_r2723_scope=Repair frozen GPU vertex bit parity verifier to read actual buffers through the canonical owned VAO, preserving all exact size/bit assertions and restoring caller bindings. Diagnostic readback only on explicit request; no per-frame readback. 1024 attribute combinations, four VAO boundaries, four inspection scenarios and exact/mismatch comparisons passed locally. Full browser and production CI pending.
+
+release_r2724=20261212-r2724-shared-scene-state-boundary
+release_r2724_scope=Restore canonical native GL state after shared scene passes and immediately on exceptions; preserve drawn pixels and existing post target. Six extracted source scenarios pass. Added live canonical WebGL2 fault injection browser gate. Full CI and shared intro compositor pending.
