@@ -624,3 +624,6 @@ release_r2715_scope=Synchronize reference-owner source test with explicit unsucc
 
 release_r2716=20261212-r2716-cinematic-frame-result
 release_r2716_scope=Unify explicit cinematic draw result between Three and Canvas2D. Reject disposed or lost contexts, prevent false frame commits, defer Canvas2D adaptive backing-store resize until the next draw to preserve the just-painted frame. Six demand and five frame scenarios, three extracted Three admission checks and syntax passed. Shared WebGL2 context migration and real browser acceptance remain pending.
+
+release_r2717=20261212-r2717-intro-cache-parity
+release_r2717_scope=Align Cloudflare canonical Three asset rewrite with R2716, invalidate actual inline and rescue intro runtime URLs, refresh exact matching CSP hash. Byte equality of both canonical assets, parser/rescue equality and all inline script hashes locally verified. Runtime unchanged; full CI pending.
