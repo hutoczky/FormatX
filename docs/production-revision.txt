@@ -630,3 +630,6 @@ release_r2717_scope=Align Cloudflare canonical Three asset rewrite with R2716, i
 
 release_r2718=20261212-r2718-borrowed-genesis-context
 release_r2718_scope=Explicit experimental borrowed WebGL2 ownership in the real Three film, including failure/disposal without losing caller context. Add browser proof of film draw and caller readback after teardown; no production MAG takeover yet. Eight extracted constructor/canvas checks, syntax, cache and CSP pass locally. Browser proof and shared state/viewport integration pending.
+
+release_r2719=20261212-r2719-required-desktop-borrowed-proof
+release_r2719_scope=Wire the existing actual desktop storyboard and borrowed context browser test into mandatory studio CI with retained evidence. Require fresh proof pixels and reject foreign canvas context. Syntax and workflow wiring verified locally; actual browser proof is pending. Production rendering unchanged.

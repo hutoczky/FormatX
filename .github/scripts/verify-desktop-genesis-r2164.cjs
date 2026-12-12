@@ -206,7 +206,11 @@ async function main(){
           try{
             film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(canvas,()=>({x:innerWidth/2,y:innerHeight/2}),gl);
             if(!film)return {available:true,attached:false};
+            const rejected=await window.FormatXMagGenesisThreeR1280.attachBorrowed(document.createElement('canvas'),()=>({}),gl);
+            if(rejected){rejected.destroy();return {available:true,attached:true,foreignCanvasRejected:false};}
             const same=film.engine.renderer.getContext()===gl;
+            // Require fresh GPU evidence from THIS renderer, not stale page metadata.
+            delete document.documentElement.dataset.fxMagBirthThreeLitPixelsR2146;
             const drawn=film.draw(.83,8300)===true;
             const lit=Number(document.documentElement.dataset.fxMagBirthThreeLitPixelsR2146||0);
             film.destroy();film.destroy();film=null;
@@ -215,10 +219,10 @@ async function main(){
             gl.disable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);
             gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
             const pixel=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-            return {available:true,attached:true,same,drawn,lit,alive,pixel:Array.from(pixel)};
+            return {available:true,attached:true,same,drawn,lit,alive,foreignCanvasRejected:true,pixel:Array.from(pixel)};
           }finally{film?.destroy();gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove();}
         });
-        assert.ok(borrowed.available&&borrowed.attached&&borrowed.same&&borrowed.drawn&&borrowed.alive,'R2718 borrowed film ownership '+JSON.stringify(borrowed));
+        assert.ok(borrowed.available&&borrowed.attached&&borrowed.same&&borrowed.drawn&&borrowed.alive&&borrowed.foreignCanvasRejected,'R2718 borrowed film ownership '+JSON.stringify(borrowed));
         assert.ok(borrowed.lit>0,'R2718 borrowed film produced no lit proof pixels');
         assert.deepEqual(borrowed.pixel,[255,0,0,255],'R2718 caller context no longer usable after film disposal');
         console.log('FORMATX_R2718_BORROWED_GENESIS_CONTEXT_PASS',JSON.stringify(borrowed));

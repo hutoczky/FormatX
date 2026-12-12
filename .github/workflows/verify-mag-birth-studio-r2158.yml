@@ -9,6 +9,8 @@ on:
       - 'docs/scifi-ui/styles/formatx-mag-birth-live-r533.css'
       - 'docs/scifi-ui/index.html'
       - '.github/scripts/verify-portrait-genesis-r2145.cjs'
+      - '.github/scripts/verify-desktop-genesis-r2164.cjs'
+      - '.github/scripts/validate-intro-three-route-r2143.cjs'
       - '.github/workflows/verify-mag-birth-studio-r2158.yml'
   workflow_dispatch:
 permissions:
@@ -32,6 +34,7 @@ jobs:
           node --check docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js
           node --check docs/scifi-ui/scripts/formatx-mag-reference-film-r649.js
           node --check .github/scripts/verify-portrait-genesis-r2145.cjs
+          node --check .github/scripts/verify-desktop-genesis-r2164.cjs
           node .github/scripts/validate-intro-three-route-r2143.cjs
       - name: Install Chromium testing runtime
         shell: bash
@@ -63,6 +66,11 @@ jobs:
           FORMATX_PORTRAIT_RENDERER: reference
           FORMATX_PORTRAIT_PROOF_DIR: artifacts/studio-birth-r2158-reference
         run: node .github/scripts/verify-portrait-genesis-r2145.cjs
+      - name: Verify actual desktop Three and borrowed WebGL2 context
+        env:
+          FORMATX_TEST_URL: http://127.0.0.1:4185/scifi-ui/index.html
+          FORMATX_DESKTOP_GENESIS_DIR: artifacts/studio-birth-r2158-desktop
+        run: node .github/scripts/verify-desktop-genesis-r2164.cjs
       - name: Preserve film stills and state evidence
         if: always()
         uses: actions/upload-artifact@v4
