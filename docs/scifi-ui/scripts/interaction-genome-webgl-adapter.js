@@ -10,6 +10,7 @@
   let stage = null;
   let overlay = null;
   let originalCanvas = null;
+  let genomeApi = null;
   let frame = 0;
   let lastRenderedAt = 0;
   let observer = null;
@@ -209,6 +210,7 @@
     renderer = null;
     try { previous?.destroy(); } catch (_) {}
     canvas?.remove();
+    canvas = null;
     if (originalCanvas) {
       originalCanvas.style.opacity = '';
       originalCanvas.style.pointerEvents = '';
@@ -222,6 +224,125 @@
   function pointerPosition(event) {
     const rectangle = canvas.getBoundingClientRect();
     return { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
+  }
+
+  // R2711: the Genome is an explicit on-demand instrument. A closed overlay
+  // must not retain a second productive WebGL context beside the canonical
+  // native MAG owner. Recreate the private renderer only after a real open.
+  function releaseRenderer(reason = 'overlay-closed') {
+    stop();
+    const previous = renderer;
+    renderer = null;
+    try { previous?.destroy(); } catch (_) {}
+    canvas?.remove();
+    canvas = null;
+    if (originalCanvas) {
+      originalCanvas.style.opacity = '';
+      originalCanvas.style.pointerEvents = '';
+    }
+    if (stage) stage.dataset.renderer = 'canvas2d-standby';
+    root.dataset.fxInteractionGenomeRenderer = 'deferred-until-open';
+    root.dataset.fxGenomeWebglAdapter = 'deferred-until-open';
+    root.dataset.fxGenomeReleaseReason = reason;
+    document.dispatchEvent(new CustomEvent('formatx:genome-render-owner'));
+  }
+
+  function mountRenderer() {
+    if (renderer || destroyed || suspended || overlay?.dataset.open !== 'true') return Boolean(renderer);
+    if (!stage || !genomeApi || !window.FormatXGenomeRenderer3D) return false;
+
+    const nextCanvas = document.createElement('canvas');
+    nextCanvas.className = 'fx-genome-webgl-canvas';
+    nextCanvas.tabIndex = 0;
+    nextCanvas.setAttribute('aria-label', originalCanvas.getAttribute('aria-label') || 'FormatX Interaction Genome cinematic 3D');
+    Object.assign(nextCanvas.style, {
+      position: 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      zIndex: '1',
+      touchAction: 'none'
+    });
+    nextCanvas.dataset.fxRenderedFrame = '0';
+    nextCanvas.dataset.fxRenderedNodes = '0';
+    nextCanvas.dataset.fxSkippedFrames = '0';
+    nextCanvas.dataset.fxGesture = 'idle';
+    stage.insertBefore(nextCanvas, originalCanvas);
+    canvas = nextCanvas;
+
+    const nextRenderer = window.FormatXGenomeRenderer3D.create(nextCanvas, {
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onSelect(index) {
+        genomeApi.close();
+        Promise.resolve(genomeApi.restore(index)).catch(() => {});
+      }
+    });
+    if (!nextRenderer) {
+      activateFallback();
+      return false;
+    }
+    renderer = nextRenderer;
+    originalCanvas.style.opacity = '0';
+    originalCanvas.style.pointerEvents = 'none';
+    nextCanvas.addEventListener('webglcontextlost', () => {
+      if (canvas === nextCanvas && renderer === nextRenderer) activateFallback();
+    }, { once: true });
+
+    const current = status();
+    targetFrameInterval = 1000 / effectiveTargetFps(current);
+    stage.dataset.renderer = 'webgl2-cinematic-pbr';
+    stage.dataset.quality = current.quality;
+    root.dataset.fxInteractionGenomeRenderer = 'webgl2-cinematic-pbr';
+    root.dataset.fxGenomeWebglAdapter = 'ready-v3';
+    root.dataset.fxGenomeResourcePolicy = fourKResourceMode ? 'cinematic-adaptive-v3-4k-eco' : 'cinematic-adaptive-v3';
+    delete root.dataset.fxGenomeReleaseReason;
+    publishTelemetry();
+    addHud();
+
+    nextCanvas.addEventListener('pointerdown', event => {
+      pointerStartX = event.clientX;
+      pointerStartY = event.clientY;
+      pointerTravel = 0;
+      suppressNextClick = false;
+      nextCanvas.dataset.fxGesture = 'pointer';
+    }, { passive: true });
+    nextCanvas.addEventListener('pointermove', event => {
+      const point = pointerPosition(event);
+      renderer?.pointerMove(point.x, point.y, event);
+      if (event.buttons) {
+        pointerTravel = Math.max(pointerTravel, Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY));
+        if (pointerTravel > 6) {
+          suppressNextClick = true;
+          nextCanvas.dataset.fxGesture = 'drag';
+        }
+      }
+    }, { passive: true });
+    nextCanvas.addEventListener('pointerup', () => {
+      nextCanvas.dataset.fxGesture = suppressNextClick ? 'drag-complete' : 'click-ready';
+    }, { passive: true });
+    nextCanvas.addEventListener('pointercancel', () => {
+      suppressNextClick = true;
+      nextCanvas.dataset.fxGesture = 'cancelled';
+    }, { passive: true });
+    nextCanvas.addEventListener('pointerleave', () => renderer?.pointerLeave(), { passive: true });
+    nextCanvas.addEventListener('click', event => {
+      if (suppressNextClick || pointerTravel > 6) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        suppressNextClick = false;
+        pointerTravel = 0;
+        nextCanvas.dataset.fxGesture = 'drag-suppressed-click';
+        return;
+      }
+      nextCanvas.dataset.fxGesture = 'node-click';
+      renderer?.click();
+    });
+
+    document.dispatchEvent(new CustomEvent('formatx:genome-render-owner'));
+    document.dispatchEvent(new CustomEvent('formatx:interaction-genome-3d-ready', {
+      detail: window.FormatXGenome3DAdapter?.getStatus?.() || status()
+    }));
+    return true;
   }
 
   // R2686: BFCache is a suspension, not a terminal GPU teardown.
@@ -251,7 +372,7 @@
     try {
       loadStyle('./styles/formatx-4k-polish.css?v=20260728-4k-polish-2', 'data-fx-4k-polish-style');
       loadStyle('./styles/interaction-genome-webgl.css?v=20260728-genome-cinematic-v3-r2687-compact-desktop', 'data-fx-genome-webgl-style');
-      await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3-r2703-target-lifecycle', 'data-fx-genome-renderer-script');
+      await loadScript('./scripts/interaction-genome-webgl.js?v=20260728-genome-cinematic-v3-r2703-target-lifecycle-r2711-context-release', 'data-fx-genome-renderer-script');
       if (destroyed) return;
       const { api, genomeOverlay, original } = await waitForGenome();
       if (destroyed) return;
@@ -260,102 +381,23 @@
       stage = original.closest('.fx-genome-stage');
       if (!stage || !window.FormatXGenomeRenderer3D) throw new Error('WebGL Genome stage unavailable');
 
-      canvas = document.createElement('canvas');
-      canvas.className = 'fx-genome-webgl-canvas';
-      canvas.tabIndex = 0;
-      canvas.setAttribute('aria-label', original.getAttribute('aria-label') || 'FormatX Interaction Genome cinematic 3D');
-      Object.assign(canvas.style, {
-        position: 'absolute',
-        inset: '0',
-        width: '100%',
-        height: '100%',
-        zIndex: '1',
-        touchAction: 'none'
-      });
-      canvas.dataset.fxRenderedFrame = '0';
-      canvas.dataset.fxRenderedNodes = '0';
-      canvas.dataset.fxSkippedFrames = '0';
-      canvas.dataset.fxGesture = 'idle';
-      stage.insertBefore(canvas, original);
-      original.style.opacity = '0';
-      original.style.pointerEvents = 'none';
-
-      renderer = window.FormatXGenomeRenderer3D.create(canvas, {
-        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-        onSelect(index) {
-          api.close();
-          Promise.resolve(api.restore(index)).catch(() => {});
-        }
-      });
-
-      if (!renderer) {
-        activateFallback();
-        return;
-      }
-      canvas.addEventListener('webglcontextlost', activateFallback, { once: true });
-
-      const current = status();
-      targetFrameInterval = 1000 / effectiveTargetFps(current);
-      stage.dataset.renderer = 'webgl2-cinematic-pbr';
-      stage.dataset.quality = current.quality;
-      root.dataset.fxInteractionGenomeRenderer = 'webgl2-cinematic-pbr';
-      root.dataset.fxGenomeWebglAdapter = 'ready-v3';
-      document.dispatchEvent(new CustomEvent('formatx:genome-render-owner'));
-      root.dataset.fxGenomeResourcePolicy = fourKResourceMode ? 'cinematic-adaptive-v3-4k-eco' : 'cinematic-adaptive-v3';
-      publishTelemetry();
-      addHud();
-
-      canvas.addEventListener('pointerdown', event => {
-        pointerStartX = event.clientX;
-        pointerStartY = event.clientY;
-        pointerTravel = 0;
-        suppressNextClick = false;
-        canvas.dataset.fxGesture = 'pointer';
-      }, { passive: true });
-
-      canvas.addEventListener('pointermove', event => {
-        const point = pointerPosition(event);
-        renderer.pointerMove(point.x, point.y, event);
-        if (event.buttons) {
-          pointerTravel = Math.max(pointerTravel, Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY));
-          if (pointerTravel > 6) {
-            suppressNextClick = true;
-            canvas.dataset.fxGesture = 'drag';
-          }
-        }
-      }, { passive: true });
-
-      canvas.addEventListener('pointerup', () => {
-        canvas.dataset.fxGesture = suppressNextClick ? 'drag-complete' : 'click-ready';
-      }, { passive: true });
-
-      canvas.addEventListener('pointercancel', () => {
-        suppressNextClick = true;
-        canvas.dataset.fxGesture = 'cancelled';
-      }, { passive: true });
-
-      canvas.addEventListener('pointerleave', () => renderer.pointerLeave(), { passive: true });
-      canvas.addEventListener('click', event => {
-        if (suppressNextClick || pointerTravel > 6) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          suppressNextClick = false;
-          pointerTravel = 0;
-          canvas.dataset.fxGesture = 'drag-suppressed-click';
-          return;
-        }
-        canvas.dataset.fxGesture = 'node-click';
-        renderer.click();
-      });
+      genomeApi = api;
+      root.dataset.fxGenomeWebglAdapter = 'deferred-until-open';
+      root.dataset.fxInteractionGenomeRenderer = 'deferred-until-open';
+      stage.dataset.renderer = 'canvas2d-standby';
 
       observer = new MutationObserver(() => {
         if (overlay.dataset.open === 'true') {
-          resize();
-          start();
+          try {
+            if (!mountRenderer()) throw new Error('WebGL Genome renderer was not admitted');
+            resize();
+            start();
+          } catch (error) {
+            console.warn('FormatX Interaction Genome renderer admission fallback:', error);
+            activateFallback();
+          }
         } else {
-          stop();
-          renderer?.releaseTargets();
-          publishTelemetry();
+          releaseRenderer();
         }
       });
       observer.observe(overlay, { attributes: true, attributeFilter: ['data-open'] });
@@ -370,21 +412,14 @@
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) stop();
         else if (overlay.dataset.open === 'true') {
+          if (!renderer) mountRenderer();
           resize();
           start();
         }
       });
 
-      if (overlay.dataset.open === 'true') {
-        resize();
-        start();
-      } else {
-        renderer.releaseTargets();
-        publishTelemetry();
-      }
-
       window.FormatXGenome3DAdapter = Object.freeze({
-        version: 'cinematic-adaptive-v3-gesture-safe-4k-eco',
+        version: 'cinematic-adaptive-v3-gesture-safe-4k-eco-release-on-close',
         getStatus: () => {
           const currentStatus = status();
           return currentStatus ? {
@@ -394,12 +429,14 @@
             fourKResourceMode
           } : null;
         },
-        renderOnce: () => renderOnce(performance.now())
+        renderOnce: () => overlay?.dataset.open === 'true' && mountRenderer() && renderOnce(performance.now())
       });
 
-      document.dispatchEvent(new CustomEvent('formatx:interaction-genome-3d-ready', {
-        detail: window.FormatXGenome3DAdapter.getStatus()
-      }));
+      if (overlay.dataset.open === 'true') {
+        if (!mountRenderer()) throw new Error('WebGL Genome renderer was not admitted');
+        resize();
+        start();
+      }
     } catch (error) {
       if (destroyed) return;
       console.warn('FormatX Interaction Genome cinematic adapter fallback:', error);

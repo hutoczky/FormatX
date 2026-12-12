@@ -788,6 +788,7 @@
       hover: -1,
       reduced: Boolean(options.reducedMotion),
       lost: false,
+      disposed: false,
       frames: 0,
       resizeCount: 0,
       nodeCount: 0,
@@ -1191,6 +1192,7 @@
     });
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault();
+      if (runtime.disposed) return;
       runtime.lost = true;
       document.documentElement.dataset.fxInteractionGenomeRenderer = 'context-lost';
     });
@@ -1218,6 +1220,8 @@
         runtime.dragMoved = false;
       },
       destroy() {
+        if (runtime.disposed) return;
+        runtime.disposed = true;
         destroyTarget(gl, runtime.sceneTarget);
         destroyTarget(gl, runtime.bloomA);
         destroyTarget(gl, runtime.bloomB);
@@ -1226,6 +1230,7 @@
         [sphereVertexBuffer, sphereIndexBuffer, nodeInstanceBuffer, tubeVertexBuffer, tubeIndexBuffer, tubeInstanceBuffer, particleBuffer]
           .forEach(buffer => gl.deleteBuffer(buffer));
         [sphereVao, tubeVao, particleVao, fullscreenVao].forEach(vao => gl.deleteVertexArray(vao));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
       },
       getStatus() {
         const attributes = gl.getContextAttributes();

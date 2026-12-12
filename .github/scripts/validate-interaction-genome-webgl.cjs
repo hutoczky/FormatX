@@ -27,6 +27,23 @@ function assert(value, message) {
  console.log('R2686 Genome BFCache lifecycle: PASS '+cases.length+' cases');
 }
 
+/* R2711: a closed standalone instrument owns no productive canvas or GPU
+ * renderer. This executes the actual release path; the browser cases below
+ * additionally prove fresh context construction on every reopen. */
+{
+ const source=require('node:fs').readFileSync('docs/scifi-ui/scripts/interaction-genome-webgl-adapter.js','utf8');
+ const a=source.indexOf('  function releaseRenderer('),b=source.indexOf('  function mountRenderer(',a);
+ assert(a>=0&&b>a,'R2711 release source');
+ const run=new Function("let stops=0,destroys=0,removes=0,events=0;const stop=()=>stops++;let renderer={destroy(){destroys++}},canvas={remove(){removes++}},originalCanvas={style:{opacity:'0',pointerEvents:'none'}},stage={dataset:{renderer:'webgl2-cinematic-pbr'}},root={dataset:{fxInteractionGenomeRenderer:'webgl2-cinematic-pbr',fxGenomeWebglAdapter:'ready-v3'}},document={dispatchEvent(){events++}};class CustomEvent{};"+source.slice(a,b)+"releaseRenderer();releaseRenderer();return {stops,destroys,removes,events,renderer,canvas,originalCanvas,stage:stage.dataset.renderer,owner:root.dataset.fxInteractionGenomeRenderer,adapter:root.dataset.fxGenomeWebglAdapter,reason:root.dataset.fxGenomeReleaseReason};");
+ const state=run();
+ assert(state.stops===2&&state.destroys===1&&state.removes===1&&state.events===2,'R2711 idempotent release calls: '+JSON.stringify(state));
+ assert(state.renderer===null&&state.canvas===null&&state.originalCanvas.style.opacity===''&&state.originalCanvas.style.pointerEvents==='','R2711 retained render surface: '+JSON.stringify(state));
+ assert(state.stage==='canvas2d-standby'&&state.owner==='deferred-until-open'&&state.adapter==='deferred-until-open'&&state.reason==='overlay-closed','R2711 release ownership: '+JSON.stringify(state));
+ const rendererSource=require('node:fs').readFileSync('docs/scifi-ui/scripts/interaction-genome-webgl.js','utf8');
+ assert(rendererSource.includes("gl.getExtension('WEBGL_lose_context')?.loseContext();"),'R2711 private context release missing');
+ console.log('R2711 Genome close release: PASS actual path, idempotent renderer disposal and Canvas2D standby');
+}
+
 
 /* R2687: verify the compact-desktop CSS contract and cache path, without
  * relaxing any of the existing actual canvas/geometry/quality gates. */
@@ -180,12 +197,45 @@ async function verifyFrameCeiling(page, targetFps, name) {
 }
 
 async function verifyStopsWhenClosed(page, name) {
+  const beforeIdentity = await page.evaluate(() => {
+    const canvas = document.querySelector('.fx-genome-webgl-canvas');
+    window.__fxGenomeReleasedContext = canvas?.getContext('webgl2') || null;
+    return Number(canvas?.dataset.fxRenderedFrame || 0);
+  });
   await page.evaluate(() => window.FormatXInteractionGenome.close());
-  const canvas = page.locator('.fx-genome-webgl-canvas');
-  const before = Number(await canvas.getAttribute('data-fx-rendered-frame'));
+  await page.waitForFunction(() => (
+    !document.querySelector('.fx-genome-webgl-canvas')
+    && document.documentElement.dataset.fxInteractionGenomeRenderer === 'deferred-until-open'
+    && document.documentElement.dataset.fxGenomeWebglAdapter === 'deferred-until-open'
+  ), null, { timeout: 30000 });
   await page.waitForTimeout(500);
-  const after = Number(await canvas.getAttribute('data-fx-rendered-frame'));
-  assert(after - before <= 1, name + ' renderer continued while closed: ' + JSON.stringify({ before, after }));
+  const released = await page.evaluate(previous => ({
+    previous,
+    canvasCount: document.querySelectorAll('.fx-genome-webgl-canvas').length,
+    originalOpacity: getComputedStyle(document.getElementById('fx-genome-canvas')).opacity,
+    stageRenderer: document.querySelector('.fx-genome-stage')?.dataset.renderer || '',
+    releaseReason: document.documentElement.dataset.fxGenomeReleaseReason || ''
+  }), beforeIdentity);
+  assert(released.canvasCount === 0 && released.originalOpacity === '1', name + ' closed renderer resources remained: ' + JSON.stringify(released));
+  assert(released.stageRenderer === 'canvas2d-standby' && released.releaseReason === 'overlay-closed', name + ' closed owner markers: ' + JSON.stringify(released));
+
+  await page.evaluate(() => window.FormatXInteractionGenome.open());
+  await page.waitForFunction(() => (
+    document.documentElement.dataset.fxGenomeWebglAdapter === 'ready-v3'
+    && document.querySelectorAll('.fx-genome-webgl-canvas').length === 1
+    && Number(document.querySelector('.fx-genome-webgl-canvas')?.dataset.fxRenderedFrame || 0) >= 2
+  ), null, { timeout: 45000 });
+  const reopened = await page.evaluate(() => {
+    const context = document.querySelector('.fx-genome-webgl-canvas')?.getContext('webgl2') || null;
+    return {
+      freshContext: Boolean(context),
+      changedContext: Boolean(context && context !== window.__fxGenomeReleasedContext),
+      canvasCount: document.querySelectorAll('.fx-genome-webgl-canvas').length,
+      renderer: document.documentElement.dataset.fxInteractionGenomeRenderer
+    };
+  });
+  assert(reopened.freshContext && reopened.changedContext, name + ' renderer context was not recreated: ' + JSON.stringify(reopened));
+  assert(reopened.canvasCount === 1 && reopened.renderer === 'webgl2-cinematic-pbr', name + ' reopened renderer ownership: ' + JSON.stringify(reopened));
 }
 
 async function verify(browser, contextOptions, name, minimumCanvas, expectations = {}) {

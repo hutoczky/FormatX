@@ -256,7 +256,7 @@ const R502_ASSET_REWRITES = new Map([
   }],
   ['/scifi-ui/scripts/living-architecture.js', {
     marker: 'living-to-igloo-r1724-sitewide-habitat',
-    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261204-r2536-settled-loop-landing-igloo-r2672-exclusive-mag-r2686-genome-lifecycle-r2687-compact-desktop']],
+    rewrites: [[/igloo-parity\.js\?v=[^"']+/g, 'igloo-parity.js?v=20261204-r2536-settled-loop-landing-igloo-r2672-exclusive-mag-r2686-genome-lifecycle-r2687-compact-desktop-r2711-genome-context-release']],
   }],
   ['/scifi-ui/scripts/igloo-parity.js', {
     marker: 'igloo-to-site-stability-and-mobile-surface-r1724-living-habitat',
