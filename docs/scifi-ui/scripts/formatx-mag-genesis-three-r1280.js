@@ -94,7 +94,7 @@
   }
 
   class FormatXGenesisThree {
-    constructor(THREE,canvas,getTarget){
+    constructor(THREE,canvas,getTarget,borrowedContext=null){
       this.THREE=THREE;
       this.canvas=canvas;
       this.getTarget=getTarget;
@@ -113,6 +113,7 @@
       this.mobileRender=matchMedia('(max-width:900px),(max-aspect-ratio:27/25)').matches;
       this.renderer=new THREE.WebGLRenderer({
         canvas,
+        ...(borrowedContext?{context:borrowedContext}:{}),
         alpha:false,
         // R2472: bounded mobile MSAA eligibility; low-memory devices retain the fast path.
         antialias:!this.mobileRender || (Number(navigator.hardwareConcurrency||0)>=8 && Number(navigator.deviceMemory||0)>=8 && innerWidth*innerHeight<=650000),
@@ -170,7 +171,7 @@
       this.resize();
       }catch(error){
         try{this.destroy();}catch(cleanupError){console.warn('FormatX genesis construction rollback:',cleanupError);}
-        try{this.renderer?.forceContextLoss?.();}catch(_){}
+        if(!borrowedContext)try{this.renderer?.forceContextLoss?.();}catch(_){}
         throw error;
       }
     }
@@ -3365,12 +3366,14 @@
   }
 
   let loader=null;
-  async function attach(canvas,getTarget,signal){
+  async function attach(canvas,getTarget,signal,borrowedContext=null){
     if(!(canvas instanceof HTMLCanvasElement)||signal?.aborted)return null;
+    // R2718: explicit experimental borrowed context; caller owns its lifetime.
+    if(borrowedContext&&(borrowedContext.canvas!==canvas||typeof borrowedContext.isContextLost!=='function'||borrowedContext.isContextLost()))return null;
     let constructing=false;
     try{
       const visualProof=new URLSearchParams(location.search).get('visualintro')==='1';
-      if(!visualProof && isSoftwareWebGL()){
+      if(!borrowedContext && !visualProof && isSoftwareWebGL()){
         document.documentElement.dataset.fxMagBirthR1280='software-webgl-r649-fallback';
         return null;
       }
@@ -3383,22 +3386,22 @@
       // A late module import must not allocate a renderer for a removed intro.
       if(!canvas.isConnected)return null;
       constructing=true;
-      const engine=new FormatXGenesisThree(THREE,canvas,getTarget);
+      const engine=new FormatXGenesisThree(THREE,canvas,getTarget,borrowedContext);
       return {
         resize:()=>engine.resize(),
         draw:(r,time)=>engine.render(r,time),
         destroy:()=>{
           if(engine.disposed)return;
-          // This film owns a private canvas, never the permanent MAG context.
+          // The borrowed context belongs to its caller, including on failure.
           try{engine.destroy();}
-          finally{try{engine.renderer?.forceContextLoss?.();}catch(_){}}
+          finally{if(!borrowedContext)try{engine.renderer?.forceContextLoss?.();}catch(_){}}
         },
         engine,
         revision:'r1240-organic-gyri-lock'
       };
     }catch(error){
       // A WebGL-owned canvas cannot subsequently provide a 2D context.
-      if(constructing)canvas.dataset.fxGenesisCanvasRetiredR2696='true';
+      if(constructing&&!borrowedContext)canvas.dataset.fxGenesisCanvasRetiredR2696='true';
       if(signal?.aborted)return null;
       console.error('FormatX R1280 genesis renderer failed:',error);
       document.documentElement.dataset.fxMagBirthR1280='fallback-r649';
@@ -3421,6 +3424,8 @@
 
   window.FormatXMagGenesisThreeR1280={
     attach,
+    // Proof-only admission; no production MAG takeover until state/viewport parity.
+    attachBorrowed:(canvas,getTarget,context,signal)=>context?attach(canvas,getTarget,signal,context):Promise.resolve(null),
     revision:'r1941-signature-four-point-bioglass-central-optic-studio'
   };
   /* R1940 — the user-selected reference visual is the R1280 armored living

@@ -627,3 +627,6 @@ release_r2716_scope=Unify explicit cinematic draw result between Three and Canva
 
 release_r2717=20261212-r2717-intro-cache-parity
 release_r2717_scope=Align Cloudflare canonical Three asset rewrite with R2716, invalidate actual inline and rescue intro runtime URLs, refresh exact matching CSP hash. Byte equality of both canonical assets, parser/rescue equality and all inline script hashes locally verified. Runtime unchanged; full CI pending.
+
+release_r2718=20261212-r2718-borrowed-genesis-context
+release_r2718_scope=Explicit experimental borrowed WebGL2 ownership in the real Three film, including failure/disposal without losing caller context. Add browser proof of film draw and caller readback after teardown; no production MAG takeover yet. Eight extracted constructor/canvas checks, syntax, cache and CSP pass locally. Browser proof and shared state/viewport integration pending.

@@ -196,6 +196,33 @@ async function main(){
         assert.ok(state.transferOpacity<.001,'DNA tubes must disappear before MAG optical ignition');
       }
       outputs.push({name,seconds,...state});
+      if(name==='mag'){
+        const borrowed=await page.evaluate(async()=>{
+          const canvas=document.createElement('canvas');
+          canvas.style.display='none';document.body.appendChild(canvas);
+          const gl=canvas.getContext('webgl2',{alpha:false,depth:true});
+          if(!gl){canvas.remove();return {available:false};}
+          let film=null;
+          try{
+            film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(canvas,()=>({x:innerWidth/2,y:innerHeight/2}),gl);
+            if(!film)return {available:true,attached:false};
+            const same=film.engine.renderer.getContext()===gl;
+            const drawn=film.draw(.83,8300)===true;
+            const lit=Number(document.documentElement.dataset.fxMagBirthThreeLitPixelsR2146||0);
+            film.destroy();film.destroy();film=null;
+            const alive=!gl.isContextLost();
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+            gl.disable(gl.SCISSOR_TEST);gl.colorMask(true,true,true,true);
+            gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+            const pixel=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+            return {available:true,attached:true,same,drawn,lit,alive,pixel:Array.from(pixel)};
+          }finally{film?.destroy();gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.remove();}
+        });
+        assert.ok(borrowed.available&&borrowed.attached&&borrowed.same&&borrowed.drawn&&borrowed.alive,'R2718 borrowed film ownership '+JSON.stringify(borrowed));
+        assert.ok(borrowed.lit>0,'R2718 borrowed film produced no lit proof pixels');
+        assert.deepEqual(borrowed.pixel,[255,0,0,255],'R2718 caller context no longer usable after film disposal');
+        console.log('FORMATX_R2718_BORROWED_GENESIS_CONTEXT_PASS',JSON.stringify(borrowed));
+      }
       await page.close();
     }
     fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(outputs,null,2)+'\n');
