@@ -300,24 +300,28 @@ console.log('R2520 frozen R2514 reference parity: PASS '+profiles.length+' profi
 const from=renderer.indexOf('    // R2597: desktop transfers'),to=renderer.indexOf('    // R2521: bufferData',from);
 assert.ok(from>=0&&to>from);
 const code=renderer.slice(from,to);
-const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout',code+'geometry.arrays.length=0; gl.complete(); }');
-function fixture(mobile,failAt=-1,cancelAt=-1){
+const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout','webgl2','nativeVao',code+'geometry.arrays.length=0; gl.complete(); }');
+function fixture(mobile,failAt=-1,cancelAt=-1,webgl2=true,allocationFailure=false){
  const widths=[3,3,3,3,2,3,1],attributes=[0,1,2,3,4,5,6];
  const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
  const expected=geometry.arrays.map(x=>Array.from(x)),buffers=attributes.map(i=>({i})),copies=[],queue=[],deleted=[],stage={isConnected:true},root={dataset:{}};
- let complete=0,failed=0,released=0,programDeleted=0;
- const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++};
- run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn));
+ let complete=0,failed=0,released=0,programDeleted=0,vaoDeleted=0;
+ const nativeVao=webgl2&&!allocationFailure?{owner:'mag'}:null;
+ const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++,deleteVertexArray:v=>{assert.equal(v,nativeVao);vaoDeleted++;}};
+ run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn),webgl2,nativeVao);
  let tasks=0;
  assert.equal(copies.length,0);assert.equal(queue.length,1);
  while(queue.length){for(let i=0;i<copies.length;i++)assert.equal(geometry.arrays[i],null);for(let i=copies.length;i<7;i++)assert.ok(geometry.arrays[i] instanceof Float32Array);if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
- if(failAt>=0||cancelAt>=0){assert.equal(complete,0);assert.equal(programDeleted,1);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0?1:0);assert.equal(released,cancelAt>=0?1:0);}
- else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(tasks,8);}
+ if(failAt>=0||cancelAt>=0||allocationFailure){assert.equal(complete,0);assert.equal(programDeleted,1);assert.equal(vaoDeleted,nativeVao?1:0);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0||allocationFailure?1:0);assert.equal(released,cancelAt>=0?1:0);}
+ else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(vaoDeleted,0);assert.equal(tasks,8);}
 }
 fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
 fixture(false,-1,7);fixture(true,-1,7);
 fixture(false,-1,0);fixture(true,-1,0);
+// R2721: verify both compatibility paths and failed VAO allocation.
+fixture(false,-1,-1,false);fixture(true,4,-1,false);fixture(false,-1,3,false);
+fixture(false,-1,-1,true,true);fixture(true,-1,-1,true,true);
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
 console.log('R2679 exact seven streams, isolated first transfer and commit tasks, immediate CPU release, desktop/mobile rollback including pre-upload and final handoff: PASS');
 }

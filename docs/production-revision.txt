@@ -636,3 +636,6 @@ release_r2719_scope=Wire the existing actual desktop storyboard and borrowed con
 
 release_r2720=20261212-r2720-native-vao-isolation
 release_r2720_scope=Dedicated native MAG WebGL2 vertex array, explicit upload and draw binding/unbinding and failure/teardown release; preserve WebGL1 fallback. Existing 1024 active-attribute combinations and four VAO boundary scenarios pass in extracted source tests. Cache chain updated. Full browser validation and shared intro compositor pending.
+
+release_r2721=20261212-r2721-native-vao-regression-fixture
+release_r2721_scope=Repair older extracted upload lifecycle fixture for explicit WebGL2 and VAO ownership; assert deletion on cancellation, preserve WebGL1 and add allocation failure scenarios. 15 lifecycle plus 1024 attribute combinations plus four VAO boundaries pass locally. Runtime unchanged; full CI pending.
