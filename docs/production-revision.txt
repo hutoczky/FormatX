@@ -612,3 +612,6 @@ release_r2711_scope=Admit the standalone Genome WebGL2 renderer only while its o
 
 release_r2712=20261212-r2712-intro-context-recovery
 release_r2712_scope=Handle actual Three film WebGL context loss by retiring its private canvas, releasing its resources and invoking the existing R649 fallback without resetting the cinematic clock. Preserve normal Three rendering and native MAG handoff. Extracted foreign-canvas and idempotent loss tests passed; actual browser context loss and unified context migration remain pending.
+
+release_r2713=20261212-r2713-intro-frame-recovery
+release_r2713_scope=Catch cinematic render exceptions and transfer failed Three rendering to existing context recovery. If reference draw itself fails, safely finish the intro rather than strand animation. Preserve normal frame path and shaders. Three extracted scenarios and JavaScript syntax passed; full CI and shared context migration pending.

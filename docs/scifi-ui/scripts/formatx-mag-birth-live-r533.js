@@ -1068,7 +1068,21 @@
 
   function drawParticles(r,time) {
     if(filmRenderer){
-      filmRenderer.draw?.(r,time);
+      try{
+        filmRenderer.draw?.(r,time);
+      }catch(error){
+        // R2713: a synchronous Three draw failure has the same ownership
+        // consequences as a lost context. Never strand the intro RAF.
+        if(overlay.dataset.fxRenderer==='three'){
+          console.warn('FormatX cinematic frame recovery:',error);
+          recoverLostThreeContext({currentTarget:canvas});
+          return;
+        }
+        // A broken reference renderer must not recursively restart itself.
+        console.warn('FormatX reference film frame failed:',error);
+        finish('reference-frame-failure');
+        return;
+      }
       // A successfully drawn frame replaces the cold-start SVG in the SAME
       // animation tick, never exposing a black intermediate viewport.
       releaseFirstFrameDnaR2181('gpu-film-first-frame');
