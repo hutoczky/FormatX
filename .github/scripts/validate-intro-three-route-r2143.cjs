@@ -370,7 +370,37 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  for(const [mode,expected] of cases)assert.deepEqual(simulate(mode),expected,mode);
  assert.ok(!html.includes('formatx-mag-reference-film-r649.js?v='));
  assert.ok(source.includes('if(filmRendererFallbackStarted||referenceOwnerPending||filmRendererPromise)return;'));
- assert.ok(source.includes('if(referenceOwnerPending)return;'));
+ assert.ok(source.includes('if(referenceOwnerPending)return false;'));
+ // R2715: execute actual frame drawing and bookkeeping.
+ const drawStart=source.indexOf('  function drawParticles(');
+ const drawEnd=source.indexOf('  function safeTeardownOverlay(',drawStart);
+ const commitStart=source.indexOf('    // R2714: commit presentation');
+ const commitEnd=source.indexOf('    if(r<1 || visiblePhase<4)',commitStart);
+ assert.ok(drawStart>=0&&drawEnd>drawStart&&commitStart>=0&&commitEnd>commitStart);
+ const frame=new Function('mode',`
+ let referenceOwnerPending=mode==='pending',filmRendererPromise=null,ctx=null;
+ let recovered=0,finished=false,released=0,retries=0;
+ let filmRenderer=mode==='pending'||mode==='absent'?null:{draw(){if(mode==='failed')throw Error('draw');}};
+ const overlay={dataset:{fxRenderer:'three'}},canvas={};
+ const recoverLostThreeContext=()=>{recovered++;},finish=()=>{finished=true;};
+ const releaseFirstFrameDnaR2181=()=>released++;
+ const console={warn(){}},queueRender=()=>retries++;
+ let shouldDraw=true,r=1,now=10000,startedAt=1,DURATION=10000;
+ let finalParticleFrameDrawn=false,lastParticleDraw=0,lastSoftwareFallbackPhase=-1,phaseDrivenFallback=true,visiblePhase=4;
+ `+source.slice(drawStart,drawEnd)+`
+ function tick(){`+source.slice(commitStart,commitEnd)+`}
+ tick();
+ return [finalParticleFrameDrawn,lastParticleDraw,lastSoftwareFallbackPhase,recovered,released,retries];
+ `);
+ for(const [mode,expected] of [
+  ['success',[true,10000,4,0,1,0]],
+  ['failed',[false,0,-1,1,0,0]],
+  ['pending',[false,0,-1,0,0,1]],
+  // The semantic DNA chapter releases its prepaint even without a renderer,
+  // but must never publish a successful cinematic frame.
+  ['absent',[false,0,-1,0,1,0]]
+ ])assert.deepEqual(frame(mode),expected,mode);
+ console.log('R2715 cinematic frame commit: PASS 4 scenarios');
  console.log('R2690 demand reference owner: PASS '+cases.length+' scenarios');
 }
 
