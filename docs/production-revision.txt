@@ -648,3 +648,6 @@ release_r2723_scope=Repair frozen GPU vertex bit parity verifier to read actual 
 
 release_r2724=20261212-r2724-shared-scene-state-boundary
 release_r2724_scope=Restore canonical native GL state after shared scene passes and immediately on exceptions; preserve drawn pixels and existing post target. Six extracted source scenarios pass. Added live canonical WebGL2 fault injection browser gate. Full CI and shared intro compositor pending.
+
+release_r2725=20261212-r2725-complete-scene-state-boundary
+release_r2725_scope=Reset buffer and texture bindings, active texture unit, blend equation/factors, winding and cull mode at every canonical shared scene-pass boundary, including exceptions. Extend the live WebGL2 contamination proof without changing shaders, geometry, pixels or acceptance thresholds. Repair the production validator to recognize the equivalent multiline exception boundary. Shared intro compositor, Lighthouse and physical GPU acceptance remain pending.

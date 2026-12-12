@@ -3076,8 +3076,9 @@
       const hz=Math.max(30,Math.min(360,1000/Math.max(2.7,refreshMs)));
       return Math.min(1000/60,Math.max(2.7,refreshMs)*refreshDivisor(hz));
     }
-    // R2724: shared passes may fail after modifying GL state. Restore the
-    // canonical boundary without querying the driver or clearing drawn pixels.
+    // R2725: a borrowed Three/scene pass may change bindings as well as fixed
+    // function state. Re-establish the native owner's complete draw boundary
+    // without querying the driver or clearing pixels already committed.
     function restoreNativeSceneBoundary(postActive){
       if(disposed||contextLost||gl.isContextLost())return;
       if(postActive&&postPipeline){
@@ -3091,6 +3092,11 @@
         gl.disable(gl.RASTERIZER_DISCARD);
         gl.drawBuffers([postActive&&postPipeline?gl.COLOR_ATTACHMENT0:gl.BACK]);
       }
+      gl.bindBuffer(gl.ARRAY_BUFFER,null);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,null);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP,null);
       gl.disable(gl.SCISSOR_TEST);
       gl.disable(gl.STENCIL_TEST);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -3098,6 +3104,10 @@
       gl.disable(gl.SAMPLE_COVERAGE);
       gl.disable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.blendFunc(gl.ONE,gl.ZERO);
+      gl.frontFace(gl.CCW);
+      gl.cullFace(gl.BACK);
       gl.enable(gl.DEPTH_TEST);
       gl.colorMask(true,true,true,true);
       gl.depthMask(true);

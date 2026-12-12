@@ -369,7 +369,7 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  reg.register(pass)();check(reg.size,0);check(releases,4);
  allowed=true;reg.register(pass);check(reg.size,1);check(wakes,5);
  allowed=false;reg.clear();check(releases,5);check(reg.size,0);
- assert.ok(source.includes('catch(error){scenePasses.remove(pass,lease);'));
+ assert.match(source,/catch\(error\)\{\s*scenePasses\.remove\(pass,lease\);/);
  assert.ok(source.includes('registerScenePass:pass=>scenePasses.register(pass)'));
  console.log('R2677 canonical scene pass lease: PASS '+cases+' assertions');
 }
@@ -415,7 +415,7 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  eq(iterator.next().done,true);
  eq([...reg3].length,2);
  assert.ok(source.includes('for(const [pass,lease] of scenePasses.entries())'));
- assert.ok(source.includes('catch(error){scenePasses.remove(pass,lease);'));
+ assert.match(source,/catch\(error\)\{\s*scenePasses\.remove\(pass,lease\);/);
  console.log('R2688 frame generation isolation: PASS '+checks+' assertions');
 }
 

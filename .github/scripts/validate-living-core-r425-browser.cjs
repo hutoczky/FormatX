@@ -227,27 +227,40 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
       const core=window.FormatXLivingCore;
       const gl=core.canvas.getContext('webgl2');
       let failed=0,checked=0,between=false,lease1,lease2;
+      const dirtyBuffer=gl.createBuffer(),dirty2d=gl.createTexture(),dirtyCube=gl.createTexture();
+      const releaseDirty=()=>{gl.deleteBuffer(dirtyBuffer);gl.deleteTexture(dirty2d);gl.deleteTexture(dirtyCube);};
       const clean=()=>!gl.isEnabled(gl.SCISSOR_TEST)&&!gl.isEnabled(gl.RASTERIZER_DISCARD)&&
         gl.isEnabled(gl.DEPTH_TEST)&&Array.from(gl.getParameter(gl.COLOR_WRITEMASK)).every(Boolean)&&
-        gl.getParameter(gl.DEPTH_WRITEMASK)===true&&gl.getParameter(gl.DEPTH_FUNC)===gl.LEQUAL;
+        gl.getParameter(gl.DEPTH_WRITEMASK)===true&&gl.getParameter(gl.DEPTH_FUNC)===gl.LEQUAL&&
+        gl.getParameter(gl.ARRAY_BUFFER_BINDING)===null&&gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING)===null&&
+        gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE0&&
+        gl.getParameter(gl.TEXTURE_BINDING_2D)===null&&gl.getParameter(gl.TEXTURE_BINDING_CUBE_MAP)===null&&
+        gl.getParameter(gl.BLEND_EQUATION_RGB)===gl.FUNC_ADD&&gl.getParameter(gl.BLEND_SRC_RGB)===gl.ONE&&
+        gl.getParameter(gl.BLEND_DST_RGB)===gl.ZERO&&gl.getParameter(gl.FRONT_FACE)===gl.CCW&&
+        gl.getParameter(gl.CULL_FACE_MODE)===gl.BACK;
       const contaminate=()=>{
+        gl.bindBuffer(gl.ARRAY_BUFFER,dirtyBuffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,dirtyBuffer);
+        gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dirty2d);gl.bindTexture(gl.TEXTURE_CUBE_MAP,dirtyCube);
         gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);
         gl.enable(gl.RASTERIZER_DISCARD);gl.disable(gl.DEPTH_TEST);
         gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.NEVER);
+        gl.blendEquation(gl.FUNC_SUBTRACT);gl.blendFunc(gl.ZERO,gl.ONE);
+        gl.frontFace(gl.CW);gl.cullFace(gl.FRONT);
       };
-      const timer=setTimeout(()=>{lease1?.();lease2?.();reject(Error('R2724 scene pass test timed out'));},8000);
+      const timer=setTimeout(()=>{lease1?.();lease2?.();releaseDirty();reject(Error('R2725 scene pass test timed out'));},8000);
       lease1=core.registerScenePass(()=>{failed++;contaminate();throw Error('R2724 intentional scene pass fault');});
       lease2=core.registerScenePass(()=>{
         checked++;between=clean();contaminate();lease2();
         queueMicrotask(()=>{
           clearTimeout(timer);
-          resolve({failed,checked,between,after:clean(),contextAlive:!gl.isContextLost()});
+          const result={failed,checked,between,after:clean(),contextAlive:!gl.isContextLost()};
+          releaseDirty();resolve(result);
         });
       });
       core.requestRender(2);
     }));
     assert.deepEqual(shared,{failed:1,checked:1,between:true,after:true,contextAlive:true});
-    console.log('R2724_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
+    console.log('R2725_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
   }
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
   const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();

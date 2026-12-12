@@ -19,3 +19,5 @@ R2674 candidate and local archive browser workflow passed; deployment exact revi
 R2720: permanent MAG owns a dedicated WebGL2 VAO across upload, draw, disposal and failure paths. This isolates geometry state for future shared-context rendering; the existing archive and intro still retain their current presentation contracts. Physical/browser acceptance pending.
 
 R2724: shared scene callbacks restore native framebuffer, viewport, color/depth masks, test/cull/blend state and native program at the pass boundary, including exceptions. A canonical browser fault injection gate verifies the state after a failed and a successful pass. No intro takeover yet.
+
+R2725: the shared boundary now also resets vertex/index buffers, the active texture unit, 2D/cube texture bindings, blend equation/factors and winding/cull mode. The live browser fault injector contaminates and verifies these bindings on the canonical WebGL2 context. This completes the state-isolation prerequisite; the production intro still has not taken over the native canvas.

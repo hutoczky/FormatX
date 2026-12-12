@@ -1517,7 +1517,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1810,7 +1810,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
 
 
- // R2724: actual shared-pass state boundary, including failed/unregistered
+ // R2725: complete shared-pass state boundary, including failed/unregistered
  // callbacks. Do not clear the scene, change native geometry or read GL state.
  {
  const a=renderer.indexOf('    function restoreNativeSceneBoundary(postActive){'),b=renderer.indexOf('    function render(now){',a);
@@ -1832,12 +1832,14 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.equal(calls.filter(x=>x[0]==='colorMask').length,resetCount);
    assert.equal(calls.filter(x=>x[0]==='useProgram').length,resetCount);
    assert.equal(calls.filter(x=>x[0]==='drawBuffers').length,webgl2?resetCount:0);
+   for(const name of ['bindBuffer','activeTexture','bindTexture','blendEquation','blendFunc','frontFace','cullFace'])
+     assert.ok(calls.filter(x=>x[0]===name).length>=resetCount,name+' boundary missing');
    assert.equal(calls.filter(x=>x[0]==='clear').length,0);
    if(fails)assert.ok(calls.findIndex(x=>x[0]===target)<calls.findIndex(x=>x[0]==='second'));
    else assert.ok(calls.findIndex(x=>x[0]===target)>calls.findIndex(x=>x[0]==='second'));
    cases++;
  }
- console.log('R2724 shared scene state boundary: PASS '+cases+' scenarios');
+ console.log('R2725 complete shared scene state boundary: PASS '+cases+' scenarios');
  }
 
  // R2648: initial layout reads must not execute inside the first RAF callback.
