@@ -609,3 +609,6 @@ release_r2710_scope=Repair source-extracted pause lifecycle fixture to include a
 
 release_r2711=20261212-r2711-genome-context-release
 release_r2711_scope=Admit the standalone Genome WebGL2 renderer only while its overlay is explicitly open; on close stop RAF, delete framebuffer, shader, buffer and VAO resources, intentionally lose the private context, remove its canvas and restore the interactive Canvas2D standby. Reopen creates a fresh context while the permanent native MAG resumes through the existing ownership event. Preserve shaders, geometry, quality, reduced motion and BFCache suspension. Real browser, physical GPU, Lighthouse and unified-context acceptance remain required; full migration remains open.
+
+release_r2712=20261212-r2712-intro-context-recovery
+release_r2712_scope=Handle actual Three film WebGL context loss by retiring its private canvas, releasing its resources and invoking the existing R649 fallback without resetting the cinematic clock. Preserve normal Three rendering and native MAG handoff. Extracted foreign-canvas and idempotent loss tests passed; actual browser context loss and unified context migration remain pending.

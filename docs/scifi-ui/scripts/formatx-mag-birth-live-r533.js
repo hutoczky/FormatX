@@ -923,6 +923,18 @@
     seedParticles(w,h);
   }
 
+  // R2712: a lost private film context cannot be reused as Canvas2D.
+  // Retire that canvas, release the Three owner and retain the intro clock.
+  function recoverLostThreeContext(event){
+    if(finished||!filmRenderer||event.currentTarget!==canvas)return;
+    const previous=filmRenderer;
+    filmRenderer=null;
+    canvas.dataset.fxGenesisCanvasRetiredR2696='true';
+    ROOT.dataset.fxMagBirthRendererR1450='three-context-lost-fallback';
+    try{previous.destroy?.();}catch(_){}
+    startR649Fallback();
+  }
+
   function ensureThreeOwner(){
     if(finished)return;
     if(window.FormatXMagGenesisThreeR1360?.attach)return;
@@ -999,6 +1011,7 @@
           }
           if(renderer){
             filmRenderer=renderer;
+            canvas.addEventListener('webglcontextlost',recoverLostThreeContext,{once:true,signal:interactionController.signal});
             if(pendingRendererInteraction){
               try{filmRenderer.interact?.(pendingRendererInteraction);}catch(_){}
               pendingRendererInteraction=null;
