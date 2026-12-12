@@ -642,3 +642,6 @@ release_r2721_scope=Repair older extracted upload lifecycle fixture for explicit
 
 release_r2722=20261212-r2722-native-vao-inspection
 release_r2722_scope=Read live canonical vertex allocations through the native MAG owned VAO and restore the previous VAO and array-buffer bindings after inspection. Replace the obsolete default-VAO browser assumption without weakening byte, stream, visual or timing assertions. Shared intro compositor and physical GPU acceptance remain pending.
+
+release_r2723=20261212-r2723-vao-bit-readback
+release_r2723_scope=Repair frozen GPU vertex bit parity verifier to read actual buffers through the canonical owned VAO, preserving all exact size/bit assertions and restoring caller bindings. Diagnostic readback only on explicit request; no per-frame readback. 1024 attribute combinations, four VAO boundaries, four inspection scenarios and exact/mismatch comparisons passed locally. Full browser and production CI pending.

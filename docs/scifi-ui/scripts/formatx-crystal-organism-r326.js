@@ -3760,8 +3760,9 @@
     // Diagnostics must not assume that canonical geometry lives in the shared
     // default VAO. Preserve both bindings so inspection cannot perturb a
     // following native, archive or borrowed-context frame.
-    function inspectNativeGeometryR2722(){
+    function inspectNativeGeometryR2722(readBits=false){
       if(disposed||contextLost)return null;
+      if(readBits&&(!webgl2||typeof gl.getBufferSubData!=='function'))return null;
       const previousBuffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
       const previousVao=webgl2?gl.getParameter(gl.VERTEX_ARRAY_BINDING):null;
       try{
@@ -3775,7 +3776,14 @@
             const enabled=gl.getVertexAttrib(location,gl.VERTEX_ATTRIB_ARRAY_ENABLED);
             if(!buffer)return {location,width,bufferBytes:null,enabled};
             gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-            return {location,width,bufferBytes:gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE),enabled};
+            const bufferBytes=gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE);
+            const stream={location,width,bufferBytes,enabled};
+            // R2723: synchronous diagnostic only; never called by frame scheduling.
+            if(readBits){
+              stream.bits=new Uint32Array(bufferBytes/4);
+              gl.getBufferSubData(gl.ARRAY_BUFFER,0,stream.bits);
+            }
+            return stream;
           })
         };
       }finally{

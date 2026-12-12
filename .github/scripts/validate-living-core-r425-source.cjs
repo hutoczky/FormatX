@@ -1517,7 +1517,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1786,23 +1786,27 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.deepEqual(binds,own?[nativeVao,null,nativeVao,null]:[]);
  }
  console.log('R2720 native VAO isolation: PASS 4 scenarios');
- const ia=renderer.indexOf('    function inspectNativeGeometryR2722(){'),ib=renderer.indexOf('    const publicApi={',ia);
+ const ia=renderer.indexOf('    function inspectNativeGeometryR2722(readBits=false){'),ib=renderer.indexOf('    const publicApi={',ia);
  assert.ok(ia>=0&&ib>ia);
- for(const lost of [false,true]){
+ for(const lost of [false,true])for(const readBits of [false,true]){
    const previousBuffer={owner:'external-buffer'},previousVao={owner:'external-vao'},nativeVao={owner:'mag-vao'};
    const streamBuffers=Array.from({length:7},(_,i)=>({i})),binds=[],state={buffer:previousBuffer,vao:previousVao};
    const gl={ARRAY_BUFFER_BINDING:1,VERTEX_ARRAY_BINDING:2,VERTEX_ATTRIB_ARRAY_BUFFER_BINDING:3,VERTEX_ATTRIB_ARRAY_ENABLED:4,ARRAY_BUFFER:5,BUFFER_SIZE:6,
      getParameter:key=>key===1?state.buffer:state.vao,bindVertexArray:value=>{state.vao=value;binds.push(['vao',value]);},
      bindBuffer:(target,value)=>{assert.equal(target,5);state.buffer=value;binds.push(['buffer',value]);},
-     getVertexAttrib:(location,key)=>key===3?streamBuffers[location]:true,getBufferParameter:()=>180000};
-   const inspect=new Function('disposed','contextLost','gl','webgl2','nativeVao','geometry','attributes',renderer.slice(ia,ib)+'return inspectNativeGeometryR2722();');
-   const result=inspect(false,lost,gl,true,nativeVao,{count:15000,sizes:[3,3,3,3,2,3,1]},[0,1,2,3,4,5,6]);
+     getVertexAttrib:(location,key)=>key===3?streamBuffers[location]:true,getBufferParameter:()=>180000,getBufferSubData:(target,offset,bits)=>{assert.equal(target,5);assert.equal(offset,0);bits.fill(state.buffer.i+1);}};
+   const inspect=new Function('disposed','contextLost','gl','webgl2','nativeVao','geometry','attributes','readBits',renderer.slice(ia,ib)+'return inspectNativeGeometryR2722(readBits);');
+   const result=inspect(false,lost,gl,true,nativeVao,{count:15000,sizes:[3,3,3,3,2,3,1]},[0,1,2,3,4,5,6],readBits);
    if(lost){assert.equal(result,null);assert.deepEqual(binds,[]);continue;}
    assert.equal(result.vertexCount,15000);assert.equal(result.streams.length,7);assert.ok(result.streams.every(x=>x.enabled&&x.bufferBytes===180000));
+   for(const [i,stream] of result.streams.entries()){
+     if(readBits){assert.equal(stream.bits.length,45000);assert.equal(stream.bits[0],i+1);assert.equal(stream.bits.at(-1),i+1);}
+     else assert.equal(stream.bits,undefined);
+   }
    assert.equal(state.vao,previousVao);assert.equal(state.buffer,previousBuffer);
    assert.deepEqual(binds.at(-2),['vao',previousVao]);assert.deepEqual(binds.at(-1),['buffer',previousBuffer]);
  }
- console.log('R2722 native VAO inspection and binding restoration: PASS 2 scenarios');
+ console.log('R2723 native VAO metadata/bit readback and binding restoration: PASS 4 scenarios');
  }
 
 
