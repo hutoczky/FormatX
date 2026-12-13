@@ -277,7 +277,8 @@ async function main(){
         const {gl,canvas}=admission;
         const before=[gl.drawingBufferWidth,gl.drawingBufferHeight];
         delete root.dataset.fxMagBirthThreeLitPixelsR2146;
-        let film=null,release=null,frames=0,disposals=0,drawn=false,same=false,pixel=[0,0,0,0];
+        let film=null,release=null,monitorRelease=null,frames=0,disposals=0,drawn=false,same=false,pixel=[0,0,0,0];
+        let regularFrames=0,exclusiveConflictRejected=false;
         const phases=[.16,.42,.68,.83],samples=[];
         try{
           film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(
@@ -298,8 +299,11 @@ async function main(){
               size:[gl.drawingBufferWidth,gl.drawingBufferHeight],pixel,error:gl.getError()});
           };
           pass.dispose=()=>{disposals++;film?.destroy();film=null;};
+          monitorRelease=api.registerScenePass(()=>{regularFrames++;});
           const leasesBefore=api.renderState.scenePasses;
-          release=api.registerScenePass(pass);
+          release=api.registerExclusiveScenePassR2731(pass);
+          if(!release)return {available:true,attached:true,exclusiveDenied:true};
+          exclusiveConflictRejected=api.registerExclusiveScenePassR2731(()=>true)===null;
           const leasesRegistered=api.renderState.scenePasses;
           api.requestRender(2);
           const deadline=performance.now()+30000;
@@ -315,7 +319,7 @@ async function main(){
           const released=release(),duplicateRelease=release();
           const leasesAfterRelease=api.renderState.scenePasses;
           release=null;
-          const framesAtRelease=frames;
+          const framesAtRelease=frames,regularAtRelease=regularFrames;
           // Observe a real subsequent native frame, not merely two RAF ticks.
           // The probe is itself a temporary scene pass and must leave no lease.
           let resumed=false,resumeError=null,resumeRelease=null;
@@ -328,7 +332,8 @@ async function main(){
             const resumeDeadline=performance.now()+8000;
             while(!resumed&&performance.now()<resumeDeadline)await new Promise(resolve=>setTimeout(resolve,50));
           }finally{resumeRelease?.();}
-          const framesAfterResume=frames;
+          const framesAfterResume=frames,regularAfterResume=regularFrames;
+          monitorRelease();monitorRelease=null;
           const native=api.inspectNativeGeometryR2722?.();
           const after=[gl.drawingBufferWidth,gl.drawingBufferHeight];
           const error=gl.getError();
@@ -337,10 +342,11 @@ async function main(){
           return {available:true,attached:true,same,drawn,frames,lit,pixel,before,during,after,samples,
             nativeVertices:native?.vertexCount||0,nativeStreams:native?.streams?.length||0,error,
             leasesBefore,leasesRegistered,leasesBeforeRelease,leasesAfterRelease,released,duplicateRelease,
-            disposals,framesAtRelease,framesAfterResume,resumed,resumeError,
+            disposals,framesAtRelease,framesAfterResume,resumed,resumeError,regularAtRelease,regularAfterResume,exclusiveConflictRejected,
             scenePasses:api.renderState.scenePasses,state:root.dataset.fxMagBirthSharedSceneR2727};
         }finally{
           release?.();
+          monitorRelease?.();
           film?.destroy();
         }
       });
@@ -363,6 +369,9 @@ async function main(){
       assert.equal(shared.duplicateRelease,false,'R2729 duplicate release removed another lease');
       assert.equal(shared.leasesAfterRelease,shared.leasesBeforeRelease-1,'R2729 guest release did not preserve unrelated leases');
       assert.equal(shared.disposals,1,'R2729 guest disposal must execute exactly once');
+      assert.equal(shared.exclusiveConflictRejected,true,'R2731 competing exclusive owner was accepted');
+      assert.equal(shared.regularAtRelease,0,'R2731 regular scene drew behind exclusive film');
+      assert.ok(shared.regularAfterResume>0,'R2731 regular scene did not resume after exclusive film');
       assert.equal(shared.resumed,true,'R2729 actual native frame did not resume');
       assert.equal(shared.framesAfterResume,shared.framesAtRelease,'R2729 guest drew again after release');
       assert.equal(shared.resumeError,0,'R2729 GL error during resumed native frame');

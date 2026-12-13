@@ -2673,17 +2673,20 @@
     // R2677: each registration owns a single generation-bound disposal lease.
     function createScenePassRegistry(canRegister,wake){
       const leases=new Map(),disposing=new Set();
-      let snapshot=[],clearing=false;
+      let snapshot=[],clearing=false,exclusive=null;
       // R2688: copy only when ownership changes, never during stable frames.
       // An active frame retains its original ordered generation snapshot.
       function publish(){snapshot=Array.from(leases);}
       function remove(pass,lease){
         if(!lease||leases.get(pass)!==lease)return false;
+        const wasExclusive=exclusive?.[1]===lease;
+        if(wasExclusive)exclusive=null;
         leases.delete(pass);
         publish();
         disposing.add(pass);
         try{pass.dispose?.();}catch(_){}
         finally{disposing.delete(pass);}
+        if(wasExclusive&&!clearing)wake(true);
         return true;
       }
       function* entries(){
@@ -2692,6 +2695,7 @@
       }
       return {
         get size(){return leases.size;},
+        get exclusive(){return exclusive;},
         entries,
         *[Symbol.iterator](){for(const [pass] of entries())yield pass;},
         register(pass){
@@ -2704,6 +2708,14 @@
           wake();
           return lease;
         },
+        // R2731: only one scene may own exclusive presentation at a time.
+        registerExclusive(pass){
+          if(typeof pass!=='function'||clearing||disposing.has(pass)||exclusive||leases.has(pass)||!canRegister())return null;
+          const lease=this.register(pass);
+          if(leases.get(pass)!==lease)return null;
+          exclusive=[pass,lease];
+          return lease;
+        },
         remove(pass,lease=leases.get(pass)){return remove(pass,lease);},
         clear(){
           if(clearing)return;
@@ -2713,7 +2725,10 @@
         }
       };
     }
-    const scenePasses=createScenePassRegistry(()=>webgl2&&!disposed&&!contextLost,()=>schedule(1));
+    const scenePasses=createScenePassRegistry(()=>webgl2&&!disposed&&!contextLost,exclusiveReleased=>{
+      if(exclusiveReleased){restoreNativeSceneBoundary(false);scalarUniforms.invalidate();}
+      schedule(1);
+    });
     // Opt-in only until real hardware visual and GPU timing gates pass.
     // Only the explicit functional WebDriver proof may exercise software GL.
     // Normal visitors retain the original hardware-only opt-in admission.
@@ -3117,7 +3132,27 @@
       gl.clearColor(0,0,0,0);
       gl.useProgram(program);
     }
+    // R2731: an exclusive guest replaces, rather than overlays, the native
+    // and archive draws. Failed guests relinquish ownership in the same frame.
+    function renderExclusiveScene(now){
+      const entry=scenePasses.exclusive;
+      if(!entry)return false;
+      const [pass,lease]=entry;
+      scalarUniforms.invalidate();
+      let drawn=false;
+      try{
+        restoreNativeSceneBoundary(false);
+        drawn=pass({gl,canvas,stage,width,height,aspect,now,siteProgress})===true;
+        if(!drawn)scenePasses.remove(pass,lease);
+      }catch(error){
+        scenePasses.remove(pass,lease);
+        console.warn('FormatX exclusive scene pass disabled:',error);
+      }finally{restoreNativeSceneBoundary(false);}
+      return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
+    }
     function render(now){
+      if(renderExclusiveScene(now)){last=now;return;}
+      if(disposed||contextLost||gl.isContextLost())return;
       const begin=performance.now();
       const dt=Math.min(48,Math.max(1,now-last));last=now;
       if(dt<=34)frameIntervalAverage=frameIntervalAverage*.86+dt*.14;
@@ -3886,6 +3921,7 @@
         burstFrames,scenePasses:scenePasses.size,lastScrollTransit:Number.isFinite(lastScrollTransit)?lastScrollTransit:null,
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
+      registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
       // R2727: read-only admission for a generation-bound Three scene pass.
       // The native owner keeps sizing, scheduling, disposal and context-loss
       // authority. Guests still enter through registerScenePass so the full

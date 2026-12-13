@@ -1517,7 +1517,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1842,6 +1842,43 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    cases++;
  }
  console.log('R2725 complete shared scene state boundary: PASS '+cases+' scenarios');
+ }
+
+ // R2731: exclusive presentation owns exactly one lease. Execute actual
+ // registry and frame boundary without touching any native geometry.
+ {
+ const a=renderer.indexOf('    function createScenePassRegistry('),b=renderer.indexOf('    const scenePasses=createScenePassRegistry',a);
+ const c=renderer.indexOf('    function renderExclusiveScene(now){'),d=renderer.indexOf('    function render(now){',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const build=new Function(renderer.slice(a,b)+'return createScenePassRegistry;')();
+ const draw=new Function('scenePasses','scalarUniforms','restoreNativeSceneBoundary','gl','console','disposed','contextLost',
+   'const canvas={},stage={},width=640,height=480,aspect=1,siteProgress=0;'+renderer.slice(c,d)+'return renderExclusiveScene(42);');
+ let cases=0;
+ for(const mode of ['success','false','throw','self-release'])for(const archive of [false,true]){
+   let wakes=0,releases=0,disposals=0,regular=0,guest=0,boundaries=0,invalidations=0;
+   const registry=build(()=>true,released=>{wakes++;if(released)releases++;});
+   const other=()=>regular++;
+   if(archive)registry.register(other);
+   let lease;
+   const pass=()=>{guest++;if(mode==='throw')throw Error('guest');if(mode==='self-release')lease();return mode!=='false';};
+   pass.dispose=()=>disposals++;
+   lease=registry.registerExclusive(pass);
+   assert.ok(lease);assert.equal(registry.registerExclusive(()=>true),null);
+   assert.equal(registry.registerExclusive(pass),null);
+   const result=draw(registry,{invalidate(){invalidations++;}},post=>{assert.equal(post,false);boundaries++;},{isContextLost:()=>false},{warn(){}},false,false);
+   assert.equal(result,mode==='success'||mode==='self-release');
+   assert.equal(guest,1);assert.equal(regular,0);assert.equal(boundaries,2);assert.equal(invalidations,1);
+   if(mode==='success'){assert.equal(disposals,0);assert.equal(lease(),true);}
+   assert.equal(lease(),false);assert.equal(disposals,1);assert.equal(releases,1);
+   assert.equal(registry.exclusive,null);assert.equal(registry.size,archive?1:0);
+   for(const [p] of registry.entries())p();
+   assert.equal(regular,archive?1:0);assert.equal(guest,1);
+   cases++;
+ }
+ const denied=build(()=>false,()=>{throw Error('unexpected wake');});
+ assert.equal(denied.registerExclusive(()=>true),null);
+ assert.equal(denied.size,0);
+ console.log('R2731 exclusive scene lease and same-frame rollback: PASS '+(cases+1)+' scenarios');
  }
 
  // R2648: initial layout reads must not execute inside the first RAF callback.

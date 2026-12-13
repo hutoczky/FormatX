@@ -666,3 +666,6 @@ release_r2729_scope=Correct guest-specific teardown verification without requiri
 
 release_r2730=20261213-r2730-shared-multiframe-state
 release_r2730_scope=Reset Three state cache and owner viewport on each borrowed frame without resizing native canvas. Expand canonical browser proof from one to four actual cinematic phases with fresh GPU evidence and zero errors per phase. Three extracted submissions, syntax, cache and CSP pass locally. Full browser and production CI pending; normal visitor intro unchanged.
+
+release_r2731=20261213-r2731-exclusive-shared-scene
+release_r2731_scope=Introduce exclusive canonical WebGL2 scene lease with same-frame fallback on rejected or throwing guest and explicit native state restoration. Nine extracted registry/frame scenarios pass; canonical four-phase browser proof now uses exclusive lease and checks competing owner rejection and regular scene resume. Normal visitor intro remains unchanged until fullscreen visual parity and CI pass.
