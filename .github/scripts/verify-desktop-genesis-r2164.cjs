@@ -287,7 +287,7 @@ async function main(){
           if(!film)return {available:true,attached:false,before};
           same=film.engine.renderer.getContext()===gl;
           const pass=()=>{
-            if(frames>=phases.length)return;
+            if(frames>=phases.length)return drawn;
             const phase=phases[frames];
             delete root.dataset.fxMagBirthThreeLitPixelsR2146;
             drawn=film.draw(phase,phase*10000)===true;
@@ -297,6 +297,7 @@ async function main(){
             pixel=Array.from(sample);
             samples.push({phase,drawn,lit:Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0),
               size:[gl.drawingBufferWidth,gl.drawingBufferHeight],pixel,error:gl.getError()});
+            return drawn;
           };
           pass.dispose=()=>{disposals++;film?.destroy();film=null;};
           monitorRelease=api.registerScenePass(()=>{regularFrames++;});
