@@ -227,8 +227,13 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
       const core=window.FormatXLivingCore;
       const gl=core.canvas.getContext('webgl2');
       let failed=0,checked=0,between=false,lease1,lease2;
-      const dirtyBuffer=gl.createBuffer(),dirty2d=gl.createTexture(),dirtyCube=gl.createTexture();
-      const releaseDirty=()=>{gl.deleteBuffer(dirtyBuffer);gl.deleteTexture(dirty2d);gl.deleteTexture(dirtyCube);};
+      const errors=[gl.getError()];
+      // WebGL buffers used as ELEMENT_ARRAY_BUFFER cannot also be used
+      // as ARRAY_BUFFER. Fault injection must dirty valid state, not itself
+      // generate INVALID_OPERATION before the production recovery runs.
+      const dirtyBuffer=gl.createBuffer(),dirtyIndex=gl.createBuffer(),dirty2d=gl.createTexture(),dirtyCube=gl.createTexture();
+      const releaseDirty=()=>{gl.deleteBuffer(dirtyBuffer);gl.deleteBuffer(dirtyIndex);gl.deleteTexture(dirty2d);gl.deleteTexture(dirtyCube);};
+      if(!dirtyBuffer||!dirtyIndex||!dirty2d||!dirtyCube){releaseDirty();reject(Error('R2726 fault-injection allocation failed'));return;}
       const clean=()=>!gl.isEnabled(gl.SCISSOR_TEST)&&!gl.isEnabled(gl.RASTERIZER_DISCARD)&&
         gl.isEnabled(gl.DEPTH_TEST)&&Array.from(gl.getParameter(gl.COLOR_WRITEMASK)).every(Boolean)&&
         gl.getParameter(gl.DEPTH_WRITEMASK)===true&&gl.getParameter(gl.DEPTH_FUNC)===gl.LEQUAL&&
@@ -239,28 +244,29 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
         gl.getParameter(gl.BLEND_DST_RGB)===gl.ZERO&&gl.getParameter(gl.FRONT_FACE)===gl.CCW&&
         gl.getParameter(gl.CULL_FACE_MODE)===gl.BACK;
       const contaminate=()=>{
-        gl.bindBuffer(gl.ARRAY_BUFFER,dirtyBuffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,dirtyBuffer);
+        gl.bindBuffer(gl.ARRAY_BUFFER,dirtyBuffer);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,dirtyIndex);
         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dirty2d);gl.bindTexture(gl.TEXTURE_CUBE_MAP,dirtyCube);
         gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,1,1);
         gl.enable(gl.RASTERIZER_DISCARD);gl.disable(gl.DEPTH_TEST);
         gl.colorMask(false,false,false,false);gl.depthMask(false);gl.depthFunc(gl.NEVER);
         gl.blendEquation(gl.FUNC_SUBTRACT);gl.blendFunc(gl.ZERO,gl.ONE);
         gl.frontFace(gl.CW);gl.cullFace(gl.FRONT);
+        errors.push(gl.getError());
       };
       const timer=setTimeout(()=>{lease1?.();lease2?.();releaseDirty();reject(Error('R2725 scene pass test timed out'));},8000);
       lease1=core.registerScenePass(()=>{failed++;contaminate();throw Error('R2724 intentional scene pass fault');});
       lease2=core.registerScenePass(()=>{
-        checked++;between=clean();contaminate();lease2();
+        checked++;between=clean();errors.push(gl.getError());contaminate();lease2();
         queueMicrotask(()=>{
           clearTimeout(timer);
-          const result={failed,checked,between,after:clean(),contextAlive:!gl.isContextLost()};
-          releaseDirty();resolve(result);
+          const result={failed,checked,between,after:clean(),contextAlive:!gl.isContextLost(),errors};
+          errors.push(gl.getError());releaseDirty();errors.push(gl.getError());resolve(result);
         });
       });
       core.requestRender(2);
     }));
-    assert.deepEqual(shared,{failed:1,checked:1,between:true,after:true,contextAlive:true});
-    console.log('R2725_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
+    assert.deepEqual(shared,{failed:1,checked:1,between:true,after:true,contextAlive:true,errors:[0,0,0,0,0,0]});
+    console.log('R2726_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
   }
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
   const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
