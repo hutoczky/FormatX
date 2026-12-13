@@ -235,20 +235,40 @@ async function main(){
     {
       const page=await context.newPage();
       const url=new URL(base);
-      url.searchParams.set('intro','1');
-      url.searchParams.set('visualintro','1');
+      // A frozen visualintro frame deliberately never dispatches completion.
+      // Boot the real permanent owner through its ordinary skip route instead.
+      // introframe alone enables Three GPU readback without holding the intro.
+      url.searchParams.set('intro','0');
+      url.searchParams.delete('visualintro');
       url.searchParams.set('introframe','9.6');
       await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
-      const until=Date.now()+90000;
-      let ready=false;
+      if(new URL(page.url()).searchParams.get('introframe')!=='9.6'){
+        url.pathname='/';
+        await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+      }
+      assert.equal(new URL(page.url()).searchParams.get('intro'),'0');
+      assert.equal(new URL(page.url()).searchParams.get('introframe'),'9.6');
+      const until=Date.now()+60000;
+      let state=null;
       while(Date.now()<until){
-        ready=await page.evaluate(()=>document.documentElement.dataset.fxMagBirthVisualFrameR659==='ready'
-          &&Boolean(window.FormatXLivingCore?.sharedSceneContextR2727)
-          &&Boolean(window.FormatXMagGenesisThreeR1280?.attachBorrowed));
-        if(ready)break;
+        state=await page.evaluate(()=>{
+          const root=document.documentElement;
+          const api=window.FormatXLivingCore;
+          return {intro:root.dataset.fxMagBirthLiveR533||root.getAttribute('data-fx-mag-birth-live'),
+            native:root.dataset.fxCrystalOrganismR326,painted:root.dataset.fxCoreFirstFrameR1913==='painted',
+            admitted:Boolean(api?.sharedSceneContextR2727),blocked:api?.renderState?.blocked??null};
+        });
+        if(state.painted&&state.admitted&&state.blocked===false)break;
         await new Promise(resolve=>setTimeout(resolve,250));
       }
-      assert.equal(ready,true,'R2727 canonical shared Three scene never became ready');
+      assert.ok(state?.painted&&state.admitted&&state.blocked===false,'R2728 canonical native owner not ready '+JSON.stringify(state));
+      // Load the exact production Three URL, same-origin under the existing CSP.
+      const birth=fs.readFileSync(path.resolve(__dirname,'../../docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js'),'utf8');
+      const source=birth.match(/const THREE_OWNER_SRC\s*=\s*'([^']+)'/);
+      assert.ok(source,'Canonical Three script URL missing');
+      await page.addScriptTag({url:new URL(source[1],page.url()).href});
+      assert.equal(await page.evaluate(()=>typeof window.FormatXMagGenesisThreeR1280?.attachBorrowed==='function'),true);
+      console.log('FORMATX_R2728_NATIVE_OWNER_READY',JSON.stringify(state));
       const shared=await page.evaluate(async()=>{
         const root=document.documentElement;
         const api=window.FormatXLivingCore;
@@ -257,12 +277,13 @@ async function main(){
         const {gl,canvas}=admission;
         const before=[gl.drawingBufferWidth,gl.drawingBufferHeight];
         delete root.dataset.fxMagBirthThreeLitPixelsR2146;
-        let film=null,release=null,frames=0,drawn=false,pixel=[0,0,0,0];
+        let film=null,release=null,frames=0,drawn=false,same=false,pixel=[0,0,0,0];
         try{
           film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(
             canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl
           );
           if(!film)return {available:true,attached:false,before};
+          same=film.engine.renderer.getContext()===gl;
           const pass=()=>{
             drawn=film.draw(.83,8300)===true;
             frames++;
@@ -285,7 +306,7 @@ async function main(){
           const error=gl.getError();
           root.dataset.fxMagBirthSharedSceneR2727=drawn&&frames>0&&lit>0&&error===0
             ?'canonical-three-pass-painted':'failed';
-          return {available:true,attached:true,same:film===null,drawn,frames,lit,pixel,before,during,after,
+          return {available:true,attached:true,same,drawn,frames,lit,pixel,before,during,after,
             nativeVertices:native?.vertexCount||0,nativeStreams:native?.streams?.length||0,error,
             scenePasses:api.renderState.scenePasses,state:root.dataset.fxMagBirthSharedSceneR2727};
         }finally{
@@ -295,6 +316,7 @@ async function main(){
       });
       assert.equal(shared.available,true,'R2727 native WebGL2 admission unavailable');
       assert.equal(shared.attached,true,'R2727 Three could not attach to canonical context');
+      assert.equal(shared.same,true,'R2728 Three did not use the exact native context');
       assert.equal(shared.drawn,true,'R2727 canonical Three scene did not draw');
       assert.ok(shared.frames>=1&&shared.lit>0,'R2727 canonical Three scene has no fresh GPU proof '+JSON.stringify(shared));
       assert.deepEqual(shared.during,shared.before,'R2727 borrowed Three resized the native drawing buffer');

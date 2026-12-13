@@ -657,3 +657,6 @@ release_r2726_scope=Repair R2725 browser fault injector: separate vertex and ind
 
 release_r2727=20261213-r2727-canonical-three-scene-pass
 release_r2727_scope=Admit a generation-bound borrowed Three renderer to the canonical native WebGL2 canvas through the existing scene-pass registry. Preserve native drawing-buffer size and DPR, prove a fresh Genesis frame, then verify live native geometry and zero GL errors after teardown. Normal visitor intro takeover, visual acceptance, Lighthouse and physical GPU UHD cadence remain pending.
+
+release_r2728=20261213-r2728-native-first-shared-proof
+release_r2728_scope=Correct the shared-context browser gate: start native owner through normal intro skip with independent GPU proof parameter; load the versioned production Three script under CSP; require native first paint and unblocked admission, exact context identity, original pixel and cleanup gates. Syntax and source admission contracts verified locally. Full browser and deployment gates pending.
