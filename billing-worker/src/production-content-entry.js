@@ -248,7 +248,7 @@ const R502_ASSET_REWRITES = new Map([
   }],
   ['/scifi-ui/scripts/formatx-mag-birth-live-r533.js', {
     marker: 'intro-to-genesis-r1950c-studio-intro',
-    rewrites: [[/formatx-mag-genesis-three-r1280\.js\?v=[^"']+/g, 'formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2731-exclusive-scene-r2730-shared-frame-state']],
+    rewrites: [[/formatx-mag-genesis-three-r1280\.js\?v=[^"']+/g, 'formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state']],
   }],
   ['/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js', {
     marker: 'loader-to-mag-shape-sync-r1723',

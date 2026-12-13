@@ -669,3 +669,6 @@ release_r2730_scope=Reset Three state cache and owner viewport on each borrowed 
 
 release_r2731=20261213-r2731-exclusive-shared-scene
 release_r2731_scope=Introduce exclusive canonical WebGL2 scene lease with same-frame fallback on rejected or throwing guest and explicit native state restoration. Nine extracted registry/frame scenarios pass; canonical four-phase browser proof now uses exclusive lease and checks competing owner rejection and regular scene resume. Normal visitor intro remains unchanged until fullscreen visual parity and CI pass.
+
+release_r2732=20261213-r2732-exclusive-scene-cache-isolation
+release_r2732_scope=Repair accidental R2731 cache suffix overlap between native renderer and cinematic bootstrap URLs. Restore exact previously accepted R2730 inline scripts, inline styles and all CSP policies byte-for-byte; retain R2731 native exclusive scene asset version. Static parser/rescue URL and Worker birth rewrite parity pass. Full CI pending; exclusive rendering runtime unchanged.
