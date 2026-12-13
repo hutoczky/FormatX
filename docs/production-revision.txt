@@ -672,3 +672,6 @@ release_r2731_scope=Introduce exclusive canonical WebGL2 scene lease with same-f
 
 release_r2732=20261213-r2732-exclusive-scene-cache-isolation
 release_r2732_scope=Repair accidental R2731 cache suffix overlap between native renderer and cinematic bootstrap URLs. Restore exact previously accepted R2730 inline scripts, inline styles and all CSP policies byte-for-byte; retain R2731 native exclusive scene asset version. Static parser/rescue URL and Worker birth rewrite parity pass. Full CI pending; exclusive rendering runtime unchanged.
+
+release_r2734=20261214-r2734-exclusive-proof-release-marker
+release_r2734_scope=Record R2733 exclusive cinematic proof callback return contract and restore unique production release marker. Runtime, GPU geometry, CSP and acceptance thresholds unchanged. Browser and production acceptance pending.
