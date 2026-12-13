@@ -20,6 +20,19 @@ assert.ok(engine.includes('this.borrowedContext=borrowedContext;'),
   'R2727 borrowed ownership flag missing');
 assert.ok(engine.includes("if(!this.borrowedContext){\n        if(this.renderer.getPixelRatio()!==dpr)this.renderer.setPixelRatio(dpr);\n        this.renderer.setSize(width,height,false);\n      }"),
   'R2727 borrowed renderer may resize the native drawing buffer');
+// R2730: execute the real borrowed frame preparation, including owner resize.
+{
+ const start=engine.indexOf('    prepareBorrowedFrame(){'),end=engine.indexOf('    render(r,time){',start);
+ assert.ok(start>=0&&end>start);
+ const prepare=new Function(engine.slice(start,end).replace('prepareBorrowedFrame(){','function prepareBorrowedFrame(){')+'return prepareBorrowedFrame;')();
+ const calls=[],owner={width:588,height:493},guest={width:1,height:1,
+   resize(){this.width=owner.width;this.height=owner.height;calls.push(['resize']);},
+   renderer:{resetState(){calls.push(['reset']);},setViewport(...args){calls.push(['viewport',...args]);}}};
+ prepare.call(guest);prepare.call(guest);owner.width=720;owner.height=540;prepare.call(guest);
+ assert.deepEqual(calls,[['resize'],['reset'],['viewport',0,0,588,493],['resize'],['reset'],['viewport',0,0,588,493],['resize'],['reset'],['viewport',0,0,720,540]]);
+ assert.ok(engine.includes('if(this.borrowedContext)this.prepareBorrowedFrame();\n      else this.updateStudioCadence(time);'));
+ console.log('R2730 borrowed frame cache and owner viewport: PASS 3 submissions');
+}
 const revision='formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema';
 assert.ok(fs.statSync('docs'+modulePath).size>1000,'Real bundled Three.js module absent');
 assert.ok(engine.includes("new URL('/scifi-ui/scripts/three-r185.module.js', location.origin).href"),

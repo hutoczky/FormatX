@@ -663,3 +663,6 @@ release_r2728_scope=Correct the shared-context browser gate: start native owner 
 
 release_r2729=20261213-r2729-guest-specific-release-proof
 release_r2729_scope=Correct guest-specific teardown verification without requiring unrelated archive passes to disappear. Assert exact synchronous lease delta, one disposal, idempotent release, actual resumed native frame, no stale guest draw and zero GL errors. Eight extracted real-registry scenarios and JS syntax pass. Runtime unchanged; full CI pending.
+
+release_r2730=20261213-r2730-shared-multiframe-state
+release_r2730_scope=Reset Three state cache and owner viewport on each borrowed frame without resizing native canvas. Expand canonical browser proof from one to four actual cinematic phases with fresh GPU evidence and zero errors per phase. Three extracted submissions, syntax, cache and CSP pass locally. Full browser and production CI pending; normal visitor intro unchanged.

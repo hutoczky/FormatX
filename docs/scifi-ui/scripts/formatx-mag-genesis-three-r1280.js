@@ -3160,11 +3160,21 @@
       this.camera.lookAt(0,0,0);
     }
 
+    // R2730: another scene owner can change GL state between guest frames.
+    // Invalidate Three's internal state cache on every borrowed submission,
+    // and derive the viewport from the current native drawing buffer.
+    prepareBorrowedFrame(){
+      this.resize();
+      this.renderer.resetState();
+      this.renderer.setViewport(0,0,this.width,this.height);
+    }
+
     render(r,time){
       if(this.disposed)return false;
       const frameContext=this.renderer.getContext();
       if(frameContext.isContextLost())return false;
-      this.updateStudioCadence(time);
+      if(this.borrowedContext)this.prepareBorrowedFrame();
+      else this.updateStudioCadence(time);
       const t=clamp(r)*10;
       this.updateCamera(t,time);
       this.updateCosmicAtmosphere(t,time);

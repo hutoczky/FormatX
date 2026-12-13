@@ -278,6 +278,7 @@ async function main(){
         const before=[gl.drawingBufferWidth,gl.drawingBufferHeight];
         delete root.dataset.fxMagBirthThreeLitPixelsR2146;
         let film=null,release=null,frames=0,disposals=0,drawn=false,same=false,pixel=[0,0,0,0];
+        const phases=[.16,.42,.68,.83],samples=[];
         try{
           film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(
             canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl
@@ -285,19 +286,27 @@ async function main(){
           if(!film)return {available:true,attached:false,before};
           same=film.engine.renderer.getContext()===gl;
           const pass=()=>{
-            drawn=film.draw(.83,8300)===true;
+            if(frames>=phases.length)return;
+            const phase=phases[frames];
+            delete root.dataset.fxMagBirthThreeLitPixelsR2146;
+            drawn=film.draw(phase,phase*10000)===true;
             frames++;
             const sample=new Uint8Array(4);
             gl.readPixels(Math.max(0,(gl.drawingBufferWidth/2)|0),Math.max(0,(gl.drawingBufferHeight/2)|0),1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
             pixel=Array.from(sample);
+            samples.push({phase,drawn,lit:Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0),
+              size:[gl.drawingBufferWidth,gl.drawingBufferHeight],pixel,error:gl.getError()});
           };
           pass.dispose=()=>{disposals++;film?.destroy();film=null;};
           const leasesBefore=api.renderState.scenePasses;
           release=api.registerScenePass(pass);
           const leasesRegistered=api.renderState.scenePasses;
           api.requestRender(2);
-          const deadline=performance.now()+8000;
-          while(frames<1&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+          const deadline=performance.now()+30000;
+          while(frames<phases.length&&performance.now()<deadline){
+            api.requestRender(2);
+            await new Promise(resolve=>setTimeout(resolve,100));
+          }
           const during=[gl.drawingBufferWidth,gl.drawingBufferHeight];
           const lit=Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0);
           // R2729: the archive can own another legitimate scene pass. Check
@@ -325,7 +334,7 @@ async function main(){
           const error=gl.getError();
           root.dataset.fxMagBirthSharedSceneR2727=drawn&&frames>0&&lit>0&&error===0
             ?'canonical-three-pass-painted':'failed';
-          return {available:true,attached:true,same,drawn,frames,lit,pixel,before,during,after,
+          return {available:true,attached:true,same,drawn,frames,lit,pixel,before,during,after,samples,
             nativeVertices:native?.vertexCount||0,nativeStreams:native?.streams?.length||0,error,
             leasesBefore,leasesRegistered,leasesBeforeRelease,leasesAfterRelease,released,duplicateRelease,
             disposals,framesAtRelease,framesAfterResume,resumed,resumeError,
@@ -340,6 +349,12 @@ async function main(){
       assert.equal(shared.same,true,'R2728 Three did not use the exact native context');
       assert.equal(shared.drawn,true,'R2727 canonical Three scene did not draw');
       assert.ok(shared.frames>=1&&shared.lit>0,'R2727 canonical Three scene has no fresh GPU proof '+JSON.stringify(shared));
+      assert.deepEqual(shared.samples.map(x=>x.phase),[.16,.42,.68,.83],'R2730 all four shared cinematic phases must draw');
+      for(const sample of shared.samples){
+        assert.ok(sample.drawn&&sample.lit>0,'R2730 missing fresh phase GPU proof '+JSON.stringify(sample));
+        assert.deepEqual(sample.size,shared.before,'R2730 borrowed viewport changed native dimensions');
+        assert.equal(sample.error,0,'R2730 GL error during phase '+sample.phase);
+      }
       assert.deepEqual(shared.during,shared.before,'R2727 borrowed Three resized the native drawing buffer');
       assert.deepEqual(shared.after,shared.before,'R2727 teardown changed the native drawing buffer');
       assert.ok(shared.nativeVertices>0&&shared.nativeStreams>=7,'R2727 native geometry unavailable after Three teardown');

@@ -14,7 +14,7 @@ import productionBase from './production-content-entry-r369-base.js';
 // R2156 Cloudflare Worker build trigger and visible MAG first-paint release.
 const STARTUP_REVISION = '20261025-r2186-genetic-arm-assembly-edge';
 // R1898 — keep Worker response CSP aligned with the current parser-owned intro bootstrap.
-const INLINE_INTRO_BOOTSTRAP_HASH = "'sha256-izPfk+VtaVmAR2ojBncMS8XQ0KmJcV3nti1OOmoFaXU='";
+const INLINE_INTRO_BOOTSTRAP_HASH = "'sha256-MlUZbLtvFLqLmIJnLO1CgrVBaGOiAn3DYMhlNpOrcwk='";
 const INLINE_LANGUAGE_PREPAINT_HASH = "'sha256-HFqOjvuK3a5gouo7WGpbechN8b6H+1lF5fTomw2yhQ4='";
 const INLINE_CANONICAL_BOOT_HASH = "'sha256-c4rdyn8er9Z4FppBdilWwTcc3JceOzJ62q7aajWYKW4='";
 // R2134: authorize the exact live inline bootstrap hash reported by Chromium CSP.
@@ -248,7 +248,7 @@ const R502_ASSET_REWRITES = new Map([
   }],
   ['/scifi-ui/scripts/formatx-mag-birth-live-r533.js', {
     marker: 'intro-to-genesis-r1950c-studio-intro',
-    rewrites: [[/formatx-mag-genesis-three-r1280\.js\?v=[^"']+/g, 'formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass']],
+    rewrites: [[/formatx-mag-genesis-three-r1280\.js\?v=[^"']+/g, 'formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state']],
   }],
   ['/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js', {
     marker: 'loader-to-mag-shape-sync-r1723',
