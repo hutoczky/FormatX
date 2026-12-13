@@ -660,3 +660,6 @@ release_r2727_scope=Admit a generation-bound borrowed Three renderer to the cano
 
 release_r2728=20261213-r2728-native-first-shared-proof
 release_r2728_scope=Correct the shared-context browser gate: start native owner through normal intro skip with independent GPU proof parameter; load the versioned production Three script under CSP; require native first paint and unblocked admission, exact context identity, original pixel and cleanup gates. Syntax and source admission contracts verified locally. Full browser and deployment gates pending.
+
+release_r2729=20261213-r2729-guest-specific-release-proof
+release_r2729_scope=Correct guest-specific teardown verification without requiring unrelated archive passes to disappear. Assert exact synchronous lease delta, one disposal, idempotent release, actual resumed native frame, no stale guest draw and zero GL errors. Eight extracted real-registry scenarios and JS syntax pass. Runtime unchanged; full CI pending.

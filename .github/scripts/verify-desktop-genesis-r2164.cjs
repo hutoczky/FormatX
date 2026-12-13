@@ -277,7 +277,7 @@ async function main(){
         const {gl,canvas}=admission;
         const before=[gl.drawingBufferWidth,gl.drawingBufferHeight];
         delete root.dataset.fxMagBirthThreeLitPixelsR2146;
-        let film=null,release=null,frames=0,drawn=false,same=false,pixel=[0,0,0,0];
+        let film=null,release=null,frames=0,disposals=0,drawn=false,same=false,pixel=[0,0,0,0];
         try{
           film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(
             canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl
@@ -291,16 +291,35 @@ async function main(){
             gl.readPixels(Math.max(0,(gl.drawingBufferWidth/2)|0),Math.max(0,(gl.drawingBufferHeight/2)|0),1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
             pixel=Array.from(sample);
           };
-          pass.dispose=()=>{film?.destroy();film=null;};
+          pass.dispose=()=>{disposals++;film?.destroy();film=null;};
+          const leasesBefore=api.renderState.scenePasses;
           release=api.registerScenePass(pass);
+          const leasesRegistered=api.renderState.scenePasses;
           api.requestRender(2);
           const deadline=performance.now()+8000;
           while(frames<1&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
           const during=[gl.drawingBufferWidth,gl.drawingBufferHeight];
           const lit=Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0);
-          release();release=null;
-          api.requestRender(2);
-          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          // R2729: the archive can own another legitimate scene pass. Check
+          // this lease's exact synchronous delta and its idempotent disposal.
+          const leasesBeforeRelease=api.renderState.scenePasses;
+          const released=release(),duplicateRelease=release();
+          const leasesAfterRelease=api.renderState.scenePasses;
+          release=null;
+          const framesAtRelease=frames;
+          // Observe a real subsequent native frame, not merely two RAF ticks.
+          // The probe is itself a temporary scene pass and must leave no lease.
+          let resumed=false,resumeError=null,resumeRelease=null;
+          try{
+            resumeRelease=api.registerScenePass(()=>{
+              resumed=true;
+              resumeError=gl.getError();
+            });
+            api.requestRender(2);
+            const resumeDeadline=performance.now()+8000;
+            while(!resumed&&performance.now()<resumeDeadline)await new Promise(resolve=>setTimeout(resolve,50));
+          }finally{resumeRelease?.();}
+          const framesAfterResume=frames;
           const native=api.inspectNativeGeometryR2722?.();
           const after=[gl.drawingBufferWidth,gl.drawingBufferHeight];
           const error=gl.getError();
@@ -308,6 +327,8 @@ async function main(){
             ?'canonical-three-pass-painted':'failed';
           return {available:true,attached:true,same,drawn,frames,lit,pixel,before,during,after,
             nativeVertices:native?.vertexCount||0,nativeStreams:native?.streams?.length||0,error,
+            leasesBefore,leasesRegistered,leasesBeforeRelease,leasesAfterRelease,released,duplicateRelease,
+            disposals,framesAtRelease,framesAfterResume,resumed,resumeError,
             scenePasses:api.renderState.scenePasses,state:root.dataset.fxMagBirthSharedSceneR2727};
         }finally{
           release?.();
@@ -322,7 +343,14 @@ async function main(){
       assert.deepEqual(shared.during,shared.before,'R2727 borrowed Three resized the native drawing buffer');
       assert.deepEqual(shared.after,shared.before,'R2727 teardown changed the native drawing buffer');
       assert.ok(shared.nativeVertices>0&&shared.nativeStreams>=7,'R2727 native geometry unavailable after Three teardown');
-      assert.equal(shared.scenePasses,0,'R2727 shared pass lease survived teardown');
+      assert.equal(shared.leasesRegistered,shared.leasesBefore+1,'R2729 guest lease was not registered');
+      assert.equal(shared.released,true,'R2729 guest lease was not released');
+      assert.equal(shared.duplicateRelease,false,'R2729 duplicate release removed another lease');
+      assert.equal(shared.leasesAfterRelease,shared.leasesBeforeRelease-1,'R2729 guest release did not preserve unrelated leases');
+      assert.equal(shared.disposals,1,'R2729 guest disposal must execute exactly once');
+      assert.equal(shared.resumed,true,'R2729 actual native frame did not resume');
+      assert.equal(shared.framesAfterResume,shared.framesAtRelease,'R2729 guest drew again after release');
+      assert.equal(shared.resumeError,0,'R2729 GL error during resumed native frame');
       assert.equal(shared.error,0,'R2727 GL error after shared Three teardown');
       assert.equal(shared.state,'canonical-three-pass-painted');
       console.log('FORMATX_R2727_CANONICAL_THREE_SCENE_PASS',JSON.stringify(shared));
