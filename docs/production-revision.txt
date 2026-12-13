@@ -654,3 +654,6 @@ release_r2725_scope=Reset buffer and texture bindings, active texture unit, blen
 
 release_r2726=20261213-r2726-valid-webgl-fault-injection
 release_r2726_scope=Repair R2725 browser fault injector: separate vertex and index buffer objects, validate allocations and assert six GL error checkpoints including before injection and after cleanup. Existing final zero-error assertion remains intact. Syntax and strict buffer target model pass; real browser and full production CI pending. Production renderer unchanged.
+
+release_r2727=20261213-r2727-canonical-three-scene-pass
+release_r2727_scope=Admit a generation-bound borrowed Three renderer to the canonical native WebGL2 canvas through the existing scene-pass registry. Preserve native drawing-buffer size and DPR, prove a fresh Genesis frame, then verify live native geometry and zero GL errors after teardown. Normal visitor intro takeover, visual acceptance, Lighthouse and physical GPU UHD cadence remain pending.

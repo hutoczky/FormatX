@@ -3886,6 +3886,12 @@
         burstFrames,scenePasses:scenePasses.size,lastScrollTransit:Number.isFinite(lastScrollTransit)?lastScrollTransit:null,
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
+      // R2727: read-only admission for a generation-bound Three scene pass.
+      // The native owner keeps sizing, scheduling, disposal and context-loss
+      // authority. Guests still enter through registerScenePass so the full
+      // GL boundary is restored after every draw and exception.
+      get sharedSceneContextR2727(){return webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
+        ?{gl,canvas,stage,generation:CANONICAL_REVISION}:null;},
       inspectNativeGeometryR2722,
       sharedWebGL2:webgl2,
       destroy,

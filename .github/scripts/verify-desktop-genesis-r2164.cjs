@@ -229,6 +229,83 @@ async function main(){
       }
       await page.close();
     }
+    // R2727: render the real Three birth scene through the canonical R326
+    // WebGL2 context and scene-pass registry. This is a native-canvas proof,
+    // not the isolated R2718 ownership probe above.
+    {
+      const page=await context.newPage();
+      const url=new URL(base);
+      url.searchParams.set('intro','1');
+      url.searchParams.set('visualintro','1');
+      url.searchParams.set('introframe','9.6');
+      await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+      const until=Date.now()+90000;
+      let ready=false;
+      while(Date.now()<until){
+        ready=await page.evaluate(()=>document.documentElement.dataset.fxMagBirthVisualFrameR659==='ready'
+          &&Boolean(window.FormatXLivingCore?.sharedSceneContextR2727)
+          &&Boolean(window.FormatXMagGenesisThreeR1280?.attachBorrowed));
+        if(ready)break;
+        await new Promise(resolve=>setTimeout(resolve,250));
+      }
+      assert.equal(ready,true,'R2727 canonical shared Three scene never became ready');
+      const shared=await page.evaluate(async()=>{
+        const root=document.documentElement;
+        const api=window.FormatXLivingCore;
+        const admission=api?.sharedSceneContextR2727;
+        if(!admission)return {available:false};
+        const {gl,canvas}=admission;
+        const before=[gl.drawingBufferWidth,gl.drawingBufferHeight];
+        delete root.dataset.fxMagBirthThreeLitPixelsR2146;
+        let film=null,release=null,frames=0,drawn=false,pixel=[0,0,0,0];
+        try{
+          film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(
+            canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl
+          );
+          if(!film)return {available:true,attached:false,before};
+          const pass=()=>{
+            drawn=film.draw(.83,8300)===true;
+            frames++;
+            const sample=new Uint8Array(4);
+            gl.readPixels(Math.max(0,(gl.drawingBufferWidth/2)|0),Math.max(0,(gl.drawingBufferHeight/2)|0),1,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
+            pixel=Array.from(sample);
+          };
+          pass.dispose=()=>{film?.destroy();film=null;};
+          release=api.registerScenePass(pass);
+          api.requestRender(2);
+          const deadline=performance.now()+8000;
+          while(frames<1&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+          const during=[gl.drawingBufferWidth,gl.drawingBufferHeight];
+          const lit=Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0);
+          release();release=null;
+          api.requestRender(2);
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const native=api.inspectNativeGeometryR2722?.();
+          const after=[gl.drawingBufferWidth,gl.drawingBufferHeight];
+          const error=gl.getError();
+          root.dataset.fxMagBirthSharedSceneR2727=drawn&&frames>0&&lit>0&&error===0
+            ?'canonical-three-pass-painted':'failed';
+          return {available:true,attached:true,same:film===null,drawn,frames,lit,pixel,before,during,after,
+            nativeVertices:native?.vertexCount||0,nativeStreams:native?.streams?.length||0,error,
+            scenePasses:api.renderState.scenePasses,state:root.dataset.fxMagBirthSharedSceneR2727};
+        }finally{
+          release?.();
+          film?.destroy();
+        }
+      });
+      assert.equal(shared.available,true,'R2727 native WebGL2 admission unavailable');
+      assert.equal(shared.attached,true,'R2727 Three could not attach to canonical context');
+      assert.equal(shared.drawn,true,'R2727 canonical Three scene did not draw');
+      assert.ok(shared.frames>=1&&shared.lit>0,'R2727 canonical Three scene has no fresh GPU proof '+JSON.stringify(shared));
+      assert.deepEqual(shared.during,shared.before,'R2727 borrowed Three resized the native drawing buffer');
+      assert.deepEqual(shared.after,shared.before,'R2727 teardown changed the native drawing buffer');
+      assert.ok(shared.nativeVertices>0&&shared.nativeStreams>=7,'R2727 native geometry unavailable after Three teardown');
+      assert.equal(shared.scenePasses,0,'R2727 shared pass lease survived teardown');
+      assert.equal(shared.error,0,'R2727 GL error after shared Three teardown');
+      assert.equal(shared.state,'canonical-three-pass-painted');
+      console.log('FORMATX_R2727_CANONICAL_THREE_SCENE_PASS',JSON.stringify(shared));
+      await page.close();
+    }
     fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(outputs,null,2)+'\n');
     console.log('FORMATX_R2164_DESKTOP_GENESIS_STORYBOARD_PASS',JSON.stringify(outputs));
   }finally{await context.close();await browser.close();}

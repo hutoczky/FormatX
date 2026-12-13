@@ -16,6 +16,10 @@ const modulePath='/scifi-ui/scripts/three-r185.module.js';
 // the earlier gate missed a duplicate const inside its genome loop.
 assert.doesNotThrow(()=>new Function(engine),
   'The production DNA-to-MAG Three.js cinematic contains invalid JavaScript');
+assert.ok(engine.includes('this.borrowedContext=borrowedContext;'),
+  'R2727 borrowed ownership flag missing');
+assert.ok(engine.includes("if(!this.borrowedContext){\n        if(this.renderer.getPixelRatio()!==dpr)this.renderer.setPixelRatio(dpr);\n        this.renderer.setSize(width,height,false);\n      }"),
+  'R2727 borrowed renderer may resize the native drawing buffer');
 const revision='formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema';
 assert.ok(fs.statSync('docs'+modulePath).size>1000,'Real bundled Three.js module absent');
 assert.ok(engine.includes("new URL('/scifi-ui/scripts/three-r185.module.js', location.origin).href"),

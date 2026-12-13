@@ -103,6 +103,7 @@
       this.height=1;
       this.lastRender=0;
       this.disposed=false;
+      this.borrowedContext=borrowedContext;
       // R2696: failed construction still owns any already-created resources.
       try{
       // R2146: inspect real GPU pixels only in deterministic visual proofs.
@@ -2513,7 +2514,17 @@
     }
     resize(){
       if(this.disposed)return;
-      const width=Math.max(1,innerWidth),height=Math.max(1,innerHeight);
+      const gl=this.renderer.getContext();
+      /* R2727: a borrowed renderer is a guest of the native canvas. It may
+         update its camera, but it must never resize the owner's drawing
+         buffer or change its DPR. The native R326 owner remains responsible
+         for physical resolution, responsive sizing and UHD policy. */
+      const width=this.borrowedContext
+        ? Math.max(1,gl.drawingBufferWidth)
+        : Math.max(1,innerWidth);
+      const height=this.borrowedContext
+        ? Math.max(1,gl.drawingBufferHeight)
+        : Math.max(1,innerHeight);
       const dpr=this.studioPixelRatio(width,height,devicePixelRatio||1);
       // The first resize is always applied; repeated events with the same
       // logical dimensions and DPR must not reset the drawing buffer.
@@ -2521,9 +2532,10 @@
       this.width=width;
       this.height=height;
       this.lastResizeDpr=dpr;
-      if(this.renderer.getPixelRatio()!==dpr)this.renderer.setPixelRatio(dpr);
-      this.renderer.setSize(width,height,false);
-      const gl=this.renderer.getContext();
+      if(!this.borrowedContext){
+        if(this.renderer.getPixelRatio()!==dpr)this.renderer.setPixelRatio(dpr);
+        this.renderer.setSize(width,height,false);
+      }
       document.documentElement.dataset.fxGenesisResolutionR2324=gl.drawingBufferWidth+'x'+gl.drawingBufferHeight;
       document.documentElement.dataset.fxGenesisStudioR2324=this.studioHardware?'uhd-native-studio':'standard-device-profile';
       this.camera.aspect=this.width/this.height;
