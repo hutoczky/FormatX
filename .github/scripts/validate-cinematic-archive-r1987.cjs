@@ -43,6 +43,41 @@ assert.ok(panelState.includes('lastPanelNode')&&panelState.includes('lastPanelNo
 assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
   'R2053 inactive archive sections must not receive redundant style writes per scroll');
 
+
+// R2754: execute actual reading isolation and restore, not duplicated logic.
+{
+ const start=jsSource.indexOf('  const readingIsolation=new Map();');
+ const end=jsSource.indexOf('  let aiCardHome=',start);
+ assert.ok(start>=0&&end>start);
+ class ElementStub{
+   constructor(id){this.id=id;this.values=new Map();this.style={
+     getPropertyValue:k=>this.values.get(k)?.[0]||'',
+     getPropertyPriority:k=>this.values.get(k)?.[1]||'',
+     setProperty:(k,v,p='')=>this.values.set(k,[v,p]),
+     removeProperty:k=>this.values.delete(k)
+   };}
+   matches(){return true;}
+ }
+ const hero=new ElementStub('hero'),pricing=new ElementStub('pricing'),resources=new ElementStub('resources'),proof=new ElementStub('proof');
+ proof.style.setProperty('opacity','.75','important');
+ const document={getElementById:()=>({children:[hero,pricing,resources,proof]})};
+ const sync=new Function('document','HTMLElement',jsSource.slice(start,end)+'return syncReadingIsolation;')(document,ElementStub);
+ for(const active of [pricing,resources,pricing]){
+   sync(true,active);
+   for(const node of [pricing,resources,proof]){
+     assert.equal(node.style.getPropertyValue('visibility'),node===active?'':'hidden');
+     assert.equal(node.style.getPropertyValue('pointer-events'),node===active?'':'none');
+   }
+   assert.equal(hero.values.size,0);
+ }
+ sync(false,null);
+ assert.equal(pricing.values.size,0);assert.equal(resources.values.size,0);
+ assert.equal(proof.style.getPropertyValue('opacity'),'.75');
+ assert.equal(proof.style.getPropertyPriority('opacity'),'important');
+ assert.equal(proof.values.size,1);
+ console.log('R2754 reading isolation, reverse transitions and original priorities: PASS');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,
