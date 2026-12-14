@@ -387,6 +387,87 @@ async function main(){
       assert.equal(shared.state,'canonical-three-pass-painted');
       console.log('FORMATX_R2727_CANONICAL_THREE_SCENE_PASS',JSON.stringify(shared));
       await page.close();
+
+      // R2741: exercise the early admission against real initialized WebGL2
+      // before native first paint. Reproduce intro concealment at the ready
+      // event on the skip route; this is not a fullscreen visitor parity test.
+      const earlyPage=await context.newPage();
+      try{
+        await earlyPage.addInitScript(()=>{
+          window.addEventListener('formatx:real3dready',()=>{
+            const root=document.documentElement,api=window.FormatXLivingCore;
+            if(!api?.stage)return;
+            window.__fxEarlyProofR2741={
+              live:root.getAttribute('data-fx-mag-birth-live'),
+              concealed:api.stage.getAttribute('data-fx-birth-concealed-r2174'),
+              initial:root.dataset.fxCoreFirstFrameR1913
+            };
+            root.setAttribute('data-fx-mag-birth-live','active');
+            api.stage.setAttribute('data-fx-birth-concealed-r2174','true');
+          },{once:true});
+        });
+        await earlyPage.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+        await earlyPage.waitForFunction(()=>window.__fxEarlyProofR2741&&window.FormatXLivingCore?.sharedSceneContextR2727,{},{timeout:60000});
+        await earlyPage.addScriptTag({url:new URL(source[1],earlyPage.url()).href});
+        const early=await earlyPage.evaluate(async()=>{
+          const root=document.documentElement,api=window.FormatXLivingCore;
+          const state=window.__fxEarlyProofR2741;
+          const admission=api.sharedSceneContextR2727;
+          const {gl,canvas}=admission;
+          let film=null,release=null,frames=0,disposals=0,lit=0,error=null;
+          const pendingBefore=root.dataset.fxCoreFirstFrameR1913;
+          let staleRejected=false,accepted=false,pendingDuring=null,released=false,resumed=false;
+          try{
+            staleRejected=api.registerIntroScenePassR2739(()=>true,{...admission,canvas:null})===null;
+            film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl);
+            if(film){
+              const pass=()=>{
+                const ok=film.draw(.16,1600)===true;
+                frames++;
+                lit=Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0);
+                error=gl.getError();
+                return ok;
+              };
+              pass.dispose=()=>{disposals++;film?.destroy();film=null;};
+              release=api.registerIntroScenePassR2739(pass,admission);
+              accepted=typeof release==='function';
+              const deadline=performance.now()+15000;
+              while(accepted&&frames===0&&performance.now()<deadline){
+                api.requestRender(1);
+                await new Promise(resolve=>setTimeout(resolve,100));
+              }
+              pendingDuring=root.dataset.fxCoreFirstFrameR1913;
+              if(release){released=release();release=null;}
+            }
+          }finally{
+            release?.();film?.destroy();
+            if(state.live===null)root.removeAttribute('data-fx-mag-birth-live');
+            else root.setAttribute('data-fx-mag-birth-live',state.live);
+            if(state.concealed===null)api.stage.removeAttribute('data-fx-birth-concealed-r2174');
+            else api.stage.setAttribute('data-fx-birth-concealed-r2174',state.concealed);
+            api.requestRender(2);
+          }
+          const deadline=performance.now()+15000;
+          while(root.dataset.fxCoreFirstFrameR1913!=='painted'&&performance.now()<deadline){
+            api.requestRender(1);
+            await new Promise(resolve=>setTimeout(resolve,100));
+          }
+          resumed=root.dataset.fxCoreFirstFrameR1913==='painted';
+          return {initial:state.initial,pendingBefore,pendingDuring,staleRejected,accepted,frames,lit,error,released,disposals,resumed,contextAlive:!gl.isContextLost()};
+        });
+        assert.equal(early.initial,'pending','R2741 native first paint preceded ready event');
+        assert.equal(early.pendingBefore,'pending','R2741 concealed native painted before lease');
+        assert.equal(early.staleRejected,true,'R2741 foreign admission accepted');
+        assert.equal(early.accepted,true,'R2741 early exclusive lease denied');
+        assert.ok(early.frames>0&&early.lit>0,'R2741 no real early GPU submission '+JSON.stringify(early));
+        assert.equal(early.pendingDuring,'pending','R2741 native painted behind early film');
+        assert.equal(early.error,0,'R2741 early GL error');
+        assert.equal(early.released,true,'R2741 release failed');
+        assert.equal(early.disposals,1,'R2741 guest disposal mismatch');
+        assert.equal(early.resumed,true,'R2741 native first paint did not resume');
+        assert.equal(early.contextAlive,true,'R2741 context lost during cleanup');
+        console.log('FORMATX_R2741_EARLY_INTRO_LEASE_PASS',JSON.stringify(early));
+      }finally{await earlyPage.close();}
     }
     fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(outputs,null,2)+'\n');
     console.log('FORMATX_R2164_DESKTOP_GENESIS_STORYBOARD_PASS',JSON.stringify(outputs));
