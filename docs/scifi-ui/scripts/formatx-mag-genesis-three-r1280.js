@@ -2579,7 +2579,12 @@
       let p=null;
       try { p=this.getTarget?.(); } catch(_){}
       if(!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return new T.Vector3(0,0,0);
-      const ndc=new T.Vector3((p.x/this.width)*2-1,1-(p.y/this.height)*2,.1);
+      // R2742: borrowed targets are canvas-local CSS pixels, not backing
+      // buffer pixels. The native owner may use a different DPR or budget.
+      const targetWidth=this.borrowedContext?this.canvas.clientWidth:this.width;
+      const targetHeight=this.borrowedContext?this.canvas.clientHeight:this.height;
+      if(!(targetWidth>0&&targetHeight>0))return new T.Vector3(0,0,0);
+      const ndc=new T.Vector3((p.x/targetWidth)*2-1,1-(p.y/targetHeight)*2,.1);
       ndc.unproject(this.camera);
       const dir=ndc.sub(this.camera.position).normalize();
       const distance=(0-this.camera.position.z)/dir.z;
