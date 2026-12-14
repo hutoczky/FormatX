@@ -537,6 +537,68 @@ async function main(){
         console.log('FORMATX_R2746_FULLSCREEN_PRESENTATION_PASS',JSON.stringify(presentation));
       }finally{await earlyPage.close();}
     }
+    // R2749: exercise the actual R533 opt-in lifecycle, without manually
+    // registering a pass or synthesizing an overlay. A fallback is not a pass.
+    for(const mode of ['complete','skip']){
+      const livePage=await context.newPage();
+      const errors=[];
+      livePage.on('pageerror',error=>errors.push(String(error)));
+      try{
+        const url=new URL(base);
+        url.searchParams.set('intro','1');
+        url.searchParams.set('visualintro','1');
+        url.searchParams.set('sharedintro','1');
+        url.searchParams.delete('introframe');
+        await livePage.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+        if(new URL(livePage.url()).searchParams.get('sharedintro')!=='1'){
+          url.pathname='/';
+          await livePage.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+        }
+        assert.equal(new URL(livePage.url()).searchParams.get('sharedintro'),'1');
+        const capture=()=>livePage.evaluate(()=>{
+          const root=document.documentElement,api=window.FormatXLivingCore;
+          const shared=api?.sharedSceneContextR2727;
+          const overlay=document.querySelector('.fx-mag-birth-r533');
+          const canvas=shared?.canvas;
+          if(root.dataset.fxSharedIntroR2747==='painted'&&overlay&&canvas?.parentNode===overlay){
+            window.__fxR2749Observed??={canvas,gl:shared.gl,stage:shared.stage};
+          }
+          const observed=window.__fxR2749Observed;
+          return {state:root.dataset.fxSharedIntroR2747||'',intro:root.dataset.fxMagBirthLiveR533||'',
+            overlay:!!overlay,moved:!!canvas&&canvas.parentNode===overlay,
+            observed:!!observed,same:!!observed&&observed.canvas===canvas&&observed.gl===shared?.gl,
+            returned:!!observed&&canvas?.parentNode===observed.stage,
+            originalClass:!!canvas&&!canvas.classList.contains('fxb-particles'),
+            nativePainted:root.dataset.fxCoreFirstFrameR1913==='painted',
+            contextAlive:!!shared&&!shared.gl.isContextLost()};
+        });
+        let result=null,deadline=Date.now()+15000;
+        while(Date.now()<deadline){
+          result=await capture();
+          if(result.observed)break;
+          if(/fallback/.test(result.state)||(!result.overlay&&result.intro&&result.intro!=='active'))break;
+          await new Promise(resolve=>setTimeout(resolve,80));
+        }
+        assert.ok(result?.observed&&result.moved&&result.same,'R2749 real shared intro never painted '+JSON.stringify(result));
+        if(mode==='skip'){
+          await livePage.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000});
+        }
+        deadline=Date.now()+18000;
+        while(Date.now()<deadline){
+          result=await capture();
+          if(!result.overlay&&result.returned&&result.nativePainted)break;
+          await new Promise(resolve=>setTimeout(resolve,120));
+        }
+        assert.ok(result&&!result.overlay&&result.returned&&result.nativePainted,'R2749 lifecycle did not restore native MAG '+JSON.stringify(result));
+        assert.equal(result.same,true,'R2749 replaced the canonical context');
+        assert.equal(result.originalClass,true,'R2749 cinematic class leaked into native canvas');
+        assert.equal(result.contextAlive,true,'R2749 context lost on finish');
+        assert.equal(result.state,'painted','R2749 shared film fell back after painting');
+        if(mode==='skip')assert.equal(result.intro,'user-skip');
+        assert.deepEqual(errors,[],'R2749 unhandled browser errors');
+        console.log('FORMATX_R2749_LIVE_SHARED_INTRO_PASS',JSON.stringify({mode,...result}));
+      }finally{await livePage.close();}
+    }
     fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(outputs,null,2)+'\n');
     console.log('FORMATX_R2164_DESKTOP_GENESIS_STORYBOARD_PASS',JSON.stringify(outputs));
   }finally{await context.close();await browser.close();}
