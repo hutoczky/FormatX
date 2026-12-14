@@ -8,6 +8,7 @@ const a=core.indexOf('    function resize(onlyChanged=false){'),b=core.indexOf('
 assert.ok(a>=0&&b>a);
 const sim=new Function('w','h','devicePixelRatio','softwareRenderer','mobile','qualityScale',`
  let width=0,height=0,aspect=1;
+ const introPresentationHost=null;
  const stage={getBoundingClientRect:()=>({width:w,height:h})},canvas={width:0,height:0},gl={viewport(){}},root={dataset:{}};
  const auditMode=false,constrainedMobile=false,constrained=false;
  ${core.slice(a,b)}

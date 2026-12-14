@@ -5,6 +5,7 @@ assert.doesNotThrow(()=>new Function(s));
 const a=s.indexOf('    function resize(onlyChanged=false){'),b=s.indexOf('    function blocked(){',a);
 const make=new Function('w','h','dpr','maxW','maxH','buffer',`
  let width=0,height=0,aspect=1,qualityScale=1,devicePixelRatio=dpr,queries=0;
+ const introPresentationHost=null;
  const stage={getBoundingClientRect:()=>({width:w,height:h})},canvas={width:0,height:0},root={dataset:{}};
  const gl={MAX_VIEWPORT_DIMS:1,MAX_RENDERBUFFER_SIZE:2,viewport(){},getParameter(k){queries++;return k===1?[maxW,maxH]:buffer;}};
  const softwareRenderer=false,mobile=false,auditMode=false,constrainedMobile=false,constrained=false;
