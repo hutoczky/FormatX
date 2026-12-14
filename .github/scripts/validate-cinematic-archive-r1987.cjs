@@ -535,6 +535,18 @@ async function evaluate(viewport,isMobile,browser){
           });
         },null,{timeout:25000});
         console.log('R2627_NATIVE_PAYMENT_QR_PASS',isMobile?'mobile':'desktop');
+        // R2760: click actual visible QR button, not programmatic scroll.
+        const qrJump=page.locator('#pricing [data-fx-payment-qr-jump-r2760]');
+        await qrJump.click({timeout:5000});
+        await page.waitForFunction(()=>{
+          const panel=document.querySelector('#pricing [data-fx-cinema-panel-active="true"]');
+          const dock=panel?.querySelector('#formatx-plan-qr-dock');
+          const p=panel?.getBoundingClientRect(),d=dock?.getBoundingClientRect();
+          return p&&d&&d.top>=p.top-25&&d.top<p.bottom-30&&panel.scrollTop>0;
+        },null,{timeout:5000});
+        console.log('R2760_NATIVE_QR_JUMP_PASS',isMobile?'mobile':'desktop');
+        await page.evaluate(()=>{const p=document.querySelector('#pricing [data-fx-cinema-panel-active="true"]');if(p)p.scrollTop=0;});
+
       }
       if(scene.key==='network'||scene.key==='licensing'){
         assert.ok(cinema.hasActualInputs,'Original functional controls not transferred with '+scene.key);
@@ -1190,6 +1202,19 @@ async function verifyArchiveContextRecovery(browser){
  const payment={isConnected:true,scrollTop:100,getBoundingClientRect:()=>({top:200}),querySelector:s=>s==='#formatx-plan-qr-dock'?dock:null};
  assert.equal(activate({key:'licensing',cinemaPanel:payment}),true);
  assert.equal(payment.scrollTop,388);assert.equal(qrFocus,1);
+ // The transformed rectangle is deliberately wrong; native offset coordinates
+ // must win. A deep target must also clamp to the actual scroll range.
+ const nativePanel={isConnected:true,scrollTop:0,scrollHeight:1400,clientHeight:400,querySelector:()=>nativeDock};
+ const nativeDock={offsetTop:620,offsetParent:nativePanel,querySelector:()=>({focus:()=>qrFocus++})};
+ assert.equal(activate({key:'licensing',cinemaPanel:nativePanel}),true);
+ assert.equal(nativePanel.scrollTop,608);
+ nativeDock.offsetTop=1700;
+ assert.equal(activate({key:'licensing',cinemaPanel:nativePanel}),true);
+ assert.equal(nativePanel.scrollTop,1000);
+ nativeDock.offsetTop=4;
+ assert.equal(activate({key:'licensing',cinemaPanel:nativePanel}),true);
+ assert.equal(nativePanel.scrollTop,0);
+ assert.equal(qrFocus,4);
  assert.equal(activate({key:'network',cinemaPanel:{isConnected:false}}),false);
  console.log('R2602 native scene hotspot disclosure, QR navigation, detached fallback: PASS');
 }

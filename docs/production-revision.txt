@@ -684,3 +684,6 @@ release_r2758_scope=Place one platform-status target in the original Live OS sec
 
 release_r2759=20261215-r2759-commerce-frame
 release_r2759_scope=Reserve the left desktop or upper mobile MAG composition lane only during commerce, retaining full shared WebGL resolution and all original geometry/materials; compact native pricing spacing without removing payment controls. Extracted projection profiles passed; actual visual and deployment acceptance pending.
+
+release_r2760=20261215-r2760-qr-access
+release_r2760_scope=Direct native payment QR jump in pricing folio using untransformed CSS offset coordinates, bounded scroll, keyboard focus and compact card spacing; preserve all three original checkout URLs and QR sources. Extracted source tests passed; visual and production acceptance pending.

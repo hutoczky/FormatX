@@ -662,8 +662,15 @@
     if(scene.key==='licensing'){
       const dock=panel.querySelector('#formatx-plan-qr-dock');
       if(dock){
-        panel.scrollTop+=dock.getBoundingClientRect().top-panel.getBoundingClientRect().top-12;
-        dock.querySelector('a[href]')?.focus({preventScroll:true});
+        // R2760: offset coordinates are untransformed CSS pixels, unlike
+        // getBoundingClientRect() inside the perspective-transformed folio.
+        let top=0,node=dock;
+        while(node&&node!==panel){top+=node.offsetTop||0;node=node.offsetParent;}
+        if(node!==panel)top=panel.scrollTop+dock.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+        const max=Number.isFinite(panel.scrollHeight-panel.clientHeight)?Math.max(0,panel.scrollHeight-panel.clientHeight):Infinity;
+        panel.scrollTop=Math.min(max,Math.max(0,top-12));
+        const first=dock.querySelector('a[href]');
+        first?.focus({preventScroll:true});
         return true;
       }
     }
@@ -3460,6 +3467,12 @@ void main(){
     addEventListener('scroll',invalidate,{passive:true});
     addEventListener('resize',()=>{idleComposed=false;invalidate();},{passive:true});
     addEventListener('formatx:cinematicscene',invalidate,{passive:true});
+    document.addEventListener('click',event=>{
+      const link=event.target?.closest?.('[data-fx-payment-qr-jump-r2760]');
+      if(!link||disposed||!archiveActive||current?.s.key!=='licensing')return;
+      if(!current.s.cinemaPanel?.contains(link))return;
+      if(activateSceneHotspot(current.s))event.preventDefault();
+    });
     addEventListener('formatx:platformstatusready',()=>{
       if(!disposed&&archiveActive){attachPlatformStatus();invalidate();}
     },{passive:true});
