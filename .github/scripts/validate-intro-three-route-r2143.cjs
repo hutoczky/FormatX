@@ -396,6 +396,10 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  assert.ok(drawStart>=0&&drawEnd>drawStart&&commitStart>=0&&commitEnd>commitStart);
  const frame=new Function('mode',`
  let referenceOwnerPending=mode==='pending',filmRendererPromise=null,ctx=null;
+ const SHARED_INTRO_R2747=mode==='shared-wait'||mode==='shared-active';
+ const sharedAttemptedR2747=mode!=='shared-wait';
+ let sharedRequests=0;
+ let sharedIntroR2747=mode==='shared-active'?{pending:null,api:{requestRender(){sharedRequests++;}}}:null;
  let recovered=0,finished=false,released=0,retries=0;
  let filmRenderer=mode==='pending'||mode==='absent'?null:{draw(){if(mode==='failed')throw Error('draw');return mode!=='rejected';}};
  const overlay={dataset:{fxRenderer:'three'}},canvas={};
@@ -407,7 +411,7 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  `+source.slice(drawStart,drawEnd)+`
  function tick(){`+source.slice(commitStart,commitEnd)+`}
  tick();
- return [finalParticleFrameDrawn,lastParticleDraw,lastSoftwareFallbackPhase,recovered,released,retries];
+ return [finalParticleFrameDrawn,lastParticleDraw,lastSoftwareFallbackPhase,recovered,released,retries,sharedRequests,sharedIntroR2747?.pending||null];
  `);
  for(const [mode,expected] of [
   ['success',[true,10000,4,0,1,0]],
@@ -417,8 +421,10 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
   // The semantic DNA chapter releases its prepaint even without a renderer,
   // but must never publish a successful cinematic frame.
   ['absent',[false,0,-1,0,1,0]]
- ])assert.deepEqual(frame(mode),expected,mode);
- console.log('R2716 cinematic frame commit: PASS 5 scenarios');
+ ])assert.deepEqual(frame(mode),[...expected,0,null],mode);
+ assert.deepEqual(frame('shared-wait'),[false,0,-1,0,0,0,0,null]);
+ assert.deepEqual(frame('shared-active'),[false,0,-1,0,0,1,1,{r:1,time:10000}]);
+ console.log('R2748 cinematic frame commit: PASS 7 scenarios');
  console.log('R2690 demand reference owner: PASS '+cases.length+' scenarios');
 }
 
