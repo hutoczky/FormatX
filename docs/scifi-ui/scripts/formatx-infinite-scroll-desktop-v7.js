@@ -341,14 +341,32 @@
     return lit>=4&&hi-lo>=12;
   }
 
+  // R2756: only the home MAG belongs in the loop preview. A late capture
+  // during archive/intro must never replace a previously verified image.
+  function mirrorCaptureAllowed(state){
+    return state.fxArchiveDock!=='active'&&state.fxArchiveCinema!=='active'&&
+      state.fxMagBirthOwnerR533!=='active'&&state.fxMagBirthLiveR533!=='active';
+  }
+  function retainVerifiedMirror(reason){
+    const retained=mirror?.dataset.fxLoopCapture==='ready-r534'&&Boolean(mirrorImage?.getAttribute('src'));
+    if(retained){
+      root.dataset.fxLoopMirrorCaptureR2756='retained-verified-frame';
+      return false;
+    }
+    mirrorImage?.removeAttribute('src');
+    if(mirror)mirror.dataset.fxLoopCapture='fallback-r534';
+    root.dataset.fxLoopMirrorFrame=reason;
+    root.dataset.fxLoopMirrorCaptureR2756='fallback-visible';
+    return false;
+  }
+
   function captureReferenceMirror() {
     mirrorCaptureFrame = 0;
     if (!mirrorImage || !mirror?.isConnected || !sourceHero?.isConnected) return false;
+    if(!mirrorCaptureAllowed(root.dataset))return false;
     const liveCanvas = activeCoreCanvas();
     if (!(liveCanvas instanceof HTMLCanvasElement)) {
-      mirror.dataset.fxLoopCapture = 'fallback-r534';
-      root.dataset.fxLoopMirrorFrame = 'live-canvas-unavailable';
-      return false;
+      return retainVerifiedMirror('live-canvas-unavailable');
     }
 
     try {
@@ -374,10 +392,7 @@
       root.dataset.fxLoopMirrorFrame = `${liveCanvas.width}x${liveCanvas.height}-native-r326`;
       return true;
     } catch (_) {
-      mirrorImage.removeAttribute('src');
-      mirror.dataset.fxLoopCapture = 'fallback-r534';
-      root.dataset.fxLoopMirrorFrame = 'capture-unavailable-r534';
-      return false;
+      return retainVerifiedMirror('capture-unavailable-r534');
     }
   }
 
@@ -394,6 +409,10 @@
         return;
       }
       cancelAnimationFrame(mirrorCaptureFrame);
+      if(!mirrorCaptureAllowed(root.dataset)){
+        root.dataset.fxLoopMirrorCaptureR1679='deferred-non-home';
+        return;
+      }
       const api = window.FormatXLivingCore || window.FormatXCoreMobileV69;
       try { api?.requestRender?.(1); } catch (_) {}
       /* Snapshot work is strictly post-scroll. It must never steal a frame from
@@ -1277,6 +1296,7 @@
   });
   addEventListener('formatx:coredetailready', () => scheduleMirrorCapture(80));
   addEventListener('formatx:real3dready', () => scheduleMirrorCapture(220));
+  document.addEventListener('formatx:magbirthcomplete',()=>scheduleMirrorCapture(220),{passive:true});
   document.addEventListener('touchstart', onTouchStart, { passive: true });
   document.addEventListener('touchend', onTouchEnd, { passive: true });
   document.addEventListener('touchcancel', onTouchEnd, { passive: true });
