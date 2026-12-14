@@ -127,7 +127,7 @@
   }
 
   function qrLocalUrl(planId, selectedCurrency) {
-    return './assets/qr/' + planId + '-' + selectedCurrency.toLowerCase() + '.svg?v=20260730-qr1';
+    return '/scifi-ui/assets/qr/' + planId + '-' + selectedCurrency.toLowerCase() + '.svg?v=20261215-r2762-verified-qr-payloads';
   }
 
   function loadThreeExperience() {
@@ -168,7 +168,7 @@
     }
     if (!document.querySelector('script[data-fx-cryosphere-script]')) {
       const script = document.createElement('script');
-      script.src = './scripts/igloo-parity.js?v=20261204-r2536-settled-loop-landing-igloo-r2672-exclusive-mag-r2686-genome-lifecycle-r2687-compact-desktop-r2711-genome-context-release';
+      script.src = './scripts/igloo-parity.js?v=20261204-r2536-settled-loop-landing-igloo-r2672-exclusive-mag-r2686-genome-lifecycle-r2687-compact-desktop-r2711-genome-context-release-r2763-qr-cache';
       script.defer = true;
       script.dataset.fxCryosphereScript = 'true';
       document.head.appendChild(script);

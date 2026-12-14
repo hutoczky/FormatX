@@ -693,3 +693,6 @@ release_r2761_scope=Explicit QR click admission with persistent demand marker fo
 
 release_r2762=20261215-r2762-verified-qr-payloads
 release_r2762_scope=Regenerate six existing checkout QR fallbacks from exact plan and currency destinations; independent OpenCV decode of generated matrices and strict SVG payload plus ECC verification. No payment destination policy change. Browser and deployment acceptance pending.
+
+release_r2763=20261215-r2763-qr-cache
+release_r2763_scope=Point active and legacy fallback QR owners to canonical root-absolute assets and verified R2762 cache revision. Preserve API, checkout and currency behavior. Source asset and URL checks passed; live acceptance pending.

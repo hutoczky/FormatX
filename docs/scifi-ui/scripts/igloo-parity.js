@@ -134,7 +134,7 @@
       const apiSource = '/api/checkout-qr?plan=' + encodeURIComponent(plan)
         + '&cycle=monthly&currency=' + encodeURIComponent(selectedCurrency)
         + '&v=20260730-qr1';
-      const localSource = './assets/qr/' + plan + '-' + assetCurrency + '.svg?v=20260730-qr1';
+      const localSource = '/scifi-ui/assets/qr/' + plan + '-' + assetCurrency + '.svg?v=20261215-r2762-verified-qr-payloads';
       const checkoutSource = './checkout.html?plan=' + encodeURIComponent(plan)
         + '&cycle=monthly&currency=' + encodeURIComponent(selectedCurrency)
         + '&lang=' + encodeURIComponent(language)

@@ -30,7 +30,7 @@ const api = read('billing-worker/src/pricing-v100-api.js');
 
 for (const [name, source] of [['living architecture', living], ['safe loader', loader]]) {
   if (!source.includes('/api/checkout-qr?')) throw new Error(`${name}: checkout QR API route missing`);
-  if (!source.includes('./assets/qr/')) throw new Error(`${name}: local QR fallback missing`);
+  if (!source.includes('/scifi-ui/assets/qr/')) throw new Error(`${name}: local QR fallback missing`);
   if (!source.includes('fxQrFallback')) throw new Error(`${name}: fallback state handling missing`);
   if (!source.includes('20260730-qr1')) throw new Error(`${name}: QR cache version missing`);
 }
@@ -211,3 +211,23 @@ for(const relative of requiredQrFiles){
  assert.equal(verifyMatrixQr(read(relative)),`https://www.formatxsuite.com/scifi-ui/checkout.html?plan=${plan}&cycle=monthly&currency=${currency.toUpperCase()}&source=pricing-qr`,relative);
 }
 console.log('R2762_QR_PAYLOAD_AND_ECC_PASS 6/6');
+
+// R2763: both public entry paths and domains must select the same new asset.
+{
+ const localCode=extract(living,'  function qrLocalUrl(','  function loadThreeExperience()');
+ const urlFor=new Function(localCode+'return qrLocalUrl;')();
+ let cases=0;
+ for(const host of ['formatxsuite.com','www.formatxsuite.com'])for(const page of ['/','/scifi-ui/']){
+   for(const plan of ['business_lite','business_pro','technician_team'])for(const currency of ['HUF','EUR']){
+     const expected='/scifi-ui/assets/qr/'+plan+'-'+currency.toLowerCase()+'.svg';
+     const base='https://'+host+page;
+     const actual=new URL(urlFor(plan,currency),base);
+     assert.equal(actual.origin,'https://'+host);
+     assert.equal(actual.pathname,expected);
+     assert.equal(actual.searchParams.get('v'),'20261215-r2762-verified-qr-payloads');
+     cases++;
+   }
+ }
+ assert.equal(cases,24);
+ console.log('R2763_QR_CACHE_AND_PATH_PASS 24 cases');
+}
