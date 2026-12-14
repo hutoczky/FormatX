@@ -2844,7 +2844,7 @@
     }
     function blocked(){
       const archiveLive=root.dataset.fxArchiveDock==='active';
-      return !readyPublished||disposed||contextLost||document.hidden||introOwnsVisibleFrame()||genomeOwnsVisibleFrame()
+      return !readyPublished||disposed||contextLost||document.hidden||(introOwnsVisibleFrame()&&!scenePasses.exclusive)||genomeOwnsVisibleFrame()
         ||(!visible&&!archiveLive)||paused||root.dataset.fxReferenceMotionPaused==='true';
     }
     // R2291: preserve elapsed simulation time between consecutive rendered frames.
@@ -3155,7 +3155,8 @@
     }
     function render(now){
       if(renderExclusiveScene(now)){last=now;return;}
-      if(disposed||contextLost||gl.isContextLost())return;
+      // A failed/released exclusive film must not expose native geometry during intro concealment.
+      if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
       const begin=performance.now();
       const dt=Math.min(48,Math.max(1,now-last));last=now;
       if(dt<=34)frameIntervalAverage=frameIntervalAverage*.86+dt*.14;
