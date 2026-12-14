@@ -34,6 +34,8 @@
   const CONSTRAINED = HARDWARE_CONCURRENCY <= 4 || DEVICE_MEMORY <= 2;
   const HEADLESS_SOFTWARE = /HeadlessChrome/i.test(String(navigator.userAgent||''));
   const SOFTWARE_SAFE = CONSTRAINED || HEADLESS_SOFTWARE;
+  // R2747: opt-in real lifecycle path; default visitors remain on the verified film.
+  const SHARED_INTRO_R2747=PARAMS.get('sharedintro')==='1'&&!MOBILE&&!REDUCED&&!LIGHTHOUSE&&!HAS_VISUAL_FRAME&&(!SOFTWARE_SAFE||(AUTOMATION&&FORCE&&VISUAL_PROOF));
   /* R1753 — forced cinematic proof is a real intro path, not an audit path.
      The R533/critical birth styles are normally deferred for first-paint cost,
      but ?intro=1 / visualintro must own their geometry immediately so the
@@ -580,6 +582,7 @@
   let ctx = null;
   let filmRenderer = null;
   let filmRendererPromise = null;
+  let sharedIntroR2747=null,sharedAttemptedR2747=false,sharedWaitR2747=0;
   let pendingRendererInteraction = null;
   let filmRendererFallbackStarted = false;
   let referenceOwnerRequested=false,referenceOwnerPending=false,referenceOwnerTimer=0;
@@ -967,6 +970,90 @@
     ROOT.dataset.fxMagBirthThreeLoaderR1608='lazy-owner-requested-only-for-active-intro';
   }
 
+  function trySharedIntroR2747(){
+    if(!SHARED_INTRO_R2747||sharedAttemptedR2747)return false;
+    if(finished||filmRendererFallbackStarted||filmRenderer)return false;
+    if(filmRendererPromise)return true;
+    requestCoreWarmup('shared-intro-r2747');
+    ensureThreeOwner();
+    locateStage();
+    const api=coreApi,admission=api?.sharedSceneContextR2727;
+    const owner=window.FormatXMagGenesisThreeR1280;
+    const now=performance.now();
+    if(!sharedWaitR2747)sharedWaitR2747=now;
+    if(!admission||!api?.registerIntroScenePassR2739||!owner?.attachBorrowed){
+      if(now-sharedWaitR2747>=2800){
+        sharedAttemptedR2747=true;
+        ROOT.dataset.fxSharedIntroR2747='native-unavailable-private-fallback';
+        return false;
+      }
+      if(!threeWaitTimer)threeWaitTimer=setTimeout(()=>{threeWaitTimer=0;sizeCanvas();},80);
+      return true;
+    }
+    sharedAttemptedR2747=true;
+    if(threeWaitTimer){clearTimeout(threeWaitTimer);threeWaitTimer=0;}
+    ROOT.dataset.fxSharedIntroR2747='attaching';
+    filmRendererPromise=Promise.resolve().then(()=>owner.attachBorrowed(admission.canvas,()=>{
+      const rect=admission.canvas.getBoundingClientRect();
+      return {x:targetX-rect.left,y:targetY-rect.top};
+    },admission.gl,interactionController.signal)).then(renderer=>{
+      if(!renderer)return;
+      if(finished||filmRenderer||filmRendererFallbackStarted||api!==coreApi){
+        renderer.destroy();return;
+      }
+      const state={api,renderer,release:null,pending:null,drawn:false};
+      const nativeCanvas=admission.canvas,originalClass=nativeCanvas.getAttribute('class');
+      const restoreClass=()=>{
+        if(originalClass===null)nativeCanvas.removeAttribute('class');
+        else nativeCanvas.setAttribute('class',originalClass);
+      };
+      const pass=()=>{
+        const frame=state.pending;
+        if(!frame)return true;
+        state.pending=null;
+        if(renderer.draw(frame.r,frame.time)!==true)return false;
+        state.drawn=true;lastParticleDraw=frame.time;
+        if(frame.r>=1)finalParticleFrameDrawn=true;
+        releaseFirstFrameDnaR2181('shared-gpu-film-first-frame');
+        if(ROOT.dataset.fxSharedIntroR2747!=='painted')ROOT.dataset.fxSharedIntroR2747='painted';
+        return true;
+      };
+      pass.dispose=()=>{
+        try{renderer.destroy();}finally{
+          restoreClass();
+          if(sharedIntroR2747===state){
+            sharedIntroR2747=null;canvas.hidden=false;
+            if(!finished){
+              ROOT.dataset.fxSharedIntroR2747='released-fallback';
+              finalParticleFrameDrawn=false;lastParticleDraw=0;
+              Promise.resolve().then(()=>{if(!finished)startR649Fallback();});
+            }
+          }
+        }
+      };
+      nativeCanvas.classList.add('fxb-particles');
+      try{state.release=api.registerIntroScenePassR2739(pass,admission,overlay);}
+      catch(error){restoreClass();renderer.destroy();throw error;}
+      if(!state.release){restoreClass();renderer.destroy();return;}
+      sharedIntroR2747=state;
+      canvas.hidden=true;
+      overlay.dataset.fxRenderer='three';
+      ROOT.dataset.fxMagBirthRendererR1360='threejs-active';
+      ROOT.dataset.fxSharedIntroR2747='leased';
+      state.pending={r:0,time:performance.now()};
+      api.requestRender(1);
+    }).catch(error=>{
+      if(!finished)console.warn('FormatX shared intro admission failed:',error);
+    }).finally(()=>{
+      filmRendererPromise=null;
+      if(!finished&&!sharedIntroR2747){
+        ROOT.dataset.fxSharedIntroR2747='private-fallback';
+        sizeCanvas();
+      }
+    });
+    return true;
+  }
+
   function sizeCanvas() {
     if (finished || !(canvas instanceof HTMLCanvasElement)) return;
     syncTarget(true);
@@ -975,6 +1062,7 @@
       canvas.hidden=true;
       return;
     }
+    if(sharedIntroR2747||trySharedIntroR2747())return;
     if(PROOF_REFERENCE_RENDERER){
       ROOT.dataset.fxMagBirthProofRendererR1407='reference-film-no-swiftshader-block';
       startR649Fallback();
@@ -1070,6 +1158,12 @@
   }
 
   function drawParticles(r,time) {
+    if(sharedIntroR2747){
+      sharedIntroR2747.pending={r,time};
+      sharedIntroR2747.api.requestRender(1);
+      return false; // only the native scene pass commits actual frame success
+    }
+    if(SHARED_INTRO_R2747&&!sharedAttemptedR2747)return false;
     if(filmRenderer){
       try{
         if(typeof filmRenderer.draw!=='function'||filmRenderer.draw(r,time)!==true){
@@ -1172,6 +1266,8 @@
       coreApi?.setShape?.('organism','r611-final-living-handoff');
       coreApi?.requestRender?.(2);
     } catch (_) {}
+    try { if(sharedIntroR2747)sharedIntroR2747.release(); } catch (_) {}
+    sharedIntroR2747=null;
     try { setStageOpacity(1); } catch (_) {}
 
     try { percent.value='100'; } catch (_) {}
@@ -1295,6 +1391,7 @@
       if(phaseDrivenFallback)lastSoftwareFallbackPhase=visiblePhase;
     }
     if(finished)return;
+    if(r>=1&&!finalParticleFrameDrawn&&sharedIntroR2747&&now-startedAt<DURATION+150){queueRender(16);return;}
     if(r>=1&&!finalParticleFrameDrawn&&referenceOwnerPending&&now-startedAt<DURATION+3000){
       queueRender(120);
       return;
@@ -1559,7 +1656,8 @@
       kind,phase:extra.phase||kind,x:p.x,y:p.y,
       dx,dy,strength:Number(extra.strength)||.35
     };
-    if(filmRenderer?.interact)filmRenderer.interact(payload);
+    if(sharedIntroR2747?.renderer.interact)sharedIntroR2747.renderer.interact(payload);
+    else if(filmRenderer?.interact)filmRenderer.interact(payload);
     else pendingRendererInteraction=payload;
     ROOT.dataset.fxMagBirthInteractionR1690=kind;
     ROOT.dataset.fxMagBirthInteractionR1701=kind;
