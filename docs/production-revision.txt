@@ -690,3 +690,6 @@ release_r2760_scope=Direct native payment QR jump in pricing folio using untrans
 
 release_r2761=20261215-r2761-explicit-qr-demand
 release_r2761_scope=Explicit QR click admission with persistent demand marker for late commerce initialization; preserve existing lazy viewport loading, authoritative checkout URLs and local QR fallback. Source tests passed; browser and deployment acceptance pending.
+
+release_r2762=20261215-r2762-verified-qr-payloads
+release_r2762_scope=Regenerate six existing checkout QR fallbacks from exact plan and currency destinations; independent OpenCV decode of generated matrices and strict SVG payload plus ECC verification. No payment destination policy change. Browser and deployment acceptance pending.

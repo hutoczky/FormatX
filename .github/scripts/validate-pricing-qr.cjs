@@ -169,7 +169,7 @@ console.log('R2388 QR request reuse, currency isolation, fallback, retry and sin
  const code=extract(living,'  function activateQrDock()','  function syncScene()');
  const root={dataset:{}};let updates=0,disconnects=0,observed=0;
  const observer={observe(){observed++},disconnect(){disconnects++}};
- const dock={};
+ const dock={dataset:{}};
  const api=new Function('ROOT','document','window','IntersectionObserver','revealQrDock','updateCommerce',
  'let qrDockActivated=false,qrDockObserver=null;'+code+'return {prepareQrDock,get active(){return qrDockActivated}};')(
  root,{getElementById:()=>dock},{IntersectionObserver:true},function(){return observer},()=>{},()=>updates++);
@@ -180,3 +180,34 @@ console.log('R2388 QR request reuse, currency isolation, fallback, retry and sin
  assert.equal(updates,1);assert.equal(observed,1);
  console.log('R2627_QR_CHAPTER_ACTIVATION_PASS one request owner; prior intersection observer disconnected');
 }
+
+// R2762: verify the actual encoded destination and all Reed-Solomon syndromes.
+function verifyMatrixQr(svg){
+ const n=45,path=svg.match(/<path d="([^"]+)"/)[1],q=Array.from({length:n},()=>Array(n).fill(0));
+ for(const m of path.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g))for(let k=0;k<+m[3];k++)q[+m[2]-4][+m[1]-4+k]=1;
+ const get=(x,y)=>q[y][x];let fmt=0;
+ const pos=[...Array.from({length:6},(_,i)=>[8,i]),[8,7],[8,8],[7,8],...Array.from({length:6},(_,i)=>[5-i,8])];pos.forEach(([x,y],i)=>fmt|=get(x,y)<<i);
+ let mask=-1;for(let i=0;i<8;i++){let rem=i;for(let j=0;j<10;j++)rem=(rem<<1)^((rem>>>9)*0x537);if((((i<<10)|rem)^0x5412)===fmt)mask=i;}if(mask<0)throw Error("QR format not M");
+ const skip=Array.from({length:n},()=>Array(n).fill(false));
+ const mark=(x,y)=>{skip[y][x]=true};
+ const rect=(x,y,w,h)=>{for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)mark(xx,yy);};
+ rect(0,0,9,9);rect(n-8,0,8,9);rect(0,n-8,9,8);for(let i=0;i<n;i++){mark(6,i);mark(i,6);}
+ for(const y of [6,22,38])for(const x of [6,22,38]){if((x===6&&y===6)||(x===6&&y===38)||(y===6&&x===38))continue;rect(x-2,y-2,5,5);}
+ rect(n-11,0,3,6);rect(0,n-11,6,3);
+ const masks=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(y/2)+Math.floor(x/3))%2===0,(x,y)=>(x*y%2+x*y%3)===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const bits=[];let up=true;for(let r=n-1;r>=1;r-=2){if(r===6)r--;for(let k=0;k<n;k++){const y=up?n-1-k:k;for(let x=r;x>=r-1;x--)if(!skip[y][x])bits.push(get(x,y)^Number(masks[mask](x,y)));}up=!up;}
+ if(bits.length!==196*8)throw Error("QR codeword length");
+ const bytes=[];for(let i=0;i+8<=bits.length;i+=8)bytes.push(bits.slice(i,i+8).reduce((a,b)=>a*2+b,0));
+ const blocks=Array.from({length:4},()=>[]);for(let i=0;i<49;i++)for(let k=0;k<4;k++)blocks[k].push(bytes[i*4+k]);
+ // Each M block has 31 data and 18 error-correction bytes. Check all syndromes.
+ const mul=(a,b)=>{let r=0;while(b){if(b&1)r^=a;b>>=1;a=(a<<1)^((a&128)?285:0);}return r;};
+ for(const block of blocks){let alpha=1;for(let j=0;j<18;j++){let v=0;for(const byte of block)v=mul(v,alpha)^byte;if(v)throw Error("QR Reed-Solomon syndrome "+j);alpha=mul(alpha,2);}}
+ const data=blocks.flatMap(b=>b.slice(0,31)).flatMap(v=>Array.from({length:8},(_,i)=>(v>>(7-i))&1));let p=0;const read=k=>{if(p+k>data.length)throw Error("QR data length");let x=0;while(k--)x=x*2+data[p++];return x;};
+ let url="";while(p+4<=data.length){const mode=read(4);if(!mode)break;if(mode!==4)throw Error("QR unexpected mode "+mode);let count=read(8);while(count--)url+=String.fromCharCode(read(8));}return url;
+}
+for(const relative of requiredQrFiles){
+ const id=relative.split('/').pop().replace('.svg','');
+ const [plan,currency]=id.split('-');
+ assert.equal(verifyMatrixQr(read(relative)),`https://www.formatxsuite.com/scifi-ui/checkout.html?plan=${plan}&cycle=monthly&currency=${currency.toUpperCase()}&source=pricing-qr`,relative);
+}
+console.log('R2762_QR_PAYLOAD_AND_ECC_PASS 6/6');
