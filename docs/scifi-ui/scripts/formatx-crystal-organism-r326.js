@@ -1130,6 +1130,13 @@
   // R2539: uniforms are stored as float32 by WebGL. Avoid resubmitting
   // unchanged scalar values without quantizing the simulation itself.
   // Cache lifetime is one linked program; external passes invalidate it.
+  // R2759: reserve a separate reading lane without scaling the backing buffer,
+  // changing geometry or shifting the shared archive world. Home is identity.
+  function commerceReadingFrame(active,portrait,aspect){
+    if(!active)return [1,0,0];
+    const a=Number.isFinite(aspect)&&aspect>0?Math.max(.56,aspect):1;
+    return portrait?[Math.min(.40,.58*a),0,.54]:[Math.min(.62,.30*a),-.53,.02];
+  }
   function createScalarUniformCache(gl){
     const values=new Float32Array(12);
     let valid=0;
@@ -1424,7 +1431,7 @@
       ${vertexIn} float aFacet;
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uAspect,uSiteProgress;
       uniform vec2 uPointer;
-      uniform vec3 uRotation;
+      uniform vec3 uRotation,uCommerceReadingFrame;
       ${vertexOut} vec3 vNormal;
       ${vertexOut} vec3 vLocal;
       ${vertexOut} vec2 vUv;
@@ -1488,6 +1495,7 @@
         projected*= ${mobile?'.690':'.825'};
         projected.x+=${mobile?'.002':'.018'};
         projected.y+=${mobile?'.010':'-.006'};
+        projected=projected*uCommerceReadingFrame.x+uCommerceReadingFrame.yz;
         /* world.z grows toward the virtual camera in the perspective term.
            NDC depth grows away from camera, therefore the sign must be inverted. */
         // R2177: a tiny stable depth offset avoids metal/bioglass Z-fighting
@@ -2564,7 +2572,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -3214,6 +3222,9 @@
       scalarUniforms.writePointer(uniforms.uPointer,px,py);
       scalarUniforms.writeRotation(uniforms.uRotation,rotationX+pointerTiltX,rotationY+pointerTiltY,rotationZ);
       scalarUniforms.write(4,uniforms.uAspect,aspect);
+      const commerceFrame=commerceReadingFrame(root.dataset.fxArchiveDock==='active'&&
+        root.dataset.fxArchiveCinemaChapter==='licensing',matchMedia('(max-width: 900px)').matches,aspect);
+      gl.uniform3f(uniforms.uCommerceReadingFrame,...commerceFrame);
       scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;

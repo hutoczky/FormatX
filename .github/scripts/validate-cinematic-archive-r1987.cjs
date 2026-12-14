@@ -112,6 +112,28 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2758 parser-owned singleton platform target: PASS');
 }
 
+
+// R2759: native projection stays identity at home and reserves a reading lane
+// at commerce. Exercise actual runtime helper, not a duplicated projection.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const a=source.indexOf('  function commerceReadingFrame('),b=source.indexOf('  function createScalarUniformCache(',a);
+ assert.ok(a>=0&&b>a);
+ const frame=new Function(source.slice(a,b)+'return commerceReadingFrame;')();
+ let cases=0;
+ for(const aspect of [.4,.56,.75,1,1.3,1.6,1.78,2.4,3.55,NaN,Infinity,-1]){
+   for(const portrait of [false,true]){
+     assert.deepEqual(frame(false,portrait,aspect),[1,0,0]);
+     const [scale,x,y]=frame(true,portrait,aspect);
+     assert.ok(Number.isFinite(scale)&&scale>0&&scale<=.62);
+     assert.equal(x,portrait?0:-.53);assert.equal(y,portrait?.54:.02);
+     cases++;
+   }
+ }
+ assert.equal(cases,24);
+ console.log('R2759 native commerce projection: PASS 24 profiles');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,

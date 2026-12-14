@@ -1923,3 +1923,30 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
    An unloaded slot must not reserve a blank panel or intercept input. */
 #live-os-overview .fx-platform-status-host:empty{display:none!important;}
 #live-os-overview .fx-platform-status-host:not(:empty){width:100%;max-width:100%;min-width:0;box-sizing:border-box;}
+
+/* R2759: compact pricing rhythm, not clipped content. The native QR/checkout
+   nodes and the independent full-viewport WebGL buffer remain unchanged. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .section-heading{
+   margin-block:0 12px!important;min-height:0!important;height:auto!important;padding-bottom:0!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .pricing{
+   margin-block:12px 20px!important;padding-block:0!important;min-height:0!important;align-content:start!important;gap:12px!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .pricing > .price-card{
+   padding:clamp(12px,1.3vw,20px)!important;min-width:0!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .price-card > header{
+   margin-block:0 12px!important;min-height:0!important;height:auto!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .price-card > h3{
+   margin-block:6px 10px!important;font-size:clamp(1.15rem,1.75vw,1.65rem)!important;
+   line-height:1.2!important;overflow-wrap:anywhere!important;
+ }
+}
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{padding:clamp(22px,2.4vw,40px)!important;}
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .price-card > h3{font-size:clamp(1.15rem,4.2vw,1.5rem)!important;}
+}
