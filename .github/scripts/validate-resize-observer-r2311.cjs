@@ -8,11 +8,12 @@ const simulate=new Function(s.slice(a,b).includes('const nextAspect')?'': 'unuse
  let width=0,height=0,aspect=1,qualityScale=1,devicePixelRatio=1,viewportCalls=0,widthWrites=0,heightWrites=0;
  let rect={width:800,height:600},cw=300,ch=150;
  const stage={getBoundingClientRect:()=>rect};
+ let introPresentationHost=null;
  const softwareRenderer=false,mobile=false,auditMode=false,constrainedMobile=false,constrained=false;
  const canvas={get width(){return cw;},set width(v){cw=v;widthWrites++;},get height(){return ch;},set height(v){ch=v;heightWrites++;}};
  const root={dataset:{}},gl={viewport:()=>viewportCalls++};
  ${s.slice(a,b)}
- return {resize,setRect:(w,h)=>{rect={width:w,height:h};},stats:()=>({widthWrites,heightWrites,viewportCalls,width,height,aspect})};
+ return {resize,setRect:(w,h)=>{rect={width:w,height:h};},setHost:(w,h)=>{introPresentationHost=w===null?null:{getBoundingClientRect:()=>({width:w,height:h})};},stats:()=>({widthWrites,heightWrites,viewportCalls,width,height,aspect})};
 `);
 const t=simulate();
 assert.equal(t.resize(true),true);
@@ -24,5 +25,20 @@ t.setRect(801.1,600);assert.equal(t.resize(true),true);assert.equal(t.stats().wi
 assert.equal(t.stats().viewportCalls,3);
 assert.equal(t.resize(),true);assert.equal(t.stats().viewportCalls,4);
 t.setRect(0,0);assert.equal(t.resize(true),false);
+// R2744: the native stage remains unchanged while the explicit host owns sizing.
+t.setRect(800,600);
+t.setHost(1920,1080);assert.equal(t.resize(true),true);
+assert.equal(t.stats().width,1920);assert.equal(t.stats().height,1080);
+assert.equal(t.stats().aspect,1920/1080);
+const hostStats=t.stats();
+for(let i=0;i<1000;i++)assert.equal(t.resize(true),false);
+assert.deepEqual(t.stats(),hostStats);
+t.setHost(0,0);assert.equal(t.resize(true),false);
+assert.deepEqual(t.stats(),hostStats);
+t.setHost(null);assert.equal(t.resize(true),true);
+assert.equal(t.stats().width,800);assert.equal(t.stats().height,600);
+assert.equal(t.stats().aspect,800/600);
+assert.equal(t.resize(true),false);
+console.log('R2744 host resize and restore regression: PASS (1000 unchanged host callbacks)');
 assert.ok(s.includes('if(!disposed&&!contextLost&&resize(true))schedule(1)'));
 console.log('R2311 resize observer regression: PASS (1000 unchanged callbacks, zero extra viewport calls)');
