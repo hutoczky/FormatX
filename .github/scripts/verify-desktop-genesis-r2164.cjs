@@ -362,6 +362,13 @@ async function main(){
         assert.deepEqual(sample.size,shared.before,'R2730 borrowed viewport changed native dimensions');
         assert.equal(sample.error,0,'R2730 GL error during phase '+sample.phase);
       }
+      // R2735: reject a stale or repeated framebuffer masquerading as four chapters.
+      assert.equal(shared.frames,4,'R2735 exclusive proof must submit exactly four chapters');
+      assert.equal(new Set(shared.samples.map(sample=>sample.pixel.join(','))).size,4,'R2735 chapter center pixels must be distinct');
+      for(const sample of shared.samples){
+        assert.equal(sample.pixel.length,4,'R2735 incomplete RGBA readback');
+        assert.ok(sample.pixel.slice(0,3).some(value=>value>0),'R2735 empty center pixel');
+      }
       assert.deepEqual(shared.during,shared.before,'R2727 borrowed Three resized the native drawing buffer');
       assert.deepEqual(shared.after,shared.before,'R2727 teardown changed the native drawing buffer');
       assert.ok(shared.nativeVertices>0&&shared.nativeStreams>=7,'R2727 native geometry unavailable after Three teardown');
