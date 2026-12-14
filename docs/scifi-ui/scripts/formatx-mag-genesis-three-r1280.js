@@ -3407,6 +3407,9 @@
       if(signal?.aborted)return null;
       // A late module import must not allocate a renderer for a removed intro.
       if(!canvas.isConnected)return null;
+      // R2740: the native owner can lose its context during the shared import.
+      // Never allocate Three resources against an invalidated borrowed context.
+      if(borrowedContext&&(borrowedContext.canvas!==canvas||borrowedContext.isContextLost()))return null;
       constructing=true;
       const engine=new FormatXGenesisThree(THREE,canvas,getTarget,borrowedContext);
       return {
