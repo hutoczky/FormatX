@@ -1889,3 +1889,9 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive
    margin-block:16px!important;gap:12px!important;
  }
 }
+
+/* R2755: the inert loop preview cannot compete with the active native folio.
+   Preserve its scroll runway and restore it automatically in home mode. */
+html[data-fx-archive-cinema="active"] body.living-architecture > .fx-loop-bridge .fx-loop-reference-mirror{
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}

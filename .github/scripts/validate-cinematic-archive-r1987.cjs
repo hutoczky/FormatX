@@ -437,6 +437,28 @@ async function evaluate(viewport,isMobile,browser){
         await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveReactionR2624==='0.000',null,{timeout:10000});
         console.log('R2624_NATIVE_OPTICAL_RESPONSE_PASS',isMobile?'mobile':'desktop');
       }
+      // R2755: actual computed layout and browser hit test on both viewport classes.
+      if(scene.key==='licensing'||scene.key==='final'){
+        const reading=await page.evaluate(()=>{
+          const panel=document.querySelector('[data-fx-cinema-panel-active="true"]');
+          const rect=panel.getBoundingClientRect(),style=getComputedStyle(panel);
+          const host=panel.parentElement;
+          const others=[...document.querySelectorAll('main#main-content > section')].filter(n=>n!==host&&n.id!=='hero');
+          const footer=document.querySelector('footer.site-footer');
+          const hits=[.25,.5,.75].map(x=>{
+            const n=document.elementFromPoint(rect.left+rect.width*x,rect.top+rect.height*.5);
+            return !!n&&panel.contains(n);
+          });
+          return {opacity:Number(style.opacity),background:style.backgroundImage,within:rect.left>=-2&&rect.right<=innerWidth+2&&rect.top>=-2&&rect.bottom<=innerHeight+2,
+            overflow:panel.scrollWidth-panel.clientWidth,hidden:others.every(n=>getComputedStyle(n).visibility==='hidden'||getComputedStyle(n).display==='none'),
+            footerHidden:!footer||getComputedStyle(footer).visibility==='hidden',hits};
+        });
+        assert.equal(reading.opacity,1,'R2755 reading panel is translucent');
+        assert.ok(reading.within&&reading.hidden&&reading.footerHidden,'R2755 visible competing layer or out-of-viewport panel '+JSON.stringify(reading));
+        assert.ok(reading.hits.every(Boolean),'R2755 reading surface obstructed '+JSON.stringify(reading));
+        assert.ok(reading.overflow<=2,'R2755 horizontal reading overflow '+JSON.stringify(reading));
+        console.log('R2755_READING_VIEWPORT_PASS',JSON.stringify({viewport,isMobile,scene:scene.key,...reading}));
+      }
       if(scene.key==='licensing'){
         await page.waitForFunction(()=>{
           const panel=document.querySelector('[data-fx-cinema-panel-active="true"]');
@@ -678,6 +700,28 @@ async function evaluate(viewport,isMobile,browser){
   assert.ok(Number.isInteger(bootTiming.fxMagGeometrySliceCountR2525)&&bootTiming.fxMagGeometrySliceCountR2525>=1,'Invalid slice count');
   assert.ok(bootTiming.fxMagGeometryMaxSliceMsR2525<=bootTiming.fxMagGeometryCpuMsR2523+.01,'Slice exceeds accumulated CPU duration');
   console.log('MAG_BOOT_STAGE_TIMING_R2517',JSON.stringify({mode:isMobile?'mobile':'desktop',...bootTiming}));
+  // R2755: the footer must own its actual visible region, and returning
+  // to pricing must re-enable the same original interactive folio.
+  await page.evaluate(()=>{
+    const f=document.querySelector('footer.site-footer');
+    window.scrollTo({top:Math.max(0,scrollY+f.getBoundingClientRect().top-innerHeight*.35),behavior:'instant'});
+  });
+  await page.waitForFunction(()=>{
+    const f=document.querySelector('footer.site-footer'),root=document.documentElement;
+    return f&&f.getBoundingClientRect().top<=innerHeight*.52&&f.getBoundingClientRect().bottom>0&&
+      root.dataset.fxArchiveCinema==='home'&&getComputedStyle(f).visibility==='visible';
+  },null,{timeout:10000});
+  const footerState=await page.evaluate(()=>({
+    active:document.querySelectorAll('[data-fx-cinema-panel-active="true"]').length,
+    guide:!!document.querySelector('.fx-mag-rack-guide-r2604[data-fx-guide-active="true"]'),
+    hotspot:!!document.querySelector('.fx-mag-scene-hotspot-r2602:not([hidden])'),
+    dock:document.documentElement.dataset.fxArchiveDock
+  }));
+  assert.deepEqual(footerState,{active:0,guide:false,hotspot:false,dock:'home'},'R2755 stale footer overlay');
+  await page.locator('#pricing').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing'&&
+    document.querySelector('#pricing [data-fx-cinema-panel-active="true"]')?.inert===false,null,{timeout:15000});
+  console.log('R2755_FOOTER_RETURN_PASS',JSON.stringify({viewport,isMobile,footerState}));
   console.log('ARCHIVE_PASS',JSON.stringify({mode:isMobile?'mobile':'desktop',init,passed,coverage,native,restored}));
   await context.close();
 }
