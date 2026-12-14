@@ -1895,3 +1895,26 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive
 html[data-fx-archive-cinema="active"] body.living-architecture > .fx-loop-bridge .fx-loop-reference-mirror{
  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
+
+/* R2757: the late platform status DIV is not an archive scene. Suppress its
+   standalone paint immediately during cinema, then read the same native
+   content in the systems folio. No change to the standalone downloads page. */
+html[data-fx-archive-cinema="active"] body.living-architecture main#main-content > .fx-platform-status-host[data-platform-status-root]{
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-status-host{
+ width:100%!important;max-width:100%!important;min-width:0!important;margin:24px 0!important;box-sizing:border-box!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-status{
+ padding:clamp(12px,2vw,24px)!important;box-sizing:border-box!important;min-width:0!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-status > header{
+ grid-template-columns:minmax(0,1fr)!important;gap:14px!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-status h2{
+ font-size:clamp(1.25rem,2.4vw,2rem)!important;overflow-wrap:anywhere!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-status-grid{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))!important;
+}
+html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-card header{flex-wrap:wrap!important;}

@@ -675,3 +675,6 @@ release_r2732_scope=Repair accidental R2731 cache suffix overlap between native 
 
 release_r2734=20261214-r2734-exclusive-proof-release-marker
 release_r2734_scope=Record R2733 exclusive cinematic proof callback return contract and restore unique production release marker. Runtime, GPU geometry, CSP and acceptance thresholds unchanged. Browser and production acceptance pending.
+
+release_r2757=20261214-r2757-platform-owner
+release_r2757_scope=Preserve original asynchronously inserted platform status in systems folio, suppress standalone overlap during cinema, restore on home and teardown on desktop and mobile. Source lifecycle tests passed; visual and production acceptance required.

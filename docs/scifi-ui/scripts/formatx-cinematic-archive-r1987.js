@@ -84,6 +84,23 @@
   let aiCardHome=null; // the real sixth module, never a cloned/placeholder AI scene
 
   let cinemaControlHome=null,finalCtaHome=null,uniqueProofHome=null;
+  let platformStatusHome=null;
+  // R2757: asynchronous platform-status inserts a DIV, not a scene SECTION.
+  // Transfer the original into the systems folio, preserving its DOM identity.
+  function attachPlatformStatus(){
+    if(platformStatusHome)return;
+    const node=document.querySelector('main#main-content > .fx-platform-status-host[data-platform-status-root]');
+    const panel=scenes.find(scene=>scene.key==='systems')?.cinemaPanel;
+    if(!node||!panel?.isConnected||!node.parentNode)return;
+    platformStatusHome={node,parent:node.parentNode,next:node.nextSibling};
+    panel.appendChild(node);
+  }
+  function restorePlatformStatus(){
+    if(!platformStatusHome)return;
+    const {node,parent,next}=platformStatusHome;
+    platformStatusHome=null;
+    if(parent.isConnected)parent.insertBefore(node,next?.parentNode===parent?next:null);
+  }
   const legacyHeroDisplay=new Map();
   let heroVisualState=null;
   function setHeroCanvasLaneFront(active){
@@ -821,9 +838,11 @@
       keepExistingCinemaControls();
       attachExistingFinalCta();
       attachExistingProofBlock();
+      attachPlatformStatus();
     }else{
       restoreExistingFinalCta();
       restoreExistingProofBlock();
+      restorePlatformStatus();
     }
     setLegacyHeroHidden(enabled);
     setHeroCanvasLaneFront(enabled);
@@ -3305,6 +3324,7 @@ void main(){
     restoreExistingCinemaControls();
     restoreExistingFinalCta();
     restoreExistingProofBlock();
+    restorePlatformStatus();
     setLegacyHeroHidden(false);
     setHeroCanvasLaneFront(false);
     root.dataset.fxArchiveCinema='home';
@@ -3440,6 +3460,9 @@ void main(){
     addEventListener('scroll',invalidate,{passive:true});
     addEventListener('resize',()=>{idleComposed=false;invalidate();},{passive:true});
     addEventListener('formatx:cinematicscene',invalidate,{passive:true});
+    addEventListener('formatx:platformstatusready',()=>{
+      if(!disposed&&archiveActive){attachPlatformStatus();invalidate();}
+    },{passive:true});
     // Native title toggles also update the two scene hit targets immediately.
     addEventListener('formatx:mag-chapter-toggle',()=>syncSceneDisclosure(hotspotScene),{passive:true});
     addEventListener('formatx:livingready',()=>{

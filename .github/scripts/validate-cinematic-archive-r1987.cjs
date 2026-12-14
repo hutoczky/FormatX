@@ -78,6 +78,26 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2754 reading isolation, reverse transitions and original priorities: PASS');
 }
 
+
+// R2757: real late-inserted platform DIV must move once and restore exactly.
+{
+ const start=jsSource.indexOf('  let platformStatusHome=null;'),end=jsSource.indexOf('  const legacyHeroDisplay=',start);
+ assert.ok(start>=0&&end>start);
+ let node=null,moves=0,restores=0;
+ const parent={isConnected:true,insertBefore(n,next){restores++;n.parentNode=this;assert.equal(next,anchor);}};
+ const anchor={parentNode:parent};
+ const panel={isConnected:true,appendChild(n){moves++;n.parentNode=this;}};
+ const document={querySelector:()=>node?.parentNode===parent?node:null};
+ const scenes=[{key:'systems',cinemaPanel:panel}];
+ const api=new Function('document','scenes',jsSource.slice(start,end)+'return {attachPlatformStatus,restorePlatformStatus};')(document,scenes);
+ api.attachPlatformStatus();assert.equal(moves,0);
+ node={parentNode:parent,nextSibling:anchor};
+ api.attachPlatformStatus();api.attachPlatformStatus();assert.equal(moves,1);assert.equal(node.parentNode,panel);
+ api.restorePlatformStatus();api.restorePlatformStatus();assert.equal(restores,1);assert.equal(node.parentNode,parent);
+ api.attachPlatformStatus();assert.equal(moves,2);api.restorePlatformStatus();assert.equal(restores,2);
+ console.log('R2757 late platform owner and reversible original node: PASS');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,
@@ -451,10 +471,12 @@ async function evaluate(viewport,isMobile,browser){
           });
           return {opacity:Number(style.opacity),background:style.backgroundImage,within:rect.left>=-2&&rect.right<=innerWidth+2&&rect.top>=-2&&rect.bottom<=innerHeight+2,
             overflow:panel.scrollWidth-panel.clientWidth,hidden:others.every(n=>getComputedStyle(n).visibility==='hidden'||getComputedStyle(n).display==='none'),
-            footerHidden:!footer||getComputedStyle(footer).visibility==='hidden',hits};
+            footerHidden:!footer||getComputedStyle(footer).visibility==='hidden',
+            platformLeak:[...document.querySelectorAll('main#main-content > .fx-platform-status-host')].some(n=>getComputedStyle(n).visibility!=='hidden'&&Number(getComputedStyle(n).opacity)>.01),hits};
         });
         assert.equal(reading.opacity,1,'R2755 reading panel is translucent');
         assert.ok(reading.within&&reading.hidden&&reading.footerHidden,'R2755 visible competing layer or out-of-viewport panel '+JSON.stringify(reading));
+        assert.ok(!reading.platformLeak,'R2757 asynchronous platform status overlaps active panel '+JSON.stringify(reading));
         assert.ok(reading.hits.every(Boolean),'R2755 reading surface obstructed '+JSON.stringify(reading));
         assert.ok(reading.overflow<=2,'R2755 horizontal reading overflow '+JSON.stringify(reading));
         console.log('R2755_READING_VIEWPORT_PASS',JSON.stringify({viewport,isMobile,scene:scene.key,...reading}));
