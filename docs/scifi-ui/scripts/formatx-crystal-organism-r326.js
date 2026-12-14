@@ -2711,9 +2711,12 @@
         // R2731: only one scene may own exclusive presentation at a time.
         registerExclusive(pass){
           if(typeof pass!=='function'||clearing||disposing.has(pass)||exclusive||leases.has(pass)||!canRegister())return null;
-          const lease=this.register(pass);
-          if(leases.get(pass)!==lease)return null;
+          // Publish exclusive ownership before the scheduler observes it.
+          const lease=()=>remove(pass,lease);
+          leases.set(pass,lease);
           exclusive=[pass,lease];
+          publish();
+          wake();
           return lease;
         },
         remove(pass,lease=leases.get(pass)){return remove(pass,lease);},
