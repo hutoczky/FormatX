@@ -1266,9 +1266,13 @@
       coreApi?.setShape?.('organism','r611-final-living-handoff');
       coreApi?.requestRender?.(2);
     } catch (_) {}
-    try { if(sharedIntroR2747)sharedIntroR2747.release(); } catch (_) {}
+    // R2750: release may wake the native scheduler while the stage is still
+    // concealed. Explicitly wake it again after restoring presentation.
+    const sharedAtFinish=sharedIntroR2747;
+    try { if(sharedAtFinish)sharedAtFinish.release(); } catch (_) {}
     sharedIntroR2747=null;
     try { setStageOpacity(1); } catch (_) {}
+    if(sharedAtFinish)try { coreApi?.requestRender?.(2); } catch (_) {}
 
     try { percent.value='100'; } catch (_) {}
     try { progress.value=100; } catch (_) {}
