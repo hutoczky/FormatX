@@ -1847,3 +1847,22 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive
  html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
  #pricing .fx-plan-qr-card{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;box-sizing:border-box!important;}
 }
+
+/* R2752: desktop screenshot regression -- opaque, bounded reading surface. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   opacity:1!important;
+   background:linear-gradient(117deg,#081522,#0b1d2c 54%,#05111b)!important;
+   box-sizing:border-box!important;
+   top:clamp(72px,10dvh,110px)!important;
+   bottom:auto!important;
+   max-height:calc(100dvh - clamp(72px,10dvh,110px) - 24px)!important;
+   overscroll-behavior-y:contain;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .pricing{
+   margin-block:clamp(16px,2dvh,24px)!important;
+   min-height:0!important;
+   align-items:stretch!important;
+   grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important;
+ }
+}
