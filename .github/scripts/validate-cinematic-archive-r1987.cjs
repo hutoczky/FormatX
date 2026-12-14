@@ -98,6 +98,20 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2757 late platform owner and reversible original node: PASS');
 }
 
+
+// R2758: the parser owns the only platform-status target before AJAX.
+{
+ const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
+ const start=html.indexOf('<section id="live-os-overview"'),end=html.indexOf('</section>',start);
+ const slot='<div class="fx-platform-status-host" data-platform-status-root="true"></div>';
+ assert.ok(start>=0&&end>start);
+ assert.equal(html.split(slot).length,2);
+ assert.ok(html.slice(start,end).includes(slot));
+ const platform=fs.readFileSync('docs/scifi-ui/scripts/platform-status.js','utf8');
+ assert.ok(platform.includes("!document.querySelector('[data-platform-status-root]')"));
+ console.log('R2758 parser-owned singleton platform target: PASS');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,
@@ -238,6 +252,12 @@ async function evaluate(viewport,isMobile,browser){
     &&refreshContract.panelCount===8&&refreshContract.sceneCount===8,
     'Ready/refresh erased real MAG native paper identity: '+JSON.stringify(refreshContract));
   console.log('ARCHIVE_EIGHT_UNIQUE_NATIVE_FOLIOS_PASS',JSON.stringify({uniquePapers,refreshContract}));
+  const platformOwner=await page.evaluate(()=>{
+    const nodes=[...document.querySelectorAll('[data-platform-status-root]')],slot=nodes[0];
+    return {count:nodes.length,systems:!!slot?.closest('#live-os-overview > .fx-archive-cinema-folio-r2030'),standalone:document.querySelectorAll('main#main-content > .fx-platform-status-host').length};
+  });
+  assert.deepEqual(platformOwner,{count:1,systems:true,standalone:0},'R2758 platform target escaped the native systems folio');
+  console.log('R2758_PLATFORM_OWNER_PASS',JSON.stringify({viewport,isMobile,...platformOwner}));
 
   // R2048: native wheel/touch events within the SAME chapter must not
   // reapply nine ancestor CSSOM transform overrides on every scroll tick.

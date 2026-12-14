@@ -1918,3 +1918,8 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))!important;
 }
 html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platform-card header{flex-wrap:wrap!important;}
+
+/* R2758: stable semantic owner from initial parse, no late standalone card.
+   An unloaded slot must not reserve a blank panel or intercept input. */
+#live-os-overview .fx-platform-status-host:empty{display:none!important;}
+#live-os-overview .fx-platform-status-host:not(:empty){width:100%;max-width:100%;min-width:0;box-sizing:border-box;}

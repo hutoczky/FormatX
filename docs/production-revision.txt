@@ -678,3 +678,6 @@ release_r2734_scope=Record R2733 exclusive cinematic proof callback return contr
 
 release_r2757=20261214-r2757-platform-owner
 release_r2757_scope=Preserve original asynchronously inserted platform status in systems folio, suppress standalone overlap during cinema, restore on home and teardown on desktop and mobile. Source lifecycle tests passed; visual and production acceptance required.
+
+release_r2758=20261214-r2758-stable-platform-slot
+release_r2758_scope=Place one platform-status target in the original Live OS section at parse time, before asynchronous data or archive preparation; maintain standalone downloads and original checkout. Source singleton and owner assertions passed; full CI and live visual confirmation pending.
