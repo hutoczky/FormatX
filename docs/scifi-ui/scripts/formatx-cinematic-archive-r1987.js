@@ -57,19 +57,19 @@
   let registeredCanvas=null,registeredApi=null;
   let cinemaHosts=[],cinemaPrepared=false,lastCinemaKey='',entryReactorHost=null;
   let lastSyncedCinemaHost=undefined;
-  const desktopReadingIsolation=new Map();
+  const readingIsolation=new Map();
   let isolatedReadingHost=null;
   // R2752: preserve scroll geometry and original inline priorities; only the
-  // selected native folio may present document copy in the desktop cinema.
-  function syncDesktopReadingIsolation(active,host){
-    const next=active&&!mobile()?host:null;
+  // selected native folio may present document copy on desktop and mobile.
+  function syncReadingIsolation(active,host){
+    const next=active?host:null;
     if(next===isolatedReadingHost)return;
-    for(const [node,properties] of desktopReadingIsolation){
+    for(const [node,properties] of readingIsolation){
       for(const [name,value,priority] of properties){
         if(value)node.style.setProperty(name,value,priority);else node.style.removeProperty(name);
       }
     }
-    desktopReadingIsolation.clear();isolatedReadingHost=next;
+    readingIsolation.clear();isolatedReadingHost=next;
     if(!next)return;
     const main=document.getElementById('main-content');
     if(!main)return;
@@ -77,7 +77,7 @@
       if(node===next||node.id==='hero'||!(node instanceof HTMLElement))continue;
       if(!node.matches('section,.fx-award-proof'))continue;
       const properties=['visibility','opacity','pointer-events'];
-      desktopReadingIsolation.set(node,properties.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]));
+      readingIsolation.set(node,properties.map(name=>[name,node.style.getPropertyValue(name),node.style.getPropertyPriority(name)]));
       for(const name of properties)node.style.setProperty(name,name==='visibility'?'hidden':name==='opacity'?'0':'none','important');
     }
   }
@@ -636,7 +636,7 @@
     setMotionStyle(sceneHotspot,'--fx-rack-y',y.toFixed(2)+'dvh');
     setData(sceneHotspot,'fxRackProjection','native-rack-center');
     // The projected guide must never cross the independent reading lane.
-    if(!mobile()&&x>=45){hideSceneLeader();return;}
+    if((!mobile()&&x>=45)||(mobile()&&y>=48)){hideSceneLeader();return;}
     syncSceneLeader(x,y,mobile());
   }
   function activateSceneHotspot(scene){
@@ -832,7 +832,7 @@
     const key=selected?.key||'home';
     if(root.dataset.fxArchiveCinemaChapter!==key)root.dataset.fxArchiveCinemaChapter=key;
     const activeHost=selected?.cinemaHost||null;
-    syncDesktopReadingIsolation(enabled,activeHost);
+    syncReadingIsolation(enabled,activeHost);
     const hostsToSync=cinemaHostsForSync(cinemaHosts,lastSyncedCinemaHost,activeHost);
     for(const host of hostsToSync){
       const active=Boolean(selected&&selected.cinemaHost===host);
@@ -1036,8 +1036,8 @@
       let closest=null,score=Infinity;
       const vh=innerHeight,anchor=vh*.52;
       // R2752: the footer is a real reading region, not an infinite final rack.
-      // Desktop only; keep the existing mobile journey unchanged.
-      const footer=!mobile()?document.querySelector('footer.site-footer'):null;
+      // Both device classes must retire stale fixed content at the footer.
+      const footer=document.querySelector('footer.site-footer');
       if(footer){const f=footer.getBoundingClientRect();if(f.height>0&&f.top<=anchor)return null;}
       const measured=new Map();
       for(const s of scenes){
@@ -2999,7 +2999,7 @@ void main(){
     // The same native scrolling and eight source anchors remain intact.
     const inArchive=Boolean(next);
     current=inArchive?next:null;
-    if(!inArchive&&!mobile()){
+    if(!inArchive){
       // Retire the fixed folio and guide in the same scroll turn, before the
       // queued DOM compositor can expose an outdated final chapter.
       syncCinema();
@@ -3299,7 +3299,7 @@ void main(){
     observedSceneNodes.clear();
     handoff?.remove();handoff=null;handoffKey='';
     sceneHotspot?.remove();sceneHotspot=null;hotspotScene=null;
-    syncDesktopReadingIsolation(false,null);
+    syncReadingIsolation(false,null);
     sceneLeader?.svg.remove();sceneLeader?.hit.remove();sceneLeader=null;
     cancelRackDelivery();
     restoreExistingCinemaControls();

@@ -328,6 +328,19 @@
     return current instanceof HTMLCanvasElement && current.width >= 8 && current.height >= 8 ? current : null;
   }
 
+  // R2753: encoded size is not proof of a visible GPU frame.
+  function visibleMirrorPixels(data,width,height){
+    let lit=0,lo=255,hi=0;
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+      const i=(Math.min(height-1,Math.floor((y+.5)*height/32))*width+Math.min(width-1,Math.floor((x+.5)*width/32)))*4;
+      if(data[i+3]<24)continue;
+      const peak=Math.max(data[i],data[i+1],data[i+2]);
+      if(peak>32)lit++;
+      lo=Math.min(lo,peak);hi=Math.max(hi,peak);
+    }
+    return lit>=4&&hi-lo>=12;
+  }
+
   function captureReferenceMirror() {
     mirrorCaptureFrame = 0;
     if (!mirrorImage || !mirror?.isConnected || !sourceHero?.isConnected) return false;
@@ -351,6 +364,8 @@
       if (!snapshotContext) throw new Error('2d-snapshot-context-unavailable');
       snapshotContext.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
       snapshotContext.drawImage(liveCanvas, 0, 0, snapshotCanvas.width, snapshotCanvas.height);
+      const pixels=snapshotContext.getImageData(0,0,snapshotCanvas.width,snapshotCanvas.height).data;
+      if(!visibleMirrorPixels(pixels,snapshotCanvas.width,snapshotCanvas.height))throw new Error('snapshot-no-visible-geometry');
       const snapshot = snapshotCanvas.toDataURL('image/webp', .9);
       if (!snapshot || snapshot.length < 900) throw new Error('snapshot-empty');
 
@@ -359,6 +374,7 @@
       root.dataset.fxLoopMirrorFrame = `${liveCanvas.width}x${liveCanvas.height}-native-r326`;
       return true;
     } catch (_) {
+      mirrorImage.removeAttribute('src');
       mirror.dataset.fxLoopCapture = 'fallback-r534';
       root.dataset.fxLoopMirrorFrame = 'capture-unavailable-r534';
       return false;
