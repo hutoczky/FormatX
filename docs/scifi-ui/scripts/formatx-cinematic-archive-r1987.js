@@ -662,6 +662,9 @@
     if(scene.key==='licensing'){
       const dock=panel.querySelector('#formatx-plan-qr-dock');
       if(dock){
+        // R2761: explicit demand survives late commerce runtime startup.
+        if(dock.dataset)dock.dataset.fxQrRequestedR2761='true';
+        dock.dispatchEvent?.(new Event('formatx:paymentqrrequest',{bubbles:true}));
         // R2760: offset coordinates are untransformed CSS pixels, unlike
         // getBoundingClientRect() inside the perspective-transformed folio.
         let top=0,node=dock;

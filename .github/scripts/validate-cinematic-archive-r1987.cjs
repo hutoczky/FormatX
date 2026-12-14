@@ -1205,7 +1205,7 @@ async function verifyArchiveContextRecovery(browser){
  // The transformed rectangle is deliberately wrong; native offset coordinates
  // must win. A deep target must also clamp to the actual scroll range.
  const nativePanel={isConnected:true,scrollTop:0,scrollHeight:1400,clientHeight:400,querySelector:()=>nativeDock};
- const nativeDock={offsetTop:620,offsetParent:nativePanel,querySelector:()=>({focus:()=>qrFocus++})};
+ let requests=0;const nativeDock={dataset:{},dispatchEvent:e=>{assert.equal(e.type,'formatx:paymentqrrequest');assert.equal(e.bubbles,true);requests++;},offsetTop:620,offsetParent:nativePanel,querySelector:()=>({focus:()=>qrFocus++})};
  assert.equal(activate({key:'licensing',cinemaPanel:nativePanel}),true);
  assert.equal(nativePanel.scrollTop,608);
  nativeDock.offsetTop=1700;
@@ -1214,7 +1214,7 @@ async function verifyArchiveContextRecovery(browser){
  nativeDock.offsetTop=4;
  assert.equal(activate({key:'licensing',cinemaPanel:nativePanel}),true);
  assert.equal(nativePanel.scrollTop,0);
- assert.equal(qrFocus,4);
+ assert.equal(qrFocus,4);assert.equal(requests,3);assert.equal(nativeDock.dataset.fxQrRequestedR2761,'true');
  assert.equal(activate({key:'network',cinemaPanel:{isConnected:false}}),false);
  console.log('R2602 native scene hotspot disclosure, QR navigation, detached fallback: PASS');
 }

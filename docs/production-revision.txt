@@ -687,3 +687,6 @@ release_r2759_scope=Reserve the left desktop or upper mobile MAG composition lan
 
 release_r2760=20261215-r2760-qr-access
 release_r2760_scope=Direct native payment QR jump in pricing folio using untransformed CSS offset coordinates, bounded scroll, keyboard focus and compact card spacing; preserve all three original checkout URLs and QR sources. Extracted source tests passed; visual and production acceptance pending.
+
+release_r2761=20261215-r2761-explicit-qr-demand
+release_r2761_scope=Explicit QR click admission with persistent demand marker for late commerce initialization; preserve existing lazy viewport loading, authoritative checkout URLs and local QR fallback. Source tests passed; browser and deployment acceptance pending.

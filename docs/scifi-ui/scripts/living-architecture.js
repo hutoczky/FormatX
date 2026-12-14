@@ -227,7 +227,7 @@
     if (!dock || qrDockActivated) return;
     // Native folios are moved and made visible by the archive, not by normal
     // document intersection. Entering the licensing chapter is sufficient.
-    if (ROOT.dataset.fxArchiveCinemaChapter === 'licensing') {
+    if (dock.dataset.fxQrRequestedR2761 === 'true' || ROOT.dataset.fxArchiveCinemaChapter === 'licensing') {
       activateQrDock();
       return;
     }
@@ -422,6 +422,14 @@
     });
     const observeState = () => observer.observe(ROOT, { attributes: true, attributeFilter: ['data-fx-scene', 'lang', 'data-fx-archive-cinema-chapter'] });
     observeState();
+    document.addEventListener('formatx:paymentqrrequest',event=>{
+      const dock=document.getElementById('formatx-plan-qr-dock');
+      if(!dock||event.target!==dock)return;
+      dock.dataset.fxQrRequestedR2761='true';
+      revealQrDock();
+      if(qrDockActivated)updateCommerce();
+      else activateQrDock();
+    });
     document.addEventListener('click', event => {
       if (!(event.target instanceof Element) || !event.target.closest('[data-currency], .fx-language-toggle, [data-language], [data-language-choice]')) return;
       scheduleCommerce();

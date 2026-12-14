@@ -165,3 +165,24 @@ console.log('R2312 living scene regression: PASS (400 formatting samples, 4 form
  }
  console.log('R2672 canonical 3D admission: PASS '+cases+' startup/recovery/accessibility combinations');
 }
+
+// R2761: actual lazy QR admission honors a click received before runtime startup.
+{
+ const source=segment('  function activateQrDock()','  function syncScene()');
+ for(const mode of ['ordinary','chapter','requested','no-observer','intersection']){
+   const dock={dataset:mode==='requested'?{fxQrRequestedR2761:'true'}:{}};
+   const ROOT={dataset:{fxArchiveCinemaChapter:mode==='chapter'?'licensing':'home'}};
+   let updates=0,observes=0,disconnects=0,callback=null;
+   const document={getElementById:()=>dock};
+   const window=mode==='no-observer'?{}:{IntersectionObserver:true};
+   class IO{constructor(fn){callback=fn;}observe(n){assert.equal(n,dock);observes++;}disconnect(){disconnects++;}}
+   const api=new Function('ROOT','document','window','IntersectionObserver','revealQrDock','updateCommerce','let qrDockActivated=false,qrDockObserver=null;'+source+'return {prepareQrDock,activateQrDock};')(ROOT,document,window,IO,()=>{},()=>updates++);
+   api.prepareQrDock();api.prepareQrDock();
+   if(mode==='intersection')callback([{isIntersecting:true}]);
+   assert.equal(updates,mode==='ordinary'?0:1,mode);
+   assert.equal(observes,mode==='ordinary'||mode==='intersection'?1:0,mode);
+   assert.equal(disconnects,mode==='intersection'?1:0,mode);
+   api.activateQrDock();api.activateQrDock();assert.equal(updates,1,mode);
+ }
+ console.log('R2761 QR demand admission: PASS 5 scenarios');
+}
