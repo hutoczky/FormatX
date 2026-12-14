@@ -2729,7 +2729,7 @@
       };
     }
     const scenePasses=createScenePassRegistry(()=>webgl2&&!disposed&&!contextLost,exclusiveReleased=>{
-      if(exclusiveReleased){restoreNativeSceneBoundary(false);scalarUniforms.invalidate();}
+      if(exclusiveReleased&&!disposed&&!contextLost&&!gl.isContextLost()){restoreNativeSceneBoundary(false);scalarUniforms.invalidate();}
       schedule(1);
     });
     // Opt-in only until real hardware visual and GPU timing gates pass.
@@ -2792,8 +2792,9 @@
     cinematic.version=REVISION;
     cinematic.corePosition=[0,0,.52];
 
+    let introPresentationHost=null;
     function resize(onlyChanged=false){
-      const rect=stage.getBoundingClientRect();
+      const rect=(introPresentationHost||stage).getBoundingClientRect();
       if(rect.width<2||rect.height<2)return false;
       const baseCap=softwareRenderer
         ? (mobile?1.58:1.28)
@@ -3779,6 +3780,7 @@
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
       event.preventDefault();contextLost=true;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';
     });
@@ -3928,7 +3930,7 @@
       registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
       // R2739: an explicitly requested intro lease can start before native
       // first paint, but only on the current, initialized desktop context.
-      registerIntroScenePassR2739:(pass,admission)=>{
+      registerIntroScenePassR2739:(pass,admission,host=null)=>{
         if(mobile||!webgl2||!readyPublished||disposed||contextLost||gl.isContextLost()
           ||!introOwnsVisibleFrame()||genomeOwnsVisibleFrame()||document.hidden||paused
           ||root.dataset.fxReferenceMotionPaused==='true'||reduced.matches
@@ -3936,8 +3938,40 @@
           ||!admission||admission.gl!==gl||admission.canvas!==canvas
           ||admission.generation!==CANONICAL_REVISION||!stage.isConnected
           ||typeof pass!=='function')return null;
-        if(!resize()||width<2||height<2)return null;
-        return scenePasses.registerExclusive(pass);
+        if(!host){
+          if(!resize()||width<2||height<2)return null;
+          return scenePasses.registerExclusive(pass);
+        }
+        // R2743: explicit presentation host inside the active intro only.
+        // Transfer the same canvas, never create a second WebGL context.
+        if(!(host instanceof HTMLElement)||!host.isConnected
+          ||!host.closest('.fx-mag-birth-r533')||host.contains(stage)||stage.contains(host)
+          ||canvas.parentNode!==stage)return null;
+        const rect=host.getBoundingClientRect();
+        if(rect.width<2||rect.height<2)return null;
+        const style=canvas.getAttribute('style'),sibling=canvas.nextSibling;
+        let restored=false;
+        const restore=()=>{
+          if(restored)return;
+          restored=true;introPresentationHost=null;
+          if(sibling?.parentNode===stage)stage.insertBefore(canvas,sibling);
+          else stage.appendChild(canvas);
+          if(style===null)canvas.removeAttribute('style');else canvas.setAttribute('style',style);
+          if(!disposed&&!contextLost&&!gl.isContextLost())resize();
+        };
+        const guest=frame=>pass(frame);
+        guest.dispose=()=>{try{pass.dispose?.();}finally{restore();}};
+        try{
+          introPresentationHost=host;
+          host.appendChild(canvas);
+          for(const [key,value] of Object.entries({position:'absolute',inset:'0',width:'100%',height:'100%',display:'block',opacity:'1',filter:'none','-webkit-filter':'none',transform:'none','pointer-events':'none'})){
+            canvas.style.setProperty(key,value,'important');
+          }
+          if(!resize()||width<2||height<2){restore();return null;}
+          const lease=scenePasses.registerExclusive(guest);
+          if(!lease)restore();
+          return lease;
+        }catch(error){restore();throw error;}
       },
       // R2727: read-only admission for a generation-bound Three scene pass.
       // The native owner keeps sizing, scheduling, disposal and context-loss
