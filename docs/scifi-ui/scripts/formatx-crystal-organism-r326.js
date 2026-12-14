@@ -3926,6 +3926,19 @@
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
       registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
+      // R2739: an explicitly requested intro lease can start before native
+      // first paint, but only on the current, initialized desktop context.
+      registerIntroScenePassR2739:(pass,admission)=>{
+        if(mobile||!webgl2||!readyPublished||disposed||contextLost||gl.isContextLost()
+          ||!introOwnsVisibleFrame()||genomeOwnsVisibleFrame()||document.hidden||paused
+          ||root.dataset.fxReferenceMotionPaused==='true'||reduced.matches
+          ||(!visible&&root.dataset.fxArchiveDock!=='active')||scenePasses.exclusive
+          ||!admission||admission.gl!==gl||admission.canvas!==canvas
+          ||admission.generation!==CANONICAL_REVISION||!stage.isConnected
+          ||typeof pass!=='function')return null;
+        if(!resize()||width<2||height<2)return null;
+        return scenePasses.registerExclusive(pass);
+      },
       // R2727: read-only admission for a generation-bound Three scene pass.
       // The native owner keeps sizing, scheduling, disposal and context-loss
       // authority. Guests still enter through registerScenePass so the full
