@@ -467,6 +467,74 @@ async function main(){
         assert.equal(early.resumed,true,'R2741 native first paint did not resume');
         assert.equal(early.contextAlive,true,'R2741 context lost during cleanup');
         console.log('FORMATX_R2741_EARLY_INTRO_LEASE_PASS',JSON.stringify(early));
+        // R2746: verify the same canvas moves to a fullscreen-sized host and
+        // returns to its original DOM position, style and native buffer.
+        const presentation=await earlyPage.evaluate(async()=>{
+          const root=document.documentElement,api=window.FormatXLivingCore;
+          const admission=api.sharedSceneContextR2727;
+          const {gl,canvas,stage}=admission;
+          const original={parent:canvas.parentNode,next:canvas.nextSibling,style:canvas.getAttribute('style'),
+            size:[gl.drawingBufferWidth,gl.drawingBufferHeight],
+            live:root.getAttribute('data-fx-mag-birth-live'),concealed:stage.getAttribute('data-fx-birth-concealed-r2174')};
+          const overlay=document.createElement('section'),host=document.createElement('div');
+          overlay.className='fx-mag-birth-r533';
+          overlay.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483640;';
+          host.style.cssText='position:absolute;inset:0;width:100%;height:100%;';
+          overlay.appendChild(host);document.body.appendChild(overlay);
+          let film=null,release=null,frames=0,lit=0,error=null,disposals=0;
+          let accepted=false,moved=false,unchangedContext=false,hostSize=null,bufferSize=null,styleDuring=null,released=false;
+          try{
+            root.setAttribute('data-fx-mag-birth-live','active');
+            stage.setAttribute('data-fx-birth-concealed-r2174','true');
+            film=await window.FormatXMagGenesisThreeR1280.attachBorrowed(canvas,()=>({x:canvas.clientWidth*.5,y:canvas.clientHeight*.5}),gl);
+            if(film){
+              const pass=()=>{
+                const ok=film.draw(.42,4200)===true;
+                frames++;lit=Number(root.dataset.fxMagBirthThreeLitPixelsR2146||0);error=gl.getError();
+                return ok;
+              };
+              pass.dispose=()=>{disposals++;film?.destroy();film=null;};
+              release=api.registerIntroScenePassR2739(pass,admission,host);
+              accepted=typeof release==='function';
+              moved=canvas.parentNode===host;
+              unchangedContext=api.sharedSceneContextR2727?.gl===gl;
+              hostSize=[host.clientWidth,host.clientHeight];
+              bufferSize=[gl.drawingBufferWidth,gl.drawingBufferHeight];
+              styleDuring=[canvas.clientWidth,canvas.clientHeight];
+              const deadline=performance.now()+15000;
+              while(accepted&&frames===0&&performance.now()<deadline){
+                api.requestRender(1);
+                await new Promise(resolve=>setTimeout(resolve,100));
+              }
+              if(release){released=release();release=null;}
+            }
+          }finally{
+            release?.();film?.destroy();
+            if(original.live===null)root.removeAttribute('data-fx-mag-birth-live');else root.setAttribute('data-fx-mag-birth-live',original.live);
+            if(original.concealed===null)stage.removeAttribute('data-fx-birth-concealed-r2174');else stage.setAttribute('data-fx-birth-concealed-r2174',original.concealed);
+            overlay.remove();api.requestRender(2);
+          }
+          return {accepted,moved,unchangedContext,hostSize,bufferSize,styleDuring,viewport:[innerWidth,innerHeight],frames,lit,error,released,disposals,
+            parentRestored:canvas.parentNode===original.parent,nextRestored:canvas.nextSibling===original.next,
+            styleRestored:canvas.getAttribute('style')===original.style,
+            before:original.size,after:[gl.drawingBufferWidth,gl.drawingBufferHeight],contextAlive:!gl.isContextLost()};
+        });
+        assert.equal(presentation.accepted,true,'R2746 fullscreen lease denied');
+        assert.equal(presentation.moved,true,'R2746 canonical canvas did not move');
+        assert.equal(presentation.unchangedContext,true,'R2746 context replaced');
+        assert.deepEqual(presentation.hostSize,presentation.viewport,'R2746 host does not cover viewport');
+        assert.deepEqual(presentation.styleDuring,presentation.hostSize,'R2746 canvas CSS dimensions mismatch');
+        assert.ok(presentation.bufferSize.every(x=>x>1),'R2746 invalid drawing buffer');
+        assert.ok(presentation.frames>0&&presentation.lit>0,'R2746 missing actual GPU submission');
+        assert.equal(presentation.error,0,'R2746 GPU error');
+        assert.equal(presentation.released,true,'R2746 lease not released');
+        assert.equal(presentation.disposals,1,'R2746 disposal count');
+        assert.equal(presentation.parentRestored,true,'R2746 original parent not restored');
+        assert.equal(presentation.nextRestored,true,'R2746 original sibling not restored');
+        assert.equal(presentation.styleRestored,true,'R2746 original inline style not restored');
+        assert.deepEqual(presentation.after,presentation.before,'R2746 original native drawing buffer not restored');
+        assert.equal(presentation.contextAlive,true,'R2746 shared context lost');
+        console.log('FORMATX_R2746_FULLSCREEN_PRESENTATION_PASS',JSON.stringify(presentation));
       }finally{await earlyPage.close();}
     }
     fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(outputs,null,2)+'\n');
