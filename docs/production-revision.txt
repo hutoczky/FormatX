@@ -711,3 +711,6 @@ release_r2767_scope=Capture loop mirror from the completed canonical native RAF 
 
 release_r2768=20261215-r2768-native-receipt-lifecycle
 release_r2768_scope=Reject failed compositor output and clear pending native frame receipts on visibility suspension, BFCache and WebGL loss; exhaustive 128-profile source eligibility verification. Full live browser and deployment acceptance pending.
+
+release_r2769=20261215-r2769-early-dark-first-paint
+release_r2769_scope=Declare dark document color scheme immediately after charset on canonical and redirect HTML, lower network priority of noncritical sensory and speed-test scripts; preserve inline CSP payloads, rendering order, graphics and checkout. Source invariants checked; real cold-navigation visual and timing acceptance pending.
