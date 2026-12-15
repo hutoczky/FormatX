@@ -73,6 +73,22 @@ const {chromium}=require('playwright');
           assert.equal(result.owner,'living-v3-performance');
           assert.deepEqual(result.cards.map(c=>c.plan).sort(),['business_lite','business_pro','technician_team']);
           for(const card of result.cards)assert.ok(card.plan===card.target&&['HUF','EUR'].includes(card.currency)&&card.cycle==='monthly'&&card.sameOrigin&&card.checkout&&card.width>=32&&card.height>=32&&card.visible&&card.linkVisible&&card.pointer!=='none'&&card.renderedWidth>0&&card.renderedHeight>0&&!card.placeholderVisible,JSON.stringify(card));
+          // R2765: no real checkout navigation. Trial clicks prove pointer
+          // reachability on both production domains, including touch viewports.
+          const qrButton=page.locator('#pricing [data-fx-payment-qr-jump-r2760]');
+          await qrButton.click({timeout:5000});
+          for(const plan of ['business_lite','business_pro','technician_team']){
+            const link=page.locator('#pricing [data-plan-qr="'+plan+'"] .fx-plan-qr-link');
+            await link.scrollIntoViewIfNeeded({timeout:5000});
+            await link.click({trial:true,timeout:5000});
+            const hit=await link.evaluate(a=>{
+              const r=a.querySelector('img').getBoundingClientRect();
+              const node=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+              return r.width>=100&&r.height>=100&&!!node&&a.contains(node);
+            });
+            assert.ok(hit,'R2765 live QR hit target failed: '+plan);
+          }
+          console.log('R2765_LIVE_QR_ACCESS_PASS '+JSON.stringify({origin,mobile,plans:3}));
           assert.equal(errors.length,0,errors.join(' | '));
           console.log('R2630_LIVE_NATIVE_PAYMENT_PASS '+JSON.stringify({origin,mobile,...result}));
         }finally{await context.close();}

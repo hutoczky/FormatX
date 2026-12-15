@@ -545,6 +545,30 @@ async function evaluate(viewport,isMobile,browser){
           return p&&d&&d.top>=p.top-25&&d.top<p.bottom-30&&panel.scrollTop>0;
         },null,{timeout:5000});
         console.log('R2760_NATIVE_QR_JUMP_PASS',isMobile?'mobile':'desktop');
+        // R2765: exercise the native payment links with browser hit-testing,
+        // never navigate to checkout or submit a transaction in this audit.
+        for(const plan of ['business_lite','business_pro','technician_team']){
+          const qr=page.locator('#pricing [data-plan-qr="'+plan+'"] .fx-plan-qr-link');
+          await qr.scrollIntoViewIfNeeded({timeout:5000});
+          const access=await qr.evaluate(link=>{
+            const panel=link.closest('.fx-archive-cinema-folio-r2030'),image=link.querySelector('img');
+            const r=image.getBoundingClientRect(),p=panel.getBoundingClientRect();
+            const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+            const url=new window.URL(link.href);
+            return {plan:url.searchParams.get('plan'),currency:url.searchParams.get('currency'),
+              cycle:url.searchParams.get('cycle'),sameOrigin:url.origin===location.origin,
+              checkout:/\/checkout\.html$/.test(url.pathname),
+              inside:x>=p.left&&x<=p.right&&y>=p.top&&y<=p.bottom,
+              hit:!!hit&&link.contains(hit),width:r.width,height:r.height,
+              opacity:Number(getComputedStyle(image).opacity)};
+          });
+          assert.equal(access.plan,plan);
+          assert.ok(access.inside&&access.hit&&access.sameOrigin&&access.checkout&&access.cycle==='monthly'&&
+            ['HUF','EUR'].includes(access.currency)&&access.width>=100&&access.height>=100&&access.opacity>.95,
+            'R2765 unreachable or clipped payment QR '+JSON.stringify({viewport,isMobile,plan,...access}));
+          await qr.click({trial:true,timeout:5000});
+          console.log('R2765_QR_HIT_TARGET_PASS',JSON.stringify({viewport,isMobile,plan,...access}));
+        }
         await page.evaluate(()=>{const p=document.querySelector('#pricing [data-fx-cinema-panel-active="true"]');if(p)p.scrollTop=0;});
 
       }

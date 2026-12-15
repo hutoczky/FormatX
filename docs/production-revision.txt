@@ -699,3 +699,6 @@ release_r2763_scope=Point active and legacy fallback QR owners to canonical root
 
 release_r2764=20261215-r2764-native-qr-first
 release_r2764_scope=Move the sole original QR dock ahead of pricing cards, render verified static HUF images in HTML, adopt local verified images as primary with API fallback, keep licensing panel flat and compact. Full deterministic pricing QR source suite passed; browser and deployment acceptance pending.
+
+release_r2765=20261215-r2765-qr-hit-target-proof
+release_r2765_scope=Require real pointer reachability and QR image sizing in the existing desktop/mobile browser suites, including trial clicks on all three original payment links on both domains without submitting a purchase. Test syntax verified; browser execution and deployment blocked pending CI recovery.
