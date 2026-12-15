@@ -1138,6 +1138,9 @@
     return portrait?[Math.min(.40,.58*a),0,.54]:[Math.min(.62,.30*a),-.53,.02];
   }
   // R2767: one cancellable consumer of a real, completed native frame.
+  function nativeFrameReceiptEligible(state){
+    return !state.disposed&&!state.contextLost&&!state.hidden&&!state.intro&&!state.exclusive&&!state.archive&&!state.presentationFailed;
+  }
   function createNativeFrameReceipt(){
     let pending=null;
     return {
@@ -3277,9 +3280,10 @@
         }
       }
       if(sharedStateDirty)restoreNativeSceneBoundary(postActive);
+      let presentationFailed=false;
       if(postActive){
         try{postPipeline.present(width,height);postFrames++;}
-        catch(error){postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}
+        catch(error){presentationFailed=true;postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}
       }
       if(root.dataset.fxCoreFirstFrameR1913!=='painted'){
         if(postRequested)schedule(1);
@@ -3385,8 +3389,9 @@
       }
       // Only a completed native render reaches this boundary. Exclusive
       // guests return earlier; capture is outside the GPU timing sample.
-      if(!disposed&&!contextLost&&!introOwnsVisibleFrame()&&!scenePasses.exclusive&&
-         root.dataset.fxArchiveDock!=='active'&&!gl.isContextLost()){
+      if(nativeFrameReceiptEligible({disposed,contextLost:contextLost||gl.isContextLost(),
+         hidden:document.hidden,intro:introOwnsVisibleFrame(),exclusive:!!scenePasses.exclusive,
+         archive:root.dataset.fxArchiveDock==='active',presentationFailed})){
         try{nativeFrameReceipt.deliver(canvas);}catch(_){/* optional snapshot */}
       }else nativeFrameReceipt.clear();
     }
@@ -3778,6 +3783,7 @@
       if(event.persisted)scheduleSurfacePulse();
     }
     function onPageHide(event){
+      nativeFrameReceipt.clear();
       if(!event.persisted){destroy();return;}
       if(raf)cancelAnimationFrame(raf);
       if(scrollFrame)cancelAnimationFrame(scrollFrame);
@@ -3794,6 +3800,7 @@
       // R2412: cancel queued GPU and pointer work immediately on hide.
       // Resume through the existing frame clock and surface pulse owners.
       if(document.hidden){
+        nativeFrameReceipt.clear();
         if(raf){cancelAnimationFrame(raf);raf=0;}
         if(ambientPointerFrame){cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;}
         pendingAmbientPointer=null;
@@ -3814,7 +3821,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';

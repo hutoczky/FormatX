@@ -708,3 +708,6 @@ release_r2766_scope=Prevent blank loop mirrors by decoding a candidate before pu
 
 release_r2767=20261215-r2767-native-frame-receipt
 release_r2767_scope=Capture loop mirror from the completed canonical native RAF using a cancellable single receipt; avoid independent RAF races with refresh-divisor skipping, preserve old-renderer compatibility and cancel on pagehide. Source receipt tests passed; visual and production acceptance pending.
+
+release_r2768=20261215-r2768-native-receipt-lifecycle
+release_r2768_scope=Reject failed compositor output and clear pending native frame receipts on visibility suspension, BFCache and WebGL loss; exhaustive 128-profile source eligibility verification. Full live browser and deployment acceptance pending.

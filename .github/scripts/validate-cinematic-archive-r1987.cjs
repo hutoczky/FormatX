@@ -186,6 +186,27 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2767 native completed frame receipt: PASS');
 }
 
+
+// R2768: actual receipt eligibility must reject every non-presentable owner,
+// including a failed post-process and a lost or suspended context.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const a=source.indexOf('  function nativeFrameReceiptEligible('),b=source.indexOf('  function createNativeFrameReceipt(',a);
+ assert.ok(a>=0&&b>a);
+ const accept=new Function(source.slice(a,b)+'return nativeFrameReceiptEligible;')();
+ const keys=['disposed','contextLost','hidden','intro','exclusive','archive','presentationFailed'];
+ let profiles=0;
+ for(let mask=0;mask<128;mask++){
+   const state=Object.fromEntries(keys.map((key,i)=>[key,Boolean(mask&(1<<i))]));
+   assert.equal(accept(state),mask===0,JSON.stringify(state));profiles++;
+ }
+ assert.equal(profiles,128);
+ assert.ok(source.includes('event.preventDefault();contextLost=true;nativeFrameReceipt.clear();'));
+ assert.ok(source.includes('function onPageHide(event){\n      nativeFrameReceipt.clear();'));
+ assert.ok(source.includes('if(document.hidden){\n        nativeFrameReceipt.clear();'));
+ console.log('R2768 native receipt owner and lifecycle admission: PASS 128 profiles');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,
