@@ -17,7 +17,7 @@ const inline=html.match(/<script data-fx-intro-bootstrap-r1629="true">([\s\S]*?)
 const dataset={};
 for(const mobile of [false,true]){
  for(const key of Object.keys(dataset))delete dataset[key];
- const doc={documentElement:{dataset},head:{},readyState:'loading',addEventListener(){}};
+ const doc={documentElement:{dataset},head:{appendChild(){}},createElement:tag=>({tag,dataset:{}}),readyState:'loading',addEventListener(){}};
  new Function('document','location','matchMedia','sessionStorage','navigator',inline)(doc,{search:''},()=>({matches:mobile}),{getItem:()=>null},{webdriver:false,userAgent:'normal-browser'});
  assert.equal(dataset.fxReferenceProductionR244,mobile?'ready':'desktop');
  assert.equal(dataset.fxReferenceComposition,mobile?'reference-frame-r244':'desktop-reference-r244');
@@ -208,3 +208,23 @@ console.log('R2529 equivalent header health: PASS '+cases+' scenarios, '+saved+'
  assert.equal(proofBefore,80);assert.equal(proofAfter,68);
  console.log('R2666 reference reconciliation: PASS '+JSON.stringify({cases,duplicates,proofCases:16,proofBefore,proofAfter,topbarQueries:queriesNew}));
 }
+
+// R2770: preload only an admitted desktop film, without executing before DOM readiness.
+function exerciseIntroPreload(source,mobile,search,webdriver,agent){
+ const nodes=[],events={},dataset={};
+ const doc={documentElement:{dataset},head:{appendChild:n=>nodes.push(n)},readyState:'loading',createElement:tag=>({tag,dataset:{}}),addEventListener:(name,cb)=>{events[name]=cb;},getElementById:()=>null,querySelector:()=>null};
+ class Observer{observe(){}}
+ new Function('document','location','matchMedia','sessionStorage','navigator','MutationObserver','HTMLLinkElement',source)(doc,{search},()=>({matches:mobile}),{getItem:()=>null},{webdriver,userAgent:agent},Observer,class{});
+ const before=nodes.slice();
+ events.DOMContentLoaded();
+ return {before,after:nodes,dataset};
+}
+for(const [mobile,search,webdriver,agent,expectedIntro] of [[false,'',false,'normal',true],[true,'',false,'normal',true],[false,'?intro=0',false,'normal',false],[false,'',true,'normal',false],[false,'',false,'Chrome-Lighthouse',false],[false,'?intro=1',true,'normal',true],[true,'?visualintro=1',true,'normal',true],[false,'?lighthouse=1',false,'normal',false]]){
+ const {before,after,dataset}=exerciseIntroPreload(inline,mobile,search,webdriver,agent);
+ assert.equal(before.length,expectedIntro&&!mobile?1:0);
+ assert.equal(dataset.fxIntroPrepaintR1611,expectedIntro?'show':'skip');
+ const scripts=after.filter(n=>n.tag==='script');
+ assert.equal(scripts.length,expectedIntro?1:0);
+ if(before.length){assert.equal(before[0].rel,'preload');assert.equal(before[0].as,'script');assert.equal(before[0].href,scripts[0].src);assert.equal(before[0].fetchPriority,'high');}
+}
+console.log('R2770 desktop intro early preload, exact URL and unchanged admission: 8/8 PASS');

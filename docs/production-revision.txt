@@ -714,3 +714,6 @@ release_r2768_scope=Reject failed compositor output and clear pending native fra
 
 release_r2769=20261215-r2769-early-dark-first-paint
 release_r2769_scope=Declare dark document color scheme immediately after charset on canonical and redirect HTML, lower network priority of noncritical sensory and speed-test scripts; preserve inline CSP payloads, rendering order, graphics and checkout. Source invariants checked; real cold-navigation visual and timing acceptance pending.
+
+release_r2770=20261215-r2770-desktop-intro-preload
+release_r2770_scope=Begin exact existing desktop R533 film script fetch during parser bootstrap only when intro is admitted; preserve DOMContentLoaded execution, mobile, skip, audit behavior and rescue URL. Update exact HTML and Worker CSP hash; 14 extracted admission/lifecycle cases passed. Live cold navigation and full CI pending.
