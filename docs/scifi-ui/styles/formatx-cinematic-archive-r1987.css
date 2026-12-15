@@ -1998,3 +1998,26 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
 @media(max-width:900px) and (prefers-reduced-motion:no-preference){
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-grid{grid-template-columns:minmax(0,1fr)!important;}
 }
+
+/* R2764: checkout QR is native first content, not a delayed effect.
+   Keep the pricing lane flat and stable so neither text nor QR is distorted. */
+#formatx-plan-qr-dock[data-fx-qr-native-first-r2764] .fx-plan-qr-card:not(.is-qr-loading):not(.is-qr-error) [data-plan-qr-image]{
+ display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;object-fit:contain!important;
+}
+#formatx-plan-qr-dock[data-fx-qr-native-first-r2764] .fx-plan-qr-card:not(.is-qr-loading):not(.is-qr-error) .fx-qr-placeholder{
+ visibility:hidden!important;opacity:0!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{transform:none!important;scale:none!important;rotate:none!important;scroll-behavior:auto!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > :is(.section-heading,.fx-mag-chapter-title,.fx-mag-folio-origin-r2041){
+   min-height:0!important;height:auto!important;margin-block:0 10px!important;padding-block:0!important;
+   transform:none!important;translate:none!important;opacity:1!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > #formatx-plan-qr-dock{margin:8px 0 16px!important;padding:clamp(10px,1.4vw,18px)!important;transform:none!important;translate:none!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-head{margin:0 0 10px!important;align-items:start!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-head span{text-align:left!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-card{padding:10px!important;min-height:0!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-link{width:min(100%,192px)!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-copy{width:100%!important;text-align:center!important;}
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .pricing{margin-top:0!important;}
+}

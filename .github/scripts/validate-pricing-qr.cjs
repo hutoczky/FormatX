@@ -102,7 +102,7 @@ function presentation(ready,target=image,owner=card){
 }
 refresh();
 presentation(false);
-assert.equal(image.src,runtime.api(plan,'HUF'));
+assert.equal(image.src,runtime.local(plan,'HUF'));
 assert.equal(image.writes,1);
 const oldLoad=image.onload,oldError=image.onerror;
 for(let i=0;i<20;i++)refresh();
@@ -116,20 +116,20 @@ for(let i=0;i<20;i++)refresh();
 assert.equal(image.writes,1);
 assert.equal(image.style.writes+card.placeholder.style.writes,readyStyleWrites);
 refresh('EUR');
-assert.equal(image.src,runtime.api(plan,'EUR'));
+assert.equal(image.src,runtime.local(plan,'EUR'));
 assert.equal(image.writes,2);
 oldLoad();oldError();
 presentation(false);
 assert.ok(card.classList.contains('is-qr-loading'));
 assert.equal(image.writes,2);
 image.fail();
-assert.equal(image.src,runtime.local(plan,'EUR'));
+assert.equal(image.src,runtime.api(plan,'EUR'));
 assert.equal(image.writes,3);
 refresh('EUR');
 assert.equal(image.writes,3);
 image.succeed();
 assert.ok(card.classList.contains('is-qr-ready'));
-assert.equal(runtime.root.dataset.fxQrDelivery,'local-fallback');
+assert.equal(runtime.root.dataset.fxQrDelivery,'api-fallback');
 presentation(true);
 for(let i=0;i<20;i++)refresh('EUR');
 assert.equal(image.writes,3);
@@ -142,13 +142,13 @@ assert.ok(otherCard.classList.contains('is-qr-ready'));
 presentation(true,other,otherCard);
 presentation(false);
 image.succeed(16);
-assert.equal(image.src,runtime.local(plan,'HUF'));
+assert.equal(image.src,runtime.api(plan,'HUF'));
 image.fail();
 assert.ok(card.classList.contains('is-qr-error'));
 assert.equal(runtime.root.dataset.fxQrDelivery,'failed');
 presentation(false);
 refresh();
-assert.equal(image.src,runtime.api(plan,'HUF'));
+assert.equal(image.src,runtime.local(plan,'HUF'));
 assert.ok(card.classList.contains('is-qr-loading'));
 image.succeed();
 assert.ok(card.classList.contains('is-qr-ready'));
@@ -230,4 +230,25 @@ console.log('R2762_QR_PAYLOAD_AND_ECC_PASS 6/6');
  }
  assert.equal(cases,24);
  console.log('R2763_QR_CACHE_AND_PATH_PASS 24 cases');
+}
+
+// R2764: the original HTML exposes all three verified QR images ahead of
+// the pricing cards, before any asynchronous payment or cinematic runtime.
+{
+ const html=read('docs/scifi-ui/index.html');
+ const start=html.indexOf('<section id="pricing"'),end=html.indexOf('<section id="system"',start);
+ const pricing=html.slice(start,end);
+ assert.ok(pricing.indexOf('id="formatx-plan-qr-dock"')<pricing.indexOf('<div class="pricing">'));
+ assert.equal((pricing.match(/id="formatx-plan-qr-dock"/g)||[]).length,1);
+ for(const id of ['business_lite','business_pro','technician_team']){
+   assert.ok(pricing.includes('src="/scifi-ui/assets/qr/'+id+'-huf.svg?v=20261215-r2762-verified-qr-payloads"'),id);
+ }
+ const native=makeQr(),nativeCard=makeCard(),nativeImage=makeImage();
+ nativeImage.src=native.local('business_lite','HUF');
+ nativeImage.complete=true;nativeImage.naturalWidth=530;nativeImage.naturalHeight=530;
+ native.load(nativeCard,nativeImage,'business_lite','HUF');
+ assert.equal(nativeImage.writes,1);
+ assert.ok(nativeCard.classList.contains('is-qr-ready'));
+ assert.equal(native.root.dataset.fxQrDelivery,'local-verified-primary');
+ console.log('R2764_NATIVE_QR_FIRST_PASS parser sources, one dock, local adoption and no duplicate fetch');
 }

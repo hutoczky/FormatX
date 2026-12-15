@@ -271,7 +271,7 @@
         previous.source === src && image.onload === previous.onload && image.onerror === previous.onerror &&
         (previous.state === 'loading' || (previous.state === 'ready' && image.complete &&
           image.naturalWidth >= 32 && image.naturalHeight >= 32))) return;
-    const request = {card, apiSource, source:apiSource, state:'loading'};
+    const request = {card, apiSource, source:localSource, state:'loading'};
     qrRequests.set(image, request);
 
     // A QR is a functional control, not a cinematic reveal. Commit its
@@ -307,15 +307,15 @@
       card.classList.remove('is-qr-loading', 'is-qr-error');
       card.classList.add('is-qr-ready');
       present(true);
-      ROOT.dataset.fxQrDelivery = image.dataset.fxQrFallback === 'true' ? 'local-fallback' : 'api';
+      ROOT.dataset.fxQrDelivery = request.source === localSource ? 'local-verified-primary' : 'api-fallback';
     };
 
     image.onerror = request.onerror = () => {
       if (qrRequests.get(image) !== request || image.getAttribute('src') !== request.source) return;
       if (image.dataset.fxQrFallback !== 'true') {
         image.dataset.fxQrFallback = 'true';
-        request.source = localSource;
-        image.src = localSource;
+        request.source = apiSource;
+        image.src = apiSource;
         return;
       }
       request.state = 'error';
@@ -325,10 +325,13 @@
       ROOT.dataset.fxQrDelivery = 'failed';
     };
 
-    if (image.getAttribute('src') !== apiSource || !image.complete || image.naturalWidth < 32) {
-      image.src = apiSource;
-    } else {
-      image.onload();
+    // The parser may already have loaded the exact verified local asset.
+    // Adopt it instead of hiding it while an external QR API is fetched.
+    if (image.getAttribute('src') !== localSource) {
+      image.src = localSource;
+    } else if (image.complete) {
+      if(image.naturalWidth >= 32 && image.naturalHeight >= 32) image.onload();
+      else image.onerror();
     }
   }
 
