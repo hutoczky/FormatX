@@ -25,6 +25,7 @@
   let mirrorImage = null;
   let mirrorCaptureFrame = 0;
   let mirrorDecodeTicket = 0;
+  let cancelMirrorReceipt=null,mirrorReceiptTimeout=0;
   let mirrorCaptureTimer = 0;
   let sourceHero = null;
   // The actual mirror owner is independent of the latest geometry sample.
@@ -424,7 +425,12 @@
     }
   }
 
+  function cancelMirrorFrameReceipt(){
+    cancelMirrorReceipt?.();cancelMirrorReceipt=null;
+    clearTimeout(mirrorReceiptTimeout);mirrorReceiptTimeout=0;
+  }
   function scheduleMirrorCapture(delay = 0) {
+    cancelMirrorFrameReceipt();
     clearTimeout(mirrorCaptureTimer);
     mirrorCaptureTimer = window.setTimeout(function attemptMirrorCapture() {
       mirrorCaptureTimer=0;
@@ -442,9 +448,20 @@
         return;
       }
       const api = window.FormatXLivingCore || window.FormatXCoreMobileV69;
+      // Capture the real completed WebGL frame, not an arbitrary display RAF.
+      if(typeof api?.requestNativeFrameReceiptR2767==='function'){
+        try{
+          cancelMirrorReceipt=api.requestNativeFrameReceiptR2767(()=>{
+            cancelMirrorFrameReceipt();
+            captureReferenceMirror();
+            root.dataset.fxLoopMirrorCaptureR1679='native-completed-frame-r2767';
+          });
+          if(cancelMirrorReceipt)mirrorReceiptTimeout=window.setTimeout(cancelMirrorFrameReceipt,1500);
+        }catch(_){cancelMirrorFrameReceipt();}
+        return;
+      }
+      // Compatibility with a previous cached renderer only.
       try { api?.requestRender?.(1); } catch (_) {}
-      /* Snapshot work is strictly post-scroll. It must never steal a frame from
-         the native scroll path or the 60 Hz compositor budget. */
       mirrorCaptureFrame = requestAnimationFrame(()=>{
         captureReferenceMirror();
         root.dataset.fxLoopMirrorCaptureR1679='post-scroll-single-frame';
@@ -569,6 +586,7 @@
   }
 
   function removeBridge() {
+    cancelMirrorFrameReceipt();
     mirrorDecodeTicket++;
     geometryObserver?.disconnect();
     geometryObserver = null;
@@ -1334,6 +1352,8 @@
   else initialise();
 
   addEventListener('pagehide', () => {
+    cancelMirrorFrameReceipt();
+    mirrorDecodeTicket++;
     cancelAnimationFrame(scrollFrame);
     cancelAnimationFrame(landingFrame);
     cancelAnimationFrame(geometryFrame);

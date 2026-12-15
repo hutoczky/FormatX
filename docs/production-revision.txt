@@ -705,3 +705,6 @@ release_r2765_scope=Require real pointer reachability and QR image sizing in the
 
 release_r2766=20261215-r2766-decode-footer-boundary
 release_r2766_scope=Prevent blank loop mirrors by decoding a candidate before publishing, retaining the existing visible frame or fallback; retire fixed archive folios when the footer first enters the viewport. Extracted source tests passed; visual and production acceptance pending.
+
+release_r2767=20261215-r2767-native-frame-receipt
+release_r2767_scope=Capture loop mirror from the completed canonical native RAF using a cancellable single receipt; avoid independent RAF races with refresh-divisor skipping, preserve old-renderer compatibility and cancel on pagehide. Source receipt tests passed; visual and production acceptance pending.

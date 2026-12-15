@@ -163,6 +163,29 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2766 footer exclusion and transactional decoded mirror: PASS');
 }
 
+
+// R2767: actual one-shot native receipt is replaceable, cancellable,
+// consumed before invocation and cannot retain a stale callback.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const a=source.indexOf('  function createNativeFrameReceipt('),b=source.indexOf('  function createScalarUniformCache(',a);
+ assert.ok(a>=0&&b>a);
+ const create=new Function(source.slice(a,b)+'return createNativeFrameReceipt;')();
+ const receipt=create(),canvas={id:'one'};let first=0,second=0;
+ assert.equal(receipt.request(null),null);
+ assert.equal(receipt.deliver(canvas),false);
+ const old=receipt.request(()=>first++);
+ const cancel=receipt.request(c=>{assert.equal(c,canvas);second++;});
+ old();assert.equal(receipt.deliver(canvas),true);assert.equal(first,0);assert.equal(second,1);
+ cancel();assert.equal(receipt.deliver(canvas),false);
+ const c1=receipt.request(()=>first++);c1();assert.equal(receipt.deliver(canvas),false);
+ receipt.request(()=>first++);receipt.clear();assert.equal(receipt.deliver(canvas),false);
+ receipt.request(()=>{second++;receipt.request(()=>first++);});
+ assert.equal(receipt.deliver(canvas),true);assert.equal(receipt.deliver(canvas),true);
+ assert.equal(first,1);assert.equal(second,2);assert.equal(receipt.deliver(canvas),false);
+ console.log('R2767 native completed frame receipt: PASS');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,

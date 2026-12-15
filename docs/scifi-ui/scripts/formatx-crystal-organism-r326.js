@@ -1137,6 +1137,23 @@
     const a=Number.isFinite(aspect)&&aspect>0?Math.max(.56,aspect):1;
     return portrait?[Math.min(.40,.58*a),0,.54]:[Math.min(.62,.30*a),-.53,.02];
   }
+  // R2767: one cancellable consumer of a real, completed native frame.
+  function createNativeFrameReceipt(){
+    let pending=null;
+    return {
+      request(callback){
+        if(typeof callback!=='function')return null;
+        const entry={callback};pending=entry;
+        return ()=>{if(pending===entry)pending=null;};
+      },
+      deliver(canvas){
+        const entry=pending;pending=null;
+        if(!entry)return false;
+        entry.callback(canvas);return true;
+      },
+      clear(){pending=null;}
+    };
+  }
   function createScalarUniformCache(gl){
     const values=new Float32Array(12);
     let valid=0;
@@ -2747,6 +2764,7 @@
     const postRequested=webgl2&&!mobile&&(!softwareRenderer||postProof)&&!auditMode&&!reduced.matches&&auditParams.get('mag-hdr')==='1';
     let postAttempted=false,postPipeline=null,postFrames=0,postState='direct';
     let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
+    const nativeFrameReceipt=createNativeFrameReceipt();
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
     let ambientLastX=0,ambientLastY=0;
@@ -3365,6 +3383,12 @@
       {const value=String(qualityScale.toFixed(2));if(root.dataset.fxCoreQualityScaleR1600!==value)root.dataset.fxCoreQualityScaleR1600=value;}
       {const value=String(String(Math.min(60,Math.round(1000/Math.max(16.67,frameIntervalAverage)))));if(root.dataset.fxCoreReal3dFps!==value)root.dataset.fxCoreReal3dFps=value;}
       }
+      // Only a completed native render reaches this boundary. Exclusive
+      // guests return earlier; capture is outside the GPU timing sample.
+      if(!disposed&&!contextLost&&!introOwnsVisibleFrame()&&!scenePasses.exclusive&&
+         root.dataset.fxArchiveDock!=='active'&&!gl.isContextLost()){
+        try{nativeFrameReceipt.deliver(canvas);}catch(_){/* optional snapshot */}
+      }else nativeFrameReceipt.clear();
     }
 
     function settleAfterBurst(){
@@ -3840,6 +3864,7 @@
 
     function destroy(){
       if(disposed)return;disposed=true;
+      nativeFrameReceipt.clear();
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
       if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);
       raf=0;scrollTransitPermit=false;
@@ -3930,6 +3955,12 @@
       toggleShape:source=>toggleShape(source||'api-toggle'),
       rotateBy:(x,y,source)=>rotateBy(Number(x)||0,Number(y)||0,source||'api-rotate'),
       requestRender:schedule,
+      requestNativeFrameReceiptR2767:callback=>{
+        if(blocked()||scenePasses.exclusive||root.dataset.fxArchiveDock==='active')return null;
+        const cancel=nativeFrameReceipt.request(callback);
+        if(cancel)schedule(1);
+        return cancel;
+      },
       requestTransitRender,
       // Read-only diagnostic snapshot; querying it never schedules a frame.
       get renderState(){return {blocked:blocked(),paused,visible,contextLost,disposed,

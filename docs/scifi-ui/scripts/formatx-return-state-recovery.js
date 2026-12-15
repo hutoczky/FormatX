@@ -3,7 +3,7 @@
 
   const root = document.documentElement;
   const VERSION = 'return-state-v2';
-  const LOOP_RUNTIME = '/scifi-ui/scripts/formatx-infinite-scroll-desktop-v7.js?v=20261204-r2536-settled-loop-landing-r2753-visible-mirror-r2756-retain-home-frame-r2766-decode';
+  const LOOP_RUNTIME = '/scifi-ui/scripts/formatx-infinite-scroll-desktop-v7.js?v=20261204-r2536-settled-loop-landing-r2753-visible-mirror-r2756-retain-home-frame-r2766-decode-r2767-frame-receipt';
   const MOBILE_QUERY = matchMedia('(max-width: 900px), (pointer: coarse)');
 
   if (root.dataset.fxReturnStateRecovery === VERSION) return;
