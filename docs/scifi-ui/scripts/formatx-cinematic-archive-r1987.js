@@ -1058,6 +1058,11 @@
   function physicalScrollAnchor(scene){
     return scene.cinemaHost||scene.scrollAnchor||scene.node;
   }
+  // R2766: the real footer and loop bridge own the viewport as soon as the
+  // footer enters it; do not keep a fixed Downloads folio across that edge.
+  function footerBoundaryReached(rect,vh){
+    return Boolean(rect&&rect.height>0&&vh>0&&rect.top<vh);
+  }
   class ScrollTimelineController {
     static get(){
       if(!scenes.length)return null;
@@ -1067,7 +1072,7 @@
       // R2752: the footer is a real reading region, not an infinite final rack.
       // Both device classes must retire stale fixed content at the footer.
       const footer=document.querySelector('footer.site-footer');
-      if(footer){const f=footer.getBoundingClientRect();if(f.height>0&&f.top<=anchor)return null;}
+      if(footer&&footerBoundaryReached(footer.getBoundingClientRect(),vh))return null;
       const measured=new Map();
       for(const s of scenes){
         const node=physicalScrollAnchor(s);

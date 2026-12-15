@@ -134,6 +134,35 @@ assert.doesNotMatch(panelState,/for\s*\(const s of scenes\)/,
  console.log('R2759 native commerce projection: PASS 24 profiles');
 }
 
+
+// R2766: footer boundary and actual off-DOM image publication transactions.
+{
+ const start=jsSource.indexOf('  function footerBoundaryReached('),end=jsSource.indexOf('  class ScrollTimelineController',start);
+ assert.ok(start>=0&&end>start);
+ const reached=new Function(jsSource.slice(start,end)+'return footerBoundaryReached;')();
+ for(const vh of [320,480,844,900,1440,2160]){
+   for(const top of [-vh,0,vh*.52,vh-1,vh,vh+1])assert.equal(reached({height:180,top},vh),top<vh);
+   assert.equal(reached({height:0,top:0},vh),false);
+ }
+ const loop=fs.readFileSync('docs/scifi-ui/scripts/formatx-infinite-scroll-desktop-v7.js','utf8');
+ const a=loop.indexOf('  function stageDecodedMirror('),b=loop.indexOf('  function captureReferenceMirror(',a);
+ assert.ok(a>=0&&b>a);
+ const candidates=[],state={dataset:{}},owner={dataset:{fxLoopCapture:'pending-r534'},isConnected:true};
+ let swaps=0,failures=0;
+ const prior={replaceWith(){swaps++;}};
+ const document={createElement(){const node={complete:false,naturalWidth:0,naturalHeight:0,decode(){return {then(resolve,reject){node.resolve=resolve;node.reject=reject;}}},replaceWith(){swaps++;}};candidates.push(node);return node;}};
+ const api=new Function('document','root','owner','prior','retainVerifiedMirror','mirrorCaptureAllowed','let mirror=owner,mirrorImage=prior,mirrorDecodeTicket=0;'+loop.slice(a,b)+'return {stageDecodedMirror,get image(){return mirrorImage}};')(document,state,owner,prior,()=>failures++,s=>s.fxArchiveDock!=='active');
+ const load=n=>{n.complete=true;n.naturalWidth=400;n.naturalHeight=300;n.resolve();};
+ api.stageDecodedMirror('data:one','one');
+ assert.equal(swaps,0);assert.equal(owner.dataset.fxLoopCapture,'pending-r534');
+ api.stageDecodedMirror('data:two','two');load(candidates[0]);assert.equal(swaps,0);
+ load(candidates[1]);assert.equal(swaps,1);assert.equal(api.image,candidates[1]);assert.equal(owner.dataset.fxLoopCapture,'ready-r534');
+ api.stageDecodedMirror('data:bad','bad');candidates[2].reject();assert.equal(failures,1);assert.equal(swaps,1);assert.equal(api.image,candidates[1]);
+ api.stageDecodedMirror('data:archive','archive');state.dataset.fxArchiveDock='active';load(candidates[3]);assert.equal(swaps,1);
+ state.dataset.fxArchiveDock='home';api.stageDecodedMirror('data:detached','detached');owner.isConnected=false;load(candidates[4]);assert.equal(swaps,1);
+ console.log('R2766 footer exclusion and transactional decoded mirror: PASS');
+}
+
 async function evaluate(viewport,isMobile,browser){
   const context=await browser.newContext({
     viewport,deviceScaleFactor:isMobile?2:1,

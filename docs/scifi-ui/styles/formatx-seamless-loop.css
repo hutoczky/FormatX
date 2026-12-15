@@ -123,8 +123,12 @@ html.fx-seamless-loop-transfer body {
   left: 50%;
   top: 50%;
   z-index: 1;
+  display: block;
   width: min(48%, 300px);
-  aspect-ratio: 1;
+  min-width: 64px;
+  min-height: 64px;
+  height: auto;
+  aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%) rotate(45deg);
   clip-path: polygon(50% 0, 88% 14%, 100% 50%, 84% 88%, 50% 100%, 14% 86%, 0 50%, 16% 14%);
   background:

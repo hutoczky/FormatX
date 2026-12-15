@@ -24,6 +24,7 @@
   let mirror = null;
   let mirrorImage = null;
   let mirrorCaptureFrame = 0;
+  let mirrorDecodeTicket = 0;
   let mirrorCaptureTimer = 0;
   let sourceHero = null;
   // The actual mirror owner is independent of the latest geometry sample.
@@ -119,7 +120,7 @@
     }
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = '/scifi-ui/styles/formatx-seamless-loop.css?v=20260924-r1715-idle-geometry-refresh';
+    link.href = '/scifi-ui/styles/formatx-seamless-loop.css?v=20260924-r1715-idle-geometry-refresh-r2766-decode';
     link.dataset.fxSeamlessLoopStyle = 'true';
     link.addEventListener('load',scheduleGeometryRefresh,{once:true,passive:true});
     document.head.appendChild(link);
@@ -348,7 +349,7 @@
       state.fxMagBirthOwnerR533!=='active'&&state.fxMagBirthLiveR533!=='active';
   }
   function retainVerifiedMirror(reason){
-    const retained=mirror?.dataset.fxLoopCapture==='ready-r534'&&Boolean(mirrorImage?.getAttribute('src'));
+    const retained=mirror?.dataset.fxLoopCapture==='ready-r534'&&Boolean(mirrorImage?.getAttribute('src'))&&mirrorImage.complete&&mirrorImage.naturalWidth>0&&mirrorImage.naturalHeight>0;
     if(retained){
       root.dataset.fxLoopMirrorCaptureR2756='retained-verified-frame';
       return false;
@@ -358,6 +359,35 @@
     root.dataset.fxLoopMirrorFrame=reason;
     root.dataset.fxLoopMirrorCaptureR2756='fallback-visible';
     return false;
+  }
+
+  // R2766: decode off-DOM. Only swap the real image after a valid decode;
+  // an old verified image or the fallback stays painted while loading.
+  function stageDecodedMirror(snapshot,frameLabel){
+    const owner=mirror,previous=mirrorImage,ticket=++mirrorDecodeTicket;
+    const candidate=document.createElement('img');
+    candidate.className='fx-loop-reference-image';
+    candidate.alt='';
+    candidate.decoding='async';
+    const current=()=>ticket===mirrorDecodeTicket&&mirror===owner&&mirrorImage===previous&&owner?.isConnected;
+    const reject=()=>{
+      if(current())retainVerifiedMirror('snapshot-decode-failed-r2766');
+    };
+    const publish=()=>{
+      if(!current()||!mirrorCaptureAllowed(root.dataset))return;
+      if(!candidate.complete||candidate.naturalWidth<8||candidate.naturalHeight<8){reject();return;}
+      previous.replaceWith(candidate);
+      mirrorImage=candidate;
+      owner.dataset.fxLoopCapture='ready-r534';
+      root.dataset.fxLoopMirrorFrame=frameLabel;
+      root.dataset.fxLoopMirrorCaptureR2766='decoded-frame-published';
+    };
+    candidate.onerror=reject;
+    if(typeof candidate.decode!=='function')candidate.onload=publish;
+    candidate.src=snapshot;
+    if(typeof candidate.decode==='function'){
+      try{candidate.decode().then(publish,reject);}catch(_){reject();}
+    }
   }
 
   function captureReferenceMirror() {
@@ -387,9 +417,7 @@
       const snapshot = snapshotCanvas.toDataURL('image/webp', .9);
       if (!snapshot || snapshot.length < 900) throw new Error('snapshot-empty');
 
-      mirrorImage.src = snapshot;
-      mirror.dataset.fxLoopCapture = 'ready-r534';
-      root.dataset.fxLoopMirrorFrame = `${liveCanvas.width}x${liveCanvas.height}-native-r326`;
+      stageDecodedMirror(snapshot,`${liveCanvas.width}x${liveCanvas.height}-native-r326`);
       return true;
     } catch (_) {
       return retainVerifiedMirror('capture-unavailable-r534');
@@ -541,6 +569,7 @@
   }
 
   function removeBridge() {
+    mirrorDecodeTicket++;
     geometryObserver?.disconnect();
     geometryObserver = null;
     sectionSettledObserver?.disconnect();
