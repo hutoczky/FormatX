@@ -1518,10 +1518,12 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const version=x=>x.split('?v=')[1];
  const warm=url(motion,'CURRENT_RENDERER'),actual=url(current,'RENDERER');
  assert.equal(warm,actual);
- assert.equal(version(url(motion,'CURRENT_MAG')),version(actual));
- assert.equal(version(url(schedule,'SRC')),version(actual));
+ // The QR input owner changes boot caches without invalidating the unchanged renderer.
+ const bootstrapVersion=version(actual)+'-r2775-protect-payment-jump-r2781-native-security-title-r2782-native-disclosure-titles';
+ assert.equal(version(url(motion,'CURRENT_MAG')),bootstrapVersion);
+ assert.equal(version(url(schedule,'SRC')),bootstrapVersion);
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
- assert.ok(tag);assert.equal(tag[1],version(actual));
+ assert.ok(tag);assert.equal(tag[1],bootstrapVersion);
  assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');

@@ -11,6 +11,8 @@ const PROTECTED_SELECTOR=[
   '.fx-reference-mag-button','.fx-language-toggle','.fx-reference-menu-button',
   '#menu-toggle','#main-nav','.fx-organism-dialogue','.fx-organism-thought',
   '.fx-mini-mag-assistant-r459','.fx-organism-console','.fx-plan-qr-link',
+  '[data-fx-payment-qr-jump-r2760]',
+  ':is(#system,#live-os-overview,#experience,#capabilities,#network,#resources) [data-fx-cinema-panel-active="true"] .fx-mag-chapter-title',
   'input','select','textarea','summary','label'
 ].join(',');
 const GENERIC_INTERACTIVE='button,a,[role="button"],[role="link"],[contenteditable="true"],[tabindex]';

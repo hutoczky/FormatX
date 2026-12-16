@@ -9,7 +9,8 @@ const OUT='artifacts/r2103-real-mobile-fallback';
 const CASES=[
   {name:'phone-390-midfilm',width:390,height:844,second:4.40},
   {name:'phone-390-identity',width:390,height:844,second:8.50},
-  {name:'phone-360-midfilm',width:360,height:780,second:4.40}
+  {name:'phone-360-midfilm',width:360,height:780,second:4.40},
+  {name:'phone-360-identity',width:360,height:780,second:8.50}
 ];
 (async()=>{
   fs.mkdirSync(OUT,{recursive:true});
@@ -86,8 +87,13 @@ const CASES=[
         console.log('R2103_REAL_FALLBACK',JSON.stringify({shot:shot.name,...info}));
         assert.deepEqual(errors,[],'Fallback produces browser runtime errors');
         assert.equal(info.silhouette,'four-point-bevelled-metal-glass-iris');
-        assert.equal(info.material,'moving-softbox-smoked-chrome-sapphire-facets',
-          'R2104 cinema material did not render in original phone canvas');
+        // The studio storyboard keeps the metal dormant during the embryo.
+        // On both viewports the final act must really paint it, not fake it early.
+        assert.equal(Number(info.progress),shot.second,'Incorrect proof frame');
+        const material=shot.name.endsWith('-identity')
+          ?'moving-softbox-smoked-chrome-sapphire-facets':'';
+        assert.equal(info.material,material,
+          'R2104 cinema material does not match the original canvas story phase');
         assert.ok(
           info.renderer==='native-canvas-reference-film',
           'Expected actual painted 2D R649 fallback: '+JSON.stringify(info)
@@ -104,8 +110,10 @@ const CASES=[
           'Unreadable or untappable Skip button: '+JSON.stringify(info));
         assert.ok(!info.legacyEggVisible,
           'Legacy CSS egg is obscuring the new machined MAG movie');
-        assert.ok(info.loader.includes('r2113-layered-chassis'),
-          'The Android fallback is loading an obsolete renderer instead of R2113');
+        const owner=new URL(info.loader);
+        assert.equal(owner.pathname,'/scifi-ui/scripts/formatx-mag-reference-film-r649.js');
+        assert.match(owner.searchParams.get('v')||'',/\br2716-frame-result\b/,
+          'The Android fallback is loading a renderer without frame results');
         records.push({shot,info});
       }finally{await context.close()}
     }

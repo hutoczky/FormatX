@@ -125,3 +125,14 @@ html body.living-architecture #hero .fx-reference-controls-r204 > *{
     transition:none!important;
   }
 }
+
+/* An inline anchor does not get the existing 44/48px minimum block size.
+   Give only the ordinary mobile QR-jump link a real layout box. The cinema
+   keeps its separately positioned and styled native pricing control. */
+@media (max-width:900px), (pointer:coarse){
+  html:not([data-fx-archive-cinema="active"]) body.living-architecture
+  main#main-content #pricing a[data-fx-payment-qr-jump-r2760]{
+    display:inline-flex;
+    align-items:center;
+  }
+}
