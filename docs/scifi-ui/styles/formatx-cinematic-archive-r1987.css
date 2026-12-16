@@ -2085,3 +2085,17 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
    min-height:min(38dvh,calc(100dvh - 20dvh - 24px))!important;
  }
 }
+
+/* These four compact native documents were below the reading-area floor.
+   Scope the fix to their original active host IDs and leave the other
+   scenes, disclosure state, and static/reduced layout untouched. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference) {
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > :is(#live-os-overview,#experience,#capabilities,#resources)[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] {
+   min-height:min(64dvh,calc(100dvh - clamp(72px,10dvh,110px) - 24px))!important;
+ }
+}
+@media (max-width:900px) and (prefers-reduced-motion:no-preference) {
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > :is(#live-os-overview,#experience,#capabilities,#resources)[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] {
+   min-height:min(38dvh,calc(100dvh - 20dvh - 24px))!important;
+ }
+}
