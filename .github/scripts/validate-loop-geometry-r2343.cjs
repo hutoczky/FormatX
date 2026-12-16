@@ -22,10 +22,16 @@ console.log('R2343 geometry cache: PASS, 1000 unchanged refreshes without style 
 const bridgeStart=s.indexOf('  function removeBridge()');
 const bridgeEnd=s.indexOf('  function bridgeRelative()',bridgeStart);
 assert.ok(bridgeStart>=0&&bridgeEnd>bridgeStart);
+const receiptStart=s.indexOf('  function cancelMirrorFrameReceipt(){'),receiptEnd=s.indexOf('  function scheduleMirrorCapture(',receiptStart);
+assert.ok(receiptStart>=0&&receiptEnd>receiptStart);
+const receiptSource=s.slice(receiptStart,receiptEnd);
 const makeBridge=new Function(`
  let hero={isConnected:true},footer={},sourceHero=null,bridgeSourceHero=null;
  let bridge=null,mirror=null,mirrorImage=null,geometryObserver=null,sectionSettledObserver=null,observedGeometryOwners=[];
  let builds=0,observes=0,refreshes=0,captures=0;
+ let mirrorDecodeTicket=0,cancelMirrorReceipt=null,mirrorReceiptTimeout=0,receiptCancels=0;
+ function clearTimeout(){}
+ ${receiptSource}
  const root={dataset:{}},VERSION='test',loopGeometry={ready:true};
  function repairReleasePanel(){return true}
  function resetGeometry(){}
@@ -54,13 +60,15 @@ const makeBridge=new Function(`
  ${s.slice(bridgeStart,bridgeEnd)}
  return {build:buildBridge,replaceHero(){hero={isConnected:true};refreshGeometry()},
    replaceFooter(){footer=makeFooter()},breakMirror(){mirrorImage.parentElement=null},
+   armReceipt(){cancelMirrorReceipt=()=>receiptCancels++;mirrorReceiptTimeout=11;},receiptState(){return {receiptCancels,mirrorDecodeTicket,mirrorReceiptTimeout,pending:!!cancelMirrorReceipt}},
    stats(){return {builds,observes,refreshes,captures,owned:bridgeSourceHero===hero}}};
 `);
 const ownership=makeBridge();
 assert.equal(ownership.build(),true);
 assert.equal(ownership.build(),true);
 assert.deepEqual(ownership.stats(),{builds:1,observes:2,refreshes:2,captures:2,owned:true});
-ownership.replaceHero();ownership.build();
+ownership.armReceipt();ownership.replaceHero();ownership.build();
+assert.deepEqual(ownership.receiptState(),{receiptCancels:1,mirrorDecodeTicket:2,mirrorReceiptTimeout:0,pending:false});
 assert.equal(ownership.stats().builds,2);
 assert.equal(ownership.stats().owned,true);
 ownership.replaceFooter();ownership.build();
@@ -76,6 +84,8 @@ const makeLifecycle=new Function('idleSupported',`
    desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask,tailMaterializeScheduled,
    geometryObserver,sectionSettledObserver,handler,options;
  let observedGeometryOwners=[];
+ let mirrorDecodeTicket=0,cancelMirrorReceipt=null,mirrorReceiptTimeout=0,receiptCancels=0;
+ ${receiptSource}
  const cancelled=[],disconnected=[];
  const window=idleSupported?{requestIdleCallback(){},cancelIdleCallback(id){cancelled.push(['idle',id])}}:{};
  function cancelAnimationFrame(id){cancelled.push(['frame',id])}
@@ -85,6 +95,7 @@ const makeLifecycle=new Function('idleSupported',`
    [scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,activityTimer,mobileSettleTimer,
     desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask]=[1,2,3,4,5,6,7,8,9,10];
    tailMaterializeScheduled=true;
+   cancelMirrorReceipt=()=>receiptCancels++;mirrorReceiptTimeout=11;
    geometryObserver={disconnect(){disconnected.push('resize')}};
    sectionSettledObserver={disconnect(){disconnected.push('mutation')}};
  }
@@ -92,7 +103,7 @@ const makeLifecycle=new Function('idleSupported',`
  return {seed,hide(){handler()},stats(){return {handles:[scrollFrame,landingFrame,geometryFrame,mirrorCaptureFrame,
   activityTimer,mobileSettleTimer,desktopGuardRetryTimer,repairTimer,mirrorCaptureTimer,tailMaterializeTask],
   tailMaterializeScheduled,geometryObserver,sectionSettledObserver,once:options?.once===true,
-  cancelled:[...cancelled],disconnected:[...disconnected]}}};
+  cancelled:[...cancelled],disconnected:[...disconnected],receiptCancels,mirrorDecodeTicket,mirrorReceiptTimeout,pendingReceipt:!!cancelMirrorReceipt}}};
 `);
 for(const idleSupported of [true,false]){
  const lifecycle=makeLifecycle(idleSupported);
@@ -104,7 +115,10 @@ for(const idleSupported of [true,false]){
    assert.equal(state.geometryObserver,null);
    assert.equal(state.sectionSettledObserver,null);
    assert.equal(state.once,false);
-   assert.equal(state.cancelled.length,cycle*10);
+   assert.equal(state.cancelled.length,cycle*11);
+   assert.deepEqual(state.cancelled[(cycle-1)*11],['timer',11]);
+   assert.equal(state.receiptCancels,cycle);assert.equal(state.mirrorDecodeTicket,cycle);
+   assert.equal(state.mirrorReceiptTimeout,0);assert.equal(state.pendingReceipt,false);
    assert.deepEqual(state.cancelled.at(-1),[idleSupported?'idle':'timer',10]);
    assert.equal(state.disconnected.length,cycle*2);
  }

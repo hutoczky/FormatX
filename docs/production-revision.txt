@@ -723,3 +723,6 @@ release_r2771_scope=Repair two source-extracted regression fixtures that omit cu
 
 release_r2772=20261216-r2772-css-first-qr-fixture
 release_r2772_scope=Restore seven critical CSS hints inside the original early discovery budget before the unchanged desktop cinematic preload. Supply the actual DOM dataset contract in the QR BFCache fixture; existing assertions executed successfully. No runtime, CSP or graphics changes. Full CI and production acceptance pending.
+
+release_r2773=20261216-r2773-retained-source-contracts
+release_r2773_scope=Restore actual mirror receipt lifecycle dependencies in bridge and pagehide fixtures with exact cancellation assertions; synchronize retained deferred loop CSS revision and explicit QR activation source contract. Bridge, lifecycle, observer and deferred stylesheet tests executed successfully in isolated source harness. Runtime and performance budgets unchanged; full CI pending.

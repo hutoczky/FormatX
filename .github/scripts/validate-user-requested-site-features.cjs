@@ -119,7 +119,9 @@ assert.ok(includesAll(living, ["ROOT.dataset.fxThreeLoader = 'deferred-user-acti
 assert.ok(includesAll(living, [
   "const loading = qrDockActivated ? 'eager' : 'lazy';",
   "if (qrDockActivated) loadQrImage(card, image, planId, selectedCurrency);",
-  "if (ROOT.dataset.fxArchiveCinemaChapter === 'licensing')",
+  "if (dock.dataset.fxQrRequestedR2761 === 'true' || ROOT.dataset.fxArchiveCinemaChapter === 'licensing')",
+  "dock.dataset.fxQrRequestedR2761='true';",
+  "document.addEventListener('formatx:paymentqrrequest',event=>{",
   "if (archiveChanged && ROOT.dataset.fxArchiveCinemaChapter === 'licensing') prepareQrDock();",
   "qrDockObserver.observe(dock);",
   "qrDockObserver?.disconnect();",
