@@ -225,8 +225,8 @@ for(const loader of [desk,mobile,motion]){
  assert.equal(get(motion,'CURRENT_RENDERER'),renderer,'Preload and execution URL differ');
  // The pricing interaction patch refreshes the loader and input owner only.
  // Retain exact preload/execution parity for the unchanged renderer above.
- const bootstrapVersion=version+'-r2775-protect-payment-jump';
- assert.equal(get(desk,'NATIVE_TOUCH'),'/scifi-ui/scripts/formatx-native-mag-touch-r434.js?v=20260830-r460-controller-tap-drag-safe-r2775-protect-payment-jump');
+ const bootstrapVersion=version+'-r2775-protect-payment-jump-r2781-native-security-title';
+ assert.equal(get(desk,'NATIVE_TOUCH'),'/scifi-ui/scripts/formatx-native-mag-touch-r434.js?v=20260830-r460-controller-tap-drag-safe-r2775-protect-payment-jump-r2781-native-security-title');
  assert.equal(get(motion,'CURRENT_MAG'),'/scifi-ui/scripts/formatx-current-mag-loader-r422.js?v='+bootstrapVersion,'Motion owner may boot the old cached MAG runtime');
  assert.equal(get(scheduler,'SRC'),'/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js?v='+bootstrapVersion,'Desktop startup scheduler may cache the old renderer loader');
  const tag=html.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);

@@ -1519,7 +1519,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const warm=url(motion,'CURRENT_RENDERER'),actual=url(current,'RENDERER');
  assert.equal(warm,actual);
  // The QR input owner changes boot caches without invalidating the unchanged renderer.
- const bootstrapVersion=version(actual)+'-r2775-protect-payment-jump';
+ const bootstrapVersion=version(actual)+'-r2775-protect-payment-jump-r2781-native-security-title';
  assert.equal(version(url(motion,'CURRENT_MAG')),bootstrapVersion);
  assert.equal(version(url(schedule,'SRC')),bootstrapVersion);
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
