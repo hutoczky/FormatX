@@ -2046,3 +2046,17 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
    box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;
  }
 }
+
+/* Keep the desktop security document a usable reading surface even when
+   its first state has little content. Preserve its native 3D transform,
+   mobile flat layout, and the native viewport clearances. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference) {
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #system[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] {
+   min-height:min(64dvh,calc(100dvh - clamp(72px,10dvh,110px) - 24px))!important;
+ }
+}
+@media (max-width:900px) and (prefers-reduced-motion:no-preference) {
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #system[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] {
+   min-height:min(38dvh,calc(100dvh - 20dvh - 24px))!important;
+ }
+}
