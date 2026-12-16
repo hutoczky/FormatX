@@ -2110,11 +2110,11 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  }
 }
 
-/* The original stacked Security control opens the closed native chapter.
-   Keep the disclosure body closed; only its real, active touch target shows. */
+/* Only the enumerated native disclosure folios need their original stacked
+   control while closed. Keep their bodies closed and leave commerce and AI alone. */
 @media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
  html.fx-mag-chapters-ready[data-fx-archive-cinema="active"] body.living-architecture:not(.fx-organism-panel-open)
- main#main-content > section#system.fx-mag-chapter[data-fx-expanded="false"][data-fx-cinema-host-active="true"]
+ main#main-content > section:is(#system,#live-os-overview,#experience,#capabilities,#network,#resources).fx-mag-chapter[data-fx-expanded="false"][data-fx-cinema-host-active="true"]
  > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]
  > .fx-mag-scene-hotspot-r2602[data-fx-hud-layout="stacked"]:not([hidden]){
    display:block!important;
