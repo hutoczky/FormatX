@@ -2021,3 +2021,28 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-copy{width:100%!important;text-align:center!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .pricing{margin-top:0!important;}
 }
+
+/* The active flat licensing folio has a full-width card. Do not retain
+   the compact 82px home mobile QR sizing inside that reading surface. */
+@media (max-width:900px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-plan-qr-dock .fx-plan-qr-link {
+   width:min(100%,176px)!important;max-width:100%!important;min-width:0!important;
+   height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-plan-qr-dock .fx-plan-qr-link [data-plan-qr-image] {
+   position:static!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;
+   height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1;
+ }
+}
+
+/* The native licensing lane is narrow before commerce finishes initializing.
+   Constrain its layout independently of the sales/visibility state. */
+@media (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(.payment,.payment-console) {
+   box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+   grid-template-columns:minmax(0,1fr)!important;
+ }
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] :is(.payment,.payment-console) > * {
+   box-sizing:border-box!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;
+ }
+}
