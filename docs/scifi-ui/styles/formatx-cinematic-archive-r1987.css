@@ -2099,3 +2099,13 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
    min-height:min(38dvh,calc(100dvh - 20dvh - 24px))!important;
  }
 }
+
+/* The engaged archive retires Downloads at the real footer edge. Preserve
+   enough desktop reading room for a short footer even without the loop bridge.
+   Reserve it before the handoff so the visible footer cannot move on reveal. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference) {
+ html[data-fx-archive-experience="ready"][data-fx-archive-engagement-r2220]:not([data-fx-archive-engagement-r2220="awaiting-visitor"]) body.living-architecture > footer.site-footer {
+   box-sizing:border-box;
+   min-block-size:54dvh;
+ }
+}
