@@ -9,6 +9,7 @@
   "observability": { "enabled": true },
   "upload_source_maps": true,
   "compatibility_flags": ["nodejs_compat"],
+  "rules": [{ "type": "Text", "globs": ["**/formatx-critical-shell-v56.css"], "fallthrough": true }],
   "routes": [
     { "pattern": "formatxsuite.com", "custom_domain": true },
     { "pattern": "www.formatxsuite.com", "custom_domain": true }

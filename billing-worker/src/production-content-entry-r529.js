@@ -1,5 +1,7 @@
 import canonicalProduction from './production-content-entry.js';
 import {requireDownloadAccount} from './public-account.js';
+import {desktopCriticalShell} from './desktop-critical-shell-r2785.js';
+import desktopCriticalShellCss from '../../docs/scifi-ui/styles/formatx-critical-shell-v56.css';
 
 /* FormatX R529 — direct canonical production ownership + R527 FCP preservation
    + R528 living-core/mobile first-paint closeout.
@@ -168,6 +170,16 @@ export default {
     if (HOMEPAGE_PATHS.has(url.pathname)) {
       html = stabilizeMobileFirstPaint(html);
       html = injectStaticHeart(html);
+      if (response.status === 200) {
+        const vary = headers.get('Vary') || '';
+        if (vary !== '*') {
+          const keys = new Map(vary.split(',').map(key => key.trim()).filter(Boolean).map(key => [key.toLowerCase(), key]));
+          keys.set('sec-ch-ua-mobile', 'Sec-CH-UA-Mobile');
+          keys.set('sec-ch-ua-platform', 'Sec-CH-UA-Platform');
+          headers.set('Vary', [...keys.values()].join(', '));
+        }
+        html = await desktopCriticalShell(request, html, headers, desktopCriticalShellCss);
+      }
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');
