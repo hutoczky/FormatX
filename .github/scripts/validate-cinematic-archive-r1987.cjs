@@ -464,6 +464,9 @@ async function evaluate(viewport,isMobile,browser){
       const real3D=await page.evaluate(()=>{
         const panel=document.querySelector('main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]');
         return {bridge:document.documentElement.dataset.fxArchiveNativeHandoff,
+          pricing:panel?.parentElement?.id==='pricing',
+          scale:panel?.style && getComputedStyle(panel).scale,
+          rotate:panel?.style && getComputedStyle(panel).rotate,
           source:panel?.dataset.fxCinemaSource,phase:panel?.dataset.fxCinemaHandoff,
           transform:panel?getComputedStyle(panel).transform:'none',
           overflowY:panel?getComputedStyle(panel).overflowY:'',
@@ -489,10 +492,14 @@ async function evaluate(viewport,isMobile,browser){
       console.log('ARCHIVE_SINGLE_LIVE_LAYOUT_PASS',JSON.stringify({scene:scene.key,active:tabSafety.activeContentVisibility,archived:tabSafety.archivedContentVisibility.length}));
             assert.equal(real3D.bridge,'scroll-coupled-real-3d-paper','Native HTML was not coupled to actual MAG retrieval');
       assert.equal(real3D.source,scene.source,'The handed-off folio does not originate from the scene shelf');
-      // R2486: desktop retains physical 3D paper; portrait uses the R2470
-      // opaque, stable, scrollable reading lane while the MAG remains WebGL.
-      assert.ok(real3D.phase&&(isMobile?(real3D.transform==='none'&&real3D.position==='fixed'&&real3D.opacity===1&&real3D.overflowY==='auto'):real3D.transform.startsWith('matrix3d(')),
-        'Native folio violates desktop 3D or portrait reading lane contract: '+JSON.stringify(real3D));
+      // R2764 keeps checkout flat at both sizes so QR modules stay square.
+      assert.equal(real3D.pricing,scene.key==='licensing','Wrong active checkout host');
+      if(real3D.pricing){
+        assert.equal(real3D.scale,'none');
+        assert.equal(real3D.rotate,'none');
+      }
+      assert.ok(real3D.phase&&((isMobile||real3D.pricing)?(real3D.transform==='none'&&real3D.position==='fixed'&&real3D.opacity===1&&real3D.overflowY==='auto'):real3D.transform.startsWith('matrix3d(')),
+        'Native folio violates desktop 3D or flat checkout/portrait reading lane contract: '+JSON.stringify(real3D));
       assert.equal(cinema.mode,'active','MAG did not replace legacy site');
       assert.equal(cinema.count,1,'More than one original content folio is visible: '+JSON.stringify(cinema));
       assert.equal(cinema.paperVisible,'visible','Current paper is not visible: '+JSON.stringify(cinema));
