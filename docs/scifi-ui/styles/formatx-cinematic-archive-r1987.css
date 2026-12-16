@@ -1337,6 +1337,18 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
   }
 }
 /* one-real-papyrus-no-duplicate-status-folio-r2041 */
+/* A collapsed native chapter can still own the cinematic reading lane.
+   Restore its original source marker only inside the single active folio;
+   the regular disclosure and inactive/duplicate folios stay closed. */
+@media(prefers-reduced-motion:no-preference){
+  html.fx-mag-chapters-ready[data-fx-archive-cinema="active"] body.living-architecture
+  main#main-content > section.fx-mag-chapter[data-fx-expanded="false"][data-fx-cinema-host-active="true"]
+  > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]
+  > .fx-mag-folio-origin-r2041{
+    display:block!important;
+  }
+}
+
 
 /* R2046 — EIGHT genuine interactive paper sources, not a phantom eighth
    chapter pointing at the exact same diagnostics folio. The GL source shelf
