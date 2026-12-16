@@ -720,3 +720,6 @@ release_r2770_scope=Discover exact canonical classic intro script from early des
 
 release_r2771=20261216-r2771-ci-fixture-recovery
 release_r2771_scope=Repair two source-extracted regression fixtures that omit current runtime receipt and commerce projection dependencies; use real extracted helpers and assert receipt cancellation on BFCache and final navigation. Preserve runtime and performance thresholds. JavaScript parse checked; full CI pending.
+
+release_r2772=20261216-r2772-css-first-qr-fixture
+release_r2772_scope=Restore seven critical CSS hints inside the original early discovery budget before the unchanged desktop cinematic preload. Supply the actual DOM dataset contract in the QR BFCache fixture; existing assertions executed successfully. No runtime, CSP or graphics changes. Full CI and production acceptance pending.

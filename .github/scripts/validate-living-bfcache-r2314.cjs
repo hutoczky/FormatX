@@ -4,7 +4,7 @@ const s=fs.readFileSync('docs/scifi-ui/scripts/living-architecture.js','utf8');
 const section=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert(i>=0&&j>i);return s.slice(i,j);};
 const simulate=new Function(`
  let qrDockActivated=false,qrDockObserver=null,sceneUpdates=0,commerceUpdates=0,observes=0,disconnects=0,qrStarts=0,qrStops=0,clickHandler;
- const events=new Map(),ROOT={dataset:{}},dock={},jobs=new Map();
+ const events=new Map(),ROOT={dataset:{}},dock={dataset:{}},jobs=new Map();
  let timerId=0,mutationObserver;
  const setTimeout=fn=>{jobs.set(++timerId,fn);return timerId};
  const clearTimeout=id=>jobs.delete(id);
