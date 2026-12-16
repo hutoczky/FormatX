@@ -717,3 +717,6 @@ release_r2769_scope=Declare dark document color scheme immediately after charset
 
 release_r2770=20261216-r2770-desktop-intro-fetch-ahead
 release_r2770_scope=Discover exact canonical classic intro script from early desktop HTML via conditional preload, without executing before existing owner admission. Preserve inline CSP, runtime order, mobile, geometry and checkout. Exact parser and rescue URL parity checked. Browser cache reuse, FCP and production acceptance pending.
+
+release_r2771=20261216-r2771-ci-fixture-recovery
+release_r2771_scope=Repair two source-extracted regression fixtures that omit current runtime receipt and commerce projection dependencies; use real extracted helpers and assert receipt cancellation on BFCache and final navigation. Preserve runtime and performance thresholds. JavaScript parse checked; full CI pending.

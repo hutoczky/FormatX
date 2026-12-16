@@ -576,14 +576,19 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse'];
  const begin=renderer.indexOf('      scalarUniforms.write(0,'),finish=renderer.indexOf('      /* R1938',begin);
  assert.ok(begin>=0&&finish>begin);
- const submit=new Function('gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',renderer.slice(begin,finish));
+ const commerceStart=renderer.indexOf('  function commerceReadingFrame('),commerceEnd=renderer.indexOf('  // R2767:',commerceStart);
+ assert.ok(commerceStart>=0&&commerceEnd>commerceStart);
+ const commerceReadingFrame=new Function(renderer.slice(commerceStart,commerceEnd)+'return commerceReadingFrame;')();
+ const root={dataset:{}};
+ const matchMedia=()=>({matches:false});
+ const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',renderer.slice(begin,finish));
  const state=new Map();let calls=0;
  const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
  const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
  uniforms.uPointer='uPointer';uniforms.uRotation='uRotation';
  const cache=create(gl);
  const frame=(time,energy,breath,morph,aspect,progress,now,pulse)=>{
-   submit(gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0);
+   submit(commerceReadingFrame,root,matchMedia,gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0);
    const elapsed=(now-pulse)/1000;
    const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1];
    keys.forEach((key,i)=>assert.ok(Object.is(state.get(key),Math.fround(expected[i])),'shader state '+key));

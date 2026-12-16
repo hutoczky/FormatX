@@ -459,7 +459,13 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  const queueStart=src.indexOf('  function createArchiveConnectQueue('),queueEnd=src.indexOf('  let archiveConnectSuspended=',queueStart);
  assert(queueStart>=0&&queueEnd>queueStart);
  const queueSource=src.slice(queueStart,queueEnd);
+ const receiptStart=native.indexOf('  function createNativeFrameReceipt(){'),receiptEnd=native.indexOf('  function createScalarUniformCache(',receiptStart);
+ assert.ok(receiptStart>=0&&receiptEnd>receiptStart);
+ const receiptSource=native.slice(receiptStart,receiptEnd);
  const simulate=handlers=>new Function(`
+ ${receiptSource}
+ const nativeFrameReceipt=createNativeFrameReceipt();
+ let receiptCalls=0;
  let raf=1,domRaf=2,gpuTailTimer=3,scrollFrame=4,scrollSettleTimer=5;
  let transitAckTimer=8,lastPaintedSelection={},lastSyncedCinemaHost={};
  let scrollTransitPermit=true,burstFrames=4,idleComposed=true,lastGpu=123;
@@ -484,12 +490,14 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  ${handlers}
  return {hide:p=>onPageHide({persisted:p}),show:p=>onPageShow({persisted:p}),
  requestConnect:()=>archiveConnectQueue.request(),flushConnect,
+ armReceipt:()=>nativeFrameReceipt.request(()=>receiptCalls++),deliverReceipt:()=>nativeFrameReceipt.deliver({}),receiptCalls:()=>receiptCalls,
  arm:()=>{raf=1;domRaf=2;gpuTailTimer=3;scrollFrame=4;scrollSettleTimer=5;ambientPointerFrame=6;pendingAmbientPointer={clientX:0};surfaceFrameTimer=7;delayed.add(7);transitAckTimer=8;lastPaintedSelection={};lastSyncedCinemaHost={};cleared.clear();armDelivery();},
  state:()=>({raf,domRaf,gpuTailTimer,scrollFrame,scrollSettleTimer,scrollTransitPermit,burstFrames,idleComposed,lastGpu,schedulerLastFrame,schedulerTick,lastScrollTransit,last,ambientPointerFrame,pendingAmbientPointer,surfaceFrameTimer,delayedCount:delayed.size,stops,invalidates,draws,pulses,dataset:root.dataset,transitAckTimer,lastPaintedSelection,lastSyncedCinemaHost,ackTimerCleared:cleared.has(8),deliveryCancels,deliveryRemovals,arrivalCancels,deliveryCleared:rackDelivery===null,reactionClears,connects,archiveConnectSuspended,connectId})};
  `)();
  const archive=simulate(a),renderer=simulate(n);
  for(let i=0;i<2;i++){
-   archive.arm();renderer.arm();archive.requestConnect();archive.hide(true);renderer.hide(true);
+   archive.arm();renderer.arm();renderer.armReceipt();archive.requestConnect();archive.hide(true);renderer.hide(true);
+   assert.equal(renderer.deliverReceipt(),false);assert.equal(renderer.receiptCalls(),0);
    archive.flushConnect();
    assert.equal(archive.state().archiveConnectSuspended,true);
    assert.equal(archive.state().connects,i);
@@ -515,7 +523,8 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
    assert.equal(renderer.state().lastScrollTransit,-Infinity);assert.equal(renderer.state().last,456);
    assert.equal(archive.state().invalidates,i+1);assert.equal(renderer.state().draws,i+1);
  }
- archive.arm();archive.requestConnect();archive.hide(false);renderer.hide(false);
+ archive.arm();renderer.armReceipt();archive.requestConnect();archive.hide(false);renderer.hide(false);
+ assert.equal(renderer.deliverReceipt(),false);assert.equal(renderer.receiptCalls(),0);
  archive.flushConnect();archive.show(true);archive.requestConnect();archive.flushConnect();
  assert.equal(archive.state().connects,2);
  assert.equal(archive.state().deliveryCleared,true);
