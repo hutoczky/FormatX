@@ -2110,6 +2110,15 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  }
 }
 
+/* Keep the phone's terminal reading room before the original footer
+   is revealed. Normal entry and the desktop rule above are unchanged. */
+@media (max-width:900px) and (prefers-reduced-motion:no-preference) {
+ html[data-fx-archive-experience="ready"][data-fx-archive-engagement-r2220]:not([data-fx-archive-engagement-r2220="awaiting-visitor"]) body.living-architecture > footer.site-footer {
+   box-sizing:border-box;
+   min-block-size:54dvh;
+ }
+}
+
 /* Only the enumerated native disclosure folios need their original stacked
    control while closed. Keep their bodies closed and leave commerce and AI alone. */
 @media(max-width:767.98px) and (prefers-reduced-motion:no-preference){
