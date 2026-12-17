@@ -729,4 +729,6 @@ release_r2773_scope=Restore actual mirror receipt lifecycle dependencies in brid
 release_r2774=20261216-r2774-version-sync
 release_r2774_scope=Synchronize archive runtime and script cache identity. Verify the flat checkout host, scale and rotation on desktop and phone while retaining desktop 3D assertions for every other scene.
 release_r2775=20261217-r2775-native-frame-and-commerce-delivery
+release_r2776=20261217-r2776-desktop-commerce-border-box
 release_r2775_scope=Keep the canonical MAG drawable before its first archive projection uniform, contain original payment and QR content inside the desktop licensing folio, and eagerly fetch the three small verified native QR assets so the relocated live folio cannot deadlock on lazy intersection. Preserve checkout destinations, initialized archive projection, visual geometry, reduced motion and the single native WebGL owner. Real browser, CI, both-domain revision and physical GPU acceptance remain required.
+release_r2776_scope=Apply the archive commerce folio border-box and width containment at every viewport size so desktop payment padding cannot exceed the active panel. Preserve mobile stacking, licensing content, checkout state, native WebGL ownership and the R2775 native MAG and QR delivery corrections.
