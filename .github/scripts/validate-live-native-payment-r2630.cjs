@@ -84,9 +84,10 @@ const {chromium}=require('playwright');
             const hit=await link.evaluate(a=>{
               const r=a.querySelector('img').getBoundingClientRect();
               const node=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-              return r.width>=100&&r.height>=100&&!!node&&a.contains(node);
+              return {ok:r.width>=100&&r.height>=100&&!!node&&a.contains(node),rect:{left:r.left,top:r.top,width:r.width,height:r.height},
+                top:node?{tag:node.tagName,id:node.id,cls:String(node.className).slice(0,100)}:null};
             });
-            assert.ok(hit,'R2765 live QR hit target failed: '+plan);
+            assert.ok(hit.ok,'R2765 live QR hit target failed: '+plan+' '+JSON.stringify(hit));
           }
           console.log('R2765_LIVE_QR_ACCESS_PASS '+JSON.stringify({origin,mobile,plans:3}));
           assert.equal(errors.length,0,errors.join(' | '));

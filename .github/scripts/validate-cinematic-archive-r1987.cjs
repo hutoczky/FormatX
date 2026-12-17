@@ -591,10 +591,14 @@ async function evaluate(viewport,isMobile,browser){
             const n=document.elementFromPoint(rect.left+rect.width*x,rect.top+rect.height*.5);
             return !!n&&panel.contains(n);
           });
+          const overflowNodes=[...panel.querySelectorAll('*')].filter(node=>{
+            const nodeRect=node.getBoundingClientRect(),nodeStyle=getComputedStyle(node);
+            return nodeRect.width>0&&nodeRect.right>rect.right+1&&nodeStyle.display!=='none'&&nodeStyle.visibility!=='hidden';
+          }).slice(0,12).map(node=>{const r=node.getBoundingClientRect();return {tag:node.tagName,id:node.id,cls:String(node.className).slice(0,100),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width)};});
           return {opacity:Number(style.opacity),background:style.backgroundImage,within:rect.left>=-2&&rect.right<=innerWidth+2&&rect.top>=-2&&rect.bottom<=innerHeight+2,
             overflow:panel.scrollWidth-panel.clientWidth,hidden:others.every(n=>getComputedStyle(n).visibility==='hidden'||getComputedStyle(n).display==='none'),
             footerHidden:!footer||getComputedStyle(footer).visibility==='hidden',
-            platformLeak:[...document.querySelectorAll('main#main-content > .fx-platform-status-host')].some(n=>getComputedStyle(n).visibility!=='hidden'&&Number(getComputedStyle(n).opacity)>.01),hits};
+            platformLeak:[...document.querySelectorAll('main#main-content > .fx-platform-status-host')].some(n=>getComputedStyle(n).visibility!=='hidden'&&Number(getComputedStyle(n).opacity)>.01),overflowNodes,hits};
         });
         assert.equal(reading.opacity,1,'R2755 reading panel is translucent');
         assert.ok(reading.within&&reading.hidden&&reading.footerHidden,'R2755 visible competing layer or out-of-viewport panel '+JSON.stringify(reading));
