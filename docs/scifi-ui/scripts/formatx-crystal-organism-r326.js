@@ -1515,7 +1515,16 @@
         projected*= ${mobile?'.690':'.825'};
         projected.x+=${mobile?'.002':'.018'};
         projected.y+=${mobile?'.010':'-.006'};
-        projected=projected*uCommerceReadingFrame.x+uCommerceReadingFrame.yz;
+        /* R2775: the native surface must remain drawable before the archive
+           owner writes its first commerce reading frame. WebGL initialises an
+           untouched vec3 uniform to zero; multiplying by that value collapses
+           every triangle to one pixel and can falsely mark a valid final MAG
+           frame as painted. A non-zero frame keeps the established archive
+           projection unchanged. */
+        float commerceFrameReady=step(.0001,dot(abs(uCommerceReadingFrame),vec3(1.0)));
+        float commerceScale=mix(1.0,uCommerceReadingFrame.x,commerceFrameReady);
+        vec2 commerceOffset=uCommerceReadingFrame.yz*commerceFrameReady;
+        projected=projected*commerceScale+commerceOffset;
         /* world.z grows toward the virtual camera in the perspective term.
            NDC depth grows away from camera, therefore the sign must be inverted. */
         // R2177: a tiny stable depth offset avoids metal/bioglass Z-fighting
