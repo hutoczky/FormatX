@@ -10,21 +10,26 @@ function baseline(source){
 function shader(source,name,profile){
  const start=source.indexOf('const '+name+' = `'),end=source.indexOf('`;',start);
  if(start<0||end<=start)throw Error('Missing shader '+name);
- const {webgl2,mobile,softwareRenderer,constrained,auditMode}=profile;
- const keys=['versionLine','vertexIn','vertexOut','fragmentIn','outputName','webgl2','mobile','softwareRenderer','constrained','auditMode'];
- const args=[webgl2?'#version 300 es\n':'',webgl2?'in':'attribute',webgl2?'out':'varying',webgl2?'in':'varying',webgl2?'outColor':'gl_FragColor',webgl2,mobile,softwareRenderer,constrained,auditMode];
+ const {webgl2,mobile,softwareRenderer,constrained,auditMode,studioGrainProfile=false}=profile;
+ const keys=['versionLine','vertexIn','vertexOut','fragmentIn','outputName','webgl2','mobile','softwareRenderer','constrained','auditMode','studioGrainProfile'];
+ const args=[webgl2?'#version 300 es\n':'',webgl2?'in':'attribute',webgl2?'out':'varying',webgl2?'in':'varying',webgl2?'outColor':'gl_FragColor',webgl2,mobile,softwareRenderer,constrained,auditMode,studioGrainProfile];
  return new Function(...keys,source.slice(start,end+2)+'return '+name+';')(...args);
 }
 function profileParity(source,assert){
  const before=baseline(source);let changed=0,unchanged=0;
  for(const webgl2 of [false,true])for(const mobile of [false,true])for(const softwareRenderer of [false,true])for(const constrained of [false,true])for(const auditMode of [false,true]){
-   const p={webgl2,mobile,softwareRenderer,constrained,auditMode};
+   const eligible=webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode;
+   const p={webgl2,mobile,softwareRenderer,constrained,auditMode,studioGrainProfile:eligible};
    const a=shader(before,'constrainedFragmentSource',p),b=shader(source,'constrainedFragmentSource',p);
    assert.equal(shader(before,'vertexSource',p),shader(source,'vertexSource',p));
-   const eligible=webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode;
    assert.equal(a!==b,eligible);
    assert.equal(b.includes('studioBrushedSpec'),eligible);
    assert.equal(b.includes('studioCoatEdge'),eligible);
+   if(source.includes('const studioGrainProfile=')){
+     assert.equal(b.includes('uniform float uStudioGrain;'),eligible);
+     assert.equal(b.includes('if(uStudioGrain>0.0)'),eligible);
+     assert.equal(b.includes('fwidth(brushPhase)'),eligible);
+   }
    if(eligible)changed++;else unchanged++;
  }
  assert.equal(changed,1);assert.equal(unchanged,31);
