@@ -1186,3 +1186,13 @@
     transition:none!important;
   }
 }
+
+/* The native in-flow QR jump is interactive before archive takeover.
+   Active folios retain their existing cinema-owned target geometry. */
+@media (max-width: 900px) {
+  html:root:root body.living-architecture main#main-content > #pricing > a[data-fx-payment-qr-jump-r2760] {
+    display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    min-inline-size:44px!important; min-block-size:44px!important; max-inline-size:100%!important;
+    padding:8px 12px!important; box-sizing:border-box!important; white-space:normal!important;
+  }
+}

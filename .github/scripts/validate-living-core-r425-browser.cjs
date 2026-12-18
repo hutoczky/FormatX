@@ -543,7 +543,7 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
 const studioMaterial=require('./fixtures/mag-studio-r2655.cjs');
 async function verifyDesktopStudioMaterial(browser){
  const source=fs.readFileSync(path.resolve(__dirname,'../../docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'),'utf8');
- const p={webgl2:true,mobile:false,softwareRenderer:false,constrained:false,auditMode:false};
+ const p={webgl2:true,mobile:false,softwareRenderer:false,constrained:false,auditMode:false,studioGrainProfile:true};
  const vertex=studioMaterial.shader(source,'vertexSource',p);
  const before=studioMaterial.shader(studioMaterial.baseline(source),'constrainedFragmentSource',p);
  const after=studioMaterial.shader(source,'constrainedFragmentSource',p);
