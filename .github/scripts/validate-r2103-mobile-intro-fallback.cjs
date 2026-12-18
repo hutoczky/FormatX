@@ -7,9 +7,11 @@ const HOME=process.env.FORMATX_TEST_URL||
   'http://127.0.0.1:4178/scifi-ui/index.html';
 const OUT='artifacts/r2103-real-mobile-fallback';
 const CASES=[
-  {name:'phone-390-midfilm',width:390,height:844,second:4.40},
+  {name:'phone-390-midfilm',width:390,height:844,second:4.40,stage:'organic'},
+  {name:'phone-390-machined',width:390,height:844,second:6.40},
   {name:'phone-390-identity',width:390,height:844,second:8.50},
-  {name:'phone-360-midfilm',width:360,height:780,second:4.40}
+  {name:'phone-360-midfilm',width:360,height:780,second:4.40,stage:'organic'},
+  {name:'phone-360-machined',width:360,height:780,second:6.40}
 ];
 (async()=>{
   fs.mkdirSync(OUT,{recursive:true});
@@ -86,8 +88,12 @@ const CASES=[
         console.log('R2103_REAL_FALLBACK',JSON.stringify({shot:shot.name,...info}));
         assert.deepEqual(errors,[],'Fallback produces browser runtime errors');
         assert.equal(info.silhouette,'four-point-bevelled-metal-glass-iris');
-        assert.equal(info.material,'moving-softbox-smoked-chrome-sapphire-facets',
-          'R2104 cinema material did not render in original phone canvas');
+        if(shot.stage==='organic'){
+          assert.equal(info.material,'','R2145 organic shot exposed machined material early');
+        }else{
+          assert.equal(info.material,'moving-softbox-smoked-chrome-sapphire-facets',
+            'R2104 cinema material did not render in original phone canvas');
+        }
         assert.ok(
           info.renderer==='native-canvas-reference-film',
           'Expected actual painted 2D R649 fallback: '+JSON.stringify(info)
@@ -104,8 +110,9 @@ const CASES=[
           'Unreadable or untappable Skip button: '+JSON.stringify(info));
         assert.ok(!info.legacyEggVisible,
           'Legacy CSS egg is obscuring the new machined MAG movie');
-        assert.ok(info.loader.includes('r2113-layered-chassis'),
-          'The Android fallback is loading an obsolete renderer instead of R2113');
+        assert.equal(new URL(info.loader).pathname+new URL(info.loader).search,
+          '/scifi-ui/scripts/formatx-mag-reference-film-r649.js?v=20261025-r2182-studio-depth-first-genome-r2586-lazy-lattice-r2716-frame-result',
+          'The Android fallback is loading an obsolete renderer instead of canonical R649 R2716');
         records.push({shot,info});
       }finally{await context.close()}
     }
