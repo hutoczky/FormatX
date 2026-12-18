@@ -1745,3 +1745,21 @@ body>.fx-mag-birth-r533 .fxb-particles{opacity:.40!important;}
   }
 }
 /* production-r1778-mobile-monolith */
+
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference){
+
+/* A still photographic set; no geometry, hit layer, compositor filter or animation. */
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-core-first-frame-r1913="painted"]:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content section#hero.scene.hero .hero-grid>.hero-space{
+  background:
+    url("../assets/mag-containment-chamber-v2.svg") center / cover no-repeat,
+    radial-gradient(ellipse at 54% 46%,rgba(17,34,54,.85),rgba(4,9,19,0) 92%) !important;
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-core-first-frame-r1913="painted"]:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .hero-title-sub{
+  color:#bcd3de !important; -webkit-text-stroke:0 !important;
+  text-shadow:0 1px 5px rgba(2,7,14,.82);
+}
+html:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-core-first-frame-r1913="painted"]:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content section#hero.scene.hero .hero-grid>.hero-space > .fx-crystal-organism-r326-stage > .fx-crystal-organism-r326-canvas{
+  filter:brightness(1.03) contrast(1.21) saturate(.94)!important;
+  -webkit-filter:brightness(1.03) contrast(1.21) saturate(.94)!important;
+}
+}

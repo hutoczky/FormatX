@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="l"><stop stop-color="#08111e"/><stop offset=".57" stop-color="#1b374a"/><stop offset="1" stop-color="#0b2433"/></linearGradient>
+ <linearGradient id="r"><stop stop-color="#112e3b"/><stop offset=".50" stop-color="#182c3f"/><stop offset="1" stop-color="#050d18"/></linearGradient>
+ <linearGradient id="f" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#173342"/><stop offset="1" stop-color="#040b14"/></linearGradient>
+ <radialGradient id="b"><stop stop-color="#2a5765"/><stop offset=".58" stop-color="#102938"/><stop offset="1" stop-color="#080f1c"/></radialGradient>
+ <linearGradient id="c" x2="0" y2="1"><stop stop-color="#030810"/><stop offset="1" stop-color="#16303c"/></linearGradient>
+ <linearGradient id="s"><stop stop-color="#132738"/><stop offset=".48" stop-color="#7eb7c0"/><stop offset="1" stop-color="#294750"/></linearGradient>
+ <radialGradient id="v"><stop offset=".57" stop-color="#02070e" stop-opacity="0"/><stop offset="1" stop-color="#02070e" stop-opacity=".66"/></radialGradient>
+ <radialGradient id="frameFalloff"><stop offset=".41" stop-color="#fff"/><stop offset=".79" stop-color="#fff" stop-opacity=".87"/><stop offset="1" stop-color="#fff" stop-opacity=".10"/></radialGradient>
+ <mask id="frameMask"><rect width="1200" height="1000" fill="url(#frameFalloff)"/></mask>
+</defs>
+<g mask="url(#frameMask)">
+<path fill="url(#b)" d="M0 0h1200v1000H0z"/>
+<path fill="url(#l)" d="M0 0h110l277 257v446L0 1000Z"/>
+<path fill="url(#r)" d="M1090 0h110v1000L813 703V257Z"/>
+<path fill="url(#c)" d="M110 0h980L813 257H387Z"/>
+<path fill="url(#f)" d="M387 703h426l387 297H0Z"/>
+<path fill="#091724" stroke="#375767" stroke-width="2" d="M387 257h426v446H387z"/>
+<path fill="url(#b)" d="m452 303 298 0 30 30v306l-34 34H453l-33-34V335Z"/>
+<path fill="none" stroke="#497682" stroke-opacity=".53" stroke-width="2" d="M457 313h287l26 26v296l-31 28H460l-30-28V339Z"/>
+<path fill="none" stroke="#0a1521" stroke-width="17" d="M140 112v776m78-693v621m82-546v483m760-641v776m-78-693v621m-82-546v483"/>
+<path fill="none" stroke="#3b5567" stroke-width="3" d="M147 119v761m78-680v612m82-538v469m746-624v761m-78-680v612m-82-538v469"/>
+<path fill="none" stroke="#334d5c" stroke-width="2" d="m0 103 387 199M0 192l387 140M0 764l387-110M0 857l387-173m813-581L813 302m387-110L813 332m387 432L813 654m387 203L813 684"/>
+<path fill="none" stroke="#33535f" stroke-opacity=".73" stroke-width="2" d="M387 703 130 1000m362-297-143 297m217-297-38 297m105-297 38 297m46-297 143 297m-47-297 257 297M342 738h516M296 773h608M240 818h720M172 870h856M91 932h1018"/>
+<path fill="none" stroke="#70b5be" stroke-opacity=".60" stroke-width="3" d="M111 909 389 701h422l278 208m-978-818 278 168h422l278-168"/>
+<path fill="none" stroke="#080f1d" stroke-width="13" d="M36 833 390 691m774 142L810 691M193 86l206 151h402l205-151"/>
+<path fill="none" stroke="url(#s)" stroke-width="4" d="M36 830 390 688m774 142L810 688M193 83l206 151h402l205-151"/>
+<path fill="#112735" stroke="#487280" stroke-width="2" d="m109 721 144-54v29l-144 63zm982 0-144-54v29l144 63z"/>
+<path fill="none" stroke="#9abfc2" stroke-opacity=".65" stroke-width="3" d="m122 729 25-10m11-4 25-10m11-4 25-10m859 38-25-10m-11-4-25-10m-11-4-25-10"/>
+<path fill="none" stroke="#b48b60" stroke-opacity=".65" stroke-width="3" d="m361 699 22-16m-42 33 12-9m486-8-22-16m42 33-12-9"/>
+<path fill="url(#v)" d="M0 0h1200v1000H0z"/>
+</g>
+</svg>

@@ -1872,8 +1872,10 @@
        One clean material, no procedural dirt/speckles, no black button optic.
        The four-point silhouette carries the identity; the shader only gives it
        physical depth, broad softbox reflections and restrained living energy. */
+    const studioGrainProfile=webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode;
     const constrainedFragmentSource = `${versionLine}precision highp float;
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse;
+      ${studioGrainProfile?'uniform float uStudioGrain;':''}
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -2074,6 +2076,20 @@
         float studioCoatEdge=seatAnnulus*coatF*(.65*softboxB+.35*softboxC);
         c+=vec3(.32,.54,.60)*studioCoatEdge*.10;
         c+=vec3(.22,.37,.40)*opticCoating*(.030+.060*softboxC);
+        if(uStudioGrain>0.0){
+          // Recessed shoulders catch a fine directional finish across the existing facets.
+          float brushPhase=vLocal.x*76.0+vLocal.y*19.0-vLocal.z*33.0;
+          float brushAA=1.0-smoothstep(.55,2.4,fwidth(brushPhase));
+          float brushLight=.25+.45*softboxB+.20*softboxC;
+          float brushMask=smoothstep(.14,.37,facing)*(.55+.45*front);
+          // Cool rear coating and a narrower neutral reflection on the optical seat.
+          float studioCoating=seatAnnulus*(.25+.75*opticSeat);
+          float studioGlassShift=studioCoating*(.20+.80*coatF);
+          c+=vec3(.095,.215,.290)*studioGlassShift*(.38+.62*softboxB)*uStudioGrain;
+          c+=vec3(.23,.25,.23)*glint*(.32+.54*coatF)*uStudioGrain;
+          c*=1.0-.12*seatOcclusion*uStudioGrain;
+          c+=vec3(.043,.056,.060)*sin(brushPhase)*brushAA*brushLight*brushMask*uStudioGrain;
+        }
         `:''}
         /* R2200: the same biological cyan/coral nucleus stays alive inside
            the recessed MAG iris after the titanium arms finish seating.
@@ -2155,9 +2171,39 @@
         float practicalRim=metalRim*metalRim*(.25+.75*metalSideSpec);
         float practicalDepth=1.0-.78*armorRecess;
         titanium+=vec3(.045,.20,.27)*practicalRim*practicalDepth;
+        ${studioGrainProfile?`
+        if(uStudioGrain>0.0){
+          // Broad key on the shoulders, cool trailing rim and a dark recess.
+          // Keep the reflection on the actual metal geometry, not an overlay.
+          float studioShoulder=smoothstep(.22,.78,metalKey)*(.44+.56*satinShoulder);
+          float studioKeyBand=studioShoulder*(.52+.48*softboxC);
+          float studioEdgeBand=(.32+.68*ribbonB)*metalRim*(.10+.90*metalSideSpec);
+          vec3 studioLight=vec3(.32,.282,.235)*studioKeyBand+vec3(.065,.24,.34)*studioEdgeBand;
+          titanium=(titanium*mix(vec3(1.0),vec3(.66,.75,.83),uStudioGrain)+studioLight*practicalDepth*uStudioGrain)*
+            (1.0-.19*armorRecess*(1.0-fill)*uStudioGrain);
+          machinedSilver=machinedSilver*mix(vec3(1.0),vec3(.73,.80,.86),uStudioGrain)+vec3(.33,.31,.26)*(softboxC*.47+metalSpec*.53)*uStudioGrain;
+        }
+        `:''}
         machinedSilver+=vec3(.09,.32,.40)*(.40*practicalRim+.16*softboxB)*practicalDepth;
         titanium=mix(titanium,machinedSilver,polishedRib*.90);
         c=mix(c,titanium,machinedArmor*.99);
+
+        ${studioGrainProfile?`
+        if(uStudioGrain>0.0){
+          // A dark optical insert reads as glass instead of the flat teal skin.
+          // Wedge-aligned reflections follow the shell, never the screen.
+          float shell=smoothstep(.22,.40,radialXY)*(1.0-smoothstep(.87,1.05,radialXY));
+          float shellGlass=shell*(1.0-machinedArmor)*smoothstep(.06,.68,frontDepth);
+          float panelSpec=.68*ribbonA+.32*softboxB;
+          float darkFace=shellGlass*(1.0-.82*panelSpec);
+          c*=1.0-darkFace*uStudioGrain*vec3(.39,.31,.21);
+          const vec3 studioCold=vec3(.030,.20,.31);
+          c+=studioCold*shellGlass*(.23*panelSpec+.16*fresnel)*uStudioGrain;
+          // Actual radial coordinates keep one fine optical ring behind the crown.
+          float irisTrace=1.0-smoothstep(.027,.043+fwidth(od),(abs(od-.55)));
+          c+=vec3(.034,.233,.35)*irisTrace*front*(.29+.54*opticSeat)*uStudioGrain;
+        }
+        `:''}
 
         /* Interaction/surface sweep remains physical and brief. */
         float sweep=0.0;
@@ -2604,6 +2650,8 @@
     ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
+    if(studioGrainProfile)uniforms.uStudioGrain=gl.getUniformLocation(program,'uStudioGrain');
+
     function upload(buffer,data,index,size){
       if(nativeVao)gl.bindVertexArray(nativeVao);
       try{
@@ -2838,7 +2886,11 @@
         ? (mobile?1.58:1.28)
         : (auditMode ? 1.34 : constrainedMobile?1.72:mobile?2.00:constrained?1.68:2.10);
       const cap=baseCap*qualityScale;
-      const dpr=Math.min(devicePixelRatio||1,cap);
+      // Spend only headroom already earned by the existing desktop frame governor.
+      // No new render wake-ups; the normal pressure path removes this gain first.
+      const studioSample=studioSamplingFactor();
+      resize.studioSample=studioSample;
+      const dpr=Math.min((devicePixelRatio||1)*studioSample,cap*studioSample);
       const baseBudget=softwareRenderer
         ? (mobile?920000:560000)
         : (auditMode ? 980000 : constrainedMobile?1280000:mobile?1900000:constrained?1450000:8294400);
@@ -2867,6 +2919,18 @@
       {const value=String((w/Math.max(1,rect.width)).toFixed(2));if(root.dataset.fxCoreReal3dScale!==value)root.dataset.fxCoreReal3dScale=value;}
       {const value=String(aspect.toFixed(4));if(root.dataset.fxCoreViewportAspect!==value)root.dataset.fxCoreViewportAspect=value;}
       return true;
+    }
+
+    function studioSurfaceVisible(){
+      return studioGrainProfile&&!reduced.matches
+        && !introPresentationHost&&!introOwnsVisibleFrame()
+        && root.dataset.fxCoreFirstFrameR1913==='painted' && root.dataset.fxArchiveCinema!=='active';
+    }
+    function studioSamplingFactor(){
+      return qualityScale>1&&webgl2&&!mobile&&!softwareRenderer&&!constrained&&!auditMode&&!reduced.matches
+        && !introPresentationHost&&!introOwnsVisibleFrame()
+        && root.dataset.fxCoreFirstFrameR1913==='painted' && root.dataset.fxArchiveCinema!=='active'
+        ? 1+Math.min(.10,(qualityScale-1)*1.25) : 1;
     }
 
     // R2700: the Three birth film owns every visible frame until its final
@@ -3193,6 +3257,9 @@
       return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
     }
     function render(now){
+      // A new owner must not draw into a canvas enlarged by the previous home scene.
+      // No new RAF; the existing scheduled draw performs any necessary downgrade.
+      if(resize.studioSample>1&&studioSamplingFactor()===1&&!disposed&&!contextLost&&!gl.isContextLost())resize(true);
       if(renderExclusiveScene(now)){last=now;return;}
       // A failed/released exclusive film must not expose native geometry during intro concealment.
       if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
@@ -3245,6 +3312,7 @@
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
+      if(studioGrainProfile)gl.uniform1f(uniforms.uStudioGrain,studioSurfaceVisible()?1:0);
       scalarUniforms.write(0,uniforms.uTime,simulationTime);
       scalarUniforms.write(1,uniforms.uEnergy,energy);
       scalarUniforms.write(2,uniforms.uBreath,breath);
