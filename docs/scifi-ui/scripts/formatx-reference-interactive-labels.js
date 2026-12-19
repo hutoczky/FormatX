@@ -98,7 +98,23 @@
   });
   const heart=hero.querySelector('.fx-mag-heart-hit-r252');
   heart?.addEventListener('click',()=>{void openDialogue();});
-  const obs=new MutationObserver(sync);
+  const archiveProjectionMedia=matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)');
+  let archiveProjectionRequested=false;
+  function requestArchiveProjection(){
+    if(archiveProjectionRequested||root.dataset.fxArchiveCinema!=='active'||!archiveProjectionMedia.matches)return;
+    archiveProjectionRequested=true;
+    const script=document.createElement('script');
+    script.type='module';
+    script.src='/scifi-ui/scripts/mag-projection-preview.js';
+    document.head.append(script);
+  }
+  archiveProjectionMedia.addEventListener('change',requestArchiveProjection);
+  addEventListener('pagehide',()=>archiveProjectionMedia.removeEventListener('change',requestArchiveProjection),{once:true});
+  const obs=new MutationObserver(records=>{
+    sync();
+    if(records.some(record=>record.attributeName==='data-fx-archive-cinema'))requestArchiveProjection();
+  });
+  requestArchiveProjection();
   obs.observe(root,{attributes:true,attributeFilter:['lang','data-fx-audio-state','data-fx-audio-preference','data-fx-reference-film-active','data-fx-reference-film-audio','data-fx-control-owner-r268','data-fx-archive-cinema']});
   addEventListener('formatx:controlownerready',sync);
   desktopHeader.addEventListener('change',sync);
