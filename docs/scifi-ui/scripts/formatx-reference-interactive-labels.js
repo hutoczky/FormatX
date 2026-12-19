@@ -3,6 +3,7 @@
   if(document.documentElement.dataset.fxReferenceFilmPolicy!=='r2779'&&(params.get('fxReferenceFilm')!=='1'||params.get('intro')!=='0'))return;
   const root=document.documentElement;
   const hero=document.getElementById('hero');
+  const desktopHeader=matchMedia('(min-width:901px)');
   const topbar=document.querySelector('header.topbar');
   if(!hero||!topbar)return;
   const sound=document.createElement('button'),ask=document.createElement('button');
@@ -16,7 +17,7 @@
   function language(){return root.lang==='en'?'en':'hu';}
   function sync(){
     const inArchive=root.dataset.fxArchiveCinema==='active';
-    const owner=inArchive?document.body:hero;
+    const owner=inArchive||desktopHeader.matches?document.body:hero;
     if(ask.parentElement!==owner)owner.append(ask);
     const en=language()==='en';
     const mode=root.dataset.fxAudioState;
@@ -75,7 +76,8 @@
   const obs=new MutationObserver(sync);
   obs.observe(root,{attributes:true,attributeFilter:['lang','data-fx-audio-state','data-fx-audio-preference','data-fx-reference-film-active','data-fx-reference-film-audio','data-fx-control-owner-r268','data-fx-archive-cinema']});
   addEventListener('formatx:controlownerready',sync);
-  addEventListener('pagehide',()=>{obs.disconnect();removeEventListener('formatx:controlownerready',sync);},{once:true});
+  desktopHeader.addEventListener('change',sync);
+  addEventListener('pagehide',()=>{obs.disconnect();desktopHeader.removeEventListener('change',sync);removeEventListener('formatx:controlownerready',sync);},{once:true});
 
   const ns='http://www.w3.org/2000/svg',shortMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let projector=null,projectorTimer=0;

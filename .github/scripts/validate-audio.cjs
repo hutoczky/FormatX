@@ -179,7 +179,7 @@ async function runCase(browser, name, contextOptions) {
 
   await button.click();
   await waitForAudioOn(page, name);
-  if(referenceControl) assert.equal(await button.getAttribute('aria-pressed'),'false',name + ': audible header control shows muted');
+  if(referenceControl) assert((await button.getAttribute('aria-pressed')) === 'false',name + ': audible header control shows muted');
   await page.waitForFunction(() => ['signal-verified', 'wav-fallback'].includes(document.documentElement.dataset.fxAudioOutput || ''), null, { timeout: 15000 });
   await page.waitForFunction(() => ['playing', 'fallback-playing'].includes(document.documentElement.dataset.fxAudioMusic || ''), null, { timeout: 15000 });
   await page.waitForFunction(() => {
@@ -235,7 +235,7 @@ async function runCase(browser, name, contextOptions) {
 
   await button.click();
   await page.waitForFunction(() => document.documentElement.dataset.fxAudioState === 'off');
-  if(referenceControl) assert.equal(await button.getAttribute('aria-pressed'),'true',name + ': muted header control shows audible');
+  if(referenceControl) assert((await button.getAttribute('aria-pressed')) === 'true',name + ': muted header control shows audible');
 
   const meaningfulDiagnostics = diagnostics.filter(item => !/favicon|WebGL stall|GPU stall|net::ERR_ABORTED|Failed to load resource:.*404/i.test(item));
   assert(!meaningfulDiagnostics.length, name + ': browser diagnostics: ' + meaningfulDiagnostics.join(' | '));
