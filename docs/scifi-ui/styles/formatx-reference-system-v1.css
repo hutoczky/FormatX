@@ -357,3 +357,13 @@ body.living-architecture :is(a,button):focus-visible {
     min-block-size:44px!important;
   }
 }
+
+/* One wide anchor from the first projected text frame through the settled scene. */
+@media(min-width:1600px) and (min-aspect-ratio:17/10) and (max-aspect-ratio:19/10) and (prefers-reduced-motion:no-preference) {
+  html:root:root:root:is([data-fx-reference-film-view="copy-reveal"],[data-fx-reference-film-view="ready"][data-fx-reference-film-active="true"],[data-fx-reference-film-result="natural"]):not([data-fx-archive-cinema="active"]) body.living-architecture #hero>.hero-grid>.hero-copy{
+    translate:0 -5.7svh!important;
+  }
+  html:root:root:root:is([data-fx-reference-film-view="copy-reveal"],[data-fx-reference-film-view="ready"][data-fx-reference-film-active="true"],[data-fx-reference-film-result="natural"]):not([data-fx-archive-cinema="active"]) body.living-architecture #hero .hero-actions{
+    translate:0 2.45svh!important;
+  }
+}
