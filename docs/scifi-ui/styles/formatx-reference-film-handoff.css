@@ -187,24 +187,43 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 }
 .fx-reference-mobile-scene{display:none}
 @media(max-width:900px){
+  html[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
+    position:absolute;display:block;inset:0;pointer-events:none;z-index:8;
+    background:#06131d url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 46% / min(99vw,49svh) auto no-repeat;
+    mask-image:radial-gradient(ellipse 75% 65% at 50% 48%,#000 46%,rgba(0,0,0,.96) 62%,transparent 100%);
+  }
+  /* Real first-screen controls must not fall through to browser defaults
+     while the heavier chapter styles wait for visitor intent. */
+  html:not([data-fx-archive-cinema="active"]) #hero .hero-copy > .hero-actions > .button{
+    box-sizing:border-box;min-block-size:44px;display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:.65rem .75rem;border-radius:10px;border:1px solid #315364;background:#0a1c29;
+    color:#e7f5fb;font:600 .85rem/1.35 system-ui,sans-serif;text-decoration:none;text-align:center;
+  }
+  html:not([data-fx-archive-cinema="active"]) #hero .hero-copy > .hero-actions > [data-fx-live-os-cta]{
+    color:#06131d;background:linear-gradient(112deg,#eefcff,#aeedf9 62%,#d1c9ff);border-color:#afe7f5;
+  }
+  html:not([data-fx-archive-cinema="active"]) #hero .hero-copy > .hero-actions > .button:focus-visible{
+    outline:2px solid #a6effa;outline-offset:3px;
+  }
+}
+@media(max-width:900px){
   html[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
     display:block;position:fixed;inset:0 0 auto;height:49svh;
     background:url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 37% / min(99vw,49svh) auto no-repeat;
     background-color:#06131d;mask-image:linear-gradient(#000 84%,transparent 100%);
     pointer-events:none;z-index:1
   }
-  html:root:root:root[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .hero-space :is(canvas.fx-crystal-organism-r326-canvas,canvas.fx-core-mobile-v55-canvas,.fx-mag-first-paint-r1756){
+  html:root:root:root[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .hero-space :is(canvas.fx-core-mobile-v55-canvas:not(.fx-crystal-organism-r326-canvas),.fx-mag-first-paint-r1756){
     visibility:hidden!important
   }
 }
-/* The supplied still contains a printed Ask legend; show only the real label. */
+/* Cover only the printed Ask legend with adjacent background texture from
+   the same approved still. Keep its lighting and the real control separate. */
 @media(min-width:1200px){
-  html:root:root:root[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-reference-mag-art{
-    mask-image:
-      linear-gradient(90deg,transparent 36%,rgba(0,0,0,.17) 43%,#000 58%,#000 84%,transparent 100%),
-      linear-gradient(0deg,transparent 0%,rgba(0,0,0,.4) 9%,#000 15%),
-      radial-gradient(ellipse 4.7% 4.4% at var(--fx-printed-ask-x,79.3%) 68%,transparent 65%,#000 100%);
-    mask-composite:intersect,intersect;
+  html[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mag-art::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:url("/scifi-ui/assets/images/formatx-mag-reference-v1.jpg") calc(50% - 9vw) 50% / cover no-repeat;
+    mask-image:radial-gradient(ellipse 4.7% 4.4% at var(--fx-printed-ask-x,79.3%) 68%,#000 65%,transparent 100%);
   }
 }
 @media(min-width:1200px) and (max-aspect-ratio: 17/10){
