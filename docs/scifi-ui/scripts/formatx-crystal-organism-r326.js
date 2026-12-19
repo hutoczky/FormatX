@@ -3272,7 +3272,9 @@
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
-      const referenceEmission=innerWidth>=1200&&referencePlate?.naturalWidth>0&&
+      const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
+        (innerWidth<=900&&root.dataset.fxReferenceMobilePlate==='ready');
+      const referenceEmission=referencePlateVisible&&
         root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
       scalarUniforms.write(12,uniforms.uReferenceEmission,referenceEmission?1:0);
       if(referenceLayerActive!==referenceEmission){

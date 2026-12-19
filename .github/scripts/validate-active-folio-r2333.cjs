@@ -134,7 +134,8 @@ assert.ok(s.includes('observedSceneNodes.clear();'));
 console.log('R2400_RESIZE_OBSERVER_REUSE_PASS 1000 rediscoveries without resubscription; replacement and removal verified');
 
 /* R2403: use the actual selection function, without a DOM or GPU. */
-const selectStart=s.indexOf('  function selectLiveChapter(){');
+const selectStart=s.indexOf('  let pendingFooterRetention=null;');
+assert.ok(s.indexOf('  function selectLiveChapter(){')>selectStart);
 const selectEnd=s.indexOf('  function samePaintedSelection(',selectStart);
 assert.ok(selectStart>=0&&selectEnd>selectStart);
 let geometryReads=0;

@@ -14,6 +14,22 @@
   scene.className='fx-reference-mobile-scene';
   scene.setAttribute('aria-hidden','true');
   hero.querySelector('.hero-space')?.append(scene);
+  const mobilePlateQuery=matchMedia('(max-width:900px)');
+  let mobilePlateRequest=null;
+  function prepareMobilePlate(){
+    if(!mobilePlateQuery.matches||mobilePlateRequest)return;
+    const plate=new Image();
+    mobilePlateRequest=plate;
+    // The style uses the same URL; the browser coalesces the fetch.
+    plate.addEventListener('load',()=>{
+      root.dataset.fxReferenceMobilePlate='ready';
+      window.FormatXCoreMobileV69?.requestRender?.(1);
+    },{once:true});
+    plate.src='/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp';
+  }
+  prepareMobilePlate();
+  mobilePlateQuery.addEventListener('change',prepareMobilePlate);
+  addEventListener('pagehide',()=>mobilePlateQuery.removeEventListener('change',prepareMobilePlate),{once:true});
   function language(){return root.lang==='en'?'en':'hu';}
   function sync(){
     const inArchive=root.dataset.fxArchiveCinema==='active';
