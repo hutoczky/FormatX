@@ -62,6 +62,11 @@
     }
   }
   ask.addEventListener('click',()=>{
+    if(root.dataset.fxImmersive!=='active'){
+      root.dataset.fxImmersive='active';
+      root.dataset.fxImmersiveSource='reference-ask';
+      dispatchEvent(new CustomEvent('formatx:immersiveactivate',{detail:{source:'reference-ask'}}));
+    }
     if(root.dataset.fxCanonicalAskActivationR477!=='loading-deferred-organism')void openDialogue();
     window.FormatXCoreMobileV69?.pulse?.();
   });

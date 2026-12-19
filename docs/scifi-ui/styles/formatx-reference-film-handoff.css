@@ -111,7 +111,7 @@ html[data-fx-archive-cinema="active"] #fx-reference-ask-label {position:fixed;le
 @media(min-width:1200px){
   html:root:root[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-mag-heart-hit-r252 {
     position:fixed!important;left:64.3vw!important;top:50svh!important;
-    width:clamp(64px,12vw,232px)!important;height:clamp(64px,12vw,232px)!important;
+    width:clamp(180px,12vw,232px)!important;height:clamp(180px,12vw,232px)!important;
     min-width:0!important;min-height:0!important;transform:translate(-50%,-50%)!important;
   }
 }

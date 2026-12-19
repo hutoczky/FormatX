@@ -295,6 +295,7 @@ for(const eventName of ['formatx:organismvoiceready','formatx:organisminterfacer
 if(deferred.length){
   for(const [type,options] of intentListeners)addEventListener(type,onIntent,options);
   addEventListener('formatx:immersiveactivate',mountEnhancements,{passive:true});
+  if(root.dataset.fxImmersive==='active'&&root.dataset.fxImmersiveSource==='reference-ask')queueMicrotask(mountEnhancements);
   if(location.hash&&location.hash!=='#top'&&location.hash!=='#hero')mountEnhancements();
 
   /* R1711 — the P0 scheduler can be loaded by the user's first key/click.
