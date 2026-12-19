@@ -67,7 +67,7 @@
       root.dataset.fxImmersiveSource='reference-ask';
       dispatchEvent(new CustomEvent('formatx:immersiveactivate',{detail:{source:'reference-ask'}}));
     }
-    if(root.dataset.fxCanonicalAskActivationR477!=='loading-deferred-organism')void openDialogue();
+    if(typeof window.FormatXOrganismVoice?.open==='function'||root.dataset.fxCanonicalAskActivationR477!=='loading-deferred-organism')void openDialogue();
     window.FormatXCoreMobileV69?.pulse?.();
   });
   const heart=hero.querySelector('.fx-mag-heart-hit-r252');

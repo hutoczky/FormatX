@@ -135,7 +135,7 @@ html[data-fx-archive-cinema="active"] #fx-reference-ask-label {position:fixed;le
   100%{stroke-dashoffset:0;opacity:0}
 }
 
-html:root[data-fx-reference-film-policy="r2779"] #fx-mag-birth-prepaint-r1606,
+html:root[data-fx-reference-film-policy="r2779"]:not([data-fx-intro-prepaint-r1611="show"]):not([data-fx-mag-birth-live-r533="active"]) #fx-mag-birth-prepaint-r1606,
 html:root[data-fx-reference-film-policy="r2779"] #formatx-event-horizon {
   display:none!important;visibility:hidden!important;
 }
@@ -240,4 +240,10 @@ html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-skip{top:m
 html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204,
 html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204 :is(.fx-three-sound,.fx-reference-ask){
   display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+
+/* At 320px there is no 44px slot in the logo/top-controls row. Keep sound
+   below HU instead of putting the hit box over the brand. */
+@media(max-width:340px){
+  #fx-reference-header-sound{top:calc(max(5px,env(safe-area-inset-top)) + 53px);right:100px}
 }

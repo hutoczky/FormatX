@@ -84,7 +84,7 @@ async function waitForProductShell(page) {
   await page.waitForSelector('#hero', { state: 'visible', timeout: 20000 });
   await page.waitForFunction(() => {
     const root = document.documentElement;
-    const ask = document.querySelector('#hero .fx-reference-ask');
+    const ask = document.getElementById('fx-reference-ask-label')||document.querySelector('#hero .fx-reference-ask');
     const core = document.querySelector('.topbar .fx-reference-mag-button');
     const lead = document.querySelector('#hero .hero-lead');
     const visible = element => {
