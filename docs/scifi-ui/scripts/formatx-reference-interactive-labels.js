@@ -59,6 +59,11 @@
   });
   let helperRequest=null;
   function loadDialogue(){
+    for(const style of document.querySelectorAll('link:is([data-fx-dialogue-open-critical-r1727],[data-fx-dialogue-surface-r475])')) {
+      if(!style.hasAttribute('href')&&style.dataset.fxR487Href){
+        style.media='all';style.href=style.dataset.fxR487Href;
+      }
+    }
     if(window.FormatXOrganismVoice)return Promise.resolve(window.FormatXOrganismVoice);
     if(helperRequest)return helperRequest;
     helperRequest=new Promise(resolve=>{
