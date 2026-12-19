@@ -182,6 +182,10 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
   stroke:#9defff;stroke-width:1.55;stroke-linecap:round;
   filter:drop-shadow(0 0 4px #60d9ef);
 }
+/* The three reference anchors must read clearly over the handoff film. */
+.fx-reference-projector path:is([data-fx-project-to="hero-title"],[data-fx-project-to="hero-kicker"],[data-fx-project-to="genesis"]){
+  stroke:#b0f4ff;stroke-width:2.05;filter:drop-shadow(0 0 5px #69e2fa) drop-shadow(0 0 9px #258aad);
+}
 .fx-reference-projector .fx-reference-light-branch{
   stroke:#70d9ee;stroke-width:.8;filter:drop-shadow(0 0 3px #65def1)
 }

@@ -105,10 +105,10 @@
   addEventListener('pagehide',()=>{obs.disconnect();desktopHeader.removeEventListener('change',sync);removeEventListener('formatx:controlownerready',sync);},{once:true});
 
   const ns='http://www.w3.org/2000/svg',shortMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let projector=null,projectorTimer=0;
+  let projector=null,projectorTimer=0,projectorTrack=0;
   const projected=new Set();
   function cleanupProjector(){
-    clearTimeout(projectorTimer);
+    clearTimeout(projectorTimer);cancelAnimationFrame(projectorTrack);projectorTrack=0;
     projector?.remove();projector=null;
     for(const node of projected){delete node.dataset.fxProjectArrival;node.style.removeProperty('--fx-project-arrival');}
     projected.clear();
@@ -121,19 +121,28 @@
     const sx=h?.width?h.x+h.width/2:innerWidth*.643;
     const sy=h?.height?h.y+h.height/2:innerHeight*.50;
     if(sx<0||sx>innerWidth||sy<0||sy>innerHeight)return;
-    const targets=[hero.querySelector('#hero-title'),...hero.querySelectorAll('.hero-actions .button'),ask];
+    const genesis=hero.querySelector('.hero-actions .fx-genesis-entrance');
+    const targets=[
+      ['hero-title',hero.querySelector('#hero-title')],
+      ['hero-kicker',hero.querySelector('.hero-copy .kicker')],
+      ['genesis',genesis],
+      ...[...hero.querySelectorAll('.hero-actions .button')].filter(node=>node!==genesis).map((node,i)=>['hero-action-'+i,node]),
+      ['ask',ask]
+    ];
     const svg=document.createElementNS(ns,'svg');
     svg.classList.add('fx-reference-projector');svg.setAttribute('aria-hidden','true');
     svg.setAttribute('focusable','false');svg.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);
+    const terminals=[];
     let count=0;
-    for(const node of targets){
+    for(const [key,node] of targets){
       if(!node)continue;
       const visual=node.id==='hero-title'?node.querySelector('.hero-title-main'):node;
       const range=document.createRange();range.selectNodeContents(visual||node);
-      const ink=range.getBoundingClientRect();
-      const r=node.id==='hero-title'&&ink.width>0?ink:node.getBoundingClientRect();
+      const readTarget=()=>{const ink=range.getBoundingClientRect();return (key==='hero-title'||key==='hero-kicker')&&ink.width>0?ink:node.getBoundingClientRect();};
+      const r=readTarget();
       if(r.width<1||r.height<1||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;
-      const ex=r.x+(sx>r.x+r.width*.5?r.width-5:5),ey=r.y+r.height*.5;
+      const edgePad=Math.min(3,r.width*.2),fromRight=sx>r.x+r.width*.5;
+      const ex=fromRight?r.right-edgePad:r.left+edgePad,ey=r.top+r.height*.5;
       const dx=ex-sx,dy=ey-sy,span=Math.hypot(dx,dy);
       const bend=Math.min(68,span*.16)*(count%2?1:-1);
       const x=(t,k)=>sx+dx*t-(dy/(span||1))*bend*k;
@@ -143,12 +152,13 @@
       curve.setAttribute('d','M '+v(0,0)+' C '+v(.10,.19)+' '+v(.23,.94)+' '+v(.38,.60)+
         ' S '+v(.60,-.68)+' '+v(.72,-.38)+' S '+v(.91,.18)+' '+v(1,0));
       curve.setAttribute('pathLength','1');
-      curve.setAttribute('data-fx-project-to',node.closest('#hero-title')?'hero-title':node.id||'hero-action-'+count);
-      const offset=count*65;
+      curve.setAttribute('data-fx-project-to',key);
+      const offset=count*58;
       curve.style.animationDelay=offset+'ms';
       node.style.setProperty('--fx-project-arrival',(344+offset)+'ms');
       node.dataset.fxProjectArrival='ready';projected.add(node);
       svg.append(curve);
+      terminals.push({curve,readTarget,last:v(1,0)});
       if(span>75){
         for(let branch=0;branch<2;branch++){
           const twig=document.createElementNS(ns,'path');
@@ -165,6 +175,28 @@
     if(!count)return;
     document.body.append(svg);projector=svg;
     root.dataset.fxReferenceLightTargets=String(count);
+    // Follow settling target boxes during the half-second intro handoff.
+    // Batch the reads, then update only endpoints that actually moved.
+    let lastSample=0;
+    const trackUntil=performance.now()+820;
+    function follow(now){
+      if(projector!==svg||now>trackUntil)return;
+      if(now-lastSample>=45){
+        lastSample=now;
+        const next=terminals.map(item=>{
+          const r=item.readTarget(),pad=Math.min(3,r.width*.2);
+          const x=sx>r.left+r.width*.5?r.right-pad:r.left+pad;
+          return x.toFixed(1)+' '+(r.top+r.height*.5).toFixed(1);
+        });
+        terminals.forEach((item,i)=>{
+          if(item.last===next[i])return;
+          item.last=next[i];
+          item.curve.setAttribute('d',item.curve.getAttribute('d').replace(/-?[\d.]+ -?[\d.]+$/,next[i]));
+        });
+      }
+      projectorTrack=requestAnimationFrame(follow);
+    }
+    projectorTrack=requestAnimationFrame(follow);
     projectorTimer=setTimeout(cleanupProjector,1550);
   }
   addEventListener('formatx:reference-film-copy-reveal',projectControls);
