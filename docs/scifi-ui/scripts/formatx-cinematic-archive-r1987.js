@@ -339,6 +339,11 @@
     const currentNodes=new Set(scenes.map(s=>s.node));
     for(const node of previous){if(!currentNodes.has(node)&&node.hasAttribute('data-fx-archive-scene'))node.removeAttribute('data-fx-archive-scene');}
     scenes.forEach((s,i)=>{s.index=i;setData(s.node,'fxArchiveScene',s.key);});
+    // R2780: a late block above Licences can move fixed-height chapter
+    // anchors without resizing a single observed scene. Observe the flow
+    // owner too so mobile reselects from the actual reading position.
+    const archiveLayoutOwner=document.getElementById('main-content');
+    if(archiveLayoutOwner)currentNodes.add(archiveLayoutOwner);
     syncSceneObservation(sceneObserver,observedSceneNodes,scenes,currentNodes);
     setData(root,'fxArchiveSceneCount',String(scenes.length));
     if(!cinemaPrepared&&root.dataset.fxArchiveExperience==='ready'){
@@ -3511,7 +3516,9 @@ void main(){
       addEventListener('hashchange',()=>startJourney(null),{passive:true});
       addEventListener('formatx:mag-chapter-toggle',()=>startJourney(null),{passive:true});
     }
-    sceneObserver=new ResizeObserver(()=>invalidate());
+    sceneObserver=new ResizeObserver(entries=>{
+      if(mobile()||entries.some(({target})=>target.id!=='main-content'))invalidate();
+    });
     for(const [type,handler] of [['pointerover',onReactionEnter],['pointerout',onReactionLeave],['focusin',onReactionEnter],['focusout',onReactionLeave],['pointerdown',onReactionEnter],['pointerup',releaseTouchReaction],['pointercancel',releaseTouchReaction]])
       document.addEventListener(type,handler,{passive:true,capture:true});
     createHandoff();
