@@ -97,6 +97,7 @@
     let schedulerTimer = 0;
     let signalTimer = 0;
     let nextChordTime = 0;
+    let scoreStartsAt = 0;
     let chordIndex = 0;
     let lastUi = 0;
     const activeSources = new Set();
@@ -439,6 +440,9 @@
     function scheduleMusic() {
       if (!enabled || ctx?.state !== 'running') return;
       const horizon = ctx.currentTime + CHORD_SECONDS * 2.8;
+      const playingIndex = Math.floor(Math.max(0, ctx.currentTime - scoreStartsAt) / CHORD_SECONDS) % CHORDS.length;
+      const playingName = CHORDS[playingIndex].name;
+      if (root.dataset.fxAudioChord !== playingName) root.dataset.fxAudioChord = playingName;
       while (nextChordTime < horizon) {
         const chord = CHORDS[chordIndex];
         scheduleChord(nextChordTime, chord, chordIndex);
@@ -455,6 +459,7 @@
       }
       activeSources.clear();
       nextChordTime = 0;
+      scoreStartsAt = 0;
       root.dataset.fxAudioChord = '';
       root.dataset.fxAudioSection = '';
     }
@@ -462,7 +467,8 @@
     function startScore() {
       stopScore();
       chordIndex = 0;
-      nextChordTime = ctx.currentTime + 0.06;
+      scoreStartsAt = ctx.currentTime + 0.06;
+      nextChordTime = scoreStartsAt;
       scheduleMusic();
       schedulerTimer = window.setInterval(scheduleMusic, 800);
       root.dataset.fxAudioMusic = 'playing';
