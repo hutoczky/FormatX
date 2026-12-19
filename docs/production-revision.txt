@@ -740,3 +740,6 @@ release_r2778_scope=Require the last MAG frame to be drawn before reporting a na
 
 release_r2779=20261219-r2779-reference-mag-and-mobile-license-stability
 release_r2779_scope=User reference motion and audio with live controls, organic light paths, mobile crystal, and stable licensing navigation.
+
+release_r2780=20261219-r2780-mobile-license-flow-reselection
+release_r2780_scope=Keep mobile archive chapter selection synchronized when a late page reflow shifts native Licences anchors; retain real QR destinations and desktop behaviour.
