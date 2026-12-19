@@ -187,9 +187,19 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 }
 .fx-reference-mobile-scene{display:none}
 @media(max-width:900px){
+  #hero .fx-reference-mobile-scene > img{
+    position:absolute;
+    inset:auto;left:50%;top:var(--fx-mobile-art-vertical,46%);
+    transform:translate(-50%,calc(-1 * var(--fx-mobile-art-vertical,46%)));
+    width:var(--fx-mobile-art-size,min(99vw,49svh));height:auto;
+    max-width:none;pointer-events:none;
+  }
+}
+
+@media(max-width:900px){
   html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
     position:absolute;display:block;inset:0;pointer-events:none;z-index:8;
-    background:#06131d url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 46% / min(99vw,49svh) auto no-repeat;
+    background:#06131d;
     mask-image:radial-gradient(ellipse 75% 65% at 50% 48%,#000 46%,rgba(0,0,0,.96) 62%,transparent 100%);
   }
   html:root:root:root[data-fx-reference-mobile-plate="ready"]:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage{
@@ -212,7 +222,7 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 @media(max-width:900px){
   html[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
     display:block;position:fixed;inset:0 0 auto;height:49svh;
-    background:url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 37% / min(99vw,49svh) auto no-repeat;
+    --fx-mobile-art-vertical:37%;
     background-color:#06131d;mask-image:linear-gradient(#000 84%,transparent 100%);
     pointer-events:none;z-index:1
   }
@@ -284,7 +294,7 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
     height:31svh!important;min-height:31svh!important;max-height:31svh!important;
   }
   html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
-    background-size:min(95vw,37svh) auto;
+    --fx-mobile-art-size:min(95vw,37svh);
   }
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-copy > .fx-category-definition{order:6!important;}
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-copy > .hero-lead{

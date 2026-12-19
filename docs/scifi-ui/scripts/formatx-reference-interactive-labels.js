@@ -11,17 +11,16 @@
   sound.type=ask.type='button';
   hero.append(ask);document.body.append(sound);
   const mobilePlateQuery=matchMedia('(max-width:900px)');
-  let mobilePlateRequest=null;
+  const mobilePlate=hero.querySelector('.fx-reference-mobile-scene img');
   function prepareMobilePlate(){
-    if(!mobilePlateQuery.matches||mobilePlateRequest)return;
-    const plate=new Image();
-    mobilePlateRequest=plate;
-    // The style uses the same URL; the browser coalesces the fetch.
-    plate.addEventListener('load',()=>{
+    if(!mobilePlate||!mobilePlateQuery.matches)return;
+    function ready(){
+      if(mobilePlate.naturalWidth<=0)return;
       root.dataset.fxReferenceMobilePlate='ready';
       window.FormatXCoreMobileV69?.requestRender?.(1);
-    },{once:true});
-    plate.src='/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp';
+    }
+    if(mobilePlate.complete)ready();
+    else mobilePlate.addEventListener('load',ready,{once:true});
   }
   prepareMobilePlate();
   mobilePlateQuery.addEventListener('change',prepareMobilePlate);
