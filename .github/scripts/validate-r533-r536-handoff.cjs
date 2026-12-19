@@ -31,8 +31,11 @@ async function snapshot(page){
     };
     const stage=document.querySelector(STAGE);
     const canvas=document.querySelector(CANVAS);
-    const sound=document.querySelector('#hero .fx-three-sound');
-    const ask=document.querySelector('#hero .fx-reference-ask');
+    // R2779 deliberately makes the legacy controls inert and moves SOUND beside the language controls.
+    const useReferenceControls=root.dataset.fxReferenceFilmPolicy==='r2779';
+    const sound=document.querySelector(useReferenceControls?'#fx-reference-header-sound':'#hero .fx-three-sound');
+    const ask=document.querySelector(useReferenceControls?'#fx-reference-ask-label':'#hero .fx-reference-ask');
+    const usable=el=>visible(el)&&!el.disabled&&!el.closest('[inert]')&&getComputedStyle(el).pointerEvents!=='none';
     const cinema=document.querySelector('.fx-c536-stage');
     return{
       birth:root.dataset.fxMagBirthLiveR533||'',
@@ -51,8 +54,8 @@ async function snapshot(page){
       canvasCount:document.querySelectorAll(CANVAS).length,
       stageIdentity:stage?.dataset.fxR548Identity||'',
       canvasIdentity:canvas?.dataset.fxR548Identity||'',
-      soundVisible:visible(sound),
-      askVisible:visible(ask),
+      soundVisible:usable(sound),
+      askVisible:usable(ask),
       pauseCount:document.querySelectorAll('#hero .fx-reference-pause').length,
       cinemaReady:root.dataset.fxCinematicJourneyR536||'',
       cinemaContract:root.dataset.fxCinematicJourneyContractR536||'',

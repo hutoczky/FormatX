@@ -76,7 +76,7 @@
   // A one-time session latch previously hid the entire requested DNA/embryo
   // sequence whenever someone refreshed the page in the same browser tab.
   // Preserve deliberate ?intro=0 and automated Lighthouse exceptions.
-  const SKIP_REQUESTED = PARAMS.get('intro') === '0';
+  const SKIP_REQUESTED = !FORCE && (PARAMS.get('intro') === '0'||ROOT.dataset.fxReferenceFilmPolicy==='r2779');
   ROOT.dataset.fxMagBirthOwnerR533 = !FORCE && AUTOMATION
     ? (LIGHTHOUSE ? 'lighthouse-skip' : 'automation-skip')
     : (SKIP_REQUESTED ? 'explicit-skip' : 'active');
@@ -1002,10 +1002,12 @@
         renderer.destroy();return;
       }
       const state={api,renderer,release:null,pending:null,drawn:false};
-      const nativeCanvas=admission.canvas,originalClass=nativeCanvas.getAttribute('class');
+      const nativeCanvas=admission.canvas;
+      const borrowedClassAlreadyPresent=nativeCanvas.classList.contains('fxb-particles');
       const restoreClass=()=>{
-        if(originalClass===null)nativeCanvas.removeAttribute('class');
-        else nativeCanvas.setAttribute('class',originalClass);
+        // Only release the token owned by this lease. The native renderer
+        // can update other class tokens while its canvas is borrowed.
+        if(!borrowedClassAlreadyPresent)nativeCanvas.classList.remove('fxb-particles');
       };
       const pass=()=>{
         const frame=state.pending;
@@ -1429,6 +1431,12 @@
     if(MOBILE && FORCE && AUTOMATION && nativeReady && now-startedAt<10500){
       ROOT.dataset.fxMagBirthHandoffR623='native-ready-awaiting-automation-handoff';
       queueRender(120);
+      return;
+    }
+    // Expiring the presentation wait is a safe handoff, not a painted frame.
+    if(!finalParticleFrameDrawn){
+      ROOT.dataset.fxMagBirthHandoffR623=nativeReady?'bounded-unpainted-final-fail-open':'bounded-static-fail-open';
+      finish('unpainted-final-frame-fail-open');
       return;
     }
     ROOT.dataset.fxMagBirthHandoffR623=nativeReady?'native-ready':'bounded-static-fail-open';

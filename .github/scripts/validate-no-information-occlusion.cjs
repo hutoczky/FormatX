@@ -44,17 +44,23 @@ async function assertHeaderAndHeroControls(page,profile){
     assert(!overlaps(header[i][1],header[j][1],2),`${profile.name} header overlap ${header[i][0]} / ${header[j][0]}: ${JSON.stringify({a:header[i],b:header[j]})}`);
   }
 
-  const controls=await visibleBox(page,'#hero .fx-reference-controls-r204',true);
-  const sound=await visibleBox(page,'#hero .fx-reference-controls-r204 .fx-three-sound',true);
-  const ask=await visibleBox(page,'#hero .fx-reference-controls-r204 .fx-reference-ask',true);
+  const reference=await page.locator('#fx-reference-header-sound').count()>0;
+  const controls=reference?null:await visibleBox(page,'#hero .fx-reference-controls-r204',true);
+  const sound=await visibleBox(page,reference?'#fx-reference-header-sound':'#hero .fx-reference-controls-r204 .fx-three-sound',true);
+  const ask=await visibleBox(page,reference?'#fx-reference-ask-label':'#hero .fx-reference-controls-r204 .fx-reference-ask',true);
   assert.equal(await page.locator('#hero .fx-reference-pause').count(),0,`${profile.name} obsolete manual PAUSE returned`);
   for(const [label,v] of [['SOUND',sound],['ASK',ask]]){
     assert(v.left>=-1&&v.right<=profile.width+1,`${profile.name} ${label} leaves viewport: ${JSON.stringify(v)}`);
     assert(v.width>=44&&v.height>=44,`${profile.name} ${label} below touch target: ${JSON.stringify(v)}`);
   }
   assert(!overlaps(sound,ask,2),`${profile.name} SOUND/ASK overlap`);
-  assert(Math.abs(sound.top-ask.top)<=8,`${profile.name} SOUND + ASK are not one row`);
-  assert(controls.left>=-1&&controls.right<=profile.width+1,`${profile.name} control group leaves viewport`);
+  if(reference){
+    for(const [name,v] of header)assert(!overlaps(sound,v,2),`${profile.name} SOUND overlaps header ${name}`);
+    assert(await page.locator('#hero .fx-reference-controls-r204 button:visible').count()===0,`${profile.name} legacy sound or Ask is still visible`);
+  }else{
+    assert(Math.abs(sound.top-ask.top)<=8,`${profile.name} SOUND + ASK are not one row`);
+    assert(controls.left>=-1&&controls.right<=profile.width+1,`${profile.name} control group leaves viewport`);
+  }
 }
 
 async function assertPure3d(page,profile){

@@ -75,8 +75,8 @@ async function assertPrimaryControls(page, viewportName) {
       menu:'#menu-toggle',
       language:'.fx-language-toggle',
       mag:'.fx-reference-mag-button',
-      sound:'#hero .fx-three-sound',
-      ask:'#hero .fx-reference-ask'
+      sound:'#fx-reference-header-sound,#hero .fx-three-sound',
+      ask:'#fx-reference-ask-label,#hero .fx-reference-ask'
     };
     const result = {};
     for (const [name, selector] of Object.entries(selectors)) {
@@ -115,17 +115,17 @@ async function assertPrimaryControls(page, viewportName) {
   await page.locator('.fx-reference-mag-button').click();
   await page.waitForFunction(before => Number(document.documentElement.dataset.fxCoreLivingResponseTokenR1723 || 0) > before, beforeToken, { timeout:8000 });
 
-  const sound = page.locator('#hero .fx-three-sound');
+  const sound = page.locator(':is(#fx-reference-header-sound,#hero .fx-three-sound):visible');
   const beforeAudio = await sound.getAttribute('data-fx-audio-state');
   await sound.click();
   await page.waitForFunction(before => {
-    const button = document.querySelector('#hero .fx-three-sound');
+    const button = document.getElementById('fx-reference-header-sound')||document.querySelector('#hero .fx-three-sound');
     if (!(button instanceof HTMLButtonElement)) return false;
     const state = button.dataset.fxAudioState || '';
     return state && state !== before;
   }, beforeAudio || 'off', { timeout:8000 });
 
-  const ask = page.locator('#hero .fx-reference-ask');
+  const ask = page.locator(':is(#fx-reference-ask-label,#hero .fx-reference-ask):visible');
   await ask.click();
   await page.waitForFunction(() => {
     const root = document.documentElement;

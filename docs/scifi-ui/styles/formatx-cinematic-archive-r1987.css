@@ -1314,7 +1314,8 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
     pointer-events:none!important;
   }
   html[data-fx-archive-cinema="active"]
-  .fx-archive-cinema-folio-r2030 > .fx-mag-folio-origin-r2041 {
+  .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .fx-mag-folio-origin-r2041 {
+    visibility:visible!important;
     position:sticky!important;
     top:0!important;
     display:block!important;
@@ -1527,7 +1528,7 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
  section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] >
  .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
    height:auto!important;
-   min-height:0!important;
+   min-height:var(--fx-compact-folio-min,0px)!important;
    padding:clamp(10px,1.4vw,20px) clamp(14px,2.1vw,30px)!important;
    border-radius:8px 22px 22px 8px!important;
  }
@@ -1753,7 +1754,7 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
  }
  html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture
  main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
-   top:20dvh!important;bottom:auto!important;max-height:73dvh!important;
+   top:20dvh!important;bottom:auto!important;--fx-compact-folio-min:37dvh;min-height:37dvh!important;max-height:73dvh!important;
    opacity:1!important;overflow-y:auto!important;overscroll-behavior-y:contain;
  }
  html[data-fx-archive-cinema="active"] .fx-mag-scene-hotspot-r2602[data-fx-hud-layout="stacked"]:not([hidden]){
@@ -1762,7 +1763,7 @@ body.fx-organism-panel-open .fx-mag-rack-hit-r2605,.fx-mag-rack-hit-r2605[hidden
    box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.45;
    margin:0 0 10px!important;transition:none!important;text-align:left;
  }
- html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 > .fx-mag-folio-origin-r2041{
+ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .fx-mag-folio-origin-r2041{
    position:static!important;top:auto!important;width:100%!important;max-width:100%!important;
    overflow-wrap:anywhere;white-space:normal!important;
  }
@@ -1893,6 +1894,12 @@ html:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive
    grid-template-columns:minmax(0,1fr)!important;min-width:0!important;min-height:0!important;
    margin-block:16px!important;gap:12px!important;
  }
+}
+
+/* Let the real footer take the reading band even if the late loop bridge
+   has not reserved its scroll runway. Keep the same geometry after handoff. */
+html[data-fx-archive-experience="ready"] body.living-architecture > footer.site-footer{
+ min-block-size:58svh;box-sizing:border-box;
 }
 
 /* R2755: the inert loop preview cannot compete with the active native folio.
@@ -2026,4 +2033,12 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-link{width:min(100%,192px)!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-copy{width:100%!important;text-align:center!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .pricing{margin-top:0!important;}
+}
+
+/* The desktop folio is a reading surface, not a thumbnail. Keep short
+   chapters in the same usable frame as longer ones. Mobile keeps its lane. */
+@media(min-width:901px){
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"]:not(#pricing) > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+    min-height:min(68dvh,calc(100dvh - clamp(72px,10dvh,110px) - 24px))!important;
+  }
 }

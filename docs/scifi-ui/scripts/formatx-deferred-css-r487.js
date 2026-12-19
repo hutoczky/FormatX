@@ -50,7 +50,9 @@
     observer = null;
     document.removeEventListener('visibilitychange', onVisibility);
 
-    const links = Array.from(document.querySelectorAll('link[data-fx-r487-deferred-style]'));
+    const assets = document.querySelectorAll('link[data-fx-r487-deferred-style],link[data-fx-postpaint-href],script[data-fx-postpaint-src]');
+    const links = Array.from(assets).filter(node => node instanceof HTMLLinkElement &&
+      (node.hasAttribute('data-fx-r487-deferred-style') || !node.dataset.fxPostpaintHref));
     observeStyleLinks(links);
     let activatedCount = 0;
     let auditSkippedCount = 0;
@@ -65,6 +67,7 @@
       const targetMedia = link.dataset.fxR487Media || 'all';
       if (link.media !== targetMedia) link.media = targetMedia;
       if (link.hasAttribute('fetchpriority')) link.removeAttribute('fetchpriority');
+      if (!link.hasAttribute('href') && link.dataset.fxR487Href) link.href = link.dataset.fxR487Href;
       activatedCount += 1;
     }
 
@@ -122,6 +125,20 @@
     // media is currently inactive: the viewport may change before inspection.
     // Already attached styles need no recovery timer; error listeners remain.
     if (links.some(needsInspection)) setTimeout(inspectStyles,1600);
+    for (const link of assets) {
+      if (link instanceof HTMLLinkElement && !link.hasAttribute('href') && link.dataset.fxPostpaintHref) link.href=link.dataset.fxPostpaintHref;
+    }
+    for (const spec of assets) {
+      if (!spec.dataset?.fxPostpaintSrc) continue;
+      const script = document.createElement('script');
+      for (const attribute of spec.attributes) {
+        if (attribute.name === 'data-fx-postpaint-src' || attribute.name === 'defer') continue;
+        script.setAttribute(attribute.name, attribute.value);
+      }
+      script.async = false;
+      script.src = spec.dataset.fxPostpaintSrc;
+      spec.replaceWith(script);
+    }
     root.dataset.fxDeferredCssR487 = 'ready-fcp';
     root.dataset.fxDeferredCssCountR487 = String(activatedCount);
     root.dataset.fxDeferredCssAuditSkippedR1970 = String(auditSkippedCount);

@@ -28,8 +28,11 @@ const ROOT=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
     });
     await page.waitForFunction(()=>{
       const sheet=document.querySelector('link[data-fx-living-habitat-r1530]');
-      return sheet&&Boolean(sheet.sheet)&&sheet.media==='all'&&
-        (!sheet.dataset.fxCssRetryR2054||sheet.dataset.fxCssRetryR2054==='loaded');
+      // An href-less deferred link can expose a placeholder sheet before
+      // its first network attempt. Wait for the injected failure to recover.
+      return sheet&&sheet.media==='all'&&sheet.dataset.fxCssRetryR2054==='loaded'&&
+        new URL(sheet.href).searchParams.get('fx-style-retry')==='r2054'&&
+        Boolean(sheet.sheet?.cssRules.length);
     },null,{timeout:20000});
     const data=await page.evaluate(()=>{
       const sheet=document.querySelector('link[data-fx-living-habitat-r1530]');
@@ -43,7 +46,7 @@ const ROOT=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
       };
     });
     assert.equal(aborted,1,'Did not inject exactly one true failed CSS request');
-    assert.ok(data.retry===undefined||data.retry==='loaded',
+    assert.equal(data.retry,'loaded',
       'Browser did not finish a CSS retry: '+JSON.stringify(data));
     assert.equal(data.loaded,true,'Recovered CSS is not applied to document');
     assert.ok(data.retryCount>=0&&data.retryCount<=1,

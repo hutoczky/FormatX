@@ -84,7 +84,7 @@ async function waitForProductShell(page) {
   await page.waitForSelector('#hero', { state: 'visible', timeout: 20000 });
   await page.waitForFunction(() => {
     const root = document.documentElement;
-    const ask = document.querySelector('#hero .fx-reference-ask');
+    const ask = document.getElementById('fx-reference-ask-label')||document.querySelector('#hero .fx-reference-ask');
     const core = document.querySelector('.topbar .fx-reference-mag-button');
     const lead = document.querySelector('#hero .hero-lead');
     const visible = element => {
@@ -116,7 +116,10 @@ async function assertCommon(page, { mobile = false, reduced = false } = {}) {
   const folio = archiveActive
     ? await visibleBox(page, 'main#main-content > [data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]')
     : null;
-  const ask = await visibleBox(page, ASK);
+  const reference = await page.locator("#fx-reference-ask-label").count() === 1;
+  const askSelector = reference ? "#fx-reference-ask-label" : ASK;
+  const soundSelector = reference ? "#fx-reference-header-sound" : SOUND;
+  const ask = await visibleBox(page, askSelector);
   const core = await visibleBox(page, '.topbar .fx-reference-mag-button');
   assert(hero.width > 200 && hero.height > 200, `Hero geometry invalid: ${JSON.stringify(hero)}`);
   if(archiveActive){
@@ -133,10 +136,21 @@ async function assertCommon(page, { mobile = false, reduced = false } = {}) {
   const pauseCount = await page.locator(PAUSE).count();
   assert(pauseCount === 0, `Obsolete manual PAUSE returned (${pauseCount})`);
 
-  const controls = await visibleBox(page, CONTROLS);
-  const soundExists = await page.locator(SOUND).count();
+  const controls = reference ? null : await visibleBox(page, CONTROLS);
+  const soundExists = await page.locator(soundSelector).count();
   assert(soundExists === 1, `Canonical SOUND control missing or duplicated (${soundExists})`);
-  const sound = await visibleBox(page, SOUND, false);
+  const sound = await visibleBox(page, soundSelector, reference);
+  if(reference){
+    assert(await page.locator(ASK + ":visible").count() === 0, "Duplicate legacy ASK is visible");
+    assert(await page.locator(SOUND + ":visible").count() === 0, "Duplicate legacy SOUND is visible");
+    for (const selector of [askSelector, soundSelector]) {
+      const target = page.locator(selector);
+      assert(await target.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      }), "Canonical control is obstructed: " + selector);
+    }
+  }
   if (sound) {
     assert(sound.width >= 44 && sound.height >= 44, `Visible SOUND target is below 44px: ${JSON.stringify(sound)}`);
     assert(!overlaps(sound, ask, 2), `SOUND and ASK overlap: ${JSON.stringify({ sound, ask, controls })}`);
@@ -161,12 +175,14 @@ async function assertCommon(page, { mobile = false, reduced = false } = {}) {
     const copy = archiveActive ? null : await visibleBox(page, '#hero .hero-copy');
     assert(menu.width >= 40 && menu.height >= 40, `Mobile menu target is too small: ${JSON.stringify(menu)}`);
     if(!archiveActive){
+    if (!reference) {
     assert(controls.left >= heroSpace.left - 1 && controls.right <= heroSpace.right + 1,
       `Mobile controls escaped MAG stage horizontally: ${JSON.stringify({ controls, heroSpace })}`);
     assert(controls.top >= heroSpace.top - 1 && controls.bottom <= heroSpace.bottom + 1,
       `Mobile controls escaped MAG stage vertically: ${JSON.stringify({ controls, heroSpace })}`);
     const owned = await page.locator(CONTROLS).evaluate(node => node.parentElement?.classList.contains('hero-space'));
     assert(owned, 'Mobile controls are not owned by .hero-space');
+    }
     assert(copy.width >= 280 && copy.top >= heroSpace.bottom - 2,
       `Mobile hero copy must follow the MAG stage in normal flow: ${JSON.stringify({ copy, heroSpace })}`);
     } // Cinematic mode docks the canonical controls independently of the MAG stage.

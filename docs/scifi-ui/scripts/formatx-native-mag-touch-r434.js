@@ -9,6 +9,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const PROTECTED_SELECTOR=[
   '.fx-three-sound','.fx-reference-ask','.fx-reference-pause',
   '.fx-reference-mag-button','.fx-language-toggle','.fx-reference-menu-button',
+  '#fx-reference-header-sound','#fx-reference-ask-label','[data-fx-payment-qr-jump-r2760]',
   '#menu-toggle','#main-nav','.fx-organism-dialogue','.fx-organism-thought',
   '.fx-mini-mag-assistant-r459','.fx-organism-console','.fx-plan-qr-link',
   'input','select','textarea','summary','label'

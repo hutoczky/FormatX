@@ -83,7 +83,7 @@ jobs:
           grep -Fq 'data-fx-origin-proof-script="true"' docs/scifi-ui/index.html
           grep -Fq 'data-fx-simulator-entry-script="true"' docs/scifi-ui/index.html
           grep -Fq 'fx-category-deck--standalone' docs/scifi-ui/index.html
-          grep -Fq "formatx-category-positioning.js?v=20260728-category-v1" docs/scifi-ui/scripts/formatx-infinite-loop-fix.js
+          grep -Fq "formatx-category-positioning.js?v=20261219-reference-system-copy-v1" docs/scifi-ui/scripts/formatx-infinite-loop-fix.js
           grep -Fq "formatx-category-positioning.css?v=20260728-category-v1" docs/scifi-ui/scripts/formatx-infinite-loop-fix.js
           grep -Fq "formatx-category-deck-stabilizer.js?v=20260728-category-deck-v1" docs/scifi-ui/scripts/formatx-infinite-loop-fix.js
           grep -Fq "project-simulator-entry.js?v=20260728-operational-twin-1" docs/scifi-ui/scripts/formatx-infinite-loop-fix.js

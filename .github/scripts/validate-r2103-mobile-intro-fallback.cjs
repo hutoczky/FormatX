@@ -9,7 +9,8 @@ const OUT='artifacts/r2103-real-mobile-fallback';
 const CASES=[
   {name:'phone-390-midfilm',width:390,height:844,second:4.40},
   {name:'phone-390-identity',width:390,height:844,second:8.50},
-  {name:'phone-360-midfilm',width:360,height:780,second:4.40}
+  {name:'phone-360-midfilm',width:360,height:780,second:4.40},
+  {name:'phone-360-identity',width:360,height:780,second:8.50}
 ];
 (async()=>{
   fs.mkdirSync(OUT,{recursive:true});
@@ -86,8 +87,13 @@ const CASES=[
         console.log('R2103_REAL_FALLBACK',JSON.stringify({shot:shot.name,...info}));
         assert.deepEqual(errors,[],'Fallback produces browser runtime errors');
         assert.equal(info.silhouette,'four-point-bevelled-metal-glass-iris');
-        assert.equal(info.material,'moving-softbox-smoked-chrome-sapphire-facets',
+        // R2145: metal is a final-act result, never a substitute for the embryo.
+        if(shot.second>=8)assert.equal(info.material,'moving-softbox-smoked-chrome-sapphire-facets',
           'R2104 cinema material did not render in original phone canvas');
+        else assert.equal(info.material,'','The final metal material appeared before assembly');
+        assert.ok(info.canvasRect.width>100&&info.canvasRect.height>100,
+          'The fallback was painted into a hidden canvas');
+        assert.ok(Math.abs(Number(info.progress)-shot.second)<.12,'Captured the wrong chronology');
         assert.ok(
           info.renderer==='native-canvas-reference-film',
           'Expected actual painted 2D R649 fallback: '+JSON.stringify(info)
@@ -104,8 +110,8 @@ const CASES=[
           'Unreadable or untappable Skip button: '+JSON.stringify(info));
         assert.ok(!info.legacyEggVisible,
           'Legacy CSS egg is obscuring the new machined MAG movie');
-        assert.ok(info.loader.includes('r2113-layered-chassis'),
-          'The Android fallback is loading an obsolete renderer instead of R2113');
+        assert.ok(info.loader.includes('r2182-studio-depth-first-genome')&&info.loader.includes('r2716-frame-result'),
+          'The Android fallback is not the current first-party renderer');
         records.push({shot,info});
       }finally{await context.close()}
     }

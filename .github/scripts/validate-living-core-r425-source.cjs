@@ -573,38 +573,50 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const start=renderer.indexOf('  function createScalarUniformCache('),end=renderer.indexOf('  function boot(attempt=0)',start);
  assert.ok(start>=0&&end>start);
  const create=new Function(renderer.slice(start,end)+'return createScalarUniformCache;')();
- const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse'];
+ const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse','uReferenceEmission'];
  const begin=renderer.indexOf('      scalarUniforms.write(0,'),finish=renderer.indexOf('      /* R1938',begin);
  assert.ok(begin>=0&&finish>begin);
  const commerceStart=renderer.indexOf('  function commerceReadingFrame('),commerceEnd=renderer.indexOf('  // R2767:',commerceStart);
  assert.ok(commerceStart>=0&&commerceEnd>commerceStart);
  const commerceReadingFrame=new Function(renderer.slice(commerceStart,commerceEnd)+'return commerceReadingFrame;')();
  const root={dataset:{}};
+ let viewportWidth=1440;
+ const plate={naturalWidth:0};
+ const backgrounds=[];
+ const stage={style:{setProperty:(name,value,priority)=>backgrounds.push([name,value,priority])}};
  const matchMedia=()=>({matches:false});
- const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',renderer.slice(begin,finish));
+ const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground',renderer.slice(begin,finish));
  const state=new Map();let calls=0;
  const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
  const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
  uniforms.uPointer='uPointer';uniforms.uRotation='uRotation';
  const cache=create(gl);
  const frame=(time,energy,breath,morph,aspect,progress,now,pulse)=>{
-   submit(commerceReadingFrame,root,matchMedia,gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0);
+   submit(commerceReadingFrame,root,matchMedia,gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0,viewportWidth,plate,state.get('uReferenceEmission')===1,stage,'native-background');
    const elapsed=(now-pulse)/1000;
-   const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1];
+   const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1,viewportWidth>=1200&&plate.naturalWidth>0&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'?1:0];
    keys.forEach((key,i)=>assert.ok(Object.is(state.get(key),Math.fround(expected[i])),'shader state '+key));
  };
- frame(0,.43,.12,0,1.5,0,0,-Infinity);assert.equal(calls,7);
+ frame(0,.43,.12,0,1.5,0,0,-Infinity);assert.equal(calls,8);
  for(let i=1;i<=120;i++)frame(i/60,.43,.12,0,1.5,0,i*16,-Infinity);
- assert.equal(calls,127);
+ assert.equal(calls,128);
  const before=calls;frame(2,.43+1e-10,.12,0,1.5,0,2000,-Infinity);assert.equal(calls,before);
  frame(2,.43,.12,-0,1.5,0,2000,-Infinity);assert.equal(calls,before+1);
  frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,before+3);
  for(const key of keys)state.set(key,999);
- cache.invalidate();const dirty=calls;frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,dirty+7);
+ cache.invalidate();const dirty=calls;frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,dirty+8);
  const restored=create(gl);assert.ok(restored.write(0,'uTime',2));
  assert.ok(restored.write(0,'uTime',Infinity));assert.ok(restored.write(0,'uTime',Infinity));
  assert.ok(renderer.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
- console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 127/847 scalar submissions');
+ cache.invalidate();plate.naturalWidth=2048;frame(2,.43,.12,0,1.5,0,2240,-Infinity);
+ assert.equal(state.get('uReferenceEmission'),1);
+ assert.deepEqual(backgrounds.at(-1),['background','none','important']);
+ root.dataset.fxArchiveCinema='active';frame(2,.43,.12,0,1.5,0,2240,-Infinity);
+ assert.equal(state.get('uReferenceEmission'),0);
+ assert.deepEqual(backgrounds.at(-1),['background','native-background','important']);
+ delete root.dataset.fxArchiveCinema;viewportWidth=390;frame(2,.43,.12,0,1.5,0,2240,-Infinity);
+ assert.equal(state.get('uReferenceEmission'),0);
+ console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 128/968 scalar submissions');
 }
 
  // R2540: exact optical ring work units and independent frozen baseline.
@@ -936,7 +948,16 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const hints=tags.filter(tag=>/rel="preload" as="style"/.test(tag));
  const sheets=tags.filter(tag=>/rel="stylesheet"/.test(tag));
  const attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]*)"','i'))?.[1];
- assert.equal(hints.length,7);
+ const referenceHints=hints.filter(tag=>/\/formatx-reference-(?:system-v1|film-handoff)\.css(?:\?|$)/.test(attr(tag,'href')||''));
+ assert.equal(hints.length-referenceHints.length,7);
+ assert.deepEqual(referenceHints.map(tag=>(attr(tag,'href')||'').split('?')[0]).sort(),[
+    '/scifi-ui/styles/formatx-reference-film-handoff.css',
+    '/scifi-ui/styles/formatx-reference-system-v1.css',
+ ]);
+ for(const tag of referenceHints){
+   assert.equal(attr(tag,'media'),'(max-width:900px), (min-width:1000px)');
+   assert.equal(attr(tag,'fetchpriority'),'high');
+ }
  const viewport=head.indexOf('<meta name="viewport"');
  assert.ok(viewport>head.indexOf('<meta charset="utf-8">'));
  for(const hint of hints){
@@ -946,8 +967,10 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.ok(matching.length>=1);
    assert.equal(hints.filter(tag=>attr(tag,'href')===attr(hint,'href')).length,1);
  }
- const last=head.indexOf(hints[6])+hints[6].length;
+ const originalHints=hints.filter(tag=>!referenceHints.includes(tag));
+ const last=head.indexOf(originalHints.at(-1))+originalHints.at(-1).length;
  assert.ok(last<2300,'first-paint discovery escaped early HTML prefix');
+ assert.ok(referenceHints.every(tag=>head.indexOf(tag)+tag.length<2700),'mobile reference preloads escaped the first 2700 bytes');
  console.log('R2571 early critical CSS discovery: PASS seven existing hints, viewport first, no duplicate URL');
 }
 
@@ -1522,7 +1545,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1779,18 +1802,24 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2641 active linked attributes: PASS '+cases+' combinations of mobile/desktop, inactive streams, allocation failure and cancellation');
  const ua=renderer.indexOf('    function upload(buffer,data,index,size){'),ub=renderer.indexOf('    gl.useProgram(program);',ua);
- const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{gl.drawArrays'),db=renderer.indexOf('      /* Draw external',da);
+ const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{',ub),db=renderer.indexOf('      /* Draw external',da);
  assert.ok(ua>=0&&ub>ua&&da>=0&&db>da);
- for(const own of [false,true])for(const fail of [false,true]){
+ const ownsReference=renderer.slice(da,db).includes('fxProjectedReady');
+ for(const own of [false,true])for(const fail of [false,true])for(const projected of (ownsReference?[false,true]:[false])){
    const binds=[],nativeVao=own?{}:null;
-   const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){if(fail)throw Error('draw');}};
-   const f=new Function('gl','nativeVao','geometry',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3});
-   for(const action of [()=>f.upload({},new Float32Array(3),0,3),()=>f.draw()]){
-     let threw=false;try{action();}catch(_){threw=true;}assert.equal(threw,fail);
-   }
+   let draws=0;
+   const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){draws++;if(fail)throw Error('draw');}};
+   const root={dataset:{fxProjectedReady:String(projected),fxArchiveCinema:'active'}};
+   const f=new Function('gl','nativeVao','geometry','root','innerWidth',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3},root,1440);
+   let uploadThrew=false,drawThrew=false;
+   try{f.upload({},new Float32Array(3),0,3);}catch(_){uploadThrew=true;}
+   try{f.draw();}catch(_){drawThrew=true;}
+   assert.equal(uploadThrew,fail);
+   assert.equal(drawThrew,fail&&!projected);
+   assert.equal(draws,projected?0:1);
    assert.deepEqual(binds,own?[nativeVao,null,nativeVao,null]:[]);
  }
- console.log('R2720 native VAO isolation: PASS 4 scenarios');
+ console.log('R2720 native VAO isolation: PASS '+(ownsReference?8:4)+' scenarios');
  const ia=renderer.indexOf('    function inspectNativeGeometryR2722(readBits=false){'),ib=renderer.indexOf('    const publicApi={',ia);
  assert.ok(ia>=0&&ib>ia);
  for(const lost of [false,true])for(const readBits of [false,true]){

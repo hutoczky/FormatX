@@ -53,7 +53,7 @@ html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter[data-fx-ex
 /* Hide every non-heading subtree, even if another runtime injects it later.
    Do not move DOM nodes: payment, NET, proof and Live OS keep their owners. */
 html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter[data-fx-expanded="false"]
-[data-fx-mag-route]:not(h2) > :not([data-fx-mag-route]){
+[data-fx-mag-route]:not(h2) > :not([data-fx-mag-route], [data-fx-cinema-panel-active="true"] > :is(.fx-mag-folio-origin-r2041,.fx-mag-scene-hotspot-r2602[data-fx-hud-layout="stacked"]:not([hidden]))){
   display:none!important;
 }
 html.fx-mag-chapters-ready main#main-content > section.fx-mag-chapter h2[data-fx-mag-route]{

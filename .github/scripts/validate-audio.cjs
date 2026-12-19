@@ -59,7 +59,7 @@ async function activateImmersiveRuntime(page, source) {
 async function activationSnapshot(page) {
   return page.evaluate(() => {
     const root = document.documentElement;
-    const button = document.querySelector('.fx-three-sound');
+    const button = document.querySelector('#fx-reference-header-sound') || document.querySelector('.fx-three-sound');
     const rect = button?.getBoundingClientRect();
     const x = rect ? rect.left + rect.width / 2 : 0;
     const y = rect ? rect.top + rect.height / 2 : 0;
@@ -153,6 +153,7 @@ async function waitForAudioOn(page, name) {
 
 async function runCase(browser, name, contextOptions) {
   const context = await browser.newContext(contextOptions);
+  await context.addInitScript(() => localStorage.setItem("formatx:cinematic-score-muted", "true"));
   const page = await context.newPage();
   const diagnostics = [];
 
@@ -164,20 +165,21 @@ async function runCase(browser, name, contextOptions) {
     diagnostics.push('requestfailed: ' + request.url() + ' — ' + (request.failure()?.errorText || 'unknown'));
   });
 
-  await page.goto(TEST_URL + '?lang=hu&audio-test=1&score=v6', { waitUntil: 'domcontentloaded' });
+  await page.goto(TEST_URL + '?lang=hu&audio-test=1&score=v6&intro=0', { waitUntil: 'domcontentloaded' });
   await clearIntro(page);
   await activateImmersiveRuntime(page, 'audio-validation');
   await page.waitForFunction(() => document.documentElement.dataset.fxAudioOwner === 'professional-v6', null, { timeout: 45000 });
   await page.waitForFunction(() => ['passed', 'unsupported'].includes(document.documentElement.dataset.fxAudioSelfTest || ''), null, { timeout: 20000 });
 
-  const button = page.locator('.fx-three-sound');
-  await button.waitFor({ state: contextOptions.isMobile ? 'attached' : 'visible', timeout: 15000 });
+  const referenceControl = await page.locator('#fx-reference-header-sound').count() === 1;
+  const button = page.locator(referenceControl ? '#fx-reference-header-sound' : '.fx-three-sound');
+  await button.waitFor({ state: 'visible', timeout: 15000 });
   assert(await button.count() === 1, name + ': exactly one music button is required');
   await assertClickable(page, name);
 
-  if (contextOptions.isMobile) await button.evaluate(node => node.click());
-  else await button.click();
+  await button.click();
   await waitForAudioOn(page, name);
+  if(referenceControl) assert((await button.getAttribute('aria-pressed')) === 'false',name + ': audible header control shows muted');
   await page.waitForFunction(() => ['signal-verified', 'wav-fallback'].includes(document.documentElement.dataset.fxAudioOutput || ''), null, { timeout: 15000 });
   await page.waitForFunction(() => ['playing', 'fallback-playing'].includes(document.documentElement.dataset.fxAudioMusic || ''), null, { timeout: 15000 });
   await page.waitForFunction(() => {
@@ -210,7 +212,7 @@ async function runCase(browser, name, contextOptions) {
   assert(state.owner === 'professional-v6', name + ': wrong score owner: ' + JSON.stringify(state));
   assert(state.buttonOwner === 'professional-v6', name + ': button owner was replaced: ' + JSON.stringify(state));
   assert(state.engine === 'professional-cinematic-score-v6', name + ': wrong score engine: ' + JSON.stringify(state));
-  assert(state.character === 'premium-cinematic-music', name + ': wrong score character: ' + JSON.stringify(state));
+  assert(state.character === 'soft-modern-beatless-ambient', name + ': wrong score character: ' + JSON.stringify(state));
   assert(state.arrangement === 'sixteen-bar-evolving-score', name + ': wrong arrangement: ' + JSON.stringify(state));
   assert(state.tempo === '72', name + ': wrong tempo: ' + JSON.stringify(state));
   assert(state.state === 'on' && state.level === 'audible', name + ': score did not turn on: ' + JSON.stringify(state));
@@ -231,9 +233,9 @@ async function runCase(browser, name, contextOptions) {
   assert(['signal-verified', 'wav-fallback'].includes(sustained.output), name + ': music signal was not sustained: ' + JSON.stringify(sustained));
   assert(sustained.music === 'fallback-playing' || sustained.chord.length > 0, name + ': score scheduler stopped: ' + JSON.stringify(sustained));
 
-  if (contextOptions.isMobile) await button.evaluate(node => node.click());
-  else await button.click();
+  await button.click();
   await page.waitForFunction(() => document.documentElement.dataset.fxAudioState === 'off');
+  if(referenceControl) assert((await button.getAttribute('aria-pressed')) === 'true',name + ': muted header control shows audible');
 
   const meaningfulDiagnostics = diagnostics.filter(item => !/favicon|WebGL stall|GPU stall|net::ERR_ABORTED|Failed to load resource:.*404/i.test(item));
   assert(!meaningfulDiagnostics.length, name + ': browser diagnostics: ' + meaningfulDiagnostics.join(' | '));
@@ -244,6 +246,7 @@ async function runCase(browser, name, contextOptions) {
 (async () => {
   const browser = await chromium.launch({
     headless: true,
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
     args: [
       '--autoplay-policy=user-gesture-required',
       '--use-fake-ui-for-media-stream',

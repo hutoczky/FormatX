@@ -12,8 +12,8 @@ const CHROME = process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const OUT = process.env.FORMATX_FAST_EVIDENCE_DIR || 'artifacts/p0-fast-loop';
 const CANVAS = '#hero .hero-space > .fx-crystal-organism-r326-stage > .fx-crystal-organism-r326-canvas';
 const PAUSE = '#hero .fx-reference-pause';
-const ASK = '#hero .fx-reference-ask';
-const SOUND = '#hero .fx-three-sound';
+const ASK = ':is(#fx-reference-ask-label,#hero .fx-reference-ask):visible';
+const SOUND = ':is(#fx-reference-header-sound,#hero .fx-three-sound):visible';
 fs.mkdirSync(OUT, { recursive: true });
 
 function wants(name) {

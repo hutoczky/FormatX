@@ -324,7 +324,7 @@
 
   html[data-fx-mobile-unified^='ready-'] #formatx-plan-qr-dock .fx-plan-qr-card {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 92px !important;
+    grid-template-columns: minmax(0, 1fr) 120px !important;
     align-items: center !important;
     gap: 14px !important;
     width: 100% !important;
@@ -344,12 +344,12 @@
 
   html[data-fx-mobile-unified^='ready-'] #formatx-plan-qr-dock .fx-plan-qr-link {
     position: relative !important;
-    width: 92px !important;
-    min-width: 92px !important;
-    max-width: 92px !important;
-    height: 92px !important;
-    min-height: 92px !important;
-    max-height: 92px !important;
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    height: 120px !important;
+    min-height: 120px !important;
+    max-height: 120px !important;
     justify-self: end !important;
     overflow: hidden !important;
   }
@@ -357,12 +357,12 @@
   html[data-fx-mobile-unified^='ready-'] #formatx-plan-qr-dock .fx-plan-qr-link img {
     position: absolute !important;
     inset: 5px !important;
-    width: 82px !important;
-    min-width: 82px !important;
-    max-width: 82px !important;
-    height: 82px !important;
-    min-height: 82px !important;
-    max-height: 82px !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    height: 110px !important;
+    min-height: 110px !important;
+    max-height: 110px !important;
     object-fit: contain !important;
   }
 
