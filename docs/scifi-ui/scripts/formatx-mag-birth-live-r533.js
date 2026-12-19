@@ -76,7 +76,7 @@
   // A one-time session latch previously hid the entire requested DNA/embryo
   // sequence whenever someone refreshed the page in the same browser tab.
   // Preserve deliberate ?intro=0 and automated Lighthouse exceptions.
-  const SKIP_REQUESTED = PARAMS.get('intro') === '0'||ROOT.dataset.fxReferenceFilmPolicy==='r2779';
+  const SKIP_REQUESTED = !FORCE && (PARAMS.get('intro') === '0'||ROOT.dataset.fxReferenceFilmPolicy==='r2779');
   ROOT.dataset.fxMagBirthOwnerR533 = !FORCE && AUTOMATION
     ? (LIGHTHOUSE ? 'lighthouse-skip' : 'automation-skip')
     : (SKIP_REQUESTED ? 'explicit-skip' : 'active');

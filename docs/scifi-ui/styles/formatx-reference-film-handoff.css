@@ -245,5 +245,5 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
 /* At 320px there is no 44px slot in the logo/top-controls row. Keep sound
    below HU instead of putting the hit box over the brand. */
 @media(max-width:340px){
-  #fx-reference-header-sound{top:calc(max(5px,env(safe-area-inset-top)) + 53px);right:100px}
+  #fx-reference-header-sound{top:calc(max(5px,env(safe-area-inset-top)) + 66px);right:100px}
 }
