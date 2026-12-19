@@ -242,8 +242,8 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
   display:none!important;visibility:hidden!important;pointer-events:none!important;
 }
 
-/* At 320px there is no 44px slot in the logo/top-controls row. Keep sound
+/* On mobile-width layouts there is no reliably clear 44px slot in the logo/top-controls row. Keep sound
    below HU instead of putting the hit box over the brand. */
-@media(max-width:340px){
+@media(max-width:900px){
   #fx-reference-header-sound{top:calc(max(5px,env(safe-area-inset-top)) + 66px);right:100px}
 }
