@@ -2027,3 +2027,11 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] .fx-plan-qr-copy{width:100%!important;text-align:center!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .pricing{margin-top:0!important;}
 }
+
+/* The desktop folio is a reading surface, not a thumbnail. Keep short
+   chapters in the same usable frame as longer ones. Mobile keeps its lane. */
+@media(min-width:901px){
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"]:not(#pricing) > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+    min-height:min(68dvh,calc(100dvh - clamp(72px,10dvh,110px) - 24px))!important;
+  }
+}
