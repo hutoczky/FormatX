@@ -25,8 +25,26 @@ const metaPolicy=worker.match(/const META_CSP = `([^`]+)`/);
 const headerPolicy=worker.split('\n').find(line=>line.trim().startsWith('`script-src '));
 assert(metaPolicy?.[1]?.includes(interpolation)&&headerPolicy?.includes(interpolation),
   'Both Worker meta and header CSP must authorize the exact current hash');
-assert(match[1].includes("const v=f||(!a&&p.get('intro')!=='0')"),
-  'Every normal full navigation must play GENESIS; explicit ?intro=0 may skip');
+const referenceDefault=html.includes('data-fx-reference-film-policy="r2779"');
+if(referenceDefault){
+  const film=read('docs/scifi-ui/scripts/formatx-reference-film-handoff.js');
+  assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
+  assert(match[1].includes("p.get('intro')!=='0'&&r.dataset.fxReferenceFilmPolicy!=='r2779'"),
+    'The fallback native intro must not cover the reference film');
+  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js"'));
+  const check=film.match(/const defaultFilm=([^;]+);/);
+  assert(check,'Default film route must be readable');
+  const route=Function('root','params','navigator','return '+check[1]);
+  const nav=(query,agent='Chrome')=>route({dataset:{fxReferenceFilmPolicy:'r2779'}},new URLSearchParams(query),{userAgent:agent});
+  assert.equal(nav(''),true,'A normal load starts the new film');
+  for(const query of ['intro=0','intro=1','visualintro=1','lighthouse=1'])assert.equal(nav(query),false,query);
+  assert.equal(nav('','Chrome-Lighthouse'),false,'Do not start a film in an audit');
+  assert(film.includes("location.hash&&location.hash!=='#hero'"),'Deep links go straight to their section');
+  assert(film.includes("cue.addEventListener('click',()=>clean('skip',true))"));
+}else{
+  assert(match[1].includes("const v=f||(!a&&p.get('intro')!=='0')"),
+    'Every normal full navigation must play GENESIS; explicit ?intro=0 may skip');
+}
 assert(match[1].includes('fresh-navigation-genesis'),'Must identify the new repeatable film bootstrap');
 assert(!intro.includes('if (!FORCE && (seen || AUTOMATION))'),
   'The old sessionStorage skip must not silently suppress the DNA film');

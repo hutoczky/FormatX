@@ -1,0 +1,224 @@
+.fx-reference-film-handoff{position:fixed;inset:0;z-index:2147483600;pointer-events:none;overflow:hidden}
+.fx-reference-film-handoff video{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 460ms ease}
+.fx-reference-film-handoff:is([data-phase="playing"],[data-phase="copy-reveal"]) video{opacity:1}
+.fx-reference-film-handoff[data-phase="copy-reveal"] video{mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,#000 57%,#000 100%)}
+.fx-reference-film-handoff[data-phase="crystal-reveal"] video{opacity:0;mask-image:linear-gradient(90deg,transparent 0%,transparent 34%,#000 57%,#000 100%)}
+.fx-reference-film-skip{position:absolute;inset:16px 16px auto auto;pointer-events:auto;color:#e4f7ff;background:#0a1c29;border:1px solid #4e8296;border-radius:20px;padding:10px 15px}
+.fx-reference-film-skip:focus-visible{outline:2px solid #9deafa;outline-offset:3px}
+.fx-reference-film-audio{position:absolute;inset:16px 180px auto auto;pointer-events:auto;color:#e4f7ff;background:#0a1c29;border:1px solid #4e8296;border-radius:20px;padding:10px 15px}
+.fx-reference-film-audio:focus-visible{outline:2px solid #9deafa;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-actions .button{
+    animation:fxReferenceControlArrival 480ms cubic-bezier(.15,.55,.25,1) both;
+  }
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-actions .button:nth-child(2){animation-delay:85ms}
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-actions .button:nth-child(3){animation-delay:160ms}
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-actions .button:nth-child(4){animation-delay:240ms}
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-actions .button:nth-child(5){animation-delay:320ms}
+  html[data-fx-reference-film-view="copy-reveal"] #hero .hero-title-main{
+    animation:fxReferenceControlArrival 540ms cubic-bezier(.15,.55,.25,1) both;
+  }
+}
+@keyframes fxReferenceControlArrival{
+  from{opacity:.42;transform:translateX(-22px)}
+  to{opacity:1;transform:translateX(0)}
+}
+/* Translate the film's left-to-right light delivery into semantic chapter controls. */
+@media(prefers-reduced-motion:no-preference) {
+  html[data-fx-reference-audio-mode="film-and-ui-only"] [data-fx-cinema-panel-active="true"] .fx-mag-chapter-title > .fx-mag-title-copy {
+    animation:fxReferenceControlArrival 480ms cubic-bezier(.15,.55,.25,1) both;
+  }
+  html[data-fx-reference-audio-mode="film-and-ui-only"] [data-fx-cinema-panel-active="true"] .fx-mag-chapter-title[aria-expanded="true"] + .fx-mag-editorial-heading{
+    animation:fxReferenceControlArrival 500ms 90ms cubic-bezier(.15,.55,.25,1) both;
+  }
+}
+html[data-fx-reference-audio-mode="film-and-ui-only"] :is([data-fx-cinema-panel-active="true"] .fx-mag-chapter-title,#hero .hero-actions .button) {
+  border-color:rgba(131,224,246,.23);
+}
+html[data-fx-reference-audio-mode="film-and-ui-only"] :is([data-fx-cinema-panel-active="true"] .fx-mag-chapter-title,#hero .hero-actions .button):is(:hover,:focus-visible) {
+  border-color:rgba(157,236,255,.55);
+}
+#fx-reference-projected-mag{display:none!important}
+@media(min-width:1200px) and (prefers-reduced-motion:no-preference) {
+  html:root:root[data-fx-projected-ready="true"][data-fx-archive-cinema="active"] body.living-architecture > #fx-reference-projected-mag {
+    display:block!important;visibility:visible!important;
+    position:fixed!important;inset:0!important;
+    width:100vw!important;height:100svh!important;pointer-events:none!important;z-index:3!important;
+    background:radial-gradient(ellipse at 30% 46%,rgba(27,75,94,.47) 0%,rgba(8,29,44,.26) 42%,transparent 77%)!important;
+  }
+}
+@media(max-aspect-ratio:1/1) {
+  .fx-reference-film-handoff video{object-fit:contain;object-position:center 33%}
+  .fx-reference-film-skip{top:max(12px,env(safe-area-inset-top));right:12px}
+  .fx-reference-film-audio{top:max(12px,env(safe-area-inset-top));right:160px}
+  .fx-reference-film-skip,.fx-reference-film-audio{font-size:.875rem;padding:8px 11px;min-height:44px}
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference) {
+  html:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content section#hero .hero-actions .button{
+    animation:fxReferenceMobileArrival 260ms ease-out both!important;
+  }
+  html:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content section#hero .hero-actions .button:nth-child(2){animation-delay:55ms!important}
+  html:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content section#hero .hero-actions .button:nth-child(3){animation-delay:110ms!important}
+  html:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content section#hero .hero-actions .button:nth-child(4){animation-delay:165ms!important}
+  html:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content section#hero .hero-actions .button:nth-child(5){animation-delay:220ms!important}
+}
+@keyframes fxReferenceMobileArrival{
+  from{opacity:.64;translate:-8px 0}
+  to{opacity:1;translate:0 0}
+}
+/* Reference alignment: keep the canonical audio/ask handlers, place their
+   existing controls in the top navigation band rather than over the crystal. */
+html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 {
+  position:fixed!important; inset:14px 206px auto auto!important; z-index:12080!important;
+  display:grid!important;grid-template-columns:repeat(2,44px)!important;
+  grid-template-rows:44px!important;align-content:center!important;align-items:center!important;
+  width:96px!important;height:44px!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;gap:8px!important;
+  transform:none!important;translate:none!important;opacity:1!important;visibility:visible!important;
+}
+html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 :is(.fx-three-sound,.fx-reference-ask) {
+  display:grid!important;place-items:center!important;position:relative!important;inset:auto!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  max-width:44px!important;max-height:44px!important;margin:0!important;padding:0!important;
+  border-radius:12px!important;font-size:10px!important;line-height:1!important;transform:none!important;
+}
+html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 > .fx-three-sound {
+  grid-column:1!important;grid-row:1!important;
+}
+html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 .fx-reference-ask {
+  grid-column:2!important;grid-row:1!important;
+}
+html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 .fx-reference-ask span {
+  position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;
+}
+@media(max-width:900px) {
+  html:root:root:root[data-fx-reference-audio-mode="film-and-ui-only"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 {
+    inset:max(5px,env(safe-area-inset-top)) 118px auto auto!important;
+  }
+}
+html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264 {
+  clip-path:inset(50%)!important;pointer-events:none!important;
+}
+#fx-reference-header-sound,#fx-reference-ask-label{
+  z-index:12081;min-width:44px;min-height:44px;border:1px solid rgba(125,215,239,.36);
+  color:#c4f4ff;background:#0a1c29;border-radius:10px;cursor:pointer;font:550 13px ui-monospace,monospace;
+}
+#fx-reference-header-sound{position:fixed;top:14px;right:204px;width:44px;height:44px}
+#fx-reference-ask-label{position:fixed;left:77%;top:65.4svh;padding:0 12px;letter-spacing:.065em}
+#fx-reference-header-sound:focus-visible,#fx-reference-ask-label:focus-visible{outline:2px solid #a6effa;outline-offset:3px}
+#fx-reference-ask-label:is(:hover,:focus-visible){background:#112e3c;color:#fff}
+html[data-fx-archive-cinema="active"] #fx-reference-ask-label {position:fixed;left:auto;top:14px;right:252px}
+@media(min-width:1200px){
+  html:root:root[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-mag-heart-hit-r252 {
+    position:fixed!important;left:64.3vw!important;top:50svh!important;
+    width:clamp(64px,12vw,232px)!important;height:clamp(64px,12vw,232px)!important;
+    min-width:0!important;min-height:0!important;transform:translate(-50%,-50%)!important;
+  }
+}
+@media(max-width:900px){
+  #fx-reference-header-sound{top:max(5px,env(safe-area-inset-top));right:147px}
+  #fx-reference-ask-label{position:absolute;left:auto;right:14px;top:clamp(260px,45svh,430px)}
+  html[data-fx-archive-cinema="active"] #fx-reference-ask-label{right:160px;top:max(5px,env(safe-area-inset-top))}
+}
+.fx-reference-projector{position:fixed;inset:0;width:100vw;height:100svh;pointer-events:none;z-index:2;overflow:hidden}
+.fx-reference-projector path{fill:none;stroke:#80ddf4;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;animation:fxReferenceProjectRay 1100ms ease-out both}
+.fx-reference-projector path:nth-child(2){animation-delay:60ms}
+.fx-reference-projector path:nth-child(3){animation-delay:110ms}
+.fx-reference-projector path:nth-child(4){animation-delay:160ms}
+.fx-reference-projector path:nth-child(5){animation-delay:200ms}
+.fx-reference-projector path:nth-child(6){animation-delay:250ms}
+.fx-reference-projector path:nth-child(7){animation-delay:290ms}
+@keyframes fxReferenceProjectRay{
+  0%{stroke-dashoffset:1;opacity:0}
+  18%{opacity:.42}
+  48%{stroke-dashoffset:0;opacity:.34}
+  100%{stroke-dashoffset:0;opacity:0}
+}
+
+html:root[data-fx-reference-film-policy="r2779"] #fx-mag-birth-prepaint-r1606,
+html:root[data-fx-reference-film-policy="r2779"] #formatx-event-horizon {
+  display:none!important;visibility:hidden!important;
+}
+
+/* Each beam reaches its control before it settles into its normal state. */
+@media(prefers-reduced-motion:no-preference){
+  html:root:root:root:root[data-fx-reference-film-view="copy-reveal"] body.living-architecture main#main-content#main-content section#hero#hero [data-fx-project-arrival="ready"]{
+    animation-name:fxReferenceProjectedArrival!important;
+    animation-duration:345ms!important;
+    animation-delay:var(--fx-project-arrival)!important;
+    animation-timing-function:cubic-bezier(.12,.6,.23,1)!important;
+    animation-fill-mode:both!important;
+  }
+  html[data-fx-reference-film-view="copy-reveal"] #hero-title[data-fx-project-arrival] .hero-title-main{animation:none!important}
+  .fx-reference-projector path{animation-name:fxReferenceRayArrival;animation-duration:1000ms}
+}
+@keyframes fxReferenceProjectedArrival{
+  0%{opacity:.68}
+  24%{opacity:1;text-shadow:0 0 12px rgba(131,229,255,.55)}
+  100%{opacity:1;text-shadow:none}
+}
+@keyframes fxReferenceRayArrival{
+  0%{stroke-dashoffset:1;opacity:0}
+  8%{opacity:.34}
+  32%{stroke-dashoffset:0;opacity:.72}
+  68%{stroke-dashoffset:0;opacity:.29}
+  100%{stroke-dashoffset:0;opacity:0}
+}
+
+/* The interactive label uses the same unboxed typography as the MAG annotations. */
+html[data-fx-reference-interactive-labels="ready"] #fx-reference-ask-label{
+  border:0;background:transparent;box-shadow:none;border-radius:0;
+  color:#b6dce9;font-weight:450;letter-spacing:.14em;text-shadow:0 1px 5px #06141d;
+}
+html[data-fx-reference-interactive-labels="ready"] #fx-reference-ask-label:hover{color:#f3fbff;text-shadow:0 0 9px #74daf4}
+html[data-fx-reference-interactive-labels="ready"] #fx-reference-ask-label:focus-visible{
+  outline:none;text-decoration:underline;text-underline-offset:.34em;color:#fff
+}
+html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-architecture .fx-reference-controls-r204.fx-reference-controls-r264{
+  display:none!important
+}
+.fx-reference-projector{z-index:12100}
+.fx-reference-projector path{
+  stroke:#9defff;stroke-width:1.55;stroke-linecap:round;
+  filter:drop-shadow(0 0 4px #60d9ef);
+}
+.fx-reference-projector .fx-reference-light-branch{
+  stroke:#70d9ee;stroke-width:.8;filter:drop-shadow(0 0 3px #65def1)
+}
+.fx-reference-mobile-scene{display:none}
+@media(max-width:900px){
+  html[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
+    display:block;position:fixed;inset:0 0 auto;height:49svh;
+    background:url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 37% / min(99vw,49svh) auto no-repeat;
+    background-color:#06131d;mask-image:linear-gradient(#000 84%,transparent 100%);
+    pointer-events:none;z-index:1
+  }
+  html:root:root:root[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .hero-space :is(canvas.fx-crystal-organism-r326-canvas,canvas.fx-core-mobile-v55-canvas,.fx-mag-first-paint-r1756){
+    visibility:hidden!important
+  }
+}
+/* The supplied still contains a printed Ask legend; show only the real label. */
+@media(min-width:1200px){
+  html:root:root:root[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-reference-mag-art{
+    mask-image:
+      linear-gradient(90deg,transparent 36%,rgba(0,0,0,.17) 43%,#000 58%,#000 84%,transparent 100%),
+      linear-gradient(0deg,transparent 0%,rgba(0,0,0,.4) 9%,#000 15%),
+      radial-gradient(ellipse 3.9% 4.0% at 78.7% 63.8%,transparent 72%,#000 100%);
+    mask-composite:intersect,intersect;
+  }
+}
+.fx-reference-projector{z-index:2147483601}
+@media(max-width:900px){
+  html[data-fx-archive-cinema="active"] #fx-reference-ask-label{left:clamp(74px,22vw,94px);right:auto}
+}
+@media(max-width:900px){
+  html[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
+    background-color:transparent;
+    mask-image:linear-gradient(180deg,transparent 1%,#000 11%,#000 76%,transparent 99%),
+      linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);
+    mask-composite:intersect;
+  }
+}
+@media(min-width:1200px){
+  html:not([data-fx-archive-cinema="active"]) #fx-reference-ask-label{left:76%;top:64.5svh}
+}

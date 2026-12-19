@@ -648,7 +648,13 @@ console.log('R2286_TRUSTED_CAPTURE_PASS '+JSON.stringify({inputTypes:3,synthetic
  for(const aspect of [.65,1,1.77,2.4])for(const portrait of [false,true]){
    assert(Math.abs(project(3.65,near,aspect,portrait))>2*Math.abs(project(3.65,far,aspect,portrait)));
  }
- assert(src.includes("if(scene.key!=='licensing'){"));
+ const ownerGate=src.match(/if\((scene\.key!=='licensing'(?:&&!referenceWorld)?)\)\{\s*gl\.disable/);
+ assert(ownerGate,'Depth-tested room ownership must be explicit');
+ const drawsRoom=Function('scene','referenceWorld','return '+ownerGate[1]);
+ assert.equal(drawsRoom({key:'licensing'},false),false);
+ assert.equal(drawsRoom({key:'licensing'},true),false);
+ assert.equal(drawsRoom({key:'systems'},false),true);
+ if(ownerGate[1].includes('referenceWorld'))assert.equal(drawsRoom({key:'systems'},true),false);
  assert(src.includes('gl.disable(gl.BLEND);gl.depthMask(true);'));
  assert(src.includes('this.mesh(this.room,[0,0,roomZ],[1,1,1],roomLightingHue(scene,pro),0,1,0,cam);'));
  assert(src.includes('gl.deleteBuffer(this.room.buffer)'));

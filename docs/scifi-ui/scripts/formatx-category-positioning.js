@@ -10,7 +10,7 @@
       title: 'FormatX Suite Pro | Technikusi operációs réteg',
       description: 'A FormatX Suite Pro letölthető, többplatformos technikusi operációs réteg meghajtókezeléshez, diagnosztikához, telepítéshez és ellenőrizhető rendszerkarbantartáshoz.',
       kicker: 'ÉLŐ RENDSZERARCHITEKTÚRA',
-      lead: 'A FormatX nem egy eszközdoboz. Egy élő rendszerépület: érzékel, döntési útvonalat épít, kontrolláltan cselekszik, majd visszaellenőrzi saját állapotát.',
+      lead: 'A FormatX meghajtókezelést, rendszerdiagnosztikát és karbantartást egyesít egy ellenőrizhető munkafolyamatban.',
       enter: 'Belépés az élő rendszerbe',
       nav: ['Működés', 'Modulok', 'Licencek', 'Bizonyíték', 'Letöltés'],
       facts: [
@@ -59,7 +59,7 @@
       title: 'FormatX Suite Pro | Technician Operating Layer',
       description: 'FormatX Suite Pro is a downloadable cross-platform technician operating layer for drive management, diagnostics, deployment and verifiable system maintenance.',
       kicker: 'LIVING SYSTEM ARCHITECTURE',
-      lead: 'FormatX is not a toolbox. It is a living system structure: it senses, builds a decision path, acts under control, then verifies its own state.',
+      lead: 'FormatX brings drive management, system diagnostics and maintenance into one verifiable workflow.',
       enter: 'Enter the living system',
       nav: ['How it works', 'Modules', 'Licences', 'Proof', 'Download'],
       facts: [

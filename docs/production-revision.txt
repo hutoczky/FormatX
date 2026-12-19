@@ -734,3 +734,9 @@ release_r2775_scope=Keep the canonical MAG drawable before its first archive pro
 release_r2776_scope=Apply the archive commerce folio border-box and width containment at every viewport size so desktop payment padding cannot exceed the active panel. Preserve mobile stacking, licensing content, checkout state, native WebGL ownership and the R2775 native MAG and QR delivery corrections.
 release_r2777=20261217-r2777-folio-content-lane
 release_r2777_scope=Contain every active archive reading surface and direct commerce child in the folio content lane at desktop and mobile sizes. Preserve visible content by allowing long labels to wrap instead of clipping them; retain native WebGL ownership and existing responsive stacking.
+
+release_r2778=20261219-r2778-intro-frame-ack-mobile-status-order
+release_r2778_scope=Require the last MAG frame to be drawn before reporting a natural finish. Keep the existing safety deadline. Move the existing Live OS action into the first mobile viewport where space permits and keep delayed release notices below it. Synchronize exact CSP and mobile asset version at the production edge. Production acceptance and Radeon validation are required before rollout.
+
+release_r2779=20261219-r2779-reference-mag-and-mobile-license-stability
+release_r2779_scope=User reference motion and audio with live controls, organic light paths, mobile crystal, and stable licensing navigation.

@@ -1779,18 +1779,24 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  }
  console.log('R2641 active linked attributes: PASS '+cases+' combinations of mobile/desktop, inactive streams, allocation failure and cancellation');
  const ua=renderer.indexOf('    function upload(buffer,data,index,size){'),ub=renderer.indexOf('    gl.useProgram(program);',ua);
- const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{gl.drawArrays'),db=renderer.indexOf('      /* Draw external',da);
+ const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{',ub),db=renderer.indexOf('      /* Draw external',da);
  assert.ok(ua>=0&&ub>ua&&da>=0&&db>da);
- for(const own of [false,true])for(const fail of [false,true]){
+ const ownsReference=renderer.slice(da,db).includes('fxProjectedReady');
+ for(const own of [false,true])for(const fail of [false,true])for(const projected of (ownsReference?[false,true]:[false])){
    const binds=[],nativeVao=own?{}:null;
-   const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){if(fail)throw Error('draw');}};
-   const f=new Function('gl','nativeVao','geometry',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3});
-   for(const action of [()=>f.upload({},new Float32Array(3),0,3),()=>f.draw()]){
-     let threw=false;try{action();}catch(_){threw=true;}assert.equal(threw,fail);
-   }
+   let draws=0;
+   const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){draws++;if(fail)throw Error('draw');}};
+   const root={dataset:{fxProjectedReady:String(projected),fxArchiveCinema:'active'}};
+   const f=new Function('gl','nativeVao','geometry','root','innerWidth',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3},root,1440);
+   let uploadThrew=false,drawThrew=false;
+   try{f.upload({},new Float32Array(3),0,3);}catch(_){uploadThrew=true;}
+   try{f.draw();}catch(_){drawThrew=true;}
+   assert.equal(uploadThrew,fail);
+   assert.equal(drawThrew,fail&&!projected);
+   assert.equal(draws,projected?0:1);
    assert.deepEqual(binds,own?[nativeVao,null,nativeVao,null]:[]);
  }
- console.log('R2720 native VAO isolation: PASS 4 scenarios');
+ console.log('R2720 native VAO isolation: PASS '+(ownsReference?8:4)+' scenarios');
  const ia=renderer.indexOf('    function inspectNativeGeometryR2722(readBits=false){'),ib=renderer.indexOf('    const publicApi={',ia);
  assert.ok(ia>=0&&ib>ia);
  for(const lost of [false,true])for(const readBits of [false,true]){

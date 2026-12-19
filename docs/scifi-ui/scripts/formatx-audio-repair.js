@@ -2,8 +2,8 @@
   'use strict';
 
   const root = document.documentElement;
-  if (root.dataset.fxAudioRepair === 'v6') return;
-  root.dataset.fxAudioRepair = 'v7-r1959';
+  if (root.dataset.fxAudioRepair === 'v8-reference') return;
+  root.dataset.fxAudioRepair = 'v8-reference';
 
   const Context = window.AudioContext || window.webkitAudioContext;
   const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -66,7 +66,7 @@
     button.dataset.fxAudioOwner = 'professional-v6';
     root.dataset.fxAudioOwner = 'professional-v6';
     root.dataset.fxAudioEngine = 'professional-cinematic-score-v6';
-    root.dataset.fxAudioCharacter = 'premium-cinematic-music';
+    root.dataset.fxAudioCharacter = 'soft-modern-beatless-ambient';
     root.dataset.fxAudioArrangement = 'sixteen-bar-evolving-score';
     root.dataset.fxAudioTempo = String(BPM);
     root.dataset.fxAudioMusic = 'ready';
@@ -85,6 +85,14 @@
     let glassWave;
     let fallback;
     let enabled = false;
+    const preferenceKey = 'formatx:cinematic-score-muted';
+    let wantsSound = true;
+    try { wantsSound = localStorage.getItem(preferenceKey) !== 'true'; } catch (_) {}
+    let explicitlyMuted = !wantsSound;
+    function remember(muted) {
+      explicitlyMuted = muted;
+      try { localStorage.setItem(preferenceKey, String(muted)); } catch (_) {}
+    }
     let operation = 0;
     let schedulerTimer = 0;
     let signalTimer = 0;
@@ -205,7 +213,7 @@
 
         warmWave = ctx.createPeriodicWave(
           new Float32Array([0, 0, 0, 0, 0, 0, 0, 0]),
-          new Float32Array([0, 1, 0.42, 0.19, 0.09, 0.048, 0.025, 0.012]),
+          new Float32Array([0, 1, 0.19, 0.095, 0.025, 0.009, 0.004, 0.002]),
           { disableNormalization: false }
         );
         glassWave = ctx.createPeriodicWave(
@@ -420,27 +428,12 @@
         schedulePadNote(frequency, start, duration, volume, pan, noteIndex % 2 ? 5 : -6);
       });
 
-      scheduleBass(chord.bass, start + 0.04, 1);
-      scheduleBass(chord.bass * 1.5, start + BAR + 0.04, 0.55);
-      schedulePulse(start + 0.02, 1);
-      schedulePulse(start + BEAT * 2, 0.42);
-      schedulePulse(start + BAR, 0.62);
-      schedulePulse(start + BAR + BEAT * 2, 0.34);
+      // Ambient design: one soft low fundamental and overturned layers;
+      // no kick, interface chime or looping arpeggio under the content.
+      schedulePadNote(chord.bass, start + .18, duration, .017, 0, 0);
+      if (index % 2 === 0)
+        schedulePadNote(chord.notes[4] * 2, start + BAR * .62, BAR * 1.7, .0045, .28, -2);
 
-      const motifStart = start + BAR + BEAT * 0.75;
-      chord.motif.forEach((frequency, noteIndex) => {
-        scheduleMotif(
-          frequency,
-          motifStart + noteIndex * BEAT * 0.72,
-          noteIndex === 1 ? 0.28 : -0.3 + noteIndex * 0.16,
-          noteIndex === 0 ? 0.013 : 0.009
-        );
-      });
-
-      window.setTimeout(() => {
-        if (enabled) root.dataset.fxAudioChord = chord.name;
-      }, Math.max(0, (start - ctx.currentTime) * 1000));
-      root.dataset.fxAudioSection = String(index + 1).padStart(2, '0') + ' / ' + String(CHORDS.length).padStart(2, '0');
     }
 
     function scheduleMusic() {
@@ -514,7 +507,7 @@
         for (const value of data) deviation = Math.max(deviation, Math.abs(value - 128));
         root.dataset.fxAudioOutput = deviation >= 1 ? 'signal-verified' : 'no-signal';
         root.style.setProperty('--fx-audio-signal', String(deviation));
-        if (deviation < 1) void playFallback();
+        // Do not substitute the unrelated legacy score when the ambient mix is quiet.
       }, 950);
     }
 
@@ -523,7 +516,7 @@
         fallback ||= new Audio(fallbackUrl);
         fallback.preload = 'auto';
         fallback.loop = true;
-        fallback.volume = 0.58;
+        fallback.volume = 0.22;
         fallback.currentTime = 0;
         await fallback.play();
         root.dataset.fxAudioFallback = 'playing';
@@ -538,14 +531,14 @@
     }
 
     function activation() {
-      noiseSwell(1.45, 0.032, 1900, 260);
       verifySignal();
     }
 
     function interfaceCue(primary) {
       if (performance.now() - lastUi < 110) return;
       lastUi = performance.now();
-      if (primary) noiseSwell(0.11, 0.018, 1250, 520);
+      noiseSwell(primary ? .085 : .065, primary ? .014 : .009, 1180, 490);
+      root.dataset.fxAudioUiCue = String(Number(root.dataset.fxAudioUiCue || 0) + 1);
     }
 
     function sceneCue() {
@@ -568,6 +561,7 @@
         fallback?.pause();
         if (ctx && scoreBus) {
           const now = ctx.currentTime;
+          master?.gain.setTargetAtTime(.0001,now,.04);
           scoreBus.gain.cancelScheduledValues(now);
           scoreBus.gain.setValueAtTime(Math.max(0.0001, scoreBus.gain.value), now);
           scoreBus.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
@@ -581,23 +575,49 @@
       if (token !== operation) return;
       if (!running || !scoreBus) {
         const worked = await playFallback();
+        if (token !== operation) { if (explicitlyMuted) fallback?.pause(); return; }
         enabled = worked;
         sync(worked ? 'on' : 'blocked');
         return;
       }
 
       enabled = true;
-      startScore();
+      master?.gain.setTargetAtTime(.86,ctx.currentTime,.12);
+      if(root.dataset.fxReferenceAudioMode!=='film-and-ui-only')startScore();
       const now = ctx.currentTime;
       scoreBus.gain.cancelScheduledValues(now);
       scoreBus.gain.setValueAtTime(0.0001, now);
-      scoreBus.gain.exponentialRampToValueAtTime(0.34, now + 1.6);
+      scoreBus.gain.exponentialRampToValueAtTime(0.28, now + 1.6);
       sync('on');
-      activation();
+      if(root.dataset.fxReferenceAudioMode!=='film-and-ui-only')activation();
       sceneCue();
     }
 
     sync('off');
+    root.dataset.fxAudioPreference = explicitlyMuted ? 'muted' : 'on-awaiting-gesture';
+    let startPending = false;
+    function startOnGesture(event) {
+      if (!event.isTrusted || enabled || startPending || explicitlyMuted || document.hidden) return;
+      if (event.type === 'keydown' && (event.repeat || event.altKey || event.ctrlKey || event.metaKey || ['Tab','Escape','Shift','Alt','Control','Meta'].includes(event.key))) return;
+      if (event.target instanceof Element && event.target.closest('.fx-three-sound')) return;
+      if(root.dataset.fxReferenceFilmActive==='true'){
+        if(!explicitlyMuted)void ensureRunning();
+        return;
+      }
+      startPending = true;
+      void setEnabled(true).finally(() => { startPending = false; });
+    }
+    const gestureEvents = ['click','keydown'];
+    for (const type of gestureEvents) window.addEventListener(type, startOnGesture, { capture: true });
+    function afterReferenceFilm(event){
+      if(event.detail?.muted){
+        remember(true);void setEnabled(false);return;
+      }
+      if(event.detail?.unlocked&&!enabled){
+        remember(false);void setEnabled(true);
+      }
+    }
+    addEventListener('formatx:reference-film-end',afterReferenceFilm);
     button.addEventListener('pointerdown', () => { void ensureRunning(); }, { passive: true });
     /* R1959: own the sound toggle at window-capture level so no later
        document-capture runtime can swallow the visible control interaction. */
@@ -607,11 +627,19 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       root.dataset.fxAudioToggleR1959 = 'received';
-      void setEnabled(!enabled);
+      if(root.dataset.fxReferenceFilmActive==='true'){
+        dispatchEvent(new Event('formatx:reference-film-toggle'));
+        return;
+      }
+
+      const mute = !explicitlyMuted;
+      remember(mute);
+      root.dataset.fxAudioPreference = mute ? 'muted' : 'on';
+      void setEnabled(!mute);
     }, true);
 
-    document.addEventListener('pointerdown', event => {
-      if (!enabled) return;
+    document.addEventListener('click', event => {
+      if (!enabled || !event.isTrusted || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (ctx?.state !== 'running') void ensureRunning();
       const target = event.target instanceof Element ? event.target.closest('a,button,.button,.header-buy,.fx-plan-qr-link') : null;
       if (!target || target === button || target.closest('.fx-three-sound')) return;
@@ -625,6 +653,8 @@
       if (!document.hidden && enabled && ctx?.state !== 'running') void ensureRunning();
     });
     addEventListener('pagehide', () => {
+      for (const type of gestureEvents) window.removeEventListener(type, startOnGesture, true);
+      removeEventListener('formatx:reference-film-end',afterReferenceFilm);
       sceneObserver.disconnect();
       clearTimeout(signalTimer);
       stopScore();

@@ -334,6 +334,14 @@
       missingTriggers:Array.from(registry.values()).filter(x=>!x.button.isConnected).length
     }),
     open:(id)=>revealAnchor(id),
+    toggleChapter:(id)=>{
+      const section=document.getElementById(id);
+      const entry=section&&registry.get(section);
+      if(!entry||!entry.button.isConnected)return false;
+      const expanding=section.dataset.fxExpanded!=='true'||section.dataset.fxMagPhase==='closing';
+      toggle(entry,expanding,'rack');
+      return true;
+    },
     closeAll:()=>{for(const entry of registry.values())toggle(entry,false,'api');}
   });
   }

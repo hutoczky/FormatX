@@ -31,8 +31,8 @@
     const lead = document.querySelector('#hero .hero-copy .hero-lead');
     setBilingual(
       lead,
-      'A FormatX nem egy eszközdoboz. Egy élő rendszerépület: érzékel, döntési útvonalat épít, kontrolláltan cselekszik, majd visszaellenőrzi saját állapotát.',
-      'FormatX is not a toolbox. It is a living system structure: it senses, builds a decision path, acts under control, then verifies its own state.'
+      'A FormatX meghajtókezelést, rendszerdiagnosztikát és karbantartást egyesít egy ellenőrizhető munkafolyamatban.',
+      'FormatX brings drive management, system diagnostics and maintenance into one verifiable workflow.'
     );
   }
 

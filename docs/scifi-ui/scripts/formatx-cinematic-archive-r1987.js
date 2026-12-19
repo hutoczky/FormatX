@@ -680,7 +680,11 @@
     const trigger=panel.querySelector('.fx-mag-chapter-title');
     // R2611: the physical rack is a two-way native disclosure control.
     if(scene.key!=='licensing'&&trigger&&['false','true'].includes(trigger.getAttribute('aria-expanded'))){
-      trigger.click();
+      const chapter=trigger.closest('section.fx-mag-chapter');
+      // Keep native disclosure state and focus without dispatching a synthetic
+      // click that other global gesture handlers may route to the mini MAG.
+      const native=chapter?.id&&window.FormatXMagChapters?.toggleChapter?.(chapter.id);
+      if(!native)trigger.click();
       trigger.focus({preventScroll:true});
       return true;
     }
@@ -808,7 +812,18 @@
       sceneHotspot=document.createElement('button');
       sceneHotspot.type='button';
       sceneHotspot.className='fx-mag-scene-hotspot-r2602';
+      sceneHotspot.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||event.button!==0||!archiveActive)return;
+        try{sceneHotspot.setPointerCapture(event.pointerId);}catch(_){}
+      });
       sceneHotspot.addEventListener('click',activateCurrentRack);
+      sceneHotspot.addEventListener('keydown',event=>{
+        if(event.defaultPrevented||event.repeat||!['Enter',' '].includes(event.key))return;
+        if(!activateCurrentRack())return;
+        event.preventDefault();
+        event.stopPropagation();
+      });
+
       document.body.appendChild(sceneHotspot);
     }
     if(sceneHotspot.dataset.fxMagChapter!==scene.key){
@@ -2563,8 +2578,9 @@ void main(){
       const cam=this.physicalCamera.sample(targetCamera,frame.now,physical);
       syncRackProjection(scene,cam,frame.aspect);
       const limitedTransit=mobile()&&softwareMagRenderer();
-      const firstIngress=reactorEntry(scene,entryTransitProgress(pro,current.travel,limitedTransit));
-      const corridor=firstIngress?null:corridorEntry(scene,corridorTransitProgress(scene,pro,current.travel,limitedTransit));
+      const referenceWorld=!mobile()&&root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200;
+      const firstIngress=referenceWorld?null:reactorEntry(scene,entryTransitProgress(pro,current.travel,limitedTransit));
+      const corridor=referenceWorld||firstIngress?null:corridorEntry(scene,corridorTransitProgress(scene,pro,current.travel,limitedTransit));
       const candidateIngress=firstIngress||corridor;
       const gateVertices=candidateIngress?reactorVisibleVertices(candidateIngress.progress,this.reactor.count):0;
       const ingress=gateVertices>0?candidateIngress:null;
@@ -2625,7 +2641,7 @@ void main(){
       const sx=side*2.4,sy=.12*Math.sin(index),sz=-.3;
       // One opaque, depth-tested room draw replaces the disconnected rails.
       // Keep commerce on its original rendering path, preserve MAG depth.
-      if(scene.key!=='licensing'){
+      if(scene.key!=='licensing'&&!referenceWorld){
         gl.disable(gl.BLEND);gl.depthMask(true);
         const roomZ=roomDolly(scene,pro,mobile());
         this.mesh(this.room,[0,0,roomZ],[1,1,1],roomLightingHue(scene,pro),0,1,0,cam);
@@ -2637,7 +2653,7 @@ void main(){
         setData(root,'fxArchiveRoomR2292','seven-bay-eight-sided-native-depth-shell');
         setData(root,'fxArchiveRoomTrianglesR2292',String(this.room.count/3));
       }else{
-        setData(root,'fxArchiveRoomR2292','commerce-original');
+        setData(root,'fxArchiveRoomR2292',referenceWorld?'reference-space':'commerce-original');
         setData(root,'fxArchiveRoomTrianglesR2292','0');
         setData(root,'fxArchiveRoomDollyR2294','0.000');
         setData(root,'fxArchiveChamberR2302','commerce-original');

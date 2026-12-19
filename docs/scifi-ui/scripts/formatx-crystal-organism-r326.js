@@ -3269,7 +3269,7 @@
          per-triangle material randomization, now removed above. */
       gl.disable(gl.CULL_FACE);
       if(nativeVao)gl.bindVertexArray(nativeVao);
-      try{gl.drawArrays(gl.TRIANGLES,0,geometry.count);}
+      try{if(!(root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200))gl.drawArrays(gl.TRIANGLES,0,geometry.count);}
       finally{if(nativeVao)gl.bindVertexArray(null);}
       /* Draw external WebGL2 scene passes only after the original MAG. Modules
          must use their own VAO and restore GL state before returning. */

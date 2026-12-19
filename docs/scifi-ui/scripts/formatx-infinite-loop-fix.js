@@ -164,7 +164,7 @@
     }
 
     const script = document.createElement('script');
-    script.src = './scripts/formatx-category-positioning.js?v=20260728-category-v1';
+    script.src = './scripts/formatx-category-positioning.js?v=20261219-reference-system-copy-v1';
     script.async = false;
     script.dataset.fxCategoryScript = 'true';
     script.addEventListener('load', () => {
