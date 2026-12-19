@@ -11,7 +11,7 @@ function assert(condition, message) {
 }
 
 async function canonicalAsk(page, name) {
-  const ask = page.locator('#hero .fx-reference-controls-r204 .fx-reference-ask').first();
+  const ask = page.locator(':is(#fx-reference-ask-label,#hero .fx-reference-controls-r204 .fx-reference-ask):visible').first();
   await ask.waitFor({ state: 'visible', timeout: 15000 });
   const askBox = await ask.boundingBox();
   assert(askBox && askBox.width >= 44 && askBox.height >= 44, `${name}: canonical ASK has no usable hit target`);

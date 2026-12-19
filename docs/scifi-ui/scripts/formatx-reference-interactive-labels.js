@@ -27,7 +27,7 @@
     ask.setAttribute('aria-label',en?'Ask FormatX':'Kérdezz a FormatX-től');
     const soundText=on?(en?'Mute sound':'Hang némítása'):(en?'Enable sound':'Hang bekapcsolása');
     sound.setAttribute('aria-label',soundText);sound.title=soundText;
-    sound.setAttribute('aria-pressed',String(!on));sound.textContent=on?'♪':'♪̸';
+    sound.setAttribute('aria-pressed',String(!on));sound.dataset.fxAudioState=activeFilm?(pref||'awaiting-gesture'):(mode||'off');sound.textContent=on?'♪':'♪̸';
     const old=document.querySelector('.fx-reference-controls-r204.fx-reference-controls-r264');
     if(old&&!old.inert)old.inert=true;
   }
@@ -62,7 +62,7 @@
     }
   }
   ask.addEventListener('click',()=>{
-    void openDialogue();
+    if(root.dataset.fxCanonicalAskActivationR477!=='loading-deferred-organism')void openDialogue();
     window.FormatXCoreMobileV69?.pulse?.();
   });
   const heart=hero.querySelector('.fx-mag-heart-hit-r252');

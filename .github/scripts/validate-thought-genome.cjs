@@ -168,7 +168,7 @@ async function verify(viewport, mobile) {
     assert(initial.enabled === 'true', 'genome did not start enabled for the validation session');
     assert(initial.forms === '6', 'six-form Thought Genome contract missing');
 
-    const canonicalAsk = page.locator('#hero .fx-reference-controls-r204 .fx-reference-ask').first();
+    const canonicalAsk = page.locator(':is(#fx-reference-ask-label,#hero .fx-reference-controls-r204 .fx-reference-ask):visible').first();
     assert(await canonicalAsk.count() === 1, 'canonical ASK control is missing');
     assert(await canonicalAsk.isVisible(), 'canonical ASK control is not visible');
     await canonicalAsk.click();

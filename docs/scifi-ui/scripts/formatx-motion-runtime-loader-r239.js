@@ -252,10 +252,11 @@ function openPendingCanonicalAsk(){
   return true;
 }
 function activateCanonicalAsk(event){
-  const target=event.target instanceof Element?event.target.closest('#hero .fx-reference-controls-r204 .fx-reference-ask'):null;
+  const target=event.target instanceof Element?event.target.closest('#hero .fx-reference-controls-r204 .fx-reference-ask,#fx-reference-ask-label'):null;
   if(!(target instanceof HTMLButtonElement))return;
-  if(typeof window.FormatXOrganismVoice?.open==='function')return;
-  askActivationPending=true;
+  const hasOpen=typeof window.FormatXOrganismVoice?.open==='function';
+  if(hasOpen&&target.id!=='fx-reference-ask-label')return;
+  if(!hasOpen)askActivationPending=true;
   root.dataset.fxCanonicalAskActivationR477='loading-deferred-organism';
   if(root.dataset.fxImmersive!=='active'){
     root.dataset.fxImmersive='active';

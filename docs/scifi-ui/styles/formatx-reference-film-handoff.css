@@ -222,3 +222,16 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 @media(min-width:1200px){
   html:not([data-fx-archive-cinema="active"]) #fx-reference-ask-label{left:76%;top:64.5svh}
 }
+
+/* Keep the actual payment jump usable even before the archive activates,
+   including 320px widths and reduced-motion/HTML visits. */
+#pricing a[data-fx-payment-qr-jump-r2760]{
+  display:inline-flex!important;min-block-size:44px!important;align-items:center!important;
+  box-sizing:border-box!important;padding-block:8px!important;white-space:normal!important;
+  max-inline-size:100%!important;
+}
+
+/* Keep the persistent header sound target above the visual-only film. */
+#fx-reference-header-sound{z-index:2147483602}
+html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-audio{display:none!important}
+html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-skip{top:max(62px,calc(env(safe-area-inset-top) + 52px))}

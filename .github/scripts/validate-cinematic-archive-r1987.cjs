@@ -1301,11 +1301,15 @@ async function verifyArchiveContextRecovery(browser){
 {
  const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  // R2606: a finite optical transfer',a);
  assert.ok(a>=0&&b>a);
- const activate=new Function(jsSource.slice(a,b)+'return activateSceneHotspot;')();
- let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',click:()=>clicks++,focus:()=>focus++};
+ let nativeCount=0,chapter=null;
+ const activate=new Function('window',jsSource.slice(a,b)+'return activateSceneHotspot;')({FormatXMagChapters:{toggleChapter(id){assert.equal(id,'ecosystem');nativeCount++;return true;}}});
+ let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',closest:()=>chapter,click:()=>clicks++,focus:()=>focus++};
  const panel={isConnected:true,querySelector:s=>s==='.fx-mag-chapter-title'?trigger:null};
  assert.equal(activate({key:'ecosystem',cinemaPanel:panel}),true);
  assert.equal(clicks,1);assert.equal(focus,1);
+ chapter={id:'ecosystem'};
+ assert.equal(activate({key:'ecosystem',cinemaPanel:panel}),true);
+ assert.equal(nativeCount,1);assert.equal(clicks,1);assert.equal(focus,2);
  let qrFocus=0;const dock={getBoundingClientRect:()=>({top:500}),querySelector:()=>({focus:()=>qrFocus++})};
  const payment={isConnected:true,scrollTop:100,getBoundingClientRect:()=>({top:200}),querySelector:s=>s==='#formatx-plan-qr-dock'?dock:null};
  assert.equal(activate({key:'licensing',cinemaPanel:payment}),true);

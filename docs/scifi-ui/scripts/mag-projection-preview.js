@@ -6,11 +6,12 @@ import {
 } from './three-r185.module.js';
 
 const root=document.documentElement;
-const canvas=document.getElementById('mag')||document.getElementById('fx-reference-projected-mag');
-const integrated=canvas?.id==='fx-reference-projected-mag';
+const standalone=document.getElementById('mag');
 const params=new URLSearchParams(location.search);
-const eligible=!!canvas&&(!integrated||((root.dataset.fxReferenceFilmPolicy==='r2779'||(params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0'))&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches));
-if(integrated&&eligible)document.body.append(canvas);
+const integrated=!standalone&&!!document.getElementById('hero')&&(root.dataset.fxReferenceFilmPolicy==='r2779'||(params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0'));
+const eligible=!!standalone||integrated&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches;
+const canvas=standalone||(eligible?document.createElement('canvas'):null);
+if(integrated&&canvas){canvas.id='fx-reference-projected-mag';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);}
 // The selected hero already has its still and video. Do not start a second
 // WebGL renderer during the 10-second film just to prepare the next section.
 if(integrated&&eligible&&root.dataset.fxArchiveCinema!=='active'){
