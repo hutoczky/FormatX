@@ -71,7 +71,7 @@ jobs:
           node --check billing-worker/src/production-with-license.js
           node --check .github/scripts/validate-audio.cjs
           grep -Fq "professional-v6" docs/scifi-ui/scripts/formatx-audio-repair.js
-          grep -Fq "premium-cinematic-music" docs/scifi-ui/scripts/formatx-audio-repair.js
+          grep -Fq "soft-modern-beatless-ambient" docs/scifi-ui/scripts/formatx-audio-repair.js
           grep -Fq "sixteen-bar-evolving-score" docs/scifi-ui/scripts/formatx-audio-repair.js
           grep -Fq "createPeriodicWave" docs/scifi-ui/scripts/formatx-audio-repair.js
           grep -Fq "createWaveShaper" docs/scifi-ui/scripts/formatx-audio-repair.js

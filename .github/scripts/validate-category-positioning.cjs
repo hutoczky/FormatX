@@ -86,12 +86,12 @@ async function mainPageCase(browser, language, viewport) {
   assert.ok(result.overflow <= 2, 'main horizontal overflow: ' + JSON.stringify(result));
 
   if (language === 'hu') {
-    assert.match(result.heroLead, /A FormatX nem egy eszközdoboz/i);
+    assert.equal(result.heroLead, 'A FormatX meghajtókezelést, rendszerdiagnosztikát és karbantartást egyesít egy ellenőrizhető munkafolyamatban.');
     assert.match(result.deckTitle, /Saját technikusi kategória/i);
     assert.match(result.proofTitle, /Miért született meg a FormatX/i);
     assert.ok(result.simulatorLinks.some(link => /Projekt szimulátor/i.test(link.text)));
   } else {
-    assert.match(result.heroLead, /FormatX is not a toolbox/i);
+    assert.equal(result.heroLead, 'FormatX brings drive management, system diagnostics and maintenance into one verifiable workflow.');
     assert.match(result.deckTitle, /technician category of its own/i);
     assert.match(result.proofTitle, /Why was FormatX created/i);
     assert.ok(result.simulatorLinks.some(link => /Project simulator/i.test(link.text)));
