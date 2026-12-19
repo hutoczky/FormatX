@@ -349,3 +349,11 @@ body.living-architecture :is(a,button):focus-visible {
     -webkit-text-stroke:1.35px #80c9db!important;color:transparent!important;text-shadow:none!important;
   }
 }
+
+/* An interactive guide strip keeps a full touch target without adding a frame. */
+@media(max-width:900px){
+  html:root:root body.living-architecture #hero a.fx-reference-heading{
+    box-sizing:border-box!important;
+    min-block-size:44px!important;
+  }
+}
