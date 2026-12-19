@@ -187,7 +187,7 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 }
 .fx-reference-mobile-scene{display:none}
 @media(max-width:900px){
-  html[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
+  html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
     position:absolute;display:block;inset:0;pointer-events:none;z-index:8;
     background:#06131d url("/scifi-ui/assets/images/formatx-reference-mobile-crystal.webp") 50% 46% / min(99vw,49svh) auto no-repeat;
     mask-image:radial-gradient(ellipse 75% 65% at 50% 48%,#000 46%,rgba(0,0,0,.96) 62%,transparent 100%);
@@ -283,7 +283,7 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture main#main-content section#hero.scene.hero > .hero-grid > .hero-space{
     height:31svh!important;min-height:31svh!important;max-height:31svh!important;
   }
-  html[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
+  html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
     background-size:min(95vw,37svh) auto;
   }
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-copy > .fx-category-definition{order:6!important;}

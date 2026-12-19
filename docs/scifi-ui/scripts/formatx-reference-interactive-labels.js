@@ -10,10 +10,6 @@
   sound.id='fx-reference-header-sound';ask.id='fx-reference-ask-label';
   sound.type=ask.type='button';
   hero.append(ask);document.body.append(sound);
-  const scene=document.createElement('div');
-  scene.className='fx-reference-mobile-scene';
-  scene.setAttribute('aria-hidden','true');
-  hero.querySelector('.hero-space')?.append(scene);
   const mobilePlateQuery=matchMedia('(max-width:900px)');
   let mobilePlateRequest=null;
   function prepareMobilePlate(){
