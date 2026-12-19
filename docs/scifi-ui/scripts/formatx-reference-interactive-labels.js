@@ -10,6 +10,15 @@
   sound.id='fx-reference-header-sound';ask.id='fx-reference-ask-label';
   sound.type=ask.type='button';
   hero.append(ask);document.body.append(sound);
+  const exactWide=matchMedia('(min-width:1600px) and (min-aspect-ratio:17/10) and (max-aspect-ratio:19/10)');
+  function alignWideReference(){
+    if(!exactWide.matches)return;
+    const half=Math.max(0,innerWidth-root.clientWidth)*.5+'px';
+    if(root.style.getPropertyValue('--fx-reference-scrollbar-half')!==half)root.style.setProperty('--fx-reference-scrollbar-half',half);
+  }
+  alignWideReference();
+  addEventListener('resize',alignWideReference,{passive:true});
+  addEventListener('pagehide',()=>removeEventListener('resize',alignWideReference),{once:true});
   const mobilePlateQuery=matchMedia('(max-width:900px)');
   const mobilePlate=hero.querySelector('.fx-reference-mobile-scene img');
   function prepareMobilePlate(){

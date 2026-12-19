@@ -948,7 +948,16 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const hints=tags.filter(tag=>/rel="preload" as="style"/.test(tag));
  const sheets=tags.filter(tag=>/rel="stylesheet"/.test(tag));
  const attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]*)"','i'))?.[1];
- assert.equal(hints.length,7);
+ const referenceHints=hints.filter(tag=>/\/formatx-reference-(?:system-v1|film-handoff)\.css(?:\?|$)/.test(attr(tag,'href')||''));
+ assert.equal(hints.length-referenceHints.length,7);
+ assert.deepEqual(referenceHints.map(tag=>(attr(tag,'href')||'').split('?')[0]).sort(),[
+    '/scifi-ui/styles/formatx-reference-film-handoff.css',
+    '/scifi-ui/styles/formatx-reference-system-v1.css',
+ ]);
+ for(const tag of referenceHints){
+   assert.equal(attr(tag,'media'),'(max-width:900px)');
+   assert.equal(attr(tag,'fetchpriority'),'high');
+ }
  const viewport=head.indexOf('<meta name="viewport"');
  assert.ok(viewport>head.indexOf('<meta charset="utf-8">'));
  for(const hint of hints){
@@ -958,8 +967,10 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.ok(matching.length>=1);
    assert.equal(hints.filter(tag=>attr(tag,'href')===attr(hint,'href')).length,1);
  }
- const last=head.indexOf(hints[6])+hints[6].length;
+ const originalHints=hints.filter(tag=>!referenceHints.includes(tag));
+ const last=head.indexOf(originalHints.at(-1))+originalHints.at(-1).length;
  assert.ok(last<2300,'first-paint discovery escaped early HTML prefix');
+ assert.ok(referenceHints.every(tag=>head.indexOf(tag)+tag.length<2700),'mobile reference preloads escaped the first 2700 bytes');
  console.log('R2571 early critical CSS discovery: PASS seven existing hints, viewport first, no duplicate URL');
 }
 

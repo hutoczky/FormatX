@@ -290,3 +290,22 @@ body.living-architecture :is(a,button):focus-visible {
     display:none!important;
   }
 }
+
+/* Align the native wide hero with the supplied 2048×1152 composition.
+   Keep the real controls; narrow and mobile geometry are unchanged. */
+@media(min-width:1600px) and (min-aspect-ratio:17/10) and (max-aspect-ratio:19/10){
+  html:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-reference-mag-art{
+    top:calc(-1 * var(--fx-topbar-height,76px) - 3.125svh)!important;
+    left:calc(50% + var(--fx-reference-scrollbar-half,0px))!important;
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-title-main{
+    font-size:clamp(94px,5.6vw,114px)!important;
+    transform:translate(-.39vw,-.55svh);
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-reference-proof{
+    top:calc(76.5svh + 2.25svh)!important;
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-actions{
+    transform:translate(-.293vw,.87svh);
+  }
+}
