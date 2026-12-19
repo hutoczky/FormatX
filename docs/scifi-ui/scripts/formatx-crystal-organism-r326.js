@@ -1158,7 +1158,7 @@
     };
   }
   function createScalarUniformCache(gl){
-    const values=new Float32Array(12);
+    const values=new Float32Array(13);
     let valid=0;
     return {
       write(slot,location,value){
@@ -1873,7 +1873,7 @@
        The four-point silhouette carries the identity; the shader only gives it
        physical depth, broad softbox reflections and restrained living energy. */
     const constrainedFragmentSource = `${versionLine}precision highp float;
-      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse;
+      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -1886,6 +1886,7 @@
       float sq(float x){return x*x;}
       vec3 tone(vec3 c){return c/(vec3(1.0)+max(c,vec3(0.0)));}
       void main(){
+        if(uReferenceEmission>.5 && (uSurfacePulse<.025||uSurfacePulse>.975))discard;
         vec3 n=normalize(vNormal);
         vec3 view=normalize(vec3(-vLocal.xy,2.86-vLocal.z));
         float facing=sat(abs(dot(n,view)));
@@ -2165,6 +2166,14 @@
           float coordinate=.5+(vLocal.y*.61+vLocal.x*.14+vLocal.z*.16)*.5;
           float head=-.16+1.32*sat(uSurfacePulse);
           sweep=exp(-sq((coordinate-head)/.072))*(.24+.76*fresnel);
+        }
+        // A wide hero with its loaded reference plate renders only the travelling
+        // emission. Idle fragments are fully transparent, leaving reference pixels untouched.
+        if(uReferenceEmission>.5){
+          float envelope=smoothstep(.025,.11,uSurfacePulse)*(1.0-smoothstep(.86,.975,uSurfacePulse));
+          float emitted=clamp(sweep*(.38+.28*softboxA)*envelope,0.0,.62);
+          ${outputName}=vec4(vec3(.32,.79,.93),emitted);
+          return;
         }
         c+=vec3(.08,.30,.34)*sweep*.24;
         c+=vec3(.70,.78,.74)*sweep*softboxA*.08;
@@ -2601,7 +2610,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -2617,6 +2626,10 @@
     // R2448: uLayer is a constant of the opaque MAG program, not frame state.
     gl.uniform1f(uniforms.uLayer,0);
     const scalarUniforms=createScalarUniformCache(gl);
+    const referencePlate=document.querySelector("#hero .fx-reference-mag-art > img");
+    const nativeStageBackground=stage.style.getPropertyValue('background');
+    let referenceLayerActive=false;
+
     // R2597: desktop transfers yield between complete, unchanged streams.
     let uploadIndex=0,uploadFinished=false,uploadedBytes=0,skippedBytes=0,uploadedStreams=0,skippedStreams=0;
     // R2642: inactive inputs require no transfer task. Drop them in place,
@@ -3259,6 +3272,14 @@
       const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
+      const referenceEmission=innerWidth>=1200&&referencePlate?.naturalWidth>0&&
+        root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
+      scalarUniforms.write(12,uniforms.uReferenceEmission,referenceEmission?1:0);
+      if(referenceLayerActive!==referenceEmission){
+        referenceLayerActive=referenceEmission;
+        stage.style.setProperty('background',referenceEmission?'none':nativeStageBackground,'important');
+      }
+
 
       /* R1938 — one opaque photographic pass.
          This removes the additive back-face wash that turned the living MAG into

@@ -76,9 +76,6 @@ body.living-architecture :is(a,button):focus-visible {
   }
 }
 @media(min-width:1200px) {
-  html:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-crystal-organism-r326-stage {
-    visibility:hidden!important;
-  }
   html:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-reference-mag-art {
     clip-path:polygon(40% 3%,90% 3%,94% 80%,76% 82%,74% 100%,41% 100%);
     background-position:center calc(50% - 3.2svh);
@@ -104,9 +101,6 @@ body.living-architecture :is(a,button):focus-visible {
   }
 }
 @media(min-width:1200px) {
-  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-crystal-organism-r326-stage {
-    opacity:0!important;
-  }
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-reference-proof {
     position:relative!important;
     inset:auto!important;
@@ -282,5 +276,17 @@ body.living-architecture :is(a,button):focus-visible {
   html:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .fx-reference-mag-art > img{
     display:block;position:absolute;inset:0;width:100%;height:100%;
     max-width:none;object-fit:cover;object-position:center;pointer-events:none;
+  }
+}
+
+@media(min-width:1200px){
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .hero-space > .fx-crystal-organism-r326-stage {
+    background:none!important;
+    box-shadow:none!important;
+  }
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .hero-space > .fx-crystal-organism-r326-stage::before,
+  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture #hero .hero-space > .fx-crystal-organism-r326-stage::after {
+    content:none!important;
+    display:none!important;
   }
 }
