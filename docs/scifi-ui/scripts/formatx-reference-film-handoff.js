@@ -55,6 +55,7 @@
     if(ended)return;
     ended=true;clearTimeout(deadline);clearTimeout(finishTimer);cancelAnimationFrame(frame);
     removeEventListener('keydown',key,true);removeEventListener('pagehide',leave);
+    removeEventListener('scroll',onScroll);removeEventListener('hashchange',onHash);
     removeEventListener('click',unlock,true);removeEventListener('keydown',unlock,true);
     const expiry=v.currentTime;
     v.pause();v.removeAttribute('src');v.load();layer.remove();
@@ -66,6 +67,11 @@
     if(focus)target.focus({preventScroll:true});
   }
   const leave=()=>clean('navigation',false);
+  const initialScroll=scrollY;
+  const onScroll=()=>{if(Math.abs(scrollY-initialScroll)>24)clean('scroll-navigation',false);};
+  const onHash=()=>{if(location.hash&&location.hash!=='#hero')clean('section-navigation',false);};
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('hashchange',onHash,{passive:true});
   function key(event){
     if(event.key!=='Escape')return;
     if(document.activeElement===cue)event.preventDefault();

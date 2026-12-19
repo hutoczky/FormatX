@@ -235,3 +235,9 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 #fx-reference-header-sound{z-index:2147483602}
 html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-audio{display:none!important}
 html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-skip{top:max(62px,calc(env(safe-area-inset-top) + 52px))}
+
+.fx-reference-film-skip{min-block-size:44px;min-inline-size:44px;box-sizing:border-box}
+html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204,
+html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204 :is(.fx-three-sound,.fx-reference-ask){
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+}

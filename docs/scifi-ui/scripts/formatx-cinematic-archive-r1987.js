@@ -680,7 +680,7 @@
     const trigger=panel.querySelector('.fx-mag-chapter-title');
     // R2611: the physical rack is a two-way native disclosure control.
     if(scene.key!=='licensing'&&trigger&&['false','true'].includes(trigger.getAttribute('aria-expanded'))){
-      const chapter=trigger.closest('section.fx-mag-chapter');
+      const chapter=trigger.closest?.('section.fx-mag-chapter');
       // Keep native disclosure state and focus without dispatching a synthetic
       // click that other global gesture handlers may route to the mini MAG.
       const native=chapter?.id&&window.FormatXMagChapters?.toggleChapter?.(chapter.id);
