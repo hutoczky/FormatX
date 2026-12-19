@@ -1314,7 +1314,8 @@ html[data-fx-archive-cinema="active"] .fx-archive-canonical-proof-r2033 a{
     pointer-events:none!important;
   }
   html[data-fx-archive-cinema="active"]
-  .fx-archive-cinema-folio-r2030 > .fx-mag-folio-origin-r2041 {
+  .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] > .fx-mag-folio-origin-r2041 {
+    visibility:visible!important;
     position:sticky!important;
     top:0!important;
     display:block!important;
