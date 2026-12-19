@@ -235,7 +235,7 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 @media(min-width:1200px){
   html[data-fx-reference-interactive-labels="ready"]:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mag-art::after{
     content:"";position:absolute;inset:0;pointer-events:none;
-    background:url("/scifi-ui/assets/images/formatx-mag-reference-v1.jpg") calc(50% - 9vw) 50% / cover no-repeat;
+    background:url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") calc(50% - 9vw) 50% / cover no-repeat;
     mask-image:radial-gradient(ellipse 4.7% 4.4% at var(--fx-printed-ask-x,79.3%) 68%,#000 65%,transparent 100%);
   }
 }
