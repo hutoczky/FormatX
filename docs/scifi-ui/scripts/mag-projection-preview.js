@@ -1,9 +1,4 @@
-import {
- WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,ShaderMaterial,
- Vector2,Vector3,BufferGeometry,Float32BufferAttribute,TextureLoader,
- Line,LineBasicMaterial,AdditiveBlending,CatmullRomCurve3,
- SRGBColorSpace,DoubleSide
-} from './three-r185.module.js';
+
 
 const root=document.documentElement;
 const standalone=document.getElementById('mag');
@@ -24,15 +19,27 @@ if(integrated&&eligible&&root.dataset.fxArchiveCinema!=='active'){
   });
 }
 
+// Keep the secondary Three.js graph out of first paint and mobile entirely.
+let modules={};
+if(eligible){
+  try{modules=await import('./three-r185.module.js');}catch{canvas?.remove();}
+}
+const {
+ WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,ShaderMaterial,
+ Vector2,Vector3,BufferGeometry,Float32BufferAttribute,TextureLoader,
+ Line,LineBasicMaterial,AdditiveBlending,CatmullRomCurve3,
+ SRGBColorSpace,DoubleSide
+}=modules;
+
 const message=document.getElementById('message');
 const replay=document.getElementById('replay');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let renderer,texture,frame=0,last=0;
 try {
-  if(eligible)renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'default'});
+  if(eligible&&WebGLRenderer)renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'default'});
   if(renderer)renderer.setClearColor(0,0);
   if(renderer)texture=await new TextureLoader().loadAsync(new URL('../assets/images/formatx-mag-reference-v1.jpg',import.meta.url).href);
-  texture.colorSpace=SRGBColorSpace;
+  if(texture)texture.colorSpace=SRGBColorSpace;
 } catch{
   if(message)message.textContent='A térbeli előnézet ezen az eszközön nem indítható.';
   if(replay)replay.disabled=true;
