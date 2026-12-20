@@ -2790,6 +2790,10 @@
     let postAttempted=false,postPipeline=null,postFrames=0,postState='direct';
     let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
     const nativeFrameReceipt=createNativeFrameReceipt();
+    // R2780: a living response is complete only after the canonical owner has
+    // presented the corresponding native frame. Keep one latest token; a newer
+    // response supersedes an unpainted one without adding another scheduler.
+    let pendingLivingResponseToken='';
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
     let ambientLastX=0,ambientLastY=0;
@@ -3424,6 +3428,11 @@
       if(nativeFrameReceiptEligible({disposed,contextLost:contextLost||gl.isContextLost(),
          hidden:document.hidden,intro:introOwnsVisibleFrame(),exclusive:!!scenePasses.exclusive,
          archive:root.dataset.fxArchiveDock==='active',presentationFailed})){
+        if(pendingLivingResponseToken){
+          const token=pendingLivingResponseToken;pendingLivingResponseToken='';
+          root.dataset.fxCoreLivingResponseRenderedR2780=token;
+          dispatchEvent(new CustomEvent('formatx:livingresponserendered',{detail:{token,revision:'r2780'}}));
+        }
         try{nativeFrameReceipt.deliver(canvas);}catch(_){/* optional snapshot */}
       }else nativeFrameReceipt.clear();
     }
@@ -3693,6 +3702,8 @@
     }
     function signalPhysiology(kind,source,surfaceResponse=true,renderResponse=true){
       const state=String(kind||'stimulus');
+      const responseToken=String(source||'').match(/living-response-r1723-(\d+)$/)?.[1]||'';
+      if(renderResponse&&responseToken)pendingLivingResponseToken=responseToken;
       root.dataset.fxCorePhysiologyR1723=state;
       if(state==='attention'){
         targetEnergy=Math.max(targetEnergy,.76);
@@ -3816,6 +3827,7 @@
     }
     function onPageHide(event){
       nativeFrameReceipt.clear();
+      pendingLivingResponseToken='';
       if(!event.persisted){destroy();return;}
       if(raf)cancelAnimationFrame(raf);
       if(scrollFrame)cancelAnimationFrame(scrollFrame);
@@ -3833,6 +3845,7 @@
       // Resume through the existing frame clock and surface pulse owners.
       if(document.hidden){
         nativeFrameReceipt.clear();
+        pendingLivingResponseToken='';
         if(raf){cancelAnimationFrame(raf);raf=0;}
         if(ambientPointerFrame){cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;}
         pendingAmbientPointer=null;
@@ -3845,7 +3858,7 @@
       if(!(event.target instanceof Element))return;
       const action=event.target.closest('a,button,[role="button"]');
       if(!action||action.closest('.fx-reference-mag-button'))return;
-      if(action.matches('.fx-reference-ask,[data-fx-organism-question]'))signalPhysiology('attention','site-question');
+      if(action.matches('#fx-reference-ask-label,.fx-reference-ask,[data-fx-organism-question]'))signalPhysiology('attention','site-question');
       else if(action.matches('a[href*="download"],[data-release-download]'))signalPhysiology('activation','release-action');
       boost(action.matches('a[href*="download"],[data-release-download]') ? .92 : .62,mobile?2:4);
     },{passive:true});
@@ -3853,7 +3866,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();pendingLivingResponseToken='';if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';
@@ -3904,6 +3917,7 @@
     function destroy(){
       if(disposed)return;disposed=true;
       nativeFrameReceipt.clear();
+      pendingLivingResponseToken='';
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
       if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);
       raf=0;scrollTransitPermit=false;
