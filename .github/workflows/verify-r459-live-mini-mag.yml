@@ -259,7 +259,7 @@ jobs:
               const canvas=document.querySelector('#hero .fx-crystal-organism-r326-canvas');
               const cs=getComputedStyle(canvas);
               const box=canvas.getBoundingClientRect();
-              const controls=[...document.querySelectorAll('#hero .fx-reference-controls-r204 .fx-three-sound,#hero .fx-reference-controls-r204 .fx-reference-ask')].map(el=>{const b=el.getBoundingClientRect();const s=getComputedStyle(el);return{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height,display:s.display,visibility:s.visibility,opacity:Number(s.opacity)};});
+              const controls=[...document.querySelectorAll('#fx-reference-header-sound,#fx-reference-ask-label')].map(el=>{const b=el.getBoundingClientRect();const s=getComputedStyle(el);return{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,height:b.height,display:s.display,visibility:s.visibility,opacity:Number(s.opacity)};});
               const manualPauseCount=document.querySelectorAll('#hero .fx-reference-controls-r204 .fx-reference-pause').length;
               return{
                 renderer:root.dataset.fxCoreRenderer,
