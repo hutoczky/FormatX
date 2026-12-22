@@ -4359,6 +4359,13 @@
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
       registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
+      // Public API installation precedes the deferred ready metadata task.
+      // A shared module can finish before that task. Expose that distinction
+      // without changing the generation-bound context or allowing early leases.
+      get introSceneAdmissionReadyR2808(){return readyPublished&&!mobile&&webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
+        &&introOwnsVisibleFrame()&&!genomeOwnsVisibleFrame()&&!document.hidden&&!paused
+        &&root.dataset.fxReferenceMotionPaused!=='true'&&!reduced.matches
+        &&(visible||root.dataset.fxArchiveDock==='active')&&!scenePasses.exclusive&&stage.isConnected;},
       // R2739: an explicitly requested intro lease can start before native
       // first paint, but only on the current, initialized desktop context.
       registerIntroScenePassR2739:(pass,admission,host=null)=>{

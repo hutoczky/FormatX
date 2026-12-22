@@ -794,3 +794,6 @@ release_r2806_scope=Independent native desktop optical refinement, organic filam
 
 release_r2807=20261222-r2807-idle-audio-diagnostic
 release_r2807_scope=Schedule the offline audio self-diagnostic in an available idle task rather than racing the first layout, preserving actual audio activation and all sound cues.
+
+release_r2808=20261222-r2808-native-folio-ready-admission
+release_r2808_scope=Project native archive folio into the left reading lane; preserve the right MAG and wait for deferred native readiness before shared intro attachment without extending the admission deadline.
