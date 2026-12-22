@@ -558,3 +558,27 @@ verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
  for(const args of [[false,false],[true,true]])assert.deepEqual(test(...args),{startedAt:0,phaseArms:0,clock:null,deadlines:[8000,8550]});
  console.log('R2799 shared first-painted presentation clock: PASS opt-in, duplicate, default and finished paths');
 }
+
+// R2808: the API can exist before its deferred readiness task executes.
+// Do not consume the one shared attach attempt until readiness is true.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function trySharedIntroR2747(){');
+ const end=source.indexOf("    ROOT.dataset.fxSharedIntroR2747='attaching';",start);
+ assert.ok(start>=0&&end>start);
+ const simulate=new Function('unified','initialReady','elapsed',`
+   const SHARED_INTRO_R2747=true,UNIFIED_INTRO_R2800=unified;
+   let sharedAttemptedR2747=false,finished=false,filmRendererFallbackStarted=false,filmRenderer=null,filmRendererPromise=null,threeWaitTimer=0,sharedWaitR2747=100;
+   const ROOT={dataset:{}},window={FormatXMagGenesisThreeR1280:{attachBorrowed(){}}},performance={now:()=>100+elapsed};
+   const coreApi={sharedSceneContextR2727:{},registerIntroScenePassR2739(){},introSceneAdmissionReadyR2808:initialReady};
+   let timers=0,finishReason=null;const requestCoreWarmup=()=>{},ensureThreeOwner=()=>{},locateStage=()=>{},sizeCanvas=()=>{},setTimeout=()=>++timers,clearTimeout=()=>{},finish=r=>{finished=true;finishReason=r};
+   ${source.slice(start,end)}
+    ROOT.dataset.fxSharedIntroR2747='attaching';return true;}
+   const result=trySharedIntroR2747();return {result,attempted:sharedAttemptedR2747,phase:ROOT.dataset.fxSharedIntroR2747||null,gate:ROOT.dataset.fxSharedAdmissionGateR2808||null,finishReason,timers};
+ `);
+ assert.deepEqual(simulate(true,false,650),{result:true,attempted:false,phase:null,gate:'waiting-native-ready-task',finishReason:null,timers:1});
+ assert.deepEqual(simulate(true,true,650),{result:true,attempted:true,phase:'attaching',gate:null,finishReason:null,timers:0});
+ assert.deepEqual(simulate(true,false,6000),{result:true,attempted:true,phase:'unified-native-admission-expired',gate:'waiting-native-ready-task',finishReason:'unified-native-ready-fail-open',timers:0});
+ assert.equal(simulate(false,false,2800).phase,'native-unavailable-private-fallback');
+ console.log('R2808 native readiness race: PASS pending, admitted, bounded expiry and private fallback');
+}

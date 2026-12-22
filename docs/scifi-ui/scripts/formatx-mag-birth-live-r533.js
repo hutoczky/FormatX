@@ -594,7 +594,7 @@
   let threeWaitStartedAt = 0;
   let threeWaitTimer = 0;
   let threeOwnerRequested = false;
-  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state-r2806-parallel-module';
+  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state-r2806-parallel-module-r2808-ready-admission';
   let particles = [];
   let raf = 0;
   let schedulerLastFrame = 0;
@@ -1015,7 +1015,8 @@
     const owner=window.FormatXMagGenesisThreeR1280;
     const now=performance.now();
     if(!sharedWaitR2747)sharedWaitR2747=now;
-    if(!admission||!api?.registerIntroScenePassR2739||!owner?.attachBorrowed){
+    if(!admission||!api?.registerIntroScenePassR2739||!owner?.attachBorrowed||api.introSceneAdmissionReadyR2808===false){
+      if(api?.introSceneAdmissionReadyR2808===false)ROOT.dataset.fxSharedAdmissionGateR2808='waiting-native-ready-task';
       if(now-sharedWaitR2747>=(UNIFIED_INTRO_R2800?6000:2800)){
         sharedAttemptedR2747=true;
         if(UNIFIED_INTRO_R2800){ROOT.dataset.fxSharedIntroR2747='unified-native-admission-expired';finish('unified-native-ready-fail-open');return true;}
@@ -1028,13 +1029,15 @@
     sharedAttemptedR2747=true;
     if(threeWaitTimer){clearTimeout(threeWaitTimer);threeWaitTimer=0;}
     ROOT.dataset.fxSharedIntroR2747='attaching';
+    ROOT.dataset.fxSharedAdmissionGateR2808='native-ready';
     ROOT.dataset.fxSharedAttachMsR2806=String(Math.round(performance.now()-sharedMountAtR2799));
     filmRendererPromise=Promise.resolve().then(()=>owner.attachBorrowed(admission.canvas,()=>{
       const rect=admission.canvas.getBoundingClientRect();
       return {x:targetX-rect.left,y:targetY-rect.top};
     },admission.gl,interactionController.signal)).then(renderer=>{
-      if(!renderer)return;
+      if(!renderer){ROOT.dataset.fxSharedAttachReasonR2808='renderer-unavailable';return;}
       if(finished||filmRenderer||filmRendererFallbackStarted||api!==coreApi){
+        ROOT.dataset.fxSharedAttachReasonR2808='stale-or-finished';
         renderer.destroy();return;
       }
       const state={api,renderer,release:null,pending:null,drawn:false};
@@ -1074,7 +1077,7 @@
       nativeCanvas.classList.add('fxb-particles');
       try{state.release=api.registerIntroScenePassR2739(pass,admission,overlay);}
       catch(error){restoreClass();renderer.destroy();throw error;}
-      if(!state.release){restoreClass();renderer.destroy();return;}
+      if(!state.release){ROOT.dataset.fxSharedAttachReasonR2808='native-lease-denied';restoreClass();renderer.destroy();return;}
       sharedIntroR2747=state;
       canvas.hidden=true;
       overlay.dataset.fxRenderer='three';
