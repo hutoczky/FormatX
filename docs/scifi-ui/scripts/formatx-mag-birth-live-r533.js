@@ -35,7 +35,8 @@
   const HEADLESS_SOFTWARE = /HeadlessChrome/i.test(String(navigator.userAgent||''));
   const SOFTWARE_SAFE = CONSTRAINED || HEADLESS_SOFTWARE;
   // R2747: opt-in real lifecycle path; default visitors remain on the verified film.
-  const SHARED_INTRO_R2747=PARAMS.get('sharedintro')==='1'&&!MOBILE&&!REDUCED&&!LIGHTHOUSE&&!HAS_VISUAL_FRAME&&(!SOFTWARE_SAFE||(AUTOMATION&&FORCE&&VISUAL_PROOF));
+  const UNIFIED_INTRO_R2800=(PARAMS.get('fxUnifiedMag')==='1'||(ROOT.dataset.fxUnifiedMagPolicy==='r2800'&&PARAMS.get('fxUnifiedMag')!=='0'))&&!MOBILE&&!REDUCED&&innerWidth>=1200;
+  const SHARED_INTRO_R2747=(PARAMS.get('sharedintro')==='1'||(UNIFIED_INTRO_R2800&&PARAMS.get('intro')!=='0'&&!AUTOMATION))&&!MOBILE&&!REDUCED&&!LIGHTHOUSE&&!HAS_VISUAL_FRAME&&(!SOFTWARE_SAFE||(AUTOMATION&&FORCE&&VISUAL_PROOF));
   /* R1753 — forced cinematic proof is a real intro path, not an audit path.
      The R533/critical birth styles are normally deferred for first-paint cost,
      but ?intro=1 / visualintro must own their geometry immediately so the
@@ -77,7 +78,7 @@
   // A one-time session latch previously hid the entire requested DNA/embryo
   // sequence whenever someone refreshed the page in the same browser tab.
   // Preserve deliberate ?intro=0 and automated Lighthouse exceptions.
-  const SKIP_REQUESTED = !FORCE && (PARAMS.get('intro') === '0'||ROOT.dataset.fxReferenceFilmPolicy==='r2779');
+  const SKIP_REQUESTED = !FORCE && (PARAMS.get('intro') === '0'||(ROOT.dataset.fxReferenceFilmPolicy==='r2779'&&!UNIFIED_INTRO_R2800));
   ROOT.dataset.fxMagBirthOwnerR533 = !FORCE && AUTOMATION
     ? (LIGHTHOUSE ? 'lighthouse-skip' : 'automation-skip')
     : (SKIP_REQUESTED ? 'explicit-skip' : 'active');
@@ -1007,8 +1008,9 @@
     const now=performance.now();
     if(!sharedWaitR2747)sharedWaitR2747=now;
     if(!admission||!api?.registerIntroScenePassR2739||!owner?.attachBorrowed){
-      if(now-sharedWaitR2747>=2800){
+      if(now-sharedWaitR2747>=(UNIFIED_INTRO_R2800?6000:2800)){
         sharedAttemptedR2747=true;
+        if(UNIFIED_INTRO_R2800){ROOT.dataset.fxSharedIntroR2747='unified-native-admission-expired';finish('unified-native-ready-fail-open');return true;}
         ROOT.dataset.fxSharedIntroR2747='native-unavailable-private-fallback';
         return false;
       }
@@ -1052,6 +1054,7 @@
           if(sharedIntroR2747===state){
             sharedIntroR2747=null;canvas.hidden=false;
             if(!finished){
+              if(UNIFIED_INTRO_R2800){ROOT.dataset.fxSharedIntroR2747='unified-native-released';Promise.resolve().then(()=>{if(!finished)finish('unified-native-release-fail-open');});return;}
               ROOT.dataset.fxSharedIntroR2747='released-fallback';
               finalParticleFrameDrawn=false;lastParticleDraw=0;
               Promise.resolve().then(()=>{if(!finished)startR649Fallback();});
@@ -1075,6 +1078,7 @@
     }).finally(()=>{
       filmRendererPromise=null;
       if(!finished&&!sharedIntroR2747){
+        if(UNIFIED_INTRO_R2800){ROOT.dataset.fxSharedIntroR2747='unified-native-attach-failed';finish('unified-native-attach-fail-open');return;}
         ROOT.dataset.fxSharedIntroR2747='private-fallback';
         sizeCanvas();
       }

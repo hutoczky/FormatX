@@ -4,7 +4,8 @@ const root=document.documentElement;
 const standalone=document.getElementById('mag');
 const params=new URLSearchParams(location.search);
 const integrated=!standalone&&!!document.getElementById('hero')&&(root.dataset.fxReferenceFilmPolicy==='r2779'||(params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0'));
-const eligible=!!standalone||integrated&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches;
+const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches&&!matchMedia('(pointer:coarse)').matches;
+const eligible=!!standalone||integrated&&!unified&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches;
 const canvas=standalone||(eligible?document.createElement('canvas'):null);
 if(integrated&&canvas){canvas.id='fx-reference-projected-mag';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);}
 // The selected hero already has its still and video. Do not start a second

@@ -476,3 +476,13 @@ body.living-architecture :is(a,button):focus-visible {
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture #capabilities [data-fx-cinema-panel-active="true"] .card p{font-size:clamp(14px,1vw,16px)!important;line-height:1.4!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture #capabilities [data-fx-cinema-panel-active="true"] .card > :is(span,b){font-size:11px!important;line-height:1.25!important;}
 }
+
+/* R2800 prototype: closed native chapter keeps only its actual title; the
+   original open panel and the complete commerce path are not affected. */
+@media (min-width:1200px) and (prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-unified-mag="active"][data-fx-recovery-archive="active"] body.living-architecture main#main-content > section.fx-mag-chapter:not(#pricing)[data-fx-expanded="false"][data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
+   height:auto!important;min-height:0!important;bottom:auto!important;max-height:80dvh!important;
+   padding:clamp(12px,1.4vw,20px)!important;background:transparent!important;
+   border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+ }
+}

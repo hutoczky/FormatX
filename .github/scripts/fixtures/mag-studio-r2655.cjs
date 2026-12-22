@@ -11,8 +11,8 @@ function shader(source,name,profile){
  const start=source.indexOf('const '+name+' = `'),end=source.indexOf('`;',start);
  if(start<0||end<=start)throw Error('Missing shader '+name);
  const {webgl2,mobile,softwareRenderer,constrained,auditMode}=profile;
- const keys=['versionLine','vertexIn','vertexOut','fragmentIn','outputName','webgl2','mobile','softwareRenderer','constrained','auditMode'];
- const args=[webgl2?'#version 300 es\n':'',webgl2?'in':'attribute',webgl2?'out':'varying',webgl2?'in':'varying',webgl2?'outColor':'gl_FragColor',webgl2,mobile,softwareRenderer,constrained,auditMode];
+ const keys=['versionLine','vertexIn','vertexOut','fragmentIn','outputName','webgl2','mobile','softwareRenderer','constrained','auditMode','unifiedMag'];
+ const args=[webgl2?'#version 300 es\n':'',webgl2?'in':'attribute',webgl2?'out':'varying',webgl2?'in':'varying',webgl2?'outColor':'gl_FragColor',webgl2,mobile,softwareRenderer,constrained,auditMode,Boolean(profile.unifiedMag)];
  return new Function(...keys,source.slice(start,end+2)+'return '+name+';')(...args);
 }
 function profileParity(source,assert){

@@ -10,6 +10,8 @@
   const mobile = matchMedia('(max-width:900px),(max-aspect-ratio:27/25)').matches;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const auditParams = new URLSearchParams(location.search);
+  const unifiedMag=(auditParams.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&auditParams.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced.matches&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
+  if(unifiedMag)root.dataset.fxUnifiedMag='active';
   const sculptedTrial=auditParams.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced.matches&&innerWidth>=1200;
   const surfaceEnergyFunctionalCheck = auditParams.has('r486-optics-energy-check');
   const mobileVisualProof = auditParams.has('mobileproof');
@@ -314,6 +316,7 @@
   function* buildOrganismGeometrySteps(software=false) {
     // Explicit rendering profile; historic geometry callers retain exact stock buffers.
     const sculptedTrial=arguments[1]===true;
+    const unifiedGeometry=arguments[2]===true;
     /* R1950 — desktop silhouette tessellation.
        The sharpened Signature MAG exposes contour faceting at 44x88, so desktop
        gets a denser body mesh. Mobile topology remains unchanged. */
@@ -1109,7 +1112,7 @@
     const referenceVertexStart=facets.length;
     if(sculptedTrial){
       const tau=Math.PI*2, N=software?72:120, R=software?14:22;
-      const radial=a=>.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
+      const radial=a=>.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),unifiedGeometry?.66:.91));
       function skin(a,u,side){
         const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
         const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
@@ -1145,7 +1148,7 @@
         }
         function ring(i){
           const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
-          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A)),w=.006+.009*Math.sin(Math.PI*u);
+          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A)),w=unifiedGeometry?.0025+.0045*Math.sin(Math.PI*u):.006+.009*Math.sin(Math.PI*u);
           return Array.from({length:sides},(_,j)=>{
             const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
             return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
@@ -2368,7 +2371,8 @@
           vec3 optic=vec3(.055,.36,.48)+vec3(.37,1.35,1.65)*nucleus+vec3(.14,.52,.65)*ring+vec3(.07,.26,.34)*iris;
           optic+=vec3(.17,.60,.78)*sweep*.95;
           optic+=vec3(.14,.46,.61)*uReferenceReaction*(.35+.65*ring);
-          ${outputName}=vec4(tone(optic*2.7),1.0);return;
+          ${unifiedMag?`float radius=length(vLocal.xy);float swirl=pow(.5+.5*cos(radius*115.0+5.0*atan(vLocal.y,vLocal.x)+uTime*.22),12.0);float corona=exp(-pow((radius-.095)/.022,2.0));optic=vec3(.025,.19,.28)+vec3(.72,2.4,2.8)*pow(facing,10.0)+vec3(.32,.90,1.10)*(swirl*.52+corona*.65)+vec3(.10,.39,.45)*ring+vec3(.14,.46,.61)*uReferenceReaction;
+          `:''}${outputName}=vec4(tone(optic*2.7),1.0);return;
         }
         if(sculpted && vFacet>10.0){
           float rim=pow(1.0-facing,2.4);
@@ -2386,7 +2390,8 @@
           if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
           glass+=vec3(.20,.86,1.08)*sweep*(.92+.40*rim);
           glass+=vec3(.08,.27,.39)*uReferenceReaction*(.22+.78*rim);
-          ${outputName}=vec4(tone(glass*2.55),1.0);return;
+          ${unifiedMag?`float filigree=pow(.5+.5*cos(r*62.0+3.0*sin(a*8.0+vLocal.z*26.0)+1.4*sin(a*15.0-r*12.0)),24.0);float contour=pow(1.0-facing,4.0);glass=glass*.59+vec3(.46,.79,.86)*filigree*(.27+.54*rim)+vec3(.49,.70,.79)*contour*.54+vec3(.12,.08,.19)*secondary*.45;
+          `:''}${outputName}=vec4(tone(glass*2.55),1.0);return;
         }
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);
       }`;
@@ -2754,7 +2759,7 @@
       if(geometryStarted||bootTerminal)return;
       geometryStarted=true;
       const geometryStart=performance.now();
-      runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial),
+      runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial,unifiedMag),
         ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
           if(bootTerminal){geometry.arrays.length=0;return;}
@@ -3498,7 +3503,8 @@
       // wakes document observers and can induce redundant layout work.
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
-      const ownArchive=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxRecoveryArchive==='active';
+      const unifiedArchive=unifiedMag&&root.dataset.fxArchiveDock==='active'&&root.dataset.fxArchiveCinema==='active';
+      const ownArchive=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&(root.dataset.fxRecoveryArchive==='active'||unifiedArchive);
       const ownHero=sculptedTrial&&recoveryHomeVisible&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
       const sculptedVisible=ownArchive||ownHero;
       const fullStage=ownHero?'active':null;

@@ -367,7 +367,7 @@ queued.shift()();alive=false;queued.shift()();assert.equal(closed,1);assert.equa
 function* bad(){throw Error('mesh failure');}
 run(bad(),()=>true,()=>{throw Error('failed mesh published');},e=>{assert.equal(e.message,'mesh failure');aborts++;},()=>clock,fn=>queued.push(fn));
 queued.shift()();assert.equal(aborts,2);assert.equal(queued.length,0);
-assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial),'));
+assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial,unifiedMag),'));
 assert.ok(renderer.includes('fxMagGeometryCpuMsR2523'));
 console.log('R2523 cooperative geometry scheduling, cancellation and failure: PASS');
 }
@@ -1546,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2122,7 +2122,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      assert.ok(pos>=0&&opening>=0&&end>opening);
      source=source.slice(0,opening+1)+'${countBuild("'+name+'")}'+source.slice(opening+1);
    }
-   return new Function('webgl2','mobile','softwareRenderer','constrained','auditMode','constrainedMobile','countBuild',
+   return new Function('webgl2','mobile','softwareRenderer','constrained','auditMode','constrainedMobile','countBuild','unifiedMag=false',
      "const versionLine=webgl2?'#version 300 es\\n':'',vertexIn=webgl2?'in':'attribute',vertexOut=webgl2?'out':'varying',fragmentIn=webgl2?'in':'varying',outputName=webgl2?'outColor':'gl_FragColor';"+
      source+'return {vertexSource,fragmentSource,fullFragmentSource,softwareFragmentSource};');
  };
@@ -2200,7 +2200,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const source=renderer.slice(start,end).replace(/\n    return;\s*$/,'');
  const factory=new Function('root','pendingProgram','gl','stage','finishProgram','releaseBootVisuals','console',
    'performance','runGeometrySlices','buildOrganismGeometrySteps','softwareRenderer','recordBootPhase',
-   'publishBootTiming','bootTimingStart','setTimeout','finishBoot','sculptedTrial',source);
+   'publishBootTiming','bootTimingStart','setTimeout','finishBoot','sculptedTrial','unifiedMag',source);
  function run(spec){
    let clock=0,serial=0,queue=[],polls=0,builds=0,commits=0,releases=0,geometryDelivered=0;
    const events=[],deleted=[],root={dataset:{}},stage={isConnected:true},mesh={arrays:[1,2,3]};
@@ -2223,10 +2223,10 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
         geometryDelivered++;events.push(['mesh',clock]);
         ready(mesh,1,{completedAt:clock,handoffMs:0,maxSliceMs:1,sliceCount:1});
       },spec.meshDelay);
-    },(software,sculpted)=>{assert.equal(software,false);assert.equal(sculpted,Boolean(spec.sculpted));return {};},false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
+    },(software,sculpted,unified)=>{assert.equal(software,false);assert.equal(sculpted,Boolean(spec.sculpted));assert.equal(unified,Boolean(spec.unified));return {};},false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
       assert.equal(program,'p');assert.equal(geometry,mesh);assert.equal(mesh.arrays.length,3);
       commits++;events.push(['commit',clock]);
-    },Boolean(spec.sculpted));
+    },Boolean(spec.sculpted),Boolean(spec.unified));
    let steps=0;
    while(queue.length){queue.sort((a,b)=>a.at-b.at||a.serial-b.serial);const q=queue.shift();clock=q.at;q.fn();if(++steps>900)throw Error('unbounded boot');}
    assert.ok(commits<=1);assert.ok(builds<=1);
