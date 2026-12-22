@@ -782,3 +782,6 @@ release_r2802_scope=Stabilize actual desktop category and feedback geometry, res
 
 release_r2803=20261222-r2803-proven-late-layout
 release_r2803_scope=Stabilize nested offscreen desktop proof geometry and bounded mobile late border-box settlement; preserve native MAG, original QR and visitor navigation.
+
+release_r2804=20261222-r2804-system-host-layout
+release_r2804_scope=Reserve the real idle desktop system host and nested proof geometry while preserving all active archive and mobile layouts.

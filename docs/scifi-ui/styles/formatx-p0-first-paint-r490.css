@@ -1660,11 +1660,13 @@ html body .fx-thought-genome-layer {
   }
 }
 
-/* R2803: nested proof is already inside an offscreen, lazy system host.
-   Avoid a second skipped intrinsic box whose stale coordinates can be
-   exposed at the viewport origin when the archive rebinds its real DOM. */
+/* R2804: reserve the actual system/proof layout from first paint.
+   Nested-only eager layout still exposed a stale skipped ancestor box in
+   Chrome 159 Lighthouse. Only the original system host on the idle desktop
+   uses eager geometry; the active archive retains its own anchor rules. */
 @media(min-width:901px){
-  html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof{
+  html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof,
+  html:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #system{
     content-visibility:visible!important;
     contain-intrinsic-size:none!important;
   }
