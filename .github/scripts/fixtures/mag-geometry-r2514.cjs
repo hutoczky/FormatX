@@ -26,7 +26,7 @@ module.exports=function(mobile,constrained,constrainedMobile,auditMode,clamp){
   /* One closed topology owns both endpoints. r442 uses a lighter phone mesh:
      the silhouette and morph remain fully 3D, but the larger native facets need
      fewer fragment invocations and also avoid the razor-fine edge impression. */
-  function buildOrganismGeometry(software=false) {
+  function buildOrganismGeometry(software=false,sculptedTrial=false) {
     /* R1950 — desktop silhouette tessellation.
        The sharpened Signature MAG exposes contour faceting at 44x88, so desktop
        gets a denser body mesh. Mobile topology remains unchanged. */
@@ -707,6 +707,101 @@ module.exports=function(mobile,constrained,constrainedMobile,auditMode,clamp){
       }
     }
 
+    // The frozen base above stays unchanged. Append the independently
+    // selected desktop extension from R2798 (5e91bcb0) with the R2514
+    // triangle and normal routines. Do not select by observed GPU size.
+    const referenceVertexStart=facets.length;
+    if(sculptedTrial){
+      const tau=Math.PI*2, N=software?72:120, R=software?14:22;
+      const radial=a=>.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
+      function skin(a,u,side){
+        const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
+        const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
+        const z=side*(.21+.10*(1-u)+fold)*Math.sqrt(Math.max(0,1-u*u));
+        return [r*ca*(1+.025*Math.sin(a*3)),r*sa*1.08,z];
+      }
+      function sample(a,u,side){
+        const p=skin(a,u,side),da=subtract(skin(a+.003,u,side),p),dr=subtract(skin(a,Math.max(0,Math.min(.99999,u+.001)),side),p);
+        const normal=Math.hypot(...cross(da,dr))>1e-10?normalize(cross(dr,da)).map(x=>x*side):[0,0,side];
+        return surfaceVertex(p,normal,[a/tau,u],.91);
+      }
+      for(const side of [-1,1]){
+        let upper=Array.from({length:N+1},(_,j)=>sample(j*tau/N,0,side));
+        for(let i=0;i<R;i++){
+          const lower=Array.from({length:N+1},(_,j)=>sample(j*tau/N,(i+1)/R,side));
+          for(let j=0;j<N;j++){
+            if(i)triangle([upper[j],lower[j],upper[j+1]],10.10);
+            triangle([upper[j+1],lower[j],lower[j+1]],10.10);
+          }upper=lower;
+        }
+      }
+      for(let i=0;i<4;i++){
+        const a=i*tau/4, u=.57+.018*Math.sin(i*2.7), p=skin(a,u,1);
+        appendEllipsoid([p[0],p[1],p[2]+.025],[.052,.065,.037],10.62,8,18,a);
+      }
+      // Compact, distinctly irregular closed glass curls: same model and same draw.
+      for(let k=0;k<8;k++){
+        const a=(k+.5)*tau/8,sp=k%2?1:-1;
+        const steps=software?22:34,sides=software?4:6;
+        function path(u){
+          const angle=a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u)),r=.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
+          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37)];
+        }
+        function ring(i){
+          const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
+          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A)),w=.006+.009*Math.sin(Math.PI*u);
+          return Array.from({length:sides},(_,j)=>{
+            const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
+            return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
+          });
+        }
+        let previous=ring(0);
+        for(let i=1;i<=steps;i++){
+          const current=ring(i);
+          for(let j=0;j<sides;j++){
+            const x=(j+1)%sides;
+            triangle([previous[j],current[j],previous[x]],10.35);triangle([previous[x],current[j],current[x]],10.35);
+          }previous=current;
+        }
+      }
+      // A single real emission mesh, projected from the existing 3D optic.
+      // The soft fan is evaluated in the original fragment shader, not DOM lines.
+      const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
+      for(let i=0;i<20;i++){
+        const u=i/20,v=(i+1)/20;
+        for(let j=0;j<4;j++){
+          const a=j/4,b=(j+1)/4;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],11.6);
+          triangle([ray(u,a),ray(v,b),ray(u,b)],11.6);
+        }
+      }
+    }
+    // R11: actual shared native wave geometry, two radial folds around the real optic.
+    if(sculptedTrial){
+      const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
+      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++){
+        for(let j=0;j<12;j++){
+          const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+        }
+        
+      }
+    }
+    if(sculptedTrial){
+      const grain=(i,j,cx,cy)=>({sphere:[.01,.01,.01],crystal:[cx,cy,i+.01],sphereNormal:[0,0,1],crystalNormal:[0,0,1],uv:[(j+.5)/48,(i+.5)/8]});
+      for(let i=0;i<8;i++){
+        for(let j=0;j<48;j++){
+          const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+          triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+        }
+        
+      }
+    }
+    
+    if(sculptedTrial){
+      const expected=software?35952:60816;
+      if(facets.length-referenceVertexStart!==expected)throw Error('Incorrect native extension vertex count: '+(facets.length-referenceVertexStart));
+    }
     return {
       arrays: [sphere, crystal, sphereNormals, crystalNormals, uvs, barycentrics, facets]
         .map(values => new Float32Array(values)),

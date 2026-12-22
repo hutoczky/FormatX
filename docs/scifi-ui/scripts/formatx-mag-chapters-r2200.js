@@ -436,4 +436,5 @@
   document.addEventListener('click',onLink,{capture:true,passive:true});
   window.addEventListener('hashchange',onHash,{passive:true});
   onHash();
+  if(document.documentElement.dataset.fxInitialChapterIntent)request();
 })();

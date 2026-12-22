@@ -1,6 +1,52 @@
 (() => {
   const section = document.getElementById('pricing');
   const root = document.documentElement;
+  // A requested shared-context intro needs the real owner, renderer and
+  // loader together. Reuse the scheduler cache identity, without executing
+  // the scripts out of order or creating another WebGL context.
+  if(new URLSearchParams(location.search).get('sharedintro')==='1'&&
+     !matchMedia('(prefers-reduced-motion: reduce), (max-width:900px)').matches){
+    const owner=document.querySelector('script[data-fx-p0-motion-scheduler-r490]');
+    if(owner?.src){
+      const identity=new URL(owner.src).search;
+      for(const file of ['formatx-current-mag-loader-r422','formatx-crystal-organism-r326']){
+        const link=document.createElement('link');
+        link.rel='preload';link.as='script';link.href='/scifi-ui/scripts/'+file+'.js'+identity;
+        document.head.appendChild(link);
+      }
+      if(!document.querySelector('script[src*="formatx-motion-runtime-loader-r239.js"]')){
+        const runtime=document.createElement('script');
+        runtime.async=true;
+        runtime.dataset.fxMotionRuntimeLoaderR239='true';
+        runtime.src='/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js'+identity;
+        runtime.addEventListener('error',()=>runtime.remove(),{once:true});
+        root.dataset.fxMagBirthCoreWarmupR618='shared-intro-r2747';
+        document.head.appendChild(runtime);
+      }
+    }
+  }
+  // Record genuine input while the heavier chapter and WebGL modules load.
+  // Never infer intent from scrollY changes during initial layout.
+  const hash=location.hash;
+  const deep=new URLSearchParams(location.search).get('archive')==='1' ||
+    Boolean(hash&&hash!=='#hero'&&hash!=='#top') ||
+    (scrollY>32&&performance.getEntriesByType('navigation')[0]?.type==='back_forward');
+  if(!root.dataset.fxArchiveEngagementR2220)
+    root.dataset.fxArchiveEngagementR2220=deep?'deep-link':'awaiting-visitor';
+  const listen=new AbortController();
+  const remember=event=>{
+    if(!event.isTrusted||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.type==='wheel'&&!event.deltaY)return;
+    if(event.type==='keydown'){
+      if(event.repeat||event.defaultPrevented||!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Spacebar'].includes(event.key))return;
+      if(event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"],[role="textbox"]'))return;
+    }
+    root.dataset.fxInitialChapterIntent=event.type;
+    listen.abort();
+  };
+  for(const name of ['wheel','touchmove','keydown'])
+    addEventListener(name,remember,{capture:true,passive:true,signal:listen.signal});
+  addEventListener('pagehide',()=>listen.abort(),{once:true});
   if (!section) return;
   let frame=0, token=0;
   const clear=()=>{token++;cancelAnimationFrame(frame);frame=0;};

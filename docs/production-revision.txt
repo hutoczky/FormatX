@@ -767,3 +767,15 @@ release_r2797_scope=Mount deferred mobile showcase chapters before layout and pr
 
 release_r2798=20261222-r2798-native-scroll-coexistence
 release_r2798_scope=Preserve native within-chapter reading motion across deferred mobile chapter insertion and honor actual cross-chapter navigation.
+
+release_r2799=20261222-r2799-early-intent
+release_r2799_scope=Carry real pre-load scroll input into both native chapter owners and stabilize the licensing scrollport during asset arrival.
+
+release_r2800=20261222-r2800-native-boot
+release_r2800_scope=Prioritize the first desktop MAG surface and prefetch the existing native owner chain for explicit shared introductions.
+
+release_r2801=20261222-r2801-active-control-pair
+release_r2801_scope=Pair active Ask and Sound on the home scene and start the existing motion owner for an explicit shared intro.
+
+release_r2802=20261222-r2802-media-frame-cadence
+release_r2802_scope=Drive film handoff from decoded media frames, end polling at reveal and provide 54 px desktop control targets.

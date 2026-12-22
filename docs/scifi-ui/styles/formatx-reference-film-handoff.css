@@ -319,3 +319,31 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
     .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
   }
 }
+
+/* The native licensing folio owns its scroll offset. Late QR and font
+   layout must not move its active link or animate a second scroll. */
+html[data-fx-archive-cinema-chapter="licensing"] #pricing [data-fx-cinema-panel-active="true"]{
+  overflow-anchor:none!important;
+  scroll-behavior:auto!important;
+  scrollbar-gutter:stable;
+}
+#pricing [data-fx-payment-qr-jump-r2760],#pricing .fx-plan-qr-link{
+  scroll-margin-block:12px;
+}
+
+/* Pair the two active controls beside the crystal on the home scene.
+   The opening film and archive retain their own header sound position. */
+@supports (top:anchor(top)){
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) #fx-reference-ask-label{anchor-name:--fx-ask;}
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) #fx-reference-header-sound{
+    position:absolute;position-anchor:--fx-ask;
+    top:anchor(top);right:calc(anchor(left) + 6px);
+  }
+}
+
+@media (min-width:901px){
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) :is(#fx-reference-ask-label,#fx-reference-header-sound){
+    min-width:54px;min-height:54px;
+  }
+}
+.fx-reference-film-handoff[data-phase="playing"] video{transition-duration:180ms}

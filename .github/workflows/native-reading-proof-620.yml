@@ -1,0 +1,79 @@
+name: R2799 native navigation verification
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.number == 620
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [local-qr, live-qr, chapters, cls, genesis, vertices, liveos]
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      FORMATX_TEST_URL: http://127.0.0.1:4173/scifi-ui/index.html
+      FORMATX_CLS_URL: http://127.0.0.1:4173/scifi-ui/
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          case "${{ matrix.check }}" in
+            chapters|cls|vertices) "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --only-shell;;
+          esac
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS "$FORMATX_TEST_URL" >/dev/null
+          case "${{ matrix.check }}" in
+            local-qr)
+              sed "s|'https://formatxsuite.com/','https://www.formatxsuite.com/'|'http://127.0.0.1:4173/scifi-ui/index.html','http://127.0.0.1:4173/scifi-ui/'|" .github/scripts/validate-live-native-payment-r2630.cjs > "$RUNNER_TEMP/qr.cjs"
+              node "$RUNNER_TEMP/qr.cjs";;
+            liveos)
+              node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+            const failures=[];
+            try{
+              for(const origin of ['https://formatxsuite.com/','https://www.formatxsuite.com/'])for(const mobile of [false,true]){
+                const c=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+                const page=await c.newPage();
+                try{
+                  await page.goto(origin,{waitUntil:'domcontentloaded'});
+                  const launch=page.locator('#hero [data-fx-live-os-cta]').first();
+                  await page.waitForFunction(()=>!document.querySelector('.fx-reference-film-handoff'),null,{timeout:30000});
+                  await launch.waitFor({state:'visible',timeout:20000});
+                  if(mobile)await launch.tap();else await launch.click();
+                  await page.waitForFunction(()=>{
+                    const el=document.querySelector('#fx-live-command'),r=el?.getBoundingClientRect();
+                    return r?.width>50&&r.height>0&&r.top>=0&&r.bottom<innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el;
+                  },null,{timeout:25000});
+                  console.log('LIVE_OS_OK',origin,mobile,page.url());
+                }catch(err){
+                  failures.push([origin,mobile,err.message]);
+                  console.log('LIVE_OS_ERROR',origin,mobile,await page.evaluate(()=>[location.href,document.documentElement.dataset.fxArchiveCinemaChapter,document.querySelector('#hero [data-fx-live-os-cta]')?.outerHTML,document.querySelector('#fx-live-command')?.getBoundingClientRect().toJSON()]));
+                }finally{await c.close()}
+              }
+            }finally{await browser.close()}
+            if(failures.length)throw Error(JSON.stringify(failures));
+          })();
+          JS
+              ;;
+            live-qr) node .github/scripts/validate-live-native-payment-r2630.cjs;;
+            chapters)
+              npm ci --prefix billing-worker --no-audit --no-fund
+              billing-worker/node_modules/.bin/wrangler dev --local --config billing-worker/wrangler.jsonc --port 8787 > "$RUNNER_TEMP/worker.log" 2>&1 &
+              export FORMATX_TEST_URL=http://127.0.0.1:8787/
+              curl -LfsS --retry 8 --retry-connrefused --retry-delay 2 "$FORMATX_TEST_URL" -o "$RUNNER_TEMP/home.html" || { tail -30 "$RUNNER_TEMP/worker.log"; exit 1; }
+              node .github/scripts/validate-responsive-production-matrix.cjs;;
+            cls) node .github/scripts/diagnose-mag-first-paint-cls-r2219.cjs;;
+            vertices) FORMATX_CAPTURE_DIR="$RUNNER_TEMP/r454" node .github/scripts/validate-living-core-r425-browser.cjs;;
+            genesis) node .github/scripts/verify-desktop-genesis-r2164.cjs;;
+          esac
