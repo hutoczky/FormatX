@@ -504,7 +504,7 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
   const build=new Function(`
     let disposed=false,force=true,journeyArmed=true,cinemaPrepared=true;
     let archiveActive=true,idleComposed=false,idleFastPathSkips=0;
-    let current=null,lastCinemaKey='',synchronizingChapterBoundary=false,domRaf=0,raf=0,domComposes=0;
+    let current=null,lastCinemaKey='',synchronizingChapterBoundary=false,domRaf=0,raf=0,domComposes=0,footerReturnPending=false;
     let next='systems',committed='',sheet='',title='',boundaryCalls=0,queued=[],reenter=false;
     const root={dataset:{fxArchiveExperience:'ready'}},document={hidden:false},reduced={matches:false};
     const stage={},ResponsiveExperience={dock(){},restore(){}};
@@ -542,4 +542,23 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
   const retention=s.slice(b,s.indexOf('  function selectLiveChapter(){',b));
   assert.ok(retention.indexOf('if(observeNavigation())return;')<retention.indexOf("scrollTo({top:Math.max(0,scrollY+delta)"));
   console.log('R2786 pending footer correction cannot override earlier chapter return: PASS');
+}
+
+// R2788: replay the measured document shrink after actual pricing navigation.
+{
+ const a=s.indexOf('  function footerReentryScrollDelta('),b=s.indexOf('  function selectLiveChapter(){',a);
+ assert.ok(a>=0&&b>a);
+ const delta=new Function(s.slice(a,b)+'return footerReentryScrollDelta;')();
+ const before={top:-212.546875,bottom:1272.453125},after={top:-1285.328125,bottom:199.671875};
+ const correction=delta(before,after,468);
+ assert.ok(Math.abs(correction+1072.78125)<.001);
+ assert.equal(delta(before,{top:-200,bottom:1285},468),0);
+ assert.equal(delta({top:700,bottom:1200},after,468),0);
+ assert.equal(delta(before,{top:100,bottom:100},468),0);
+ assert.equal(delta({top:50,bottom:650},{top:900,bottom:1500},400),850);
+ assert.equal(delta(null,after,468),0);
+ const inv=s.slice(s.indexOf('  function invalidate(){'),s.indexOf('  function createArchiveConnectQueue('));
+ assert.ok(inv.indexOf('if(footerEntry)footerReturnPending=false;')<inv.indexOf('ResponsiveExperience.dock();'));
+ assert.ok(inv.indexOf('syncCinema();')<inv.indexOf('footerReentryScrollDelta('));
+ console.log('R2788 real footer return preserves selected physical reading point once: PASS');
 }

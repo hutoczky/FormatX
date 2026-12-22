@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -3083,6 +3083,7 @@ void main(){
      still requestAnimationFrame-budgeted. This prevents stale chapters when
      content-visibility, infinite-scroll or a slow software GPU delays RAF. */
   let pendingFooterRetention=null;
+  let footerReturnPending=false;
   // R2786: a real return away from the footer outranks any delayed
   // footer anchoring correction, including when layout height changes.
   function footerNavigationWon(y,lastY,height,lastHeight,footerTop,lastFooterTop,vh){
@@ -3092,6 +3093,7 @@ void main(){
       (y<lastY&&footerTop>vh&&footerTop-lastFooterTop>threshold);
   }
   function retainFooterScreenPosition(footer,screenTop){
+    footerReturnPending=true;
     const owner=new AbortController();
     const settle=()=>{
       if(pendingFooterRetention!==owner)return;
@@ -3131,6 +3133,16 @@ void main(){
     setTimeout(reposition,120);
     setTimeout(()=>{if(!owner.signal.aborted){reposition();settle();}},420);
   }
+  // R2788: a real footer return selects a chapter in the expanded home
+  // geometry. Docking the native folio can shrink the document immediately.
+  // Preserve the selected physical reading point once, not the old scrollY.
+  function footerReentryScrollDelta(before,after,anchor){
+    if(!before||!after||before.bottom<=before.top||after.bottom<=after.top||
+       before.top>anchor||before.bottom<anchor||
+       (after.top<=anchor&&after.bottom>=anchor))return 0;
+    const fraction=(anchor-before.top)/(before.bottom-before.top);
+    return after.top+fraction*(after.bottom-after.top)-anchor;
+  }
   function selectLiveChapter(){
     // Loading WebGL is not a user request to rearrange an already painted
     // document. The native MAG remains a usable hero until a real gesture.
@@ -3159,6 +3171,7 @@ void main(){
     // old landing page visible for a whole first viewport of scrolling.
     // The same native scrolling and eight source anchors remain intact.
     const inArchive=Boolean(next);
+    if(!inArchive&&!pendingFooterRetention&&scrollY<=2)footerReturnPending=false;
     current=inArchive?next:null;
     if(!inArchive){
       // Retire the fixed folio and guide in the same scroll turn, before the
@@ -3274,6 +3287,8 @@ void main(){
         // with the native scroll event, not a deferred GPU RAF. A slow WebGL
         // frame must never strand a previous panel/HUD over the next chapter.
         const active=selectLiveChapter();
+        const footerEntry=active&&stage&&!archiveActive&&footerReturnPending&&current?current:null;
+        if(footerEntry)footerReturnPending=false;
         if(active&&stage)ResponsiveExperience.dock();
         else if(archiveActive)ResponsiveExperience.restore();
         setPanelState();
@@ -3287,6 +3302,13 @@ void main(){
             updateRealContentSheets();
             syncCinema();
             updateHandoff();
+            // Correct only the synchronous home-to-archive layout change,
+            // never a later wheel/touch movement or another visitor scroll.
+            if(footerEntry){
+              const actual=physicalScrollAnchor(footerEntry.s).getBoundingClientRect();
+              const delta=footerReentryScrollDelta(footerEntry.rect,actual,innerHeight*.52);
+              if(Math.abs(delta)>2)scrollTo({top:Math.max(0,scrollY+delta),behavior:'instant'});
+            }
           }finally{synchronizingChapterBoundary=false;}
         }
         // R2057: keep chapter identity and canonical MAG docking synchronous.

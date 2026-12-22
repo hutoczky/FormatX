@@ -314,8 +314,8 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
 
 /* Keep the small printed-label mask on the same decoded surface as the hero. */
 @supports (background-image:image-set(url("x") type("image/webp"))) {
-  .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-2048-r2787.avif") type("image/avif"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-2048-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
+  .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-2048-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
   @media (min-width:1000px) and (max-width:1536px) and (max-height:960px) and (max-resolution:1dppx) {
-    .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2787.avif") type("image/avif"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
+    .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
   }
 }

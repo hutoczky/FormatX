@@ -755,3 +755,6 @@ release_r2786_scope=Prevent delayed footer anchoring from overriding an explicit
 
 release_r2787=20261222-r2787-responsive-avif-fallback
 release_r2787_scope=Deliver matching high-fidelity desktop fallback AVIF for the current viewport density, with all original WebP and JPEG alternatives and native 3D runtime preserved. Commit real sheet and handoff metadata in the same chapter-boundary task to prevent stale scene titles.
+
+release_r2788=20261222-r2788-footer-reentry-anchor
+release_r2788_scope=Preserve the selected physical reading anchor once when returning from the expanded footer to the native archive; restore R2783/R2784 responsive WebP delivery after official AVIF Lighthouse regression.
