@@ -501,6 +501,9 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
   const start=s.indexOf('  function invalidate(){');
   const end=s.indexOf('  // R2691:',start);
   assert.ok(start>=0&&end>start,'R2785 invalidate bounds');
+  const readingStart=s.indexOf('  function rememberMobileReading(){');
+  const readingEnd=s.indexOf('  function retainLateMobileReading(',readingStart);
+  assert.ok(readingStart>=0&&readingEnd>readingStart,'R2797 reading helper bounds');
   const build=new Function(`
     let disposed=false,force=true,journeyArmed=true,cinemaPrepared=true;
     let archiveActive=true,idleComposed=false,idleFastPathSkips=0;
@@ -515,6 +518,8 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
     function update(){}
     function updateRealContentSheets(){sheet=current.s.key;}
     function updateHandoff(){title=current.s.key;}
+    const mobile=()=>false;let mobileReadingSample=null;
+    ${s.slice(readingStart,readingEnd)}
     ${s.slice(start,end)}
     return {go(key,nested=false){next=key;reenter=nested;invalidate();return {selected:current.s.key,committed,sheet,title,calls:boundaryCalls,queued:queued.length};}};
   `);

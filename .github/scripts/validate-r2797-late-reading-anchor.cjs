@@ -1,0 +1,51 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html';
+(async()=>{
+  const browser=await chromium.launch({headless:true,
+    ...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),
+    args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  try{
+    for(const viewport of [{width:390,height:844},{width:360,height:800}]){
+      const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+      let releaseLate;const gate=new Promise(resolve=>{releaseLate=resolve});
+      try{
+        await context.route(/formatx-(?:product-showcase|live-os-core)\.js(?:\?|$)/,async route=>{await gate;await route.continue()});
+        await context.addInitScript(()=>{try{sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');localStorage.setItem('formatx:intro-seen-v1','1')}catch(_){}});
+        const page=await context.newPage(),errors=[];
+        page.on('pageerror',e=>errors.push(String(e.message)));
+        await page.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveExperience==='ready'&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:90000});
+        await page.mouse.wheel(0,120);
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active',null,{timeout:45000});
+        await page.locator('#pricing').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing',null,{timeout:30000});
+        await page.evaluate(()=>{const r=document.getElementById('pricing').getBoundingClientRect();scrollTo({top:scrollY+r.top-innerHeight*.52+70,behavior:'instant'});});
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing'&&Math.abs(document.getElementById('pricing').getBoundingClientRect().top-(innerHeight*.52-70))<=2);
+        const snapshot=()=>page.evaluate(()=>({y:scrollY,top:document.getElementById('pricing').getBoundingClientRect().top,chapter:document.documentElement.dataset.fxArchiveCinemaChapter,late:!!document.getElementById('product-showcase')}));
+        const before=await snapshot();
+        assert.equal(before.late,false,'Late sections must not already exist before controlled release');
+        releaseLate();
+        await page.waitForFunction(()=>['product-showcase','live-operating-system'].every(id=>document.getElementById(id)?.classList.contains('fx-mag-chapter')),null,{timeout:30000});
+        await page.waitForTimeout(600);
+        const after=await snapshot();
+        assert.equal(after.chapter,'licensing','Deferred sections displaced the selected reading chapter');
+        assert.ok(Math.abs(after.top-before.top)<=3,JSON.stringify({before,after}));
+        assert.ok(after.y-before.y>100,'Expected genuine inserted document height');
+        await page.waitForFunction(()=>[...document.querySelectorAll('#pricing [data-plan-qr]')].length===3&&[...document.querySelectorAll('#pricing [data-plan-qr]')].every(c=>c.querySelector('img')?.naturalWidth>=32&&c.classList.contains('is-qr-ready')),null,{timeout:35000});
+        await page.locator('#pricing [data-fx-payment-qr-jump-r2760]').click({timeout:5000});
+        for(const plan of ['business_lite','business_pro','technician_team']){
+          const link=page.locator('#pricing [data-plan-qr="'+plan+'"] .fx-plan-qr-link');
+          await link.scrollIntoViewIfNeeded({timeout:5000});
+          await link.click({trial:true,timeout:5000});
+        }
+        // A genuine document navigation must not remain locked to pricing.
+        await page.locator('#system').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+        await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='security',null,{timeout:30000});
+        assert.equal(errors.length,0,errors.join(' | '));
+        console.log('R2797_LATE_READING_PASS '+JSON.stringify({viewport,before,after,qr:3,normalNavigation:true}));
+      }finally{releaseLate();await context.close();}
+    }
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error.stack||error);process.exitCode=1;});
