@@ -1,0 +1,46 @@
+name: MAG profile 618
+on:
+  pull_request:
+    paths: ['.github/workflows/mag-profile-618.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    if: github.event.pull_request.number == 618
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Inspect baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51042506525 --name lighthouse-results -D "$RUNNER_TEMP/lhr"
+          cd "$RUNNER_TEMP/lhr"
+          du -ah desktop
+          node <<'JS'
+          const fs=require('fs');
+          for(const f of fs.readdirSync('desktop').filter(x=>x.endsWith('.json'))){
+            const r=JSON.parse(fs.readFileSync('desktop/'+f));
+            if(!r.audits)continue;
+            const a=r.audits;
+            console.log(f,r.fetchTime,Object.values(r.categories).map(x=>x.score));
+            console.log(a.metrics.details.items[0]);
+            console.log(a['network-requests'].details.items.slice(0,20).map(x=>[x.url.split('?')[0].split('/').pop(),x.startTime,x.endTime,x.transferSize]));
+            console.log(a['long-tasks'].details.items.map(x=>[x.url?.split('?')[0],x.startTime,x.duration]));
+          }
+          JS
+      - name: Measure responsive encoding
+        run: |
+          cd docs/scifi-ui/assets/images
+          src=formatx-mag-reference-desktop-masked-v1.jpg
+          identify "$src"
+          for width in 1536 2048; do
+            convert "$src" -resize "$width"x -quality 91 "$RUNNER_TEMP/$width.webp"
+            identify "$RUNNER_TEMP/$width.webp"
+            echo "MAG$width $(base64 -w0 "$RUNNER_TEMP/$width.webp" | head -c 60)"
+            base64 "$RUNNER_TEMP/$width.webp" | sed "s/^/encoded$width /"
+          done
