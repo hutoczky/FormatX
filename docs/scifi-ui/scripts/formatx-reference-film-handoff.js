@@ -49,11 +49,18 @@
   }
   sound.addEventListener('click',toggleAudio);
   addEventListener('formatx:reference-film-toggle',toggleAudio);
+  // Evaluate the handoff only on decoded frames. Audio completion and
+  // navigation stay event-driven after the crystal has been revealed.
+  const mediaFrames=typeof v.requestVideoFrameCallback==='function'&&typeof v.cancelVideoFrameCallback==='function';
+  function nextFrame(){
+    if(ended||layer.dataset.phase==='crystal-reveal'||layer.dataset.phase==='audio-tail')return;
+    frame=mediaFrames?v.requestVideoFrameCallback(step):requestAnimationFrame(step);
+  }
   let frame=0,ended=false,deadline=0,finishTimer=0,first=false;
   const clockCap=11500,handoffAt=5.13,settleAt=6.34;
   function clean(why,focus){
     if(ended)return;
-    ended=true;clearTimeout(deadline);clearTimeout(finishTimer);cancelAnimationFrame(frame);
+    ended=true;clearTimeout(deadline);clearTimeout(finishTimer);if(mediaFrames)v.cancelVideoFrameCallback(frame);else cancelAnimationFrame(frame);
     removeEventListener('keydown',key,true);removeEventListener('pagehide',leave);
     removeEventListener('scroll',onScroll);removeEventListener('hashchange',onHash);
     removeEventListener('click',unlock,true);removeEventListener('keydown',unlock,true);
@@ -98,8 +105,8 @@
         cue.hidden=true;sound.hidden=true;
       },485);
     }
-    frame=requestAnimationFrame(step);
+    nextFrame();
   }
   v.src='/scifi-ui/assets/video/formatx-genesis-fresh-reference.mp4';
-  v.play().then(()=>{frame=requestAnimationFrame(step);},()=>clean('playback-unavailable',false));
+  v.play().then(nextFrame,()=>clean('playback-unavailable',false));
 })();

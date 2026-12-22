@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [local-qr, live-qr, chapters, cls, genesis, vertices]
+        check: [local-qr, live-qr, chapters, cls, genesis, vertices, liveos]
     env:
       CHROME_BIN: /usr/bin/google-chrome
       PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
@@ -35,6 +35,37 @@ jobs:
             local-qr)
               sed "s|'https://formatxsuite.com/','https://www.formatxsuite.com/'|'http://127.0.0.1:4173/scifi-ui/index.html','http://127.0.0.1:4173/scifi-ui/'|" .github/scripts/validate-live-native-payment-r2630.cjs > "$RUNNER_TEMP/qr.cjs"
               node "$RUNNER_TEMP/qr.cjs";;
+            liveos)
+              node <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+            const failures=[];
+            try{
+              for(const origin of ['https://formatxsuite.com/','https://www.formatxsuite.com/'])for(const mobile of [false,true]){
+                const c=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
+                const page=await c.newPage();
+                try{
+                  await page.goto(origin,{waitUntil:'domcontentloaded'});
+                  const launch=page.locator('#hero [data-fx-live-os-cta]').first();
+                  await page.waitForFunction(()=>!document.querySelector('.fx-reference-film-handoff'),null,{timeout:30000});
+                  await launch.waitFor({state:'visible',timeout:20000});
+                  if(mobile)await launch.tap();else await launch.click();
+                  await page.waitForFunction(()=>{
+                    const el=document.querySelector('#fx-live-command'),r=el?.getBoundingClientRect();
+                    return r?.width>50&&r.height>0&&r.top>=0&&r.bottom<innerHeight&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el;
+                  },null,{timeout:25000});
+                  console.log('LIVE_OS_OK',origin,mobile,page.url());
+                }catch(err){
+                  failures.push([origin,mobile,err.message]);
+                  console.log('LIVE_OS_ERROR',origin,mobile,await page.evaluate(()=>[location.href,document.documentElement.dataset.fxArchiveCinemaChapter,document.querySelector('#hero [data-fx-live-os-cta]')?.outerHTML,document.querySelector('#fx-live-command')?.getBoundingClientRect().toJSON()]));
+                }finally{await c.close()}
+              }
+            }finally{await browser.close()}
+            if(failures.length)throw Error(JSON.stringify(failures));
+          })();
+          JS
+              ;;
             live-qr) node .github/scripts/validate-live-native-payment-r2630.cjs;;
             chapters)
               npm ci --prefix billing-worker --no-audit --no-fund

@@ -340,3 +340,10 @@ html[data-fx-archive-cinema-chapter="licensing"] #pricing [data-fx-cinema-panel-
     top:anchor(top);right:calc(anchor(left) + 6px);
   }
 }
+
+@media (min-width:901px){
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) :is(#fx-reference-ask-label,#fx-reference-header-sound){
+    min-width:54px;min-height:54px;
+  }
+}
+.fx-reference-film-handoff[data-phase="playing"] video{transition-duration:180ms}
