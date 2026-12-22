@@ -333,12 +333,17 @@ async function assertTwoLoopCycles(page, name) {
 
     await page.evaluate(target => window.scrollTo({ top: target, left: 0, behavior: 'auto' }), before.target);
     try {
-      await page.waitForFunction(expected => (
-        Number(document.documentElement.dataset.fxLoopCount || 0) === expected
-        && document.documentElement.dataset.fxInfiniteInput === 'native'
-        && ['settled','heart-core-settled'].includes(document.documentElement.dataset.fxLoopLandingState)
-        && !document.documentElement.classList.contains('fx-seamless-loop-transfer')
-      ), before.count + 1, { timeout: 12000 });
+      await page.waitForFunction(({expected,expectedLanding,mobile}) => {
+        const root=document.documentElement,d=root.dataset;
+        // The native-mobile idle handler may run after the heart-core has
+        // already finished its transfer. Require its exact physical landing
+        // receipt rather than assuming an obsolete transient label persists.
+        const terminal=['settled','heart-core-settled'].includes(d.fxLoopLandingState)
+          || (mobile&&d.fxLoopLandingState==='native-mobile'&&d.fxLoopSource==='heart-core-scrollend'
+            &&Math.abs(scrollY-expectedLanding)<=8&&Math.abs(Number(d.fxLoopLanding)-expectedLanding)<=8);
+        return Number(d.fxLoopCount||0)===expected&&d.fxInfiniteInput==='native'&&terminal
+          && !root.classList.contains('fx-seamless-loop-transfer');
+      }, {expected:before.count+1,expectedLanding:before.expectedLanding,mobile:before.mobile}, { timeout: 12000 });
     } catch (error) {
       const diag = await page.evaluate(() => ({
         y: scrollY,

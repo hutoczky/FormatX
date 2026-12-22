@@ -167,7 +167,20 @@ jobs:
                post-navigation state before testing the underlying hit layers. */
             await page.waitForFunction(()=>document.querySelector('.fx-mini-mag-assistant-r459')?.dataset.open!=='true',null,{timeout:5000});
           
+            // R2802: the Mini MAG publishes a semantic destination immediately,
+            // while native smooth scrolling still runs. Observe actual pricing
+            // arrival and three stable animation-frame positions before touching
+            // another control; this does not relax its real click/language gate.
+            await page.waitForFunction(()=>{
+              const r=document.getElementById('pricing')?.getBoundingClientRect();
+              const old=window.__fxR2802NavigationSettled||{y:NaN,frames:0};
+              const here=Boolean(r&&r.top<innerHeight&&r.bottom>0&&document.documentElement.dataset.fxArchiveCinemaChapter==='licensing');
+              const frames=here&&Math.abs(scrollY-old.y)<1?old.frames+1:0;
+              window.__fxR2802NavigationSettled={y:scrollY,frames};
+              return frames>=3;
+            },null,{timeout:10000,polling:'raf'});
             const lang=page.locator('.topbar > .fx-language-toggle').first();
+            await lang.scrollIntoViewIfNeeded();
             await lang.tap();
             await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('.topbar > .fx-language-toggle')?.textContent?.trim()==='EN'&&document.querySelector('.topbar > .fx-reference-mag-button')?.textContent?.trim()==='CORE',null,{timeout:5000});
             for(const selector of [mobile.modern?'#fx-reference-header-sound':'.fx-three-sound','.topbar > .fx-reference-mag-button']){

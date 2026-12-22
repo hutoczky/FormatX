@@ -132,7 +132,23 @@ function boot(){ensureShapeshifter();bindAudioObserver();if(reconcile(true))retu
 let sectionLandingTimer=0,sectionLandingToken=0;
 const SECTION_LANDING_DELAYS=[0,90,180,320,520,780,1100];
 function landCanonicalSection(section,hash,pass=0,token=sectionLandingToken){if(token!==sectionLandingToken||!(section instanceof HTMLElement)||!section.isConnected)return;root.classList.add('fx-section-navigation-active');root.classList.remove('fx-page-scrolling','fx-seamless-loop-transfer');const bar=canonicalTopbar(),headerHeight=bar instanceof HTMLElement?Math.max(0,bar.getBoundingClientRect().height):0;const rect=section.getBoundingClientRect(),top=Math.max(0,scrollY+rect.top-headerHeight-12);window.scrollTo({top,left:0,behavior:'auto'});root.dataset.fxSectionNavigationR581=hash+'@'+Math.round(top)+'#'+pass;clearTimeout(sectionLandingTimer);const next=pass+1;if(next<SECTION_LANDING_DELAYS.length){sectionLandingTimer=setTimeout(()=>landCanonicalSection(section,hash,next,token),SECTION_LANDING_DELAYS[next]);}else{sectionLandingTimer=0;root.dataset.fxSectionNavigationSettledR581=hash;root.classList.remove('fx-section-navigation-active');dispatchEvent(new CustomEvent('formatx:sectionnavigationsettled',{detail:{hash,revision:'r1724-loop-isolated'}}));}}
-function navigateCanonicalSection(link,event){if(!(link instanceof HTMLAnchorElement))return false;const hash=link.hash;if(!hash||hash==='#')return false;let section=null;try{section=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(_){return false;}if(!(section instanceof HTMLElement))return false;event.preventDefault();event.stopImmediatePropagation();setMenuOpen(false);root.classList.add('fx-section-navigation-active');root.dataset.fxSectionNavigationIsolationR1724='active';const token=++sectionLandingToken;clearTimeout(sectionLandingTimer);try{history.replaceState(history.state,'',location.pathname+location.search+hash);}catch(_){}landCanonicalSection(section,hash,0,token);dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source:'control-owner-r268',revision:'r1724-loop-isolated'}}));return true;}
+function navigateCanonicalTarget(section,hash,source='control-owner-r268'){
+  if(!(section instanceof HTMLElement)||!section.isConnected||!hash||hash==='#')return false;
+  setMenuOpen(false);root.classList.add('fx-section-navigation-active');root.dataset.fxSectionNavigationIsolationR1724='active';
+  const token=++sectionLandingToken;clearTimeout(sectionLandingTimer);
+  try{history.replaceState(history.state,'',location.pathname+location.search+hash);}catch(_){}
+  if(source==='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement'}}));
+  landCanonicalSection(section,hash,0,token);
+  if(source!=='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r1724-loop-isolated'}}));
+  return true;
+}
+function navigateCanonicalSection(link,event){if(!(link instanceof HTMLAnchorElement))return false;const hash=link.hash;if(!hash||hash==='#')return false;let section=null;try{section=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(_){}if(!(section instanceof HTMLElement))return false;event.preventDefault();event.stopImmediatePropagation();return navigateCanonicalTarget(section,hash);}
+addEventListener('formatx:mini-mag-navigate-r2802',event=>{
+  const id=event.detail?.id;
+  if(typeof id!=='string'||!['hero','experience','capabilities','pricing','system','resources'].includes(id))return;
+  const section=document.getElementById(id);
+  if(navigateCanonicalTarget(section,'#'+id,'mini-mag-r459'))event.preventDefault();
+});
 function cancelSectionLanding(source){
   const wasActive=root.classList.contains('fx-section-navigation-active')||Boolean(sectionLandingTimer);
   // Ordinary scrolling is not cancellation. Do not invalidate root CSS

@@ -18,7 +18,16 @@ function setPair(button,pair){const over=button.querySelector('span'),main=butto
 function addStyle(){if(document.querySelector('link[data-fx-mini-mag-assistant-r459]'))return;const link=document.createElement('link');link.rel='stylesheet';link.href=STYLE;link.dataset.fxMiniMagAssistantR459='true';document.head.appendChild(link);}
 function visibleButton(selector){return Array.from(document.querySelectorAll(selector)).find(item=>{if(!(item instanceof HTMLButtonElement))return false;const style=getComputedStyle(item),rect=item.getBoundingClientRect();return !item.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity||1)>.02&&rect.width>0&&rect.height>0;})||document.querySelector(selector);}
 function clickButton(selector){const target=visibleButton(selector);if(target instanceof HTMLButtonElement){target.click();return true;}return false;}
-function scrollToSection(id){const target=document.getElementById(id);if(!(target instanceof HTMLElement))return false;target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});root.dataset.fxMiniMagLastNavigationR459=id;window.FormatXCoreMobileV69?.pulse?.({phase:'mini-mag-navigation',x:0,y:0});return true;}
+function scrollToSection(id){
+  const target=document.getElementById(id);
+  if(!(target instanceof HTMLElement)||!SECTION_IDS.includes(id))return false;
+  // R2802: use the same bounded physical destination owner as the header.
+  // An early smooth scroll alone lands on the old document geometry when
+  // deferred chapters are inserted ahead of pricing.
+  const ownerAccepted=!dispatchEvent(new CustomEvent('formatx:mini-mag-navigate-r2802',{cancelable:true,detail:{id}}));
+  if(!ownerAccepted){location.hash=id;target.scrollIntoView({behavior:'auto',block:'start'});}
+  root.dataset.fxMiniMagLastNavigationR459=id;window.FormatXCoreMobileV69?.pulse?.({phase:'mini-mag-navigation',x:0,y:0});return true;
+}
 function openAsk(){if(clickButton('.fx-reference-ask'))return true;const api=window.FormatXOrganismVoice;if(typeof api?.open==='function'){api.open();window.FormatXCoreMobileV69?.pulse?.();return true;}const trigger=visibleButton('.fx-organism-thought-trigger');if(trigger instanceof HTMLButtonElement){trigger.click();return true;}return false;}
 function toggleMenu(){if(clickButton('#menu-toggle,.fx-reference-menu-button'))return true;const nav=document.getElementById('main-nav');if(!(nav instanceof HTMLElement))return false;const open=!nav.classList.contains('open');nav.classList.toggle('open',open);root.dataset.fxMiniMagMenuFallbackR459=open?'open':'closed';return true;}
 function toggleSound(){return clickButton('.fx-three-sound');}

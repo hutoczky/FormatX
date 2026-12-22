@@ -1660,6 +1660,18 @@ html body .fx-thought-genome-layer {
   }
 }
 
+/* R2804: reserve the actual system/proof layout from first paint.
+   Nested-only eager layout still exposed a stale skipped ancestor box in
+   Chrome 159 Lighthouse. Only the original system host on the idle desktop
+   uses eager geometry; the active archive retains its own anchor rules. */
+@media(min-width:901px){
+  html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof,
+  html:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #system{
+    content-visibility:visible!important;
+    contain-intrinsic-size:none!important;
+  }
+}
+
 /* R2294 — preserve the 76px header flow slot from first paint to runtime.
    Do not override the dedicated cinematic archive presentation. */
 @media (min-width:901px) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (min-aspect-ratio:27/25){

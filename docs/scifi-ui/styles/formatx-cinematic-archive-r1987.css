@@ -2042,3 +2042,16 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
     min-height:min(68dvh,calc(100dvh - clamp(72px,10dvh,110px) - 24px))!important;
   }
 }
+
+/* R2802: once the unified desktop archive owns native reading, lay out the
+   two original secondary, non-anchor sections with real geometry. The generic
+   lazy intrinsic estimates (700/1000px) otherwise shrink after network scripts
+   and change physical chapter positions, even after the late insertion anchor
+   has already compensated exactly. Keep the eight fixed-height anchors, idle
+   home lazy rendering, mobile, reduced motion and commerce unchanged. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){
+  html:root:root:root:root[data-fx-unified-mag="active"][data-fx-archive-cinema="active"] body.living-architecture main#main-content > :is(section.fx-category-deck--standalone,#user-feedback):not([data-fx-cinema-anchor-height]){
+    content-visibility:visible!important;
+    contain-intrinsic-size:none!important;
+  }
+}
