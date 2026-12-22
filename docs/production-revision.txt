@@ -773,3 +773,6 @@ release_r2799_scope=Anchor the opt-in borrowed native 3D film timeline to its fi
 
 release_r2800=20261222-r2800-unified-native
 release_r2800_scope=Keep the desktop native MAG silhouette and glass material across the hero and all eight archive chapters; use genuine shared 3D startup with bounded admission, preserve commerce layout and mobile behavior.
+
+release_r2801=20261222-r2801-desktop-reading-anchor
+release_r2801_scope=Extend the verified late inserted showcase reading anchor to the unified native desktop lane; preserve QR, mobile and true MAG continuity.

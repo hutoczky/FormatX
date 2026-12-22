@@ -310,10 +310,10 @@
   }
   reconcile();
   new MutationObserver(records=>{
-    // The mobile native reading lane must not briefly see the full, unmounted
+    // Mobile and unified desktop reading lanes must not briefly see the full, unmounted
     // height of asynchronously added showcase chapters. Mount those original
     // sections in this mutation microtask, before the next layout/paint.
-    if(root.dataset.fxArchiveCinema==='active'&&matchMedia('(max-width:900px)').matches){
+    if(root.dataset.fxArchiveCinema==='active'&&(matchMedia('(max-width:900px)').matches||root.dataset.fxUnifiedMag==='active')){
       const late=[];
       for(const record of records)if(record.target===main)for(const section of record.addedNodes){
         if(section instanceof HTMLElement&&section.parentNode===main&&

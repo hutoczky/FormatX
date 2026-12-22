@@ -91,7 +91,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-unified-mag-r2800.cjs
-      - name: Reject late mobile reading displacement
+      - name: Reject late mobile and desktop reading displacement
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-r2797-late-reading-anchor.cjs
