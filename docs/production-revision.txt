@@ -788,3 +788,6 @@ release_r2804_scope=Reserve the real idle desktop system host and nested proof g
 
 release_r2805=20261222-r2805-intent-bounded-settlement
 release_r2805_scope=Maintain exact late chapter border-box corrections until genuine visitor navigation, never an arbitrary wall-clock timeout; preserve stable R2804 desktop geometry.
+
+release_r2806=20261222-r2806-reference-optics
+release_r2806_scope=Independent native desktop optical refinement, organic filaments and GPU motes; parallel shared cinematic module preparation without extending startup limits; unchanged mobile and commerce contracts.

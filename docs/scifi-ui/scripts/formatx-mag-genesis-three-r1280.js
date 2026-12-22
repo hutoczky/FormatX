@@ -3393,6 +3393,15 @@
   }
 
   let loader=null;
+  function prepareSharedModule(){
+    // The core mesh and the Three module fetch/parse can prepare concurrently.
+    // This allocates no renderer, context, texture, or user-facing film.
+    if(!loader){
+      const p=loadThree();loader=p;
+      p.catch(()=>{if(loader===p)loader=null;});
+    }
+    return loader;
+  }
   async function attach(canvas,getTarget,signal,borrowedContext=null){
     if(!(canvas instanceof HTMLCanvasElement)||signal?.aborted)return null;
     // R2718: explicit experimental borrowed context; caller owns its lifetime.
@@ -3405,7 +3414,7 @@
         return null;
       }
       // R2697: share in-flight imports but never retain a rejected promise.
-      const pending=loader||(loader=loadThree());
+      const pending=prepareSharedModule();
       let THREE;
       try{THREE=await pending;}
       catch(error){if(loader===pending)loader=null;throw error;}
@@ -3454,6 +3463,7 @@
 
   window.FormatXMagGenesisThreeR1280={
     attach,
+    prepareSharedModule,
     // Proof-only admission; no production MAG takeover until state/viewport parity.
     attachBorrowed:(canvas,getTarget,context,signal)=>context?attach(canvas,getTarget,signal,context):Promise.resolve(null),
     revision:'r1941-signature-four-point-bioglass-central-optic-studio'

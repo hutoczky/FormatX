@@ -1112,12 +1112,12 @@
     const referenceVertexStart=facets.length;
     if(sculptedTrial){
       const tau=Math.PI*2, N=software?72:120, R=software?14:22;
-      const radial=a=>.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),unifiedGeometry?.66:.91));
+      const radial=a=>unifiedGeometry?(.38+.76*(1-Math.pow(Math.abs(Math.sin(2*a+.038*Math.sin(a*3))),.61)))*(1+.045*Math.sin(a*3+.4)+.032*Math.cos(a*5-.7)):.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
       function skin(a,u,side){
         const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
         const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
         const z=side*(.21+.10*(1-u)+fold)*Math.sqrt(Math.max(0,1-u*u));
-        return [r*ca*(1+.025*Math.sin(a*3)),r*sa*1.08,z];
+        return [r*ca*(1+.025*Math.sin(a*3))+(unifiedGeometry?.050*u*u*Math.sin(3*a+.45):0),r*sa*1.08+(unifiedGeometry?.032*u*u*Math.cos(5*a):0),z];
       }
       function sample(a,u,side){
         const p=skin(a,u,side),da=subtract(skin(a+.003,u,side),p),dr=subtract(skin(a,Math.max(0,Math.min(.99999,u+.001)),side),p);
@@ -1138,17 +1138,26 @@
         const a=i*tau/4, u=.57+.018*Math.sin(i*2.7), p=skin(a,u,1);
         yield* appendEllipsoid([p[0],p[1],p[2]+.025],[.052,.065,.037],10.62,8,18,a);
       }
-      // Compact, distinctly irregular closed glass curls: same model and same draw.
-      for(let k=0;k<8;k++){
-        const a=(k+.5)*tau/8,sp=k%2?1:-1;
-        const steps=software?22:34,sides=software?4:6;
+      // R2806 visual experiment: the user's reference has short open energy
+      // filaments and looping glass strands, not eight uniform circular arcs.
+      // Similar vertex budget on desktop only; retain older geometry.
+      const strandCount=unifiedGeometry?18:8;
+      for(let k=0;k<strandCount;k++){
+        const a=(k+.5)*tau/strandCount+(unifiedGeometry?.12*Math.sin(k*2.35):0),sp=k%2?1:-1;
+        const steps=unifiedGeometry?(software?12:17):(software?22:34),sides=software?4:6;
+        const open=unifiedGeometry&&k%3!==1;
         function path(u){
-          const angle=a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u)),r=.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
-          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37)];
+          const angle=open?a+sp*(.34*Math.sin(Math.PI*u)+.43*u*u+.055*Math.sin(u*12+k)):
+            a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u));
+          const reach=.78+.30*(.5+.5*Math.cos(k*2.21));
+          const r=open?.23+reach*(.35*u+.65*Math.pow(u,.82)):.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
+          const z=open?.12+.11*Math.sin(Math.PI*u)+.028*Math.sin(tau*u+k*.37):.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37);
+          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,z];
         }
         function ring(i){
           const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
-          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A)),w=unifiedGeometry?.0025+.0045*Math.sin(Math.PI*u):.006+.009*Math.sin(Math.PI*u);
+          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A));
+          const w=unifiedGeometry?(open?(.007+.009*Math.sin(Math.PI*u))*(1-.69*u)+.019*Math.exp(-Math.pow((u-.918)/.058,2)):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
           return Array.from({length:sides},(_,j)=>{
             const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
             return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
@@ -1163,6 +1172,7 @@
           }previous=current;
         }yield;
       }
+
       // A single real emission mesh, projected from the existing 3D optic.
       // The soft fan is evaluated in the original fragment shader, not DOM lines.
       const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
@@ -1197,6 +1207,15 @@
         }
         yield;
       }
+    }
+    // Desktop native energy motes: small billboard meshes on the shared WebGL draw,
+    // not an image layer or animation clip. Deterministic identity, depth and motion.
+    if(sculptedTrial&&unifiedGeometry){
+      const mote=(i,cx,cy)=>({sphere:[.01,.01,.01],crystal:[cx,cy,.01],sphereNormal:[0,0,1],crystalNormal:[0,0,1],uv:[(i+.5)/128,((i*37)%128+.5)/128]});
+      for(let i=0;i<128;i++){
+        const A=mote(i,-1,-1),B=mote(i,1,-1),C=mote(i,1,1),D=mote(i,-1,1);
+        triangle([A,B,C],14.1);triangle([A,C,D],14.1);
+      }yield;
     }
     // R2525: convert and release each completed CPU stream independently.
     // Yield at stream boundaries; never expose a partially built mesh.
@@ -1592,6 +1611,7 @@
         float heartbeat=1.0+uBreath*(uLayer>.5?.040:.020);
         vec3 local=(base+normal*(living+cortex+microFold))*layerScale*heartbeat;
         float tendrilVertex=step(2.0,aFacet)*(1.0-step(4.0,aFacet));
+        ${unifiedMag?`tendrilVertex=max(tendrilVertex,step(10.30,aFacet)*(1.0-step(10.60,aFacet))*uReferenceSculpted*.72);`:''}
         float tendrilTip=tendrilVertex*smoothstep(.10,1.0,aUv.y);
         float tendrilWave=sin(uTime*(1.18+.16*fract(aFacet)) + aUv.y*9.4 + aFacet*2.7);
         float tendrilWave2=cos(uTime*.83 + aUv.y*7.2 - aFacet*1.9);
@@ -1627,6 +1647,22 @@
           projected*=.94;projected.x+=.30;projected.y+=.095;
           if(uReferenceArchive>0.0){projected.y=projected.y*(1.0-uReferenceArchive)-uReferenceArchive;}
         }
+        ${unifiedMag?`if(aFacet>14.0){
+          float seed=fract(sin(aUv.x*139.3+12.34)*43758.54);
+          float seed2=fract(sin(aUv.y*197.9+31.71)*9437.17);
+          float theta=aUv.x*6.2831853+(.11+.06*seed)*sin(uTime*.50+seed*8.0);
+          float radial=.81+seed2*.59+.037*cos(uTime*.65+theta*3.0);
+          vec3 dust=rotation*vec3(radial*cos(theta),radial*sin(theta)*1.02,(seed-.5)*.62);
+          float pc=2.76/max(1.72,3.12-dust.z*.70);
+          vec2 point=vec2(dust.x/max(.56,uAspect),dust.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.318,.089);
+          point.y=point.y*(1.0-uReferenceArchive)-uReferenceArchive;
+          float ready=step(.0001,dot(abs(uCommerceReadingFrame),vec3(1.0)));
+          float scale=mix(1.0,uCommerceReadingFrame.x,ready);
+          point=point*scale+uCommerceReadingFrame.yz*ready;
+          float size=(.0037+.0054*pow(seed,2.1))*(.88+.12*sin(uTime*1.6+theta*13.0))*scale;
+          point+=aCrystal.xy*vec2(size/max(.56,uAspect),size);
+          gl_Position=vec4(point,.69-dust.z*.13,1.0);return;
+        }`:''}
         if(aFacet>13.0){
           vec3 optic=rotation*vec3(0.,0.,.472);
           float pc=2.76/max(1.72,3.12-optic.z*.70);
@@ -2044,6 +2080,14 @@
         if(uReferenceEmission>.5 && (uSurfacePulse<.025||uSurfacePulse>.975))discard;
         bool sculpted=uReferenceSculpted>.5;
         if(vFacet>10.0 && !sculpted)discard;
+        ${unifiedMag?`if(vFacet>14.0){
+          float q=dot(vRecoveryGrainCorner,vRecoveryGrainCorner);
+          if(q>.88)discard;
+          float seed=fract(sin(vUv.x*139.3+12.34)*43758.54);
+          float twinkle=.75+.25*cos(uTime*1.4+seed*35.0);
+          vec3 col=mix(vec3(.09,.36,.48),vec3(.85,1.0,1.0),exp(-2.2*q));
+          ${outputName}=vec4(col*twinkle*(.78+.22*seed),1.0);return;
+        }`:''}
         if(vFacet>13.0){
           if(uReferenceBeat<=.04||uReferenceBeat>=.96)discard;
           float flash=.65+.35*sin(uTime*2.7+vUv.x*33.0+vUv.y*21.0);
@@ -2387,10 +2431,18 @@
             vec3(.26,.73,.83)*caustic*(.43+.57*rim)+vec3(.055,.25,.36)*secondary+
             vec3(.13,.41,.58)*exp(-r*4.2)*(.9+.16*sin(uTime*1.9));
           if(vFacet>10.30&&vFacet<10.60)glass=mix(glass,vec3(.09,.29,.40)+vec3(.25,.48,.58)*rim,.42);
+          ${unifiedMag?`if(vFacet>10.30&&vFacet<10.60){
+            float along=vUv.y;
+            float wave=pow(.5+.5*cos(uTime*2.7-along*16.0+atan(vLocal.y,vLocal.x)*3.0),7.0);
+            float tip=smoothstep(.83,.99,along);
+            vec3 strand=vec3(.025,.16,.22)+vec3(.19,.62,.76)*(.70+.55*rim)+
+              vec3(.55,1.35,1.65)*(wave*.95+tip*.82)+vec3(.16,.62,.80)*uReferenceReaction;
+            ${outputName}=vec4(tone(strand*2.05),1.0);return;
+          }`:''}
           if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
           glass+=vec3(.20,.86,1.08)*sweep*(.92+.40*rim);
           glass+=vec3(.08,.27,.39)*uReferenceReaction*(.22+.78*rim);
-          ${unifiedMag?`float filigree=pow(.5+.5*cos(r*62.0+3.0*sin(a*8.0+vLocal.z*26.0)+1.4*sin(a*15.0-r*12.0)),24.0);float contour=pow(1.0-facing,4.0);glass=glass*.59+vec3(.46,.79,.86)*filigree*(.27+.54*rim)+vec3(.49,.70,.79)*contour*.54+vec3(.12,.08,.19)*secondary*.45;
+          ${unifiedMag?`float filigree=pow(.5+.5*cos(r*76.0+4.0*sin(a*8.0+vLocal.z*29.0)+1.8*sin(a*15.0-r*14.0)),30.0);float contour=pow(1.0-facing,4.0);float centralRays=exp(-r*4.8)*pow(.5+.5*cos(a*31.0+1.6*sin(r*16.0)+uTime*.22),8.0); glass=glass*.86+vec3(.58,.93,1.10)*filigree*(.25+.68*rim)+vec3(.59,.83,.94)*contour*.70+vec3(.12,.08,.19)*secondary*.46+vec3(.40,1.15,1.35)*centralRays;
           `:''}${outputName}=vec4(tone(glass*2.55),1.0);return;
         }
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);

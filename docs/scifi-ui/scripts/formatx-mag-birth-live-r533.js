@@ -594,7 +594,7 @@
   let threeWaitStartedAt = 0;
   let threeWaitTimer = 0;
   let threeOwnerRequested = false;
-  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state';
+  const THREE_OWNER_SRC = '/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js?v=20261026-r2201-coral-cell-cinema-r2323-light-budget-r2324-studio-uhd-r2326-optical-detail-r2327-display-cadence-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2472-msaa-r2473-bio-detail-r2474-optical-volume-r2475-studio-light-r2682-resource-owner-r2696-construction-rollback-r2697-cancel-import-r2698-proof-row-readback-r2716-frame-result-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state-r2806-parallel-module';
   let particles = [];
   let raf = 0;
   let schedulerLastFrame = 0;
@@ -696,12 +696,15 @@
   // once its first real frame has painted, not while shaders/imports compile.
   // Normal production and fixed visual proof timelines are unchanged.
   function beginSharedPresentationR2799(){
-    if(!SHARED_INTRO_R2747||sharedClockStartedR2799||finished)return;
+    if(finished)return false;
+    if(!SHARED_INTRO_R2747||sharedClockStartedR2799)return true;
     const now=performance.now();
     // A long blocking GPU task can race an already due watchdog. Never
     // grant a fresh full film after an indefinitely delayed admission.
+    ROOT.dataset.fxSharedAdmissionMsR2806=String(Math.round(now-sharedMountAtR2799));
     if(sharedMountAtR2799&&now-sharedMountAtR2799>SHARED_MAX_ADMISSION_R2799){
-      finish('shared-startup-expired-r2799');return;
+      ROOT.dataset.fxSharedIntroR2747='startup-expired';
+      finish('shared-startup-expired-r2799');return false;
     }
     sharedClockStartedR2799=true;
     startedAt=now;
@@ -714,6 +717,7 @@
       finally{safeTeardownOverlay('absolute-shared-watchdog-r2799');}
     },DURATION+SHARED_FINAL_ACK_R2799+440);
     ROOT.dataset.fxSharedPresentationClockR2799='first-painted-frame';
+    return true;
   }
   function catchUpPhase(r){
     const target=phaseTargetFor(r);
@@ -969,7 +973,10 @@
 
   function ensureThreeOwner(){
     if(finished)return;
-    if(window.FormatXMagGenesisThreeR1360?.attach)return;
+    if(window.FormatXMagGenesisThreeR1360?.attach){
+      if(SHARED_INTRO_R2747)window.FormatXMagGenesisThreeR1280?.prepareSharedModule?.();
+      return;
+    }
     if(threeOwnerRequested)return;
     threeOwnerRequested=true;
     const existing=[...document.scripts].find(s=>/formatx-mag-genesis-three-r1280\.js/.test(s.src));
@@ -985,6 +992,7 @@
     script.addEventListener('load',()=>{
       if(finished)return;
       ROOT.dataset.fxMagBirthThreeLoaderR1608='lazy-owner-loaded';
+      if(SHARED_INTRO_R2747)window.FormatXMagGenesisThreeR1280?.prepareSharedModule?.();
       sizeCanvas();
     },{once:true});
     script.addEventListener('error',()=>{
@@ -1020,6 +1028,7 @@
     sharedAttemptedR2747=true;
     if(threeWaitTimer){clearTimeout(threeWaitTimer);threeWaitTimer=0;}
     ROOT.dataset.fxSharedIntroR2747='attaching';
+    ROOT.dataset.fxSharedAttachMsR2806=String(Math.round(performance.now()-sharedMountAtR2799));
     filmRendererPromise=Promise.resolve().then(()=>owner.attachBorrowed(admission.canvas,()=>{
       const rect=admission.canvas.getBoundingClientRect();
       return {x:targetX-rect.left,y:targetY-rect.top};
@@ -1041,8 +1050,8 @@
         if(!frame)return true;
         state.pending=null;
         if(renderer.draw(frame.r,frame.time)!==true)return false;
+        if(!beginSharedPresentationR2799())return false;
         state.drawn=true;lastParticleDraw=frame.time;
-        beginSharedPresentationR2799();
         if(frame.r>=1)finalParticleFrameDrawn=true;
         releaseFirstFrameDnaR2181('shared-gpu-film-first-frame');
         if(ROOT.dataset.fxSharedIntroR2747!=='painted')ROOT.dataset.fxSharedIntroR2747='painted';
@@ -1422,7 +1431,7 @@
       : (!lastParticleDraw || (r<1 && now-lastParticleDraw>=particleCadence) || finalFrameDue);
     // R2714: commit presentation bookkeeping only after successful drawing.
     if(shouldDraw&&drawParticles(r,now)===true){
-      beginSharedPresentationR2799();
+      if(!beginSharedPresentationR2799())return;
       if(r>=1)finalParticleFrameDrawn=true;
       lastParticleDraw=now;
       if(phaseDrivenFallback)lastSoftwareFallbackPhase=visiblePhase;
