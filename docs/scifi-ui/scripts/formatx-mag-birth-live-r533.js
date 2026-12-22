@@ -55,6 +55,7 @@
   }
   const LOW_POWER = MOBILE && CONSTRAINED;
   const DURATION = 10000;
+  const SHARED_STARTUP_LIMIT_R2799=8000,SHARED_MAX_ADMISSION_R2799=12000,SHARED_FINAL_ACK_R2799=1000;
   const PREPAINT_ID = 'fx-mag-birth-prepaint-r1606';
   const prepaintOverlay = document.getElementById(PREPAINT_ID);
   const EXIT_MS = 180;
@@ -599,6 +600,7 @@
   let schedulerRefreshMs = 1000/60;
   let schedulerTick = 0;
   let startedAt = 0;
+  let sharedClockStartedR2799=false,sharedMountAtR2799=0;
   let finished = false;
   let overlayReleased = false;
   let absoluteWatchdogTimer = 0;
@@ -688,6 +690,29 @@
       },Math.max(120,Math.round(DURATION*ratio)));
       phaseTimers.add(timer);
     }
+  }
+  // The explicitly requested shared 3D presentation owns its clock only
+  // once its first real frame has painted, not while shaders/imports compile.
+  // Normal production and fixed visual proof timelines are unchanged.
+  function beginSharedPresentationR2799(){
+    if(!SHARED_INTRO_R2747||sharedClockStartedR2799||finished)return;
+    const now=performance.now();
+    // A long blocking GPU task can race an already due watchdog. Never
+    // grant a fresh full film after an indefinitely delayed admission.
+    if(sharedMountAtR2799&&now-sharedMountAtR2799>SHARED_MAX_ADMISSION_R2799){
+      finish('shared-startup-expired-r2799');return;
+    }
+    sharedClockStartedR2799=true;
+    startedAt=now;
+    armPhaseTimeline();
+    clearTimeout(hardFinishTimer);clearTimeout(absoluteWatchdogTimer);
+    hardFinishTimer=window.setTimeout(()=>finish('bounded-shared-final-frame-r2799'),DURATION+SHARED_FINAL_ACK_R2799+100);
+    absoluteWatchdogTimer=window.setTimeout(()=>{
+      if(overlayReleased)return;
+      try{finish('absolute-shared-watchdog-r2799');}
+      finally{safeTeardownOverlay('absolute-shared-watchdog-r2799');}
+    },DURATION+SHARED_FINAL_ACK_R2799+440);
+    ROOT.dataset.fxSharedPresentationClockR2799='first-painted-frame';
   }
   function catchUpPhase(r){
     const target=phaseTargetFor(r);
@@ -1015,6 +1040,7 @@
         state.pending=null;
         if(renderer.draw(frame.r,frame.time)!==true)return false;
         state.drawn=true;lastParticleDraw=frame.time;
+        beginSharedPresentationR2799();
         if(frame.r>=1)finalParticleFrameDrawn=true;
         releaseFirstFrameDnaR2181('shared-gpu-film-first-frame');
         if(ROOT.dataset.fxSharedIntroR2747!=='painted')ROOT.dataset.fxSharedIntroR2747='painted';
@@ -1354,8 +1380,8 @@
       }
     }
 
-    if(!startedAt)startedAt=now;
-    const r=Math.min(1,(now-startedAt)/DURATION);
+    if(!startedAt&&!SHARED_INTRO_R2747)startedAt=now;
+    const r=SHARED_INTRO_R2747&&!sharedClockStartedR2799?0:Math.min(1,Math.max(0,(now-startedAt)/DURATION));
     catchUpPhase(r);
     if (r >= CORE_WARMUP_PROGRESS) requestCoreWarmup('timeline-'+Math.round(r*100));
     // Read the core's render-cost hint at the same cadence as native synchronization.
@@ -1392,12 +1418,13 @@
       : (!lastParticleDraw || (r<1 && now-lastParticleDraw>=particleCadence) || finalFrameDue);
     // R2714: commit presentation bookkeeping only after successful drawing.
     if(shouldDraw&&drawParticles(r,now)===true){
+      beginSharedPresentationR2799();
       if(r>=1)finalParticleFrameDrawn=true;
       lastParticleDraw=now;
       if(phaseDrivenFallback)lastSoftwareFallbackPhase=visiblePhase;
     }
     if(finished)return;
-    if(r>=1&&!finalParticleFrameDrawn&&sharedIntroR2747&&now-startedAt<DURATION+150){queueRender(16);return;}
+    if(r>=1&&!finalParticleFrameDrawn&&sharedIntroR2747&&now-startedAt<DURATION+SHARED_FINAL_ACK_R2799){queueRender(16);return;}
     if(r>=1&&!finalParticleFrameDrawn&&referenceOwnerPending&&now-startedAt<DURATION+3000){
       queueRender(120);
       return;
@@ -1491,7 +1518,7 @@
     ROOT.dataset.fxMagBirthPhase='0';
     ROOT.setAttribute('data-fx-mag-birth-live','active');
     if(!HAS_VISUAL_FRAME){
-      armPhaseTimeline();
+      if(!SHARED_INTRO_R2747)armPhaseTimeline();
       // R2662: a stalled RAF must not postpone desktop warmup until handoff.
       // The one-shot request latch also handles the normal render-loop path.
       if(!MOBILE&&!REDUCED){
@@ -1502,6 +1529,7 @@
         phaseTimers.add(timer);
       }
     }
+    if(SHARED_INTRO_R2747)sharedMountAtR2799=performance.now();
     document.body.prepend(overlay);
     try { scrollTo({top:0,left:0,behavior:'instant'}); } catch (_) { scrollTo(0,0); }
     canvas.hidden=false;
@@ -1608,14 +1636,14 @@
       // Even if the overlay was removed externally, stop renderer/input work.
       try{finish('absolute-dom-watchdog-r653');}
       finally{safeTeardownOverlay('absolute-dom-watchdog-r653');}
-    },VALIDATED_SKIP_MODE ? 35000 : ((MOBILE && FORCE && AUTOMATION) ? 10800 : DURATION+550));
+    },SHARED_INTRO_R2747?SHARED_STARTUP_LIMIT_R2799+550:VALIDATED_SKIP_MODE ? 35000 : ((MOBILE && FORCE && AUTOMATION) ? 10800 : DURATION+550));
 
     // R652: the film itself remains exactly 10.0 s. The bounded fail-open is
     // deliberately close to the reference endpoint so a stalled GPU/import path
     // can never strand the cinematic overlay beyond the finished shot.
     hardFinishTimer=window.setTimeout(
       ()=>finish(VALIDATED_SKIP_MODE?'validated-skip-timeout-r1557':'bounded-failsafe-r652'),
-      VALIDATED_SKIP_MODE ? 35000 : (REDUCED ? 900 : DURATION + (MOBILE ? 420 : 220))
+      SHARED_INTRO_R2747?SHARED_STARTUP_LIMIT_R2799:VALIDATED_SKIP_MODE ? 35000 : (REDUCED ? 900 : DURATION + (MOBILE ? 420 : 220))
     );
 
     if(REDUCED){

@@ -767,3 +767,6 @@ release_r2797_scope=Mount deferred mobile showcase chapters before layout and pr
 
 release_r2798=20261222-r2798-native-scroll-coexistence
 release_r2798_scope=Preserve native within-chapter reading motion across deferred mobile chapter insertion and honor actual cross-chapter navigation.
+
+release_r2799=20261222-r2799-shared-painted-clock
+release_r2799_scope=Anchor the opt-in borrowed native 3D film timeline to its first actually painted frame, keeping ordinary playback and controls unchanged and preserving bounded teardown.

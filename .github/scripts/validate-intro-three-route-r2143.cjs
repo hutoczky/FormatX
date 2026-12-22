@@ -194,12 +194,12 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  // R2699: assert the 3.5s one-shot desktop warmup without changing film duration.
  {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
- const start=source.indexOf('    if(!HAS_VISUAL_FRAME){\n      armPhaseTimeline();'),end=source.indexOf('    document.body.prepend(overlay);',start);
+ const start=source.indexOf('    if(!HAS_VISUAL_FRAME){\n      if(!SHARED_INTRO_R2747)armPhaseTimeline();'),end=source.indexOf('    document.body.prepend(overlay);',start);
  const latchStart=source.indexOf('  function requestCoreWarmup('),latchEnd=source.indexOf('  function syncNativeCore(',latchStart);
  assert.ok(start>=0&&end>start&&latchStart>=0&&latchEnd>latchStart);
  const progress=source.match(/const CORE_WARMUP_PROGRESS = [^;]+;/)[0];
  const fixture=new Function('MOBILE','REDUCED','HAS_VISUAL_FRAME','scenario',`
-   const DURATION=10000;`+progress+`
+   const DURATION=10000,SHARED_INTRO_R2747=false;`+progress+`
    let finished=false,warmupDispatched=false,phaseCalls=0,events=[],timers=new Map(),seq=0;
    const ROOT={dataset:{}},phaseTimers=new Set();
    const document={dispatchEvent:e=>events.push(e.detail.source)};
@@ -357,9 +357,9 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
 {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
  const start=source.indexOf('  function safeTeardownOverlay('),end=source.indexOf('  function queueRender(',start);
- const wa=source.indexOf('    absoluteWatchdogTimer=window.setTimeout('),wb=source.indexOf('    // R652: the film itself',wa);
+ const wa=source.indexOf('    absoluteWatchdogTimer=window.setTimeout(',source.indexOf('  function start()')),wb=source.indexOf('    // R652: the film itself',wa);
  assert.ok(start>=0&&end>start&&wa>=0&&wb>wa);
- const simulate=new Function('mode',"\nlet finished=false,overlayReleased=false,absoluteWatchdogTimer=0,forcedOverlayTimer=0,exitTimer=0,hardFinishTimer=0,frameTimer=0,orientationTimer=0,raf=1,interactionMoveRaf=2,pendingInteraction={},pendingRendererInteraction={};\nlet referenceOwnerTimer=0,referenceOwnerPending=false,threeWaitTimer=0,events=0,disposed=0,aborts=0,audioClosed=0,released=0,removed=0,id=10;\nconst tasks=new Map(),phaseTimers=new Set();\nconst setTimeout=(cb,ms)=>{tasks.set(++id,{cb,ms});return id;};\nconst clearTimeout=key=>tasks.delete(key);\nconst window={setTimeout};const cancelAnimationFrame=()=>{};\nconst interactionController={abort(){aborts++;}};\nlet audioContext={close(){audioClosed++;}};\nconst shared=mode.startsWith('shared-');if(shared)mode=mode.slice(7);\nlet sharedReleases=0,revealed=false;const order=[];\nlet sharedIntroR2747=shared?{release(){sharedReleases++;disposed++;order.push('release');}}:null;\nlet filmRenderer=shared?null:{destroy(){disposed++;}};\nconst overlay={isConnected:mode!=='external-removal',dataset:{},remove(){removed++;this.isConnected=false;},classList:{add(){}}};\nconst ROOT={dataset:{},removeAttribute(){}},percent={},progress={},status={},copy={statuses:[['','done']]};\nconst document={dispatchEvent(){events++;}};\nconst CustomEvent=class{constructor(type,options){this.type=type;this.detail=options.detail;}};\nconst requestCoreWarmup=()=>{},locateStage=()=>{},coreApi={requestRender(){order.push(revealed?'wake-visible':'wake-hidden');}},setStageOpacity=()=>{revealed=true;order.push('show');};\nconst releaseStageStyle=()=>{released++;};\nconst REDUCED=false,EXIT_MS=180,VALIDATED_SKIP_MODE=false,MOBILE=false,FORCE=false,AUTOMATION=false,DURATION=10000;\n"+source.slice(start,end)+source.slice(wa,wb)+"\nconst watchdog=tasks.get(absoluteWatchdogTimer).cb;\nif(mode==='normal'){finish('normal');tasks.get(exitTimer).cb();}\nelse if(mode==='forced'){finish('normal');tasks.get(forcedOverlayTimer).cb();}\nelse if(mode==='normal-then-watchdog'){finish('normal');watchdog();}\nelse watchdog();\nwatchdog();finish('late');safeTeardownOverlay('late');\nreturn {finished,overlayReleased,events,disposed,aborts,audioClosed,released,removed,remaining:tasks.size,renderer:filmRenderer,sharedReleases,sharedRenderer:sharedIntroR2747,order};\n");
+ const simulate=new Function('mode',"\nlet finished=false,overlayReleased=false,absoluteWatchdogTimer=0,forcedOverlayTimer=0,exitTimer=0,hardFinishTimer=0,frameTimer=0,orientationTimer=0,raf=1,interactionMoveRaf=2,pendingInteraction={},pendingRendererInteraction={};\nlet referenceOwnerTimer=0,referenceOwnerPending=false,threeWaitTimer=0,events=0,disposed=0,aborts=0,audioClosed=0,released=0,removed=0,id=10;\nconst tasks=new Map(),phaseTimers=new Set();\nconst setTimeout=(cb,ms)=>{tasks.set(++id,{cb,ms});return id;};\nconst clearTimeout=key=>tasks.delete(key);\nconst window={setTimeout};const cancelAnimationFrame=()=>{};\nconst interactionController={abort(){aborts++;}};\nlet audioContext={close(){audioClosed++;}};\nconst shared=mode.startsWith('shared-');if(shared)mode=mode.slice(7);\nlet sharedReleases=0,revealed=false;const order=[];\nlet sharedIntroR2747=shared?{release(){sharedReleases++;disposed++;order.push('release');}}:null;\nlet filmRenderer=shared?null:{destroy(){disposed++;}};\nconst overlay={isConnected:mode!=='external-removal',dataset:{},remove(){removed++;this.isConnected=false;},classList:{add(){}}};\nconst ROOT={dataset:{},removeAttribute(){}},percent={},progress={},status={},copy={statuses:[['','done']]};\nconst document={dispatchEvent(){events++;}};\nconst CustomEvent=class{constructor(type,options){this.type=type;this.detail=options.detail;}};\nconst requestCoreWarmup=()=>{},locateStage=()=>{},coreApi={requestRender(){order.push(revealed?'wake-visible':'wake-hidden');}},setStageOpacity=()=>{revealed=true;order.push('show');};\nconst releaseStageStyle=()=>{released++;};\nconst REDUCED=false,EXIT_MS=180,VALIDATED_SKIP_MODE=false,MOBILE=false,FORCE=false,AUTOMATION=false,DURATION=10000,SHARED_INTRO_R2747=shared,SHARED_STARTUP_LIMIT_R2799=8000;\n"+source.slice(start,end)+source.slice(wa,wb)+"\nconst watchdog=tasks.get(absoluteWatchdogTimer).cb;\nif(mode==='normal'){finish('normal');tasks.get(exitTimer).cb();}\nelse if(mode==='forced'){finish('normal');tasks.get(forcedOverlayTimer).cb();}\nelse if(mode==='normal-then-watchdog'){finish('normal');watchdog();}\nelse watchdog();\nwatchdog();finish('late');safeTeardownOverlay('late');\nreturn {finished,overlayReleased,events,disposed,aborts,audioClosed,released,removed,remaining:tasks.size,renderer:filmRenderer,sharedReleases,sharedRenderer:sharedIntroR2747,order};\n");
  let checks=0;
  for(const mode of ['normal','forced','normal-then-watchdog','watchdog-first','external-removal']){
   const state=simulate(mode);
@@ -415,6 +415,11 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  const releaseFirstFrameDnaR2181=()=>released++;
  const console={warn(){}},queueRender=()=>retries++;
  let shouldDraw=true,r=1,now=10000,startedAt=1,DURATION=10000;
+ const SHARED_FINAL_ACK_R2799=1000;let sharedClockStartedR2799=false,sharedMountAtR2799=0;const SHARED_MAX_ADMISSION_R2799=12000;
+ const armPhaseTimeline=()=>{},ROOT={dataset:{}},window={setTimeout:()=>0};
+ let hardFinishTimer=0,absoluteWatchdogTimer=0,overlayReleased=false;
+ function safeTeardownOverlay(){}
+ ${source.slice(source.indexOf('  function beginSharedPresentationR2799(){'),source.indexOf('  function catchUpPhase(r){'))}
  let finalParticleFrameDrawn=false,lastParticleDraw=0,lastSoftwareFallbackPhase=-1,phaseDrivenFallback=true,visiblePhase=4;
  `+source.slice(drawStart,drawEnd)+`
  function tick(){`+source.slice(commitStart,commitEnd)+`}
@@ -527,4 +532,29 @@ verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
  assert.ok(engine.includes('if(this.proofReadback){'));
  assert.ok(engine.includes('const {peak,lit,row}=readGenesisProofGrid(gl,this.proofPixel);'));
  console.log('R2698 exact proof grid readback: PASS '+JSON.stringify({profiles,samples,oldReads,newReads,avoided:oldReads-newReads}));
+}
+
+// R2799: the shared opt-in 10s timeline starts on actual first paint,
+// preserves all normal-product timers and never rearms on later frames.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const a=source.indexOf('  function beginSharedPresentationR2799(){'),b=source.indexOf('  function catchUpPhase(r){',a);
+ assert.ok(a>=0&&b>a);
+ const test=new Function('enabled','alreadyFinished','paintTime',`
+   const SHARED_INTRO_R2747=enabled,DURATION=10000,SHARED_FINAL_ACK_R2799=1000,SHARED_MAX_ADMISSION_R2799=12000;
+   let sharedClockStartedR2799=false,sharedMountAtR2799=1,finished=alreadyFinished,startedAt=0,phaseArms=0;
+   let hardFinishTimer=1,absoluteWatchdogTimer=2,overlayReleased=false,seq=2;
+   let now=paintTime||6500;const performance={now:()=>now},ROOT={dataset:{}},tasks=new Map([[1,8000],[2,8550]]);
+   const clearTimeout=id=>tasks.delete(id);
+   const window={setTimeout:(fn,delay)=>{tasks.set(++seq,delay);return seq;}};
+   const armPhaseTimeline=()=>phaseArms++;
+   const finish=()=>{finished=true;},safeTeardownOverlay=()=>{};
+   ${source.slice(a,b)}
+   beginSharedPresentationR2799();now=7000;beginSharedPresentationR2799();
+   return {startedAt,phaseArms,clock:ROOT.dataset.fxSharedPresentationClockR2799||null,deadlines:[...tasks.values()]};
+ `);
+ assert.deepEqual(test(true,false),{startedAt:6500,phaseArms:1,clock:'first-painted-frame',deadlines:[11100,11440]});
+ assert.deepEqual(test(true,false,13000),{startedAt:0,phaseArms:0,clock:null,deadlines:[8000,8550]});
+ for(const args of [[false,false],[true,true]])assert.deepEqual(test(...args),{startedAt:0,phaseArms:0,clock:null,deadlines:[8000,8550]});
+ console.log('R2799 shared first-painted presentation clock: PASS opt-in, duplicate, default and finished paths');
 }
