@@ -270,11 +270,12 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     console.log('R2726_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
   }
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
-  const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
+  const referenceUI=await page.evaluate(()=>document.documentElement.dataset.fxReferenceFilmPolicy==='r2779');
+  const hitLocator = referenceUI?page.locator('#fx-reference-ask-label'):page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
   await hitLocator.waitFor({ state: 'visible', timeout: 30000 });
   const pointerOwnership = await page.evaluate(() => {
     const stage = document.querySelector('#hero .fx-crystal-organism-r326-stage');
-    const hit = document.querySelector('#hero .fx-reference-mag-button')
+    const hit = document.documentElement.dataset.fxReferenceFilmPolicy==='r2779'?document.querySelector('#fx-reference-ask-label'):document.querySelector('#hero .fx-reference-mag-button')
       || document.querySelector('#hero .fx-reference-ask')
       || document.querySelector('#hero .fx-mag-heart-hit-r252');
     return {
@@ -308,8 +309,9 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     const style = canvas ? getComputedStyle(canvas) : null;
     const stageStyle = stage ? getComputedStyle(stage) : null;
     const controls = document.querySelector('#hero .fx-reference-controls-r204');
-    const sound = controls?.querySelector('.fx-three-sound');
-    const ask = controls?.querySelector('.fx-reference-ask');
+    const referenceUI=root.dataset.fxReferenceFilmPolicy==='r2779';
+    const sound = referenceUI?document.getElementById('fx-reference-header-sound'):controls?.querySelector('.fx-three-sound');
+    const ask = referenceUI?document.getElementById('fx-reference-ask-label'):controls?.querySelector('.fx-reference-ask');
     const manualPauseCount = controls?.querySelectorAll('.fx-reference-pause').length || 0;
     const mag = document.querySelector('.topbar > .fx-reference-mag-button');
     const lang = document.querySelector('.topbar > .fx-language-toggle');
@@ -365,7 +367,7 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
       opacity: Number(style?.opacity || 0),
       filter: style?.filter || '',
       stageAnimation: stageStyle?.animationName || '',
-      controlsVisible: visible(controls),
+      controlsVisible: (referenceUI||visible(controls))&&[ask,sound].every(el=>visible(el)&&!el.closest('[inert]')&&getComputedStyle(el).pointerEvents!=='none'),
       manualPauseCount,
       controlsOneRow: boxes.length === 2 && Math.max(...boxes.map(item => item.top)) - Math.min(...boxes.map(item => item.top)) <= 8,
       controlsOverlap: boxes.length === 2 && localOverlap(boxes[0], boxes[1]),

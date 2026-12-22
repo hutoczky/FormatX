@@ -9,10 +9,19 @@
     const owner=document.querySelector('script[data-fx-p0-motion-scheduler-r490]');
     if(owner?.src){
       const identity=new URL(owner.src).search;
-      for(const file of ['formatx-motion-runtime-loader-r239','formatx-current-mag-loader-r422','formatx-crystal-organism-r326']){
+      for(const file of ['formatx-current-mag-loader-r422','formatx-crystal-organism-r326']){
         const link=document.createElement('link');
         link.rel='preload';link.as='script';link.href='/scifi-ui/scripts/'+file+'.js'+identity;
         document.head.appendChild(link);
+      }
+      if(!document.querySelector('script[src*="formatx-motion-runtime-loader-r239.js"]')){
+        const runtime=document.createElement('script');
+        runtime.async=true;
+        runtime.dataset.fxMotionRuntimeLoaderR239='true';
+        runtime.src='/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js'+identity;
+        runtime.addEventListener('error',()=>runtime.remove(),{once:true});
+        root.dataset.fxMagBirthCoreWarmupR618='shared-intro-r2747';
+        document.head.appendChild(runtime);
       }
     }
   }

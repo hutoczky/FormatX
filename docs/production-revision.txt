@@ -773,3 +773,6 @@ release_r2799_scope=Carry real pre-load scroll input into both native chapter ow
 
 release_r2800=20261222-r2800-native-boot
 release_r2800_scope=Prioritize the first desktop MAG surface and prefetch the existing native owner chain for explicit shared introductions.
+
+release_r2801=20261222-r2801-active-control-pair
+release_r2801_scope=Pair active Ask and Sound on the home scene and start the existing motion owner for an explicit shared intro.

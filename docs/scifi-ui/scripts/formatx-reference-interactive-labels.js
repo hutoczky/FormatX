@@ -7,7 +7,7 @@
   const topbar=document.querySelector('header.topbar');
   if(!hero||!topbar)return;
   const sound=document.createElement('button'),ask=document.createElement('button');
-  sound.id='fx-reference-header-sound';ask.id='fx-reference-ask-label';
+  sound.id='fx-reference-header-sound';ask.id='fx-reference-ask-label';ask.setAttribute('data-fx-organism-question','');
   sound.type=ask.type='button';
   hero.append(ask);document.body.append(sound);
   const exactWide=matchMedia('(min-width:1600px) and (min-aspect-ratio:17/10) and (max-aspect-ratio:19/10)');
@@ -38,7 +38,7 @@
   function sync(){
     const inArchive=root.dataset.fxArchiveCinema==='active';
     const owner=inArchive||desktopHeader.matches?document.body:hero;
-    if(ask.parentElement!==owner)owner.append(ask);
+    if(ask.parentElement!==owner)owner.insertBefore(ask,owner===document.body?sound:null);
     const en=language()==='en';
     const mode=root.dataset.fxAudioState;
     const activeFilm=root.dataset.fxReferenceFilmActive==='true';

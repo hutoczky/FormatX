@@ -36,7 +36,12 @@ jobs:
               sed "s|'https://formatxsuite.com/','https://www.formatxsuite.com/'|'http://127.0.0.1:4173/scifi-ui/index.html','http://127.0.0.1:4173/scifi-ui/'|" .github/scripts/validate-live-native-payment-r2630.cjs > "$RUNNER_TEMP/qr.cjs"
               node "$RUNNER_TEMP/qr.cjs";;
             live-qr) node .github/scripts/validate-live-native-payment-r2630.cjs;;
-            chapters) node .github/scripts/validate-responsive-production-matrix.cjs;;
+            chapters)
+              npm ci --prefix billing-worker --no-audit --no-fund
+              billing-worker/node_modules/.bin/wrangler dev --local --config billing-worker/wrangler.jsonc --port 8787 > "$RUNNER_TEMP/worker.log" 2>&1 &
+              export FORMATX_TEST_URL=http://127.0.0.1:8787/
+              curl -LfsS --retry 8 --retry-connrefused --retry-delay 2 "$FORMATX_TEST_URL" -o "$RUNNER_TEMP/home.html" || { tail -30 "$RUNNER_TEMP/worker.log"; exit 1; }
+              node .github/scripts/validate-responsive-production-matrix.cjs;;
             cls) node .github/scripts/diagnose-mag-first-paint-cls-r2219.cjs;;
             vertices) FORMATX_CAPTURE_DIR="$RUNNER_TEMP/r454" node .github/scripts/validate-living-core-r425-browser.cjs;;
             genesis) node .github/scripts/verify-desktop-genesis-r2164.cjs;;

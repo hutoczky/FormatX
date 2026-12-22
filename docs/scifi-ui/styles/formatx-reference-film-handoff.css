@@ -330,3 +330,13 @@ html[data-fx-archive-cinema-chapter="licensing"] #pricing [data-fx-cinema-panel-
 #pricing [data-fx-payment-qr-jump-r2760],#pricing .fx-plan-qr-link{
   scroll-margin-block:12px;
 }
+
+/* Pair the two active controls beside the crystal on the home scene.
+   The opening film and archive retain their own header sound position. */
+@supports (top:anchor(top)){
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) #fx-reference-ask-label{anchor-name:--fx-ask;}
+  html:not([data-fx-archive-cinema="active"]):not([data-fx-reference-film-active="true"]) #fx-reference-header-sound{
+    position:absolute;position-anchor:--fx-ask;
+    top:anchor(top);right:calc(anchor(left) + 6px);
+  }
+}
