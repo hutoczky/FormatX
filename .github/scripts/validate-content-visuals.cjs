@@ -296,6 +296,17 @@ async function assertHeroDisclosure(page) {
   const preGesture=await page.evaluate(()=>document.documentElement.dataset.fxArchiveEngagementR2220);
   assert(preGesture==='awaiting-visitor'||preGesture==='deep-link',
     'R2220 must not activate the cinematic archive during an idle first paint: '+preGesture);
+  const nativeHomeExpected = await page.evaluate(() => innerWidth>=1200&&
+    !matchMedia('(max-width:900px),(max-aspect-ratio:27/25)').matches&&
+    !matchMedia('(prefers-reduced-motion:reduce)').matches&&new URLSearchParams(location.search).get('fxReferenceRecoveryNative')!=='off');
+  if(nativeHomeExpected)await page.waitForFunction(()=>document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:35000});
+  const nativeHome = await page.evaluate(() => {
+    if(document.documentElement.dataset.fxRecoveryNative!=='ready')return false;
+    const canvas=document.querySelector('#hero .fx-crystal-organism-r326-canvas');
+    if(!canvas)return false;
+    window.__fxDisclosureNativeCanvas=canvas;
+    return true;
+  });
   const beforeScroll = await page.evaluate(() => scrollY);
   // Send native wheel input inside the viewport, not at the default (0,0).
   const viewport=page.viewportSize()||{width:1440,height:900};
@@ -343,13 +354,33 @@ async function assertHeroDisclosure(page) {
       `R1948 hud did not progressively open after hero when mounted: ${JSON.stringify({ heroState, journeyState })}`);
   }
 
+  if(nativeHome){
+    await page.waitForFunction(()=>{
+      const d=document.documentElement.dataset;
+      const panels=[...document.querySelectorAll('main#main-content > [data-fx-cinema-host-active="true"]')];
+      const p=panels[0]?.querySelector(':scope > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]');
+      return d.fxArchiveCinema==='active'&&panels.length===1&&p&&getComputedStyle(p).visibility==='visible'&&(p.textContent||'').trim().length>70
+        &&document.querySelector('.fx-crystal-organism-r326-canvas')===window.__fxDisclosureNativeCanvas;
+    },null,{timeout:9000});
+  }
   await page.evaluate(() => scrollTo({ top: 0, left: 0, behavior: 'instant' }));
   // R2040: the former R536 'core' is no longer the terminal reverse-scroll
   // state when the user-selected MAG-only cinematic archive owns the page.
   // Still REQUIRE an actual reversible chapter with exactly one working
   // original HTML folio; never silently accept a stuck or empty scene.
-  await page.waitForFunction(() => {
+  await page.waitForFunction(nativeHome => {
     const root=document.documentElement;
+    if(nativeHome){
+      const canvas=document.querySelector('#hero .fx-crystal-organism-r326-canvas');
+      const rect=canvas?.getBoundingClientRect();
+      const cta=[...document.querySelectorAll('#hero a,#hero button')].find(x=>x.textContent.includes('Live OS')&&x.getBoundingClientRect().width>0);
+      const cr=cta?.getBoundingClientRect();
+      const hit=cr&&document.elementFromPoint(cr.x+cr.width/2,cr.y+cr.height/2);
+      return scrollY<=2&&root.dataset.fxRecoveryNative==='ready'&&root.dataset.fxArchiveCinema==='home'&&
+        !root.dataset.fxRecoveryArchive&&canvas===window.__fxDisclosureNativeCanvas&&rect&&rect.width>0&&rect.height>0&&
+        getComputedStyle(canvas).visibility==='visible'&&getComputedStyle(canvas).display!=='none'&&
+        !document.querySelector('main#main-content > [data-fx-cinema-host-active="true"]')&&cta&&cta.contains(hit);
+    }
     if(root.dataset.fxArchiveExperience!=='ready')
       return root.dataset.fxCinematicSceneR536==='core';
     const first=window.FormatXArchiveExperience?.scenes?.[0]?.key;
@@ -360,7 +391,7 @@ async function assertHeroDisclosure(page) {
       && visible.length===1&&!!paper
       && getComputedStyle(paper).visibility==='visible'
       && (paper.textContent||'').trim().length>70;
-  }, null, { timeout: 9000 });
+  }, nativeHome, { timeout: 9000 });
   await page.waitForTimeout(250);
 }
 

@@ -493,3 +493,72 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  for(const [mode,expected] of cases)assert.deepEqual(simulate(mode),expected,mode);
  console.log('R2695 transactional archive admission: PASS '+cases.length+' scenarios');
 }
+
+// R2785: selection and native reading host must become observable together
+// even while the next animation-frame callback is still queued. Exercise
+// the production invalidate body, keeping its ordinary per-frame coalescing.
+{
+  const start=s.indexOf('  function invalidate(){');
+  const end=s.indexOf('  // R2691:',start);
+  assert.ok(start>=0&&end>start,'R2785 invalidate bounds');
+  const build=new Function(`
+    let disposed=false,force=true,journeyArmed=true,cinemaPrepared=true;
+    let archiveActive=true,idleComposed=false,idleFastPathSkips=0;
+    let current=null,lastCinemaKey='',synchronizingChapterBoundary=false,domRaf=0,raf=0,domComposes=0,footerReturnPending=false;
+    let next='systems',committed='',sheet='',title='',boundaryCalls=0,queued=[],reenter=false;
+    const root={dataset:{fxArchiveExperience:'ready'}},document={hidden:false},reduced={matches:false};
+    const stage={},ResponsiveExperience={dock(){},restore(){}};
+    function selectLiveChapter(){current={s:{key:next}};return true;}
+    function setPanelState(){}
+    function syncCinema(){boundaryCalls++;if(reenter){reenter=false;invalidate();}committed=current.s.key;lastCinemaKey=committed;}
+    function requestAnimationFrame(fn){queued.push(fn);return queued.length;}
+    function update(){}
+    function updateRealContentSheets(){sheet=current.s.key;}
+    function updateHandoff(){title=current.s.key;}
+    ${s.slice(start,end)}
+    return {go(key,nested=false){next=key;reenter=nested;invalidate();return {selected:current.s.key,committed,sheet,title,calls:boundaryCalls,queued:queued.length};}};
+  `);
+  const fixture=build();
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('ecosystem',true),{selected:'ecosystem',committed:'ecosystem',sheet:'ecosystem',title:'ecosystem',calls:2,queued:2});
+  assert.deepEqual(fixture.go('diagnostics'),{selected:'diagnostics',committed:'diagnostics',sheet:'diagnostics',title:'diagnostics',calls:3,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:4,queued:2});
+  console.log('R2785 synchronous original-folio boundary, reentry and frame coalescing: PASS');
+}
+
+// R2786: a scheduled footer correction may precede the browser's real
+// scroll event. Replay exact observed return coordinates before correction.
+{
+  const a=s.indexOf('  function footerNavigationWon('),b=s.indexOf('  function retainFooterScreenPosition(',a);
+  assert.ok(a>=0&&b>a);
+  const won=new Function(s.slice(a,b)+'return footerNavigationWon;')();
+  assert.equal(won(6974,13809,14709,14709,7213,378,900),true);
+  assert.equal(won(6974,13809,14909,14709,7413,378,900),true);
+  assert.equal(won(8300,14724,15569,15569,6779,355,844),true);
+  assert.equal(won(13809,13388,14709,14288,378,378,900),false);
+  assert.equal(won(14724,12625,15569,13469,355,355,844),false);
+  assert.equal(won(13790,13809,14709,14709,397,378,900),false);
+  const retention=s.slice(b,s.indexOf('  function selectLiveChapter(){',b));
+  assert.ok(retention.indexOf('if(observeNavigation())return;')<retention.indexOf("scrollTo({top:Math.max(0,scrollY+delta)"));
+  console.log('R2786 pending footer correction cannot override earlier chapter return: PASS');
+}
+
+// R2788: replay the measured document shrink after actual pricing navigation.
+{
+ const a=s.indexOf('  function footerReentryScrollDelta('),b=s.indexOf('  function selectLiveChapter(){',a);
+ assert.ok(a>=0&&b>a);
+ const delta=new Function(s.slice(a,b)+'return footerReentryScrollDelta;')();
+ const before={top:-212.546875,bottom:1272.453125},after={top:-1285.328125,bottom:199.671875};
+ const correction=delta(before,after,468);
+ assert.ok(Math.abs(correction+1072.78125)<.001);
+ assert.equal(delta(before,{top:-200,bottom:1285},468),0);
+ assert.equal(delta({top:700,bottom:1200},after,468),0);
+ assert.equal(delta(before,{top:100,bottom:100},468),0);
+ assert.equal(delta({top:50,bottom:650},{top:900,bottom:1500},400),850);
+ assert.equal(delta(null,after,468),0);
+ const inv=s.slice(s.indexOf('  function invalidate(){'),s.indexOf('  function createArchiveConnectQueue('));
+ assert.ok(inv.indexOf('if(footerEntry)footerReturnPending=false;')<inv.indexOf('ResponsiveExperience.dock();'));
+ assert.ok(inv.indexOf('syncCinema();')<inv.indexOf('footerReentryScrollDelta('));
+ console.log('R2788 real footer return preserves selected physical reading point once: PASS');
+}

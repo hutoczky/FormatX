@@ -1517,23 +1517,23 @@ console.log('R2511 retired PAUSE markup absent; 2000 unchanged physiological con
  // callbacks cannot revive a previous chapter or hidden/disposed renderer.
  {
  const a=src.indexOf('  let reactionSignal='),b=src.indexOf('  function reactionTarget(',a);
- const build=new Function('mix','smooth','setTimeout','clearTimeout','requestArchiveFrame','document','reduced',
+ const build=new Function('mix','smooth','setTimeout','clearTimeout','requestArchiveFrame','document','reduced','root','setData',
  'let disposed=false,archiveActive=true,current={s:{key:"systems"}};'+src.slice(a,b)+
  'return {setArchiveReaction,clearArchiveReaction,get state(){return reactionSignal},setKey:key=>{current={s:{key}}},dispose:()=>{disposed=true}};');
  const timers=new Map();let id=0,frames=0;
- const doc={hidden:false},reduced={matches:false};
- const api=build(mix,smooth,fn=>{timers.set(++id,fn);return id;},n=>timers.delete(n),()=>frames++,doc,reduced);
+ const doc={hidden:false},reduced={matches:false},root={dataset:{fxRecoveryArchive:'active'}};
+ const api=build(mix,smooth,fn=>{timers.set(++id,fn);return id;},n=>timers.delete(n),()=>frames++,doc,reduced,root,(node,key,value)=>{node.dataset[key]=String(value);});
  function drain(){let steps=0;while(timers.size){const [n,fn]=timers.entries().next().value;timers.delete(n);fn();assert.ok(++steps<=8);}}
  const owner={};api.setArchiveReaction(owner);assert.ok(api.state>0&&api.state<1);drain();
- assert.equal(api.state,1);assert.equal(frames,4);assert.equal(timers.size,0);
+ assert.equal(api.state,1);assert.equal(root.dataset.fxArchiveReactionR2624,'1.000');assert.equal(frames,4);assert.equal(timers.size,0);
  api.setArchiveReaction(owner);assert.equal(frames,4);
- api.setArchiveReaction(null);drain();assert.equal(api.state,0);assert.equal(frames,8);
+ api.setArchiveReaction(null);drain();assert.equal(api.state,0);assert.equal(root.dataset.fxArchiveReactionR2624,'0.000');assert.equal(frames,8);
  api.setArchiveReaction(owner);const stale=[...timers.values()][0];
  api.clearArchiveReaction();stale();assert.equal(api.state,0);assert.equal(timers.size,0);
  api.setArchiveReaction(owner);api.setKey('licensing');drain();assert.equal(api.state,0);
  api.setArchiveReaction(owner);doc.hidden=true;drain();assert.equal(api.state,0);
  doc.hidden=false;api.setArchiveReaction(owner);reduced.matches=true;drain();assert.equal(api.state,0);
- reduced.matches=false;api.setArchiveReaction(owner);api.dispose();drain();assert.equal(api.state,0);
+ reduced.matches=false;api.setArchiveReaction(owner);api.dispose();drain();assert.equal(api.state,0);assert.equal(root.dataset.fxArchiveReactionR2624,'0.000');
  console.log('R2624_REACTION_LIFECYCLE_PASS '+JSON.stringify({riseFrames:4,fallFrames:4,staleCallbackRejected:true,chapterHideReducedDisposeCleared:true}));
  }
 

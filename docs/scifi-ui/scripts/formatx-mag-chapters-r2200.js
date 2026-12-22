@@ -10,7 +10,8 @@
     const root=document.documentElement;
   const main=document.getElementById('main-content');
   if(!main || root.dataset.fxMagChapters==='r2217' || new URLSearchParams(location.search).get('magchapters')==='off')return;
-  const registry=new Map();
+  const registry=new Map(),explicitChapterChoice=new Set();
+  let privatelyOpened=null;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sectionsSelector=':scope > section:not(#hero):not(.fx-noscript-proof)';
   let pending=0;
@@ -52,6 +53,7 @@
   function toggle(entry,expand,origin='button'){
     const {section,button,subtitle}=entry;
     const previous=section.dataset.fxExpanded==='true';
+    if(origin==='button'||origin==='rack'||origin==='anchor'||origin==='api')explicitChapterChoice.add(section);
     if(section.id!=='pricing'&&((expand&&previous&&section.dataset.fxMagPhase!=='closing')||(!expand&&section.dataset.fxMagPhase==='closing')))return;
     clearTimeout(entry.timer);
     entry.timer=0;
@@ -334,6 +336,22 @@
       missingTriggers:Array.from(registry.values()).filter(x=>!x.button.isConnected).length
     }),
     open:(id)=>revealAnchor(id),
+    // Native reading lane only: never synthesize a click, move focus, close
+    // a user's chapter or change pricing. Honour explicit button/anchor choice.
+    openPrivateReading:(id)=>{
+      if(new URLSearchParams(location.search).get('fxReferenceRecoveryArchive')==='off')return false;
+      if(id&&!['live-os-overview','experience','capabilities'].includes(id))return false;
+      const section=id?document.getElementById(id):null,entry=section&&registry.get(section);
+      if(privatelyOpened&&privatelyOpened!==entry){
+        const previous=privatelyOpened;privatelyOpened=null;
+        if(!explicitChapterChoice.has(previous.section)&&!previous.section.contains(document.activeElement))finishClose(previous,'private-reading');
+      }
+      if(!entry||explicitChapterChoice.has(section)||section.dataset.fxExpanded==='true')return false;
+      clearTimeout(entry.timer);entry.timer=0;
+      section.dataset.fxExpanded='true';section.dataset.fxMagPhase='open';
+      entry.button.setAttribute('aria-expanded','true');if(entry.subtitle)entry.subtitle.hidden=false;
+      privatelyOpened=entry;notify(section,true,'private-reading');return true;
+    },
     toggleChapter:(id)=>{
       const section=document.getElementById(id);
       const entry=section&&registry.get(section);

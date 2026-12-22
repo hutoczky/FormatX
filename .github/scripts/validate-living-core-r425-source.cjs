@@ -332,9 +332,10 @@ const a=renderer.indexOf('    let bootAnimation=null,bootVisualsReleased=false;'
 assert.ok(a>=0&&b>a);
 let removed=0,cancelled=0,unsubscribed=0;
 const sync=()=>{};
-const cleanup=new Function('stage','mobileBreathPreference','syncMobileBreathOpacity',renderer.slice(a,b)+'return {releaseBootVisuals,setAnimation:a=>{bootAnimation=a;}};')({remove(){removed++;}},{removeEventListener(name,fn){assert.equal(name,'change');assert.equal(fn,sync);unsubscribed++;}},sync);
+const root={dataset:{fxRecoveryFullStage:'active',fxRecoveryNative:'ready'}};
+const cleanup=new Function('root','stage','mobileBreathPreference','syncMobileBreathOpacity',renderer.slice(a,b)+'return {releaseBootVisuals,setAnimation:a=>{bootAnimation=a;}};')(root,{remove(){removed++;}},{removeEventListener(name,fn){assert.equal(name,'change');assert.equal(fn,sync);unsubscribed++;}},sync);
 cleanup.setAnimation({cancel(){cancelled++;}});cleanup.releaseBootVisuals();cleanup.releaseBootVisuals();
-assert.equal(removed,1);assert.equal(cancelled,1);assert.equal(unsubscribed,1);
+assert.equal(removed,1);assert.equal(cancelled,1);assert.equal(unsubscribed,1);assert.deepEqual(root.dataset,{});
 const c=renderer.indexOf('    function discardPendingProgram(){'),d=renderer.indexOf('    function failShader(error)',c);
 assert.ok(c>=0&&d>c);
 const calls=[],gl={deleteShader:s=>calls.push(s),deleteProgram:p=>calls.push(p)};
@@ -366,7 +367,7 @@ queued.shift()();alive=false;queued.shift()();assert.equal(closed,1);assert.equa
 function* bad(){throw Error('mesh failure');}
 run(bad(),()=>true,()=>{throw Error('failed mesh published');},e=>{assert.equal(e.message,'mesh failure');aborts++;},()=>clock,fn=>queued.push(fn));
 queued.shift()();assert.equal(aborts,2);assert.equal(queued.length,0);
-assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),'));
+assert.ok(renderer.includes('runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial),'));
 assert.ok(renderer.includes('fxMagGeometryCpuMsR2523'));
 console.log('R2523 cooperative geometry scheduling, cancellation and failure: PASS');
 }
@@ -454,7 +455,7 @@ const code=renderer.slice(from,to);
 // R2549: extracted boot code must retain its actual timing dependency.
 const timingFrom=renderer.indexOf('  function recordBootPhase('),timingTo=renderer.indexOf('  function boot(attempt=0)',timingFrom);
 assert.ok(timingFrom>=0&&timingTo>timingFrom);
-const boot=new Function('document','root','host','VERSION','REVISION','mobile','reduced','matchMedia','constrained','devicePixelRatio','mobileVisualProof','surfaceEnergyFunctionalCheck','HTMLElement','dispatchEvent','CustomEvent','performance',renderer.slice(timingFrom,timingTo)+code+'return {stage,canvas,gl,webgl2,releaseBootVisuals};');
+const boot=new Function('document','root','host','VERSION','REVISION','mobile','reduced','matchMedia','constrained','devicePixelRatio','mobileVisualProof','surfaceEnergyFunctionalCheck','HTMLElement','dispatchEvent','CustomEvent','performance','const sculptedTrial=false;'+renderer.slice(timingFrom,timingTo)+code+'return {stage,canvas,gl,webgl2,releaseBootVisuals};');
 for(const [mobile,reduce,mode,birth] of [[false,false,'webgl2',false],[true,false,'webgl2',true],[true,true,'webgl',false],[true,false,'none',true],[false,false,'none',false]]){
  let connected=false,mounts=0,animations=0,cancels=0,removals=0,subscribes=0,unsubscribes=0,fallbacks=0;
  const root={dataset:{fxMagBirthLiveR533:birth?'active':'idle'},getAttribute:()=>null};
@@ -573,7 +574,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const start=renderer.indexOf('  function createScalarUniformCache('),end=renderer.indexOf('  function boot(attempt=0)',start);
  assert.ok(start>=0&&end>start);
  const create=new Function(renderer.slice(start,end)+'return createScalarUniformCache;')();
- const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse','uReferenceEmission'];
+ const keys=['uTime','uEnergy','uBreath','uMorph','uAspect','uSiteProgress','uSurfacePulse','uReferenceEmission','uReferenceSculpted','uReferenceArchive','uReferenceBeat'];
  const begin=renderer.indexOf('      scalarUniforms.write(0,'),finish=renderer.indexOf('      /* R1938',begin);
  assert.ok(begin>=0&&finish>begin);
  const commerceStart=renderer.indexOf('  function commerceReadingFrame('),commerceEnd=renderer.indexOf('  // R2767:',commerceStart);
@@ -585,7 +586,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const backgrounds=[];
  const stage={style:{setProperty:(name,value,priority)=>backgrounds.push([name,value,priority])}};
  const matchMedia=()=>({matches:false});
- const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground',renderer.slice(begin,finish));
+ const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground','const sculptedVisible=false,ownArchive=false;'+renderer.slice(begin,finish));
  const state=new Map();let calls=0;
  const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
  const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
@@ -594,17 +595,17 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const frame=(time,energy,breath,morph,aspect,progress,now,pulse)=>{
    submit(commerceReadingFrame,root,matchMedia,gl,cache,uniforms,time,energy,breath,morph,aspect,progress,now,pulse,1000,0,0,0,0,0,0,0,viewportWidth,plate,state.get('uReferenceEmission')===1,stage,'native-background');
    const elapsed=(now-pulse)/1000;
-   const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1,viewportWidth>=1200&&plate.naturalWidth>0&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'?1:0];
+   const expected=[time,energy,breath,morph,aspect,progress,elapsed>=0&&elapsed<=1?elapsed:-1,viewportWidth>=1200&&plate.naturalWidth>0&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'?1:0,0,0,0];
    keys.forEach((key,i)=>assert.ok(Object.is(state.get(key),Math.fround(expected[i])),'shader state '+key));
  };
- frame(0,.43,.12,0,1.5,0,0,-Infinity);assert.equal(calls,8);
+ frame(0,.43,.12,0,1.5,0,0,-Infinity);assert.equal(calls,11);
  for(let i=1;i<=120;i++)frame(i/60,.43,.12,0,1.5,0,i*16,-Infinity);
- assert.equal(calls,128);
+ assert.equal(calls,131);
  const before=calls;frame(2,.43+1e-10,.12,0,1.5,0,2000,-Infinity);assert.equal(calls,before);
  frame(2,.43,.12,-0,1.5,0,2000,-Infinity);assert.equal(calls,before+1);
  frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,before+3);
  for(const key of keys)state.set(key,999);
- cache.invalidate();const dirty=calls;frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,dirty+8);
+ cache.invalidate();const dirty=calls;frame(2,.43,.12,0,1.5,0,2100,2000);assert.equal(calls,dirty+11);
  const restored=create(gl);assert.ok(restored.write(0,'uTime',2));
  assert.ok(restored.write(0,'uTime',Infinity));assert.ok(restored.write(0,'uTime',Infinity));
  assert.ok(renderer.includes('if(scenePasses.size)scalarUniforms.invalidate();'));
@@ -616,7 +617,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.deepEqual(backgrounds.at(-1),['background','native-background','important']);
  delete root.dataset.fxArchiveCinema;viewportWidth=390;frame(2,.43,.12,0,1.5,0,2240,-Infinity);
  assert.equal(state.get('uReferenceEmission'),0);
- console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 128/968 scalar submissions');
+ console.log('R2539 float32 shader state, signed zero, nonfinite, external pass and program reset: PASS; 120 steady frames: 131 scalar submissions (including three native uniforms)');
 }
 
  // R2540: exact optical ring work units and independent frozen baseline.
@@ -1545,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1805,21 +1806,21 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const da=renderer.indexOf('      if(nativeVao)gl.bindVertexArray(nativeVao);\n      try{',ub),db=renderer.indexOf('      /* Draw external',da);
  assert.ok(ua>=0&&ub>ua&&da>=0&&db>da);
  const ownsReference=renderer.slice(da,db).includes('fxProjectedReady');
- for(const own of [false,true])for(const fail of [false,true])for(const projected of (ownsReference?[false,true]:[false])){
+ for(const own of [false,true])for(const fail of [false,true])for(const projected of (ownsReference?[false,true]:[false]))for(const ownArchive of [false,true]){
    const binds=[],nativeVao=own?{}:null;
    let draws=0;
    const gl={ARRAY_BUFFER:1,STATIC_DRAW:2,FLOAT:3,TRIANGLES:4,bindVertexArray:v=>binds.push(v),bindBuffer(){},bufferData(){if(fail)throw Error('upload');},enableVertexAttribArray(){},vertexAttribPointer(){},drawArrays(){draws++;if(fail)throw Error('draw');}};
    const root={dataset:{fxProjectedReady:String(projected),fxArchiveCinema:'active'}};
-   const f=new Function('gl','nativeVao','geometry','root','innerWidth',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3},root,1440);
+   const f=new Function('gl','nativeVao','geometry','root','innerWidth','ownArchive',renderer.slice(ua,ub)+'return {upload,draw:()=>{'+renderer.slice(da,db)+'}};')(gl,nativeVao,{count:3},root,1440,ownArchive);
    let uploadThrew=false,drawThrew=false;
    try{f.upload({},new Float32Array(3),0,3);}catch(_){uploadThrew=true;}
    try{f.draw();}catch(_){drawThrew=true;}
    assert.equal(uploadThrew,fail);
-   assert.equal(drawThrew,fail&&!projected);
-   assert.equal(draws,projected?0:1);
+   assert.equal(drawThrew,fail&&(!projected||ownArchive));
+   assert.equal(draws,projected&&!ownArchive?0:1);
    assert.deepEqual(binds,own?[nativeVao,null,nativeVao,null]:[]);
  }
- console.log('R2720 native VAO isolation: PASS '+(ownsReference?8:4)+' scenarios');
+ console.log('R2720 native VAO isolation: PASS '+(ownsReference?16:8)+' scenarios');
  const ia=renderer.indexOf('    function inspectNativeGeometryR2722(readBits=false){'),ib=renderer.indexOf('    const publicApi={',ia);
  assert.ok(ia>=0&&ib>ia);
  for(const lost of [false,true])for(const readBits of [false,true]){
@@ -2199,7 +2200,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const source=renderer.slice(start,end).replace(/\n    return;\s*$/,'');
  const factory=new Function('root','pendingProgram','gl','stage','finishProgram','releaseBootVisuals','console',
    'performance','runGeometrySlices','buildOrganismGeometrySteps','softwareRenderer','recordBootPhase',
-   'publishBootTiming','bootTimingStart','setTimeout','finishBoot',source);
+   'publishBootTiming','bootTimingStart','setTimeout','finishBoot','sculptedTrial',source);
  function run(spec){
    let clock=0,serial=0,queue=[],polls=0,builds=0,commits=0,releases=0,geometryDelivered=0;
    const events=[],deleted=[],root={dataset:{}},stage={isConnected:true},mesh={arrays:[1,2,3]};
@@ -2222,10 +2223,10 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
         geometryDelivered++;events.push(['mesh',clock]);
         ready(mesh,1,{completedAt:clock,handoffMs:0,maxSliceMs:1,sliceCount:1});
       },spec.meshDelay);
-    },()=>({}),false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
+    },(software,sculpted)=>{assert.equal(software,false);assert.equal(sculpted,Boolean(spec.sculpted));return {};},false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
       assert.equal(program,'p');assert.equal(geometry,mesh);assert.equal(mesh.arrays.length,3);
       commits++;events.push(['commit',clock]);
-    });
+    },Boolean(spec.sculpted));
    let steps=0;
    while(queue.length){queue.sort((a,b)=>a.at-b.at||a.serial-b.serial);const q=queue.shift();clock=q.at;q.fn();if(++steps>900)throw Error('unbounded boot');}
    assert.ok(commits<=1);assert.ok(builds<=1);
@@ -2252,7 +2253,8 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
   {parallel:true,polls:4,meshDelay:7,cancelAt:10},
   {parallel:true,polls:2,meshDelay:40,cancelAt:20,contextLoss:true},
   {parallel:false,polls:1,meshDelay:40,cancelAt:20},
-  {parallel:true,polls:800,meshDelay:7}
+  {parallel:true,polls:800,meshDelay:7},
+  {parallel:true,polls:1,meshDelay:7,expect:'success',sculpted:true}
  ];
  const result=specs.map(run);
  assert.equal(result[2].events.find(x=>x[0]==='commit')[1],48);
@@ -2290,4 +2292,57 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=b.g.count;oldCalls+=a.calls;newCalls+=b.calls;
  }
  console.log('R2689 triangle attribute batching: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldCalls,newCalls,avoided:oldCalls-newCalls}));
+}
+
+// R2796: new cooperative boundaries preserve every sculpted wave/grain vertex.
+{
+ const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(from,to);
+ const changes=[
+ [`      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++){
+        for(let j=0;j<12;j++){
+          const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+        }
+        // Yield only after a complete radial group: exact emission order,
+        // vertices and topology remain unchanged.
+        if((i&7)===7)yield;
+      }`,`      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++)for(let j=0;j<12;j++){
+        const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+        triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+      }`],
+ [`      for(let i=0;i<8;i++){
+        for(let j=0;j<48;j++){
+          const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+          triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+        }
+        yield;
+      }`,`      for(let i=0;i<8;i++)for(let j=0;j<48;j++){
+        const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+        triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+      }`]
+ ];
+ let previous=current;
+ for(const [newValue,oldValue] of changes){assert.equal(previous.split(newValue).length,2);previous=previous.replace(newValue,oldValue);}
+ const make=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;');
+ const builds=[make(previous),make(current)];
+ const profiles=[[false,false,false,false,false,true],[true,false,false,false,false,true],[false,true,false,false,false,true],[true,true,true,false,false,true],[false,false,false,false,true,true],[true,true,true,false,true,true],[false,false,false,false,false,false],[true,false,false,false,false,false],[false,true,false,true,true,false],[true,true,true,true,true,false]];
+ const drain=(build,p)=>{
+   const it=build(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4],p[5]);
+   let step,yields=0;while(!(step=it.next()).done)yields++;return {g:step.value,yields};
+ };
+ let bytes=0;
+ for(const p of profiles){
+   const a=drain(builds[0],p),b=drain(builds[1],p);
+   assert.equal(b.yields-a.yields,p[5]?32:0);
+   assert.deepEqual({...a.g,arrays:undefined},{...b.g,arrays:undefined});
+   assert.equal(a.g.arrays.length,b.g.arrays.length);
+   for(let i=0;i<a.g.arrays.length;i++){
+     const x=a.g.arrays[i],y=b.g.arrays[i];
+     assert.equal(x.byteLength,y.byteLength);
+     assert.ok(Buffer.from(x.buffer,x.byteOffset,x.byteLength).equals(Buffer.from(y.buffer,y.byteOffset,y.byteLength)),`R2796 byte parity ${p} stream ${i}`);
+     bytes+=x.byteLength;
+   }
+ }
+ console.log('R2796 exact native wave/grain geometry and bounded units: PASS '+profiles.length+' profiles, '+bytes+' bytes');
 }
