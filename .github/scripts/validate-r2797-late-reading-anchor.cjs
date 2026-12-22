@@ -7,8 +7,8 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
     ...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),
     args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
   try{
-    for(const viewport of [{width:390,height:844},{width:360,height:800}]){
-      const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+    for(const viewport of [{width:390,height:844},{width:360,height:800},{width:1440,height:900}]){
+      const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:viewport.width<=900,hasTouch:viewport.width<=900,reducedMotion:'no-preference'});
       let releaseLate;const gate=new Promise(resolve=>{releaseLate=resolve});
       try{
         await context.route(/formatx-(?:product-showcase|live-os-core)\.js(?:\?|$)/,async route=>{await gate;await route.continue()});

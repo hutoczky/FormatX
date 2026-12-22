@@ -13,6 +13,19 @@ on:
       - 'docs/scifi-ui/styles/formatx-mobile-header-final-r418.css'
       - '.github/scripts/validate-living-core-r425-source.cjs'
       - '.github/workflows/validate-mobile-touch-ownership-r417.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/scifi-ui/scripts/formatx-core-touch-pulse-r99.js'
+      - 'docs/scifi-ui/scripts/formatx-control-owner-r268.js'
+      - 'docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'
+      - 'docs/scifi-ui/scripts/formatx-current-mag-loader-r422.js'
+      - 'docs/scifi-ui/scripts/formatx-mini-mag-assistant-r459.js'
+      - 'docs/scifi-ui/scripts/formatx-mobile-solid-glass-r456.js'
+      - 'docs/scifi-ui/styles/formatx-core-shapeshifter-r337.css'
+      - 'docs/scifi-ui/styles/formatx-mobile-header-final-r418.css'
+      - '.github/scripts/validate-living-core-r425-source.cjs'
+      - '.github/workflows/validate-mobile-touch-ownership-r417.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,7 +73,7 @@ jobs:
           const assert=(value,message)=>{if(!value)throw new Error(message);};
           const overlap=(a,b,gap=2)=>Boolean(a&&b)&&!(a.right+gap<=b.left||b.right+gap<=a.left||a.bottom+gap<=b.top||b.bottom+gap<=a.top);
           const rect=node=>{if(!node)return null;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,position:s.position,display:s.display,visibility:s.visibility,opacity:Number(s.opacity||1)};};
-
+          
           async function ready(page,mobile){
             await page.waitForFunction(isMobile=>{
               const r=document.documentElement.dataset;
@@ -77,7 +90,7 @@ jobs:
             },mobile,{timeout:45000});
             await page.waitForTimeout(220);
           }
-
+          
           async function state(page){
             return page.evaluate(()=>{
               const rect=node=>{if(!node)return null;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,position:s.position,display:s.display,visibility:s.visibility,opacity:Number(s.opacity||1)};};
@@ -87,17 +100,19 @@ jobs:
               const lang=topbar?.querySelector(':scope > .fx-language-toggle');
               const menu=topbar?.querySelector(':scope > .fx-reference-menu-button');
               const controls=document.querySelector('#hero .fx-reference-controls-r204');
-              const sound=controls?.querySelector('.fx-three-sound');
-              const ask=controls?.querySelector('.fx-reference-ask');
+              const modern=document.documentElement.dataset.fxReferenceInteractiveLabels==='ready';
+              const sound=modern?document.querySelector('#fx-reference-header-sound'):controls?.querySelector('.fx-three-sound');
+              const ask=modern?document.querySelector('#fx-reference-ask-label'):controls?.querySelector('.fx-reference-ask');
+              const hit=node=>{if(!node)return false;const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));};
               const pauseCount=controls?.querySelectorAll('.fx-reference-pause').length||0;
               const canvas=document.querySelector('#hero .fx-crystal-organism-r326-canvas');
               const miniHost=document.querySelector('.fx-mini-mag-assistant-r459');
               const mini=document.querySelector('.fx-mini-mag-launcher-r459');
               const cs=canvas?getComputedStyle(canvas):null;
-              return{brand:rect(brand),mag:rect(mag),lang:rect(lang),menu:rect(menu),controls:rect(controls),sound:rect(sound),ask:rect(ask),pauseCount,canvas:rect(canvas),miniHost:rect(miniHost),mini:rect(mini),magText:String(mag?.textContent||'').trim(),langText:String(lang?.textContent||'').trim(),magBefore:mag?getComputedStyle(mag,'::before').content:'',magAfter:mag?getComputedStyle(mag,'::after').content:'',filter:cs?.filter||'',renderer:document.documentElement.dataset.fxCoreRenderer||'',canvasCount:document.querySelectorAll('#hero .fx-crystal-organism-r326-canvas').length,miniOwner:document.documentElement.dataset.fxMiniMagPrimaryHeroR459||'',miniContext:document.documentElement.dataset.fxMiniMagContextR560||'',miniContextHidden:miniHost?.dataset.contextHidden||'false'};
+              return{modern,oldInert:!!controls?.inert,soundHit:hit(sound),askHit:hit(ask),brand:rect(brand),mag:rect(mag),lang:rect(lang),menu:rect(menu),controls:rect(controls),sound:rect(sound),ask:rect(ask),pauseCount,canvas:rect(canvas),miniHost:rect(miniHost),mini:rect(mini),magText:String(mag?.textContent||'').trim(),langText:String(lang?.textContent||'').trim(),magBefore:mag?getComputedStyle(mag,'::before').content:'',magAfter:mag?getComputedStyle(mag,'::after').content:'',filter:cs?.filter||'',renderer:document.documentElement.dataset.fxCoreRenderer||'',canvasCount:document.querySelectorAll('#hero .fx-crystal-organism-r326-canvas').length,miniOwner:document.documentElement.dataset.fxMiniMagPrimaryHeroR459||'',miniContext:document.documentElement.dataset.fxMiniMagContextR560||'',miniContextHidden:miniHost?.dataset.contextHidden||'false'};
             });
           }
-
+          
           function assertHeader(s,label){
             for(const key of ['brand','mag','lang','menu'])assert(s[key],`${label}: missing ${key}: ${JSON.stringify(s)}`);
             assert(!overlap(s.brand,s.mag)&&!overlap(s.mag,s.lang)&&!overlap(s.lang,s.menu),`${label}: header overlap ${JSON.stringify(s)}`);
@@ -106,18 +121,25 @@ jobs:
           function assertRow(s,label,size){
             for(const key of ['controls','sound','ask'])assert(s[key],`${label}: missing ${key}: ${JSON.stringify(s)}`);
             assert(s.pauseCount===0,`${label}: obsolete manual PAUSE returned ${JSON.stringify(s)}`);
-            assert(s.sound.width>=size&&s.sound.height>=size&&s.ask.width>=size&&s.ask.height>=size,`${label}: control target too small ${JSON.stringify(s)}`);
-            assert(Math.abs(s.sound.top-s.ask.top)<=8,`${label}: controls not one row ${JSON.stringify(s)}`);
+            if(s.modern){
+              assert(s.oldInert&&s.controls.visibility==='hidden',`${label}: retired controls still compete`);
+              assert(s.sound.width>=44&&s.sound.height>=44&&s.ask.width>=44&&s.ask.height>=44&&s.soundHit&&s.askHit,`${label}: reference controls not reachable ${JSON.stringify(s)}`);
+              for(const k of ['brand','mag','lang','menu'])assert(!overlap(s.sound,s[k],0)&&!overlap(s.ask,s[k],0),`${label}: reference control/header overlap ${JSON.stringify(s)}`);
+            }else{
+              assert(s.sound.width>=size&&s.sound.height>=size&&s.ask.width>=size&&s.ask.height>=size,`${label}: legacy control target too small ${JSON.stringify(s)}`);
+              assert(Math.abs(s.sound.top-s.ask.top)<=8,`${label}: legacy controls not one row ${JSON.stringify(s)}`);
+            }
             assert(!overlap(s.sound,s.ask),`${label}: controls overlap ${JSON.stringify(s)}`);
           }
-
+          
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});
-
+          
             const mobileContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'hu-HU'});
             const page=await mobileContext.newPage();
             await page.goto('http://127.0.0.1:4173/scifi-ui/?lang=hu&immersive=1',{waitUntil:'domcontentloaded',timeout:45000});
             await ready(page,true);
+            if(await page.locator('#fx-reference-header-sound').count()){await page.locator('#fx-reference-header-sound').click({trial:true,timeout:8000});await page.locator('#fx-reference-ask-label').click({trial:true,timeout:8000});}
             const mobile=await state(page);
             console.log('R467_MOBILE',JSON.stringify(mobile));
             assertHeader(mobile,'mobile');
@@ -127,7 +149,7 @@ jobs:
             assert(mobile.magText==='MAG'&&mobile.langText==='HU','mobile: HU/MAG text invalid '+JSON.stringify(mobile));
             assert(mobile.magBefore==='none'&&mobile.magAfter==='none','mobile: MAG pseudo-art returned '+JSON.stringify(mobile));
             { const f=mobile.filter||''; const n=k=>Number((f.match(new RegExp(k+'\\(([-\\d.]+)'))||[])[1]); assert(!/blur\((?!0(?:px)?\))/i.test(f)&&n('brightness')>=.95&&n('contrast')>=1.05&&n('saturate')>=.94&&n('saturate')<=1.02,'mobile: final R1795 smoky-bioglass optics missing '+f); }
-
+          
             const mini=page.locator('.fx-mini-mag-launcher-r459').first();
             const miniBox=await mini.boundingBox();assert(miniBox&&miniBox.width>=54&&miniBox.height>=54,'mobile: Mini MAG target too small');
             const miniSafeHidden=mobile.miniHost?.visibility==='hidden'||mobile.miniHost?.opacity<=.02||mobile.miniContextHidden==='true';
@@ -144,11 +166,11 @@ jobs:
             /* Mini MAG navigation closes the panel by design. Assert that closed
                post-navigation state before testing the underlying hit layers. */
             await page.waitForFunction(()=>document.querySelector('.fx-mini-mag-assistant-r459')?.dataset.open!=='true',null,{timeout:5000});
-
+          
             const lang=page.locator('.topbar > .fx-language-toggle').first();
             await lang.tap();
             await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('.topbar > .fx-language-toggle')?.textContent?.trim()==='EN'&&document.querySelector('.topbar > .fx-reference-mag-button')?.textContent?.trim()==='CORE',null,{timeout:5000});
-            for(const selector of ['.fx-three-sound','.topbar > .fx-reference-mag-button']){
+            for(const selector of [mobile.modern?'#fx-reference-header-sound':'.fx-three-sound','.topbar > .fx-reference-mag-button']){
               // Pricing navigation intentionally scrolled the hero offscreen.
               // Hit-testing outside the viewport cannot detect an overlay.
               await page.locator(selector).first().scrollIntoViewIfNeeded();
@@ -157,11 +179,12 @@ jobs:
               assert(topmost,`mobile: ${selector} is not topmost after closing Mini MAG`);
             }
             await mobileContext.close();
-
+          
             const desktopContext=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,isMobile:false,hasTouch:false,locale:'hu-HU'});
             const desktop=await desktopContext.newPage();
             await desktop.goto('http://127.0.0.1:4173/scifi-ui/?lang=hu&immersive=1',{waitUntil:'domcontentloaded',timeout:45000});
             await ready(desktop,false);
+            if(await desktop.locator('#fx-reference-header-sound').count()){await desktop.locator('#fx-reference-header-sound').click({trial:true,timeout:8000});await desktop.locator('#fx-reference-ask-label').click({trial:true,timeout:8000});}
             const desktopState=await state(desktop);
             console.log('R467_DESKTOP',JSON.stringify(desktopState));
             assertHeader(desktopState,'desktop');
@@ -170,7 +193,7 @@ jobs:
             assert(desktopState.miniHost?.position==='fixed'&&desktopState.mini?.width>=60&&desktopState.mini?.height>=60,'desktop: Mini MAG not fixed/large enough '+JSON.stringify(desktopState));
             assert(desktopState.magText==='MAG'&&desktopState.langText==='HU','desktop: HU/MAG text invalid '+JSON.stringify(desktopState));
             await desktopContext.close();
-
+          
             await browser.close();
             console.log('PASS: R467 cross-device header/control ownership, balanced mobile MAG optics and post-modal touch hit layers passed.');
           })().catch(error=>{console.error(error);process.exit(1);});
