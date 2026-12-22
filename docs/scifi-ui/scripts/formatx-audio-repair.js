@@ -669,7 +669,21 @@
     }, { once: true });
   }
 
-  void selfTest();
+  // R2807: the offline diagnostic is not necessary to install the genuine
+  // audio control. Let the browser settle initial layout before constructing
+  // the extra OfflineAudioContext; it still runs for every foreground page.
+  // The actual sound gesture/build path above stays immediate and unchanged.
+  let diagnosticStarted = false;
+  function runDiagnostic() {
+    if (diagnosticStarted) return;
+    diagnosticStarted = true;
+    void selfTest();
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(runDiagnostic, { timeout: 2400 });
+  } else {
+    requestAnimationFrame(() => setTimeout(runDiagnostic, 0));
+  }
   const existing = document.querySelector('.fx-three-sound');
   if (existing) install(existing);
   else {

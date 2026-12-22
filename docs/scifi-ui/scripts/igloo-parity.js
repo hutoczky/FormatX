@@ -243,7 +243,7 @@
     './scripts/organism-voice.js?v=20260925-r1728-single-dialogue-owner',
     './scripts/organism-voice-stability.js?v=20260808-mobile-visual-viewport-1',
     './scripts/organism-master-sync.js?v=20260802-master-sync-1',
-    './scripts/formatx-audio-repair.js?v=20261219-reference-soft-ui-cues-v4',
+    './scripts/formatx-audio-repair.js?v=20261219-reference-soft-ui-cues-v4-r2807-idle-diagnostic',
     './scripts/organism-core-interaction.js?v=20260730-core-interaction-1',
     './scripts/synaptic-thought-genome.js?v=20260923-r1666-deterministic-fingerprint-submit',
     './scripts/synaptic-thought-disclosure.js?v=20260731-thought-disclosure-1',
