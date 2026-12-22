@@ -791,3 +791,6 @@ release_r2805_scope=Maintain exact late chapter border-box corrections until gen
 
 release_r2806=20261222-r2806-reference-optics
 release_r2806_scope=Independent native desktop optical refinement, organic filaments and GPU motes; parallel shared cinematic module preparation without extending startup limits; unchanged mobile and commerce contracts.
+
+release_r2807=20261222-r2807-idle-audio-diagnostic
+release_r2807_scope=Schedule the offline audio self-diagnostic in an available idle task rather than racing the first layout, preserving actual audio activation and all sound cues.
