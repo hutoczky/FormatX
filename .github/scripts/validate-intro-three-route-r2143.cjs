@@ -582,3 +582,66 @@ verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
  assert.equal(simulate(false,false,2800).phase,'native-unavailable-private-fallback');
  console.log('R2808 native readiness race: PASS pending, admitted, bounded expiry and private fallback');
 }
+
+// R2809: zero-alpha helix materials cannot contribute color/depth.
+// Compare every material opacity and transform through the entire film.
+{
+ const start=engine.indexOf('    updateDNA(t,time){'),end=engine.indexOf('    updateBirthStrands(t,time){',start);
+ assert.ok(start>=0&&end>start);
+ const source=engine.slice(start,end).replace('updateDNA(t,time){','function updateDNA(t,time){');
+ const previous=source.replace('        h.visible=chapterAlpha!==0&&intro!==0;','');
+ assert.notEqual(source,previous);
+ const make=(s)=>new Function('smooth','mix','ease',s+'return updateDNA;')(
+ x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},(a,b,t)=>a+(b-a)*t,
+ x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);});
+ const old=make(previous),current=make(source);
+ const model=mobileRender=>({mobileRender,dnaGroup:{},dnas:Array.from({length:mobileRender?4:7},(_,i)=>({
+   visible:true,position:{},rotation:{},scale:{setScalar(v){this.value=v;}},
+   userData:{base:{x:i*.21,y:i*.13,z:.55-i*.1,rz:.32,s:1.48-i*.12,phase:i,armAxis:i%4},
+     primary:i===0,baseOpacity:[.90,.88,.080,.070,.88,.50,.46],materials:Array.from({length:7},()=>({}))}
+ }))});
+ const makeHelix=engine.slice(engine.indexOf('        createHelix('),engine.indexOf('    makeDNAField(){'));
+ assert.equal((makeHelix.match(/depthWrite:false/g)||[]).length,7);
+ assert.equal((makeHelix.match(/transparent:true/g)||[]).length,7);
+ let avoided=0;
+ for(const mobile of [false,true])for(let n=0;n<=1000;n++){
+   const a=model(mobile),b=model(mobile),t=n/1000*10,time=100+t*1000;
+   old.call(a,t,time);current.call(b,t,time);
+   assert.equal(a.dnaGroup.visible,b.dnaGroup.visible);
+   a.dnas.forEach((h,i)=>{
+     const j=b.dnas[i];assert.deepEqual(j.position,h.position);assert.deepEqual(j.rotation,h.rotation);
+     assert.equal(j.scale.value,h.scale.value);assert.deepEqual(j.userData.materials,h.userData.materials);
+     if(!j.visible){assert.ok(j.userData.materials.every(m=>m.opacity===0));if(b.dnaGroup.visible)avoided+=7;}
+   });
+ }
+ assert.ok(avoided>0);console.log('R2809 exact zero-alpha helix draw culling: PASS '+avoided+' invisible submissions avoided across 2002 scene samples');
+}
+
+// R2809 cooperative task scheduler: real task handoffs remain, ordinary
+// initial geometry uses its old timer path, closed ports cannot leak callbacks.
+{
+ const start=permanent.indexOf('      let geometryChannelR2809=null'),end=permanent.indexOf('      runGeometrySlices(',start);
+ assert.ok(start>=0&&end>start);
+ const create=new Function('root','MessageChannel','setTimeout',
+   permanent.slice(start,end)+'return {enqueue:enqueueGeometryR2809,close:closeGeometryChannelR2809};');
+ function mock(marker,fail=false){
+   const queue=[],timers=[],calls=[],root={dataset:{fxMagBirthCoreWarmupR618:marker}};
+   class Channel{constructor(){
+     this.port1={onmessage:null,close:()=>calls.push('close1')};
+     this.port2={postMessage:()=>{if(fail)throw Error('post');queue.push(()=>this.port1.onmessage());},
+       close:()=>calls.push('close2')};
+   }}
+   const api=create(root,Channel,fn=>timers.push(fn));
+   return {api,queue,timers,calls,root};
+ }
+ let m=mock('shared-intro-r2747'),ran=0;
+ m.api.enqueue(()=>{ran++;m.api.enqueue(()=>ran++);});assert.equal(ran,0);assert.equal(m.queue.length,1);
+ m.queue.shift()();assert.equal(ran,1);m.queue.shift()();assert.equal(ran,2);
+ m.api.close();m.api.close();assert.deepEqual(m.calls,['close1','close2']);
+ assert.equal(m.root.dataset.fxMagGeometryTaskR2809,'message-channel');
+ m=mock('normal');m.api.enqueue(()=>ran++);assert.equal(m.queue.length,0);assert.equal(m.timers.length,1);
+ m.timers.shift()();assert.equal(ran,3);m.api.close();assert.deepEqual(m.calls,[]);
+ m=mock('shared-intro-r2747',true);m.api.enqueue(()=>ran++);assert.deepEqual(m.calls,['close1','close2']);assert.equal(m.timers.length,1);
+ m.timers.shift()();assert.equal(ran,4);
+ console.log('R2809 shared native geometry task scheduler: PASS cooperative, normal, fallback and cleanup');
+}
