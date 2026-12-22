@@ -863,7 +863,7 @@
       new URLSearchParams(location.search).get('fxReferenceRecoveryNative')!=='off'&&
       new URLSearchParams(location.search).get('fxReferenceRecoveryArchive')!=='off'&&
       (['systems','ecosystem','diagnostics'].includes(current.s.key)||
-       ((new URLSearchParams(location.search).get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&new URLSearchParams(location.search).get('fxUnifiedMag')!=='0'))&&matchMedia('(pointer:fine)').matches&&current.s.key!=='licensing'));
+       ((new URLSearchParams(location.search).get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&new URLSearchParams(location.search).get('fxUnifiedMag')!=='0'))&&!matchMedia('(pointer:coarse)').matches&&current.s.key!=='licensing'));
     if(privateNative){
       if(root.dataset.fxRecoveryArchive!=='active')root.dataset.fxRecoveryArchive='active';
       const beat=String((current.recoveryBeat||0).toFixed(4));
@@ -2606,7 +2606,7 @@ void main(){
       // Native glass remains the one rendered body in the private reading lane.
       // The original native folio and input handlers stay alive; only the
       // legacy decorative archive GPU world is suppressed in two safe scenes.
-      const unifiedNative=(new URLSearchParams(location.search).get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&new URLSearchParams(location.search).get('fxUnifiedMag')!=='0'))&&matchMedia('(pointer:fine)').matches&&!mobile()&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock==='active';
+      const unifiedNative=(new URLSearchParams(location.search).get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&new URLSearchParams(location.search).get('fxUnifiedMag')!=='0'))&&!matchMedia('(pointer:coarse)').matches&&!mobile()&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock==='active';
       if((root.dataset.fxRecoveryArchive==='active'&&!unifiedNative)||(unifiedNative&&current.s.key==='licensing')){
         setData(root,'fxArchiveRoomR2292','private-single-native-glass');
         setData(root,'fxArchiveRoomTrianglesR2292','0');

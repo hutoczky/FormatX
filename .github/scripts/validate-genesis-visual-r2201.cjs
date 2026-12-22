@@ -36,9 +36,10 @@ if(referenceDefault){
   const unified=film.match(/const unified=([^;]+);/);
   assert(check&&unified,'Both default routes must be readable');
   const route=Function('root','params','navigator','matchMedia','const unified='+unified[1]+';return '+check[1]);
-  const nav=(query,agent='Chrome',desktop=false,policy='r2800')=>route({dataset:{fxReferenceFilmPolicy:'r2779',fxUnifiedMagPolicy:policy}},new URLSearchParams(query),{userAgent:agent},()=>({matches:desktop}));
+  const nav=(query,agent='Chrome',desktop=false,policy='r2800',coarse=!desktop)=>route({dataset:{fxReferenceFilmPolicy:'r2779',fxUnifiedMagPolicy:policy}},new URLSearchParams(query),{userAgent:agent},media=>({matches:media.includes('pointer:coarse')?coarse:desktop}));
   assert.equal(nav(''),true,'Mobile keeps its original film');
   assert.equal(nav('','Chrome',true),false,'Eligible desktop must not start a second reference-video MAG');
+  assert.equal(nav('','Chrome',true,'r2800',true),true,'A large coarse-pointer tablet retains its prior film');
   assert.equal(nav('fxUnifiedMag=0','Chrome',true),true,'Deliberate legacy comparison retains reference film');
   assert.equal(nav('','Chrome',true,'r2799'),true,'Older release policy retains its former default');
   for(const query of ['intro=0','intro=1','visualintro=1','lighthouse=1'])assert.equal(nav(query),false,query);

@@ -10,7 +10,7 @@
   const mobile = matchMedia('(max-width:900px),(max-aspect-ratio:27/25)').matches;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const auditParams = new URLSearchParams(location.search);
-  const unifiedMag=(auditParams.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&auditParams.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced.matches&&innerWidth>=1200&&matchMedia('(pointer:fine)').matches;
+  const unifiedMag=(auditParams.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&auditParams.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced.matches&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
   if(unifiedMag)root.dataset.fxUnifiedMag='active';
   const sculptedTrial=auditParams.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced.matches&&innerWidth>=1200;
   const surfaceEnergyFunctionalCheck = auditParams.has('r486-optics-energy-check');
