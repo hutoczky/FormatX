@@ -319,3 +319,14 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
     .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
   }
 }
+
+/* The native licensing folio owns its scroll offset. Late QR and font
+   layout must not move its active link or animate a second scroll. */
+html[data-fx-archive-cinema-chapter="licensing"] #pricing [data-fx-cinema-panel-active="true"]{
+  overflow-anchor:none!important;
+  scroll-behavior:auto!important;
+  scrollbar-gutter:stable;
+}
+#pricing [data-fx-payment-qr-jump-r2760],#pricing .fx-plan-qr-link{
+  scroll-margin-block:12px;
+}

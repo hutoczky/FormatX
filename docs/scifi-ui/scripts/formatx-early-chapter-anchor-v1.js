@@ -1,6 +1,28 @@
 (() => {
   const section = document.getElementById('pricing');
   const root = document.documentElement;
+  // Record genuine input while the heavier chapter and WebGL modules load.
+  // Never infer intent from scrollY changes during initial layout.
+  const hash=location.hash;
+  const deep=new URLSearchParams(location.search).get('archive')==='1' ||
+    Boolean(hash&&hash!=='#hero'&&hash!=='#top') ||
+    (scrollY>32&&performance.getEntriesByType('navigation')[0]?.type==='back_forward');
+  if(!root.dataset.fxArchiveEngagementR2220)
+    root.dataset.fxArchiveEngagementR2220=deep?'deep-link':'awaiting-visitor';
+  const listen=new AbortController();
+  const remember=event=>{
+    if(!event.isTrusted||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.type==='wheel'&&!event.deltaY)return;
+    if(event.type==='keydown'){
+      if(event.repeat||event.defaultPrevented||!['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Spacebar'].includes(event.key))return;
+      if(event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"],[role="textbox"]'))return;
+    }
+    root.dataset.fxInitialChapterIntent=event.type;
+    listen.abort();
+  };
+  for(const name of ['wheel','touchmove','keydown'])
+    addEventListener(name,remember,{capture:true,passive:true,signal:listen.signal});
+  addEventListener('pagehide',()=>listen.abort(),{once:true});
   if (!section) return;
   let frame=0, token=0;
   const clear=()=>{token++;cancelAnimationFrame(frame);frame=0;};

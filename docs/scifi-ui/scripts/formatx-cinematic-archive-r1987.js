@@ -3642,6 +3642,10 @@ void main(){
       root.dataset.fxArchiveEngagementR2220='visitor-'+(event?.type||'navigation');
       invalidate();
     };
+    if(!journeyArmed&&root.dataset.fxInitialChapterIntent){
+      startJourney();
+      root.dataset.fxArchiveEngagementR2220='visitor-'+root.dataset.fxInitialChapterIntent;
+    }
     if(!journeyArmed){
       // Observe genuine visitor gestures before descendant controls can stop
       // propagation. Passive capture neither cancels nor redirects scrolling.
