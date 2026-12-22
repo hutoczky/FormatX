@@ -10,6 +10,8 @@ on:
       - '.github/scripts/validate-r2051-deferred-loop-css.cjs'
       - 'docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'
       - 'docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
+      - '.github/scripts/validate-r2797-late-reading-anchor.cjs'
       - 'docs/scifi-ui/styles/formatx-cinematic-archive-r1987.css'
       - 'docs/scifi-ui/styles/formatx-mag-mobile-optics-r480.css'
       - 'docs/scifi-ui/styles/formatx-core-real3d-v20.css'
@@ -28,6 +30,8 @@ on:
       - '.github/scripts/validate-r2051-deferred-loop-css.cjs'
       - 'docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'
       - 'docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
+      - '.github/scripts/validate-r2797-late-reading-anchor.cjs'
       - 'docs/scifi-ui/styles/formatx-cinematic-archive-r1987.css'
       - 'docs/scifi-ui/styles/formatx-mag-mobile-optics-r480.css'
       - 'docs/scifi-ui/styles/formatx-core-real3d-v20.css'
@@ -83,6 +87,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-cinematic-archive-r1987.cjs
+      - name: Reject late mobile reading displacement
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-r2797-late-reading-anchor.cjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4

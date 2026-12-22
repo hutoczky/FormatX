@@ -761,3 +761,9 @@ release_r2788_scope=Preserve the selected physical reading anchor once when retu
 
 release_r2796=20261222-r2796-wave-grain-slices
 release_r2796_scope=Split the native sculpted MAG wave and grain geometry into bounded cooperative units while preserving every Float32 vertex byte, original optical geometry, and protected visitor controls.
+
+release_r2797=20261222-r2797-late-reading-anchor
+release_r2797_scope=Mount deferred mobile showcase chapters before layout and preserve the current reading point without modifying commerce controls or destinations.
+
+release_r2798=20261222-r2798-native-scroll-coexistence
+release_r2798_scope=Preserve native within-chapter reading motion across deferred mobile chapter insertion and honor actual cross-chapter navigation.

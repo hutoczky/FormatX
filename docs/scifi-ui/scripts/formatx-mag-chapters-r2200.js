@@ -310,6 +310,21 @@
   }
   reconcile();
   new MutationObserver(records=>{
+    // The mobile native reading lane must not briefly see the full, unmounted
+    // height of asynchronously added showcase chapters. Mount those original
+    // sections in this mutation microtask, before the next layout/paint.
+    if(root.dataset.fxArchiveCinema==='active'&&matchMedia('(max-width:900px)').matches){
+      const late=[];
+      for(const record of records)if(record.target===main)for(const section of record.addedNodes){
+        if(section instanceof HTMLElement&&section.parentNode===main&&
+           (section.id==='product-showcase'||section.id==='live-operating-system')&&
+           !registry.has(section)){
+          mount(section);
+          if(registry.has(section))late.push(section);
+        }
+      }
+      if(late.length)window.dispatchEvent(new CustomEvent('formatx:late-reading-sections-ready',{detail:{sections:late}}));
+    }
     // Direct sections always matter. Observe nested late insertions only
     // while a requested destination is outstanding, not ordinary DOM churn.
     if(records.some(record=>record.target===main)||
