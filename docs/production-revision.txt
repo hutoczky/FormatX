@@ -776,3 +776,6 @@ release_r2800_scope=Keep the desktop native MAG silhouette and glass material ac
 
 release_r2801=20261222-r2801-desktop-reading-anchor
 release_r2801_scope=Extend the verified late inserted showcase reading anchor to the unified native desktop lane; preserve QR, mobile and true MAG continuity.
+
+release_r2802=20261222-r2802-stable-secondary-geometry
+release_r2802_scope=Stabilize actual desktop category and feedback geometry, restore bounded native Mini MAG section navigation on both devices, preserve all eight sources, initial idle intent and original commerce/QR targets.

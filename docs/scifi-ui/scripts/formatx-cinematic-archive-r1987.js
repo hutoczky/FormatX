@@ -3662,6 +3662,7 @@ void main(){
       },{passive:true});
       addEventListener('hashchange',()=>startJourney(null),{passive:true});
       addEventListener('formatx:mag-chapter-toggle',()=>startJourney(null),{passive:true});
+      addEventListener('formatx:sectionnavigation',event=>{if(event.detail?.source==='mini-mag-r459'&&event.detail?.hash!=='#hero')startJourney(null);},{passive:true});
     }
     sceneObserver=new ResizeObserver(()=>invalidate());
     addEventListener('formatx:late-reading-sections-ready',retainLateMobileReading,{passive:true});

@@ -82,8 +82,10 @@ function compareMagVertexBits(report,expected){
 // Construct a serializable browser function in Node, not through eval on
 // the page. The production CSP and all original WebGL state remain intact.
 const frozenGeometry=require('./fixtures/mag-geometry-r2514.cjs');
+const frozenSculpt=require('./fixtures/mag-geometry-r2800-sculpt.cjs');
 const readMagVertexParity=new Function('return function(){'+
   'const reference=('+frozenGeometry.toString()+');'+
+  'const sculptReference=('+frozenSculpt.toString()+');'+
   'const compare=('+compareMagVertexBits.toString()+');'+
   `const root=document.documentElement;
   const core=window.FormatXLivingCore;
@@ -99,11 +101,15 @@ const readMagVertexParity=new Function('return function(){'+
   const auditMode=!params.has('r486-optics-energy-check')&&!params.has('mobileproof')&&
     (navigator.webdriver===true||/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1');
   const software=root.dataset.fxCoreRendererClassR1541==='software-adaptive';
-  const geometry=reference(mobile,constrained,mobile&&constrained,auditMode,(v,a,b)=>Math.max(a,Math.min(b,v)))(software);
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sculpted=params.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced&&innerWidth>=1200;
+  const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const geometry=sculpted?sculptReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);
   if(geometry.count!==core.vertexCount)throw Error('Frozen reference vertex count differs');
   if(geometry.topology!==root.dataset.fxCoreGeometryTopology)throw Error('Frozen reference topology differs');
   const result=compare(report,geometry);
-  return {supported:true,mobile,constrained,auditMode,software,vertexCount:geometry.count,topology:geometry.topology,...result};
+  return {supported:true,mobile,constrained,auditMode,software,sculpted,unified,vertexCount:geometry.count,topology:geometry.topology,...result};
   }`)();
 
 // R2646: observe long animation frames in the ordinary browser proof.
@@ -269,13 +275,11 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     console.log('R2726_SHARED_NATIVE_GL_BOUNDARY_PASS '+JSON.stringify(shared));
   }
   await activateImmersiveRuntime(page, 'living-core-semantic-hit-validation');
-  const hitLocator = page.locator('#hero .fx-reference-mag-button, #hero .fx-reference-ask, #hero .fx-mag-heart-hit-r252').first();
+  const hitLocator = page.locator('.topbar > .fx-reference-mag-button').first();
   await hitLocator.waitFor({ state: 'visible', timeout: 30000 });
   const pointerOwnership = await page.evaluate(() => {
     const stage = document.querySelector('#hero .fx-crystal-organism-r326-stage');
-    const hit = document.querySelector('#hero .fx-reference-mag-button')
-      || document.querySelector('#hero .fx-reference-ask')
-      || document.querySelector('#hero .fx-mag-heart-hit-r252');
+    const hit = document.querySelector('.topbar > .fx-reference-mag-button');
     return {
       stage: stage ? getComputedStyle(stage).pointerEvents : '',
       hit: hit ? getComputedStyle(hit).pointerEvents : '',
@@ -307,8 +311,11 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     const style = canvas ? getComputedStyle(canvas) : null;
     const stageStyle = stage ? getComputedStyle(stage) : null;
     const controls = document.querySelector('#hero .fx-reference-controls-r204');
-    const sound = controls?.querySelector('.fx-three-sound');
-    const ask = controls?.querySelector('.fx-reference-ask');
+    const referenceSound=document.getElementById('fx-reference-header-sound'),referenceAsk=document.getElementById('fx-reference-ask-label');
+    const modern=Boolean(referenceSound&&referenceAsk);
+    const sound=modern?referenceSound:controls?.querySelector('.fx-three-sound');
+    const ask=modern?referenceAsk:controls?.querySelector('.fx-reference-ask');
+    const hittable=node=>{if(!visible(node)||getComputedStyle(node).pointerEvents==='none')return false;const r=node.getBoundingClientRect();return Boolean(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('#'+node.id)===node);};
     const manualPauseCount = controls?.querySelectorAll('.fx-reference-pause').length || 0;
     const mag = document.querySelector('.topbar > .fx-reference-mag-button');
     const lang = document.querySelector('.topbar > .fx-language-toggle');
@@ -364,7 +371,9 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
       opacity: Number(style?.opacity || 0),
       filter: style?.filter || '',
       stageAnimation: stageStyle?.animationName || '',
-      controlsVisible: visible(controls),
+      modern,controlsVisible:modern?visible(sound)&&visible(ask):visible(controls),
+      modernHits:modern?hittable(sound)&&hittable(ask):null,
+      oldControlsInert:modern?!visible(controls)||getComputedStyle(controls).pointerEvents==='none':null,
       manualPauseCount,
       controlsOneRow: boxes.length === 2 && Math.max(...boxes.map(item => item.top)) - Math.min(...boxes.map(item => item.top)) <= 8,
       controlsOverlap: boxes.length === 2 && localOverlap(boxes[0], boxes[1]),
@@ -486,7 +495,8 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   assert.ok(Number.isFinite(state.renderMs) && state.renderMs < 16.67, JSON.stringify(state));
   assert.equal(state.controlsVisible, true, JSON.stringify(state));
   assert.equal(state.manualPauseCount, 0, JSON.stringify(state));
-  assert.equal(state.controlsOneRow, true, JSON.stringify(state));
+  if(state.modern){assert.equal(state.modernHits,true,JSON.stringify(state));assert.equal(state.oldControlsInert,true,JSON.stringify(state));assert.ok(state.controlBoxes.every(item=>item.width>=44&&item.height>=44),JSON.stringify(state));}
+  else assert.equal(state.controlsOneRow, true, JSON.stringify(state));
   assert.equal(state.controlsOverlap, false, JSON.stringify(state));
   assert.ok(state.overflow <= 1, JSON.stringify(state));
 
@@ -527,7 +537,7 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     assert.ok(state.opacity >= .90, JSON.stringify(state));
     assert.ok(!/blur\((?!0(?:px)?\))/i.test(state.filter), state.filter);
     assert.equal(state.controlBoxes.length, 2, JSON.stringify(state));
-    assert.ok(state.controlBoxes.every(item => item.width >= 54 && item.height >= 54), JSON.stringify(state));
+    assert.ok(state.controlBoxes.every(item => item.width >= (state.modern?44:54) && item.height >= (state.modern?44:54)), JSON.stringify(state));
   }
 
   assert.deepEqual(pageErrors, [], `${name}: ${pageErrors.join(' | ')}`);
@@ -541,6 +551,22 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
 // geometry and uniforms, so the comparison isolates the fragment material.
 // SwiftShader proves compilation and pixel differences, not physical GPU FPS.
 const studioMaterial=require('./fixtures/mag-studio-r2655.cjs');
+async function verifyStockDesktopGeometry(browser){
+  const context=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'no-preference',locale:'hu-HU'});
+  try{
+    const page=await context.newPage();
+    const url=new URL(origin);url.searchParams.set('intro','0');url.searchParams.set('fxReferenceRecoveryNative','off');url.searchParams.set('fxUnifiedMag','0');
+    await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+    await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:45000});
+    const report=await page.evaluate(readMagTransferAccounting);
+    const accounting=verifyMagTransferAccounting(report);
+    const parity=await page.evaluate(readMagVertexParity);
+    assert(parity.supported&&!parity.sculpted&&!parity.unified,'Stock geometry path must be tested separately');
+    assert.equal(parity.streams,accounting.uploadedStreams);assert.equal(parity.bytes,accounting.uploadedBytes);
+    console.log('R2802_STOCK_DESKTOP_GEOMETRY_PASS '+JSON.stringify(parity));
+  }finally{await context.close();}
+}
+
 async function verifyDesktopStudioMaterial(browser){
  const source=fs.readFileSync(path.resolve(__dirname,'../../docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'),'utf8');
  const p={webgl2:true,mobile:false,softwareRenderer:false,constrained:false,auditMode:false};
@@ -615,6 +641,7 @@ async function verifyDesktopStudioMaterial(browser){
     await verify(browser, 'desktop-1440', { width: 1440, height: 960 }, false, 1);
     await verify(browser, 'mobile-390', { width: 390, height: 844 }, true, 2);
     await verify(browser, 'mobile-430', { width: 430, height: 932 }, true, 2);
+    await verifyStockDesktopGeometry(browser);
     await verifyDesktopStudioMaterial(browser);
   } finally {
     await browser.close();

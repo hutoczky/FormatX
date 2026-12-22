@@ -24,6 +24,13 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
         await page.evaluate(()=>{const r=document.getElementById('pricing').getBoundingClientRect();scrollTo({top:scrollY+r.top-innerHeight*.52+70,behavior:'instant'});});
         await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='licensing'&&Math.abs(document.getElementById('pricing').getBoundingClientRect().top-(innerHeight*.52-70))<=2);
         const snapshot=()=>page.evaluate(()=>({y:scrollY,top:document.getElementById('pricing').getBoundingClientRect().top,chapter:document.documentElement.dataset.fxArchiveCinemaChapter,late:!!document.getElementById('product-showcase')}));
+        if(viewport.width>900){
+          const secondary=await page.evaluate(()=>[...document.querySelectorAll('main#main-content > :is(section.fx-category-deck--standalone,#user-feedback):not([data-fx-cinema-anchor-height])')].map(n=>({id:n.id||n.className,visibility:getComputedStyle(n).contentVisibility,intrinsic:getComputedStyle(n).containIntrinsicSize,height:n.getBoundingClientRect().height})));
+          const publicOrigin=!['127.0.0.1','localhost'].includes(new URL(origin).hostname);
+          assert(secondary.length>0&&(!publicOrigin||secondary.length===2),'R2802 missing expected native reading sections '+JSON.stringify(secondary));
+          assert(secondary.every(n=>n.visibility==='visible'&&n.intrinsic==='none'&&n.height>0),'R2802 secondary geometry still uses lazy placeholder '+JSON.stringify(secondary));
+          console.log('R2802_SECONDARY_GEOMETRY_PASS '+JSON.stringify(secondary));
+        }
         const before=await snapshot();
         assert.equal(before.late,false,'Late sections must not already exist before controlled release');
         releaseLate();
