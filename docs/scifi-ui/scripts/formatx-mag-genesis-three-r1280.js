@@ -2656,8 +2656,13 @@
         h.rotation.z=b.rz+time*.000058*(i%2?1:-1);
         h.scale.setScalar(b.s*(.95+.05*intro)*(1-assembly*.56)*helixScaleFocus);
         const bases=h.userData.baseOpacity||[];
+        const chapterAlpha=h.userData.primary?fade:donorEnvelope*.27;
+        // R2809: every helix material is transparent with depthWrite=false.
+        // An exactly zero opacity donor contributes neither color nor depth;
+        // don't submit its seven otherwise invisible draw calls. Preserve all
+        // geometry, transforms, material envelopes and subsequent phases.
+        h.visible=chapterAlpha!==0&&intro!==0;
         h.userData.materials.forEach((m,mi)=>{
-          const chapterAlpha=h.userData.primary?fade:donorEnvelope*.27;
           m.opacity=(bases[mi]??.5)*intro*.94*helixOpacityFocus*chapterAlpha;
         });
       });

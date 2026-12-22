@@ -797,3 +797,6 @@ release_r2807_scope=Schedule the offline audio self-diagnostic in an available i
 
 release_r2808=20261222-r2808-native-folio-ready-admission
 release_r2808_scope=Project native archive folio into the left reading lane; preserve the right MAG and wait for deferred native readiness before shared intro attachment without extending the admission deadline.
+
+release_r2809=20261223-r2809-shared-native-task-zero-alpha-dna
+release_r2809_scope=Cooperative native geometry MessageChannel only for shared intro warmup; skip exactly zero-alpha helix draw submissions without changing material envelopes, transforms, visual scene, or admission deadline.

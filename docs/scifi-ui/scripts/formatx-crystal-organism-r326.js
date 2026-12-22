@@ -2811,9 +2811,36 @@
       if(geometryStarted||bootTerminal)return;
       geometryStarted=true;
       const geometryStart=performance.now();
+      // R2809: an active shared intro is waiting for this native mesh. Avoid
+      // accumulating nested setTimeout's 4ms clamp across bounded geometry
+      // units. Each slice still uses the original 8ms budget and a real task,
+      // and the channel is closed for success, abort and fallback.
+      let geometryChannelR2809=null,geometryTaskR2809=null;
+      const closeGeometryChannelR2809=()=>{
+        if(!geometryChannelR2809)return;
+        geometryChannelR2809.port1.close();geometryChannelR2809.port2.close();
+        geometryChannelR2809=null;geometryTaskR2809=null;
+      };
+      if(root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof MessageChannel==='function'){
+        try{
+          geometryChannelR2809=new MessageChannel();
+          geometryChannelR2809.port1.onmessage=()=>{
+            const task=geometryTaskR2809;geometryTaskR2809=null;
+            if(task)task();
+          };
+          root.dataset.fxMagGeometryTaskR2809='message-channel';
+        }catch(_){closeGeometryChannelR2809();}
+      }
+      const enqueueGeometryR2809=fn=>{
+        if(!geometryChannelR2809){setTimeout(fn,0);return;}
+        geometryTaskR2809=fn;
+        try{geometryChannelR2809.port2.postMessage(0);}
+        catch(_){closeGeometryChannelR2809();setTimeout(fn,0);}
+      };
       runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial,unifiedMag),
         ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
+          closeGeometryChannelR2809();
           if(bootTerminal){geometry.arrays.length=0;return;}
           root.dataset.fxMagGeometryBuildMsR2516=Math.max(0,stats.completedAt-geometryStart).toFixed(2);
           root.dataset.fxMagGeometryHandoffMsR2526=stats.handoffMs.toFixed(2);
@@ -2825,8 +2852,8 @@
           readyGeometry=geometry;
           commitBoot();
         },
-        error=>abortBoot(error),
-        ()=>performance.now(),fn=>setTimeout(fn,0));
+        error=>{closeGeometryChannelR2809();abortBoot(error);},
+        ()=>performance.now(),enqueueGeometryR2809);
     }
     function finishWhenReady() {
       if(bootTerminal)return;
