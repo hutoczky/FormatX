@@ -8,7 +8,7 @@ const simulate=new Function(s.slice(a,b).includes('const nextAspect')?'': 'unuse
  let width=0,height=0,aspect=1,qualityScale=1,devicePixelRatio=1,viewportCalls=0,widthWrites=0,heightWrites=0;
  let rect={width:800,height:600},cw=300,ch=150;
  const stage={getBoundingClientRect:()=>rect};
- let introPresentationHost=null;
+ let introPresentationHost=null; const sculptedTrial=false;
  const softwareRenderer=false,mobile=false,auditMode=false,constrainedMobile=false,constrained=false;
  const canvas={get width(){return cw;},set width(v){cw=v;widthWrites++;},get height(){return ch;},set height(v){ch=v;heightWrites++;}};
  const root={dataset:{}},gl={viewport:()=>viewportCalls++};

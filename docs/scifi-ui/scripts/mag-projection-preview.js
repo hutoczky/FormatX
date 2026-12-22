@@ -9,12 +9,13 @@ const canvas=standalone||(eligible?document.createElement('canvas'):null);
 if(integrated&&canvas){canvas.id='fx-reference-projected-mag';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);}
 // The selected hero already has its still and video. Do not start a second
 // WebGL renderer during the 10-second film just to prepare the next section.
-if(integrated&&eligible&&root.dataset.fxArchiveCinema!=='active'){
+const projectionAllowed=()=>root.dataset.fxArchiveCinema==='active'&&root.dataset.fxRecoveryArchive!=='active';
+if(integrated&&eligible&&!projectionAllowed()){
   await new Promise(resolve=>{
     const observer=new MutationObserver(()=>{
-      if(root.dataset.fxArchiveCinema==='active'){observer.disconnect();resolve();}
+      if(projectionAllowed()){observer.disconnect();resolve();}
     });
-    observer.observe(root,{attributes:true,attributeFilter:['data-fx-archive-cinema']});
+    observer.observe(root,{attributes:true,attributeFilter:['data-fx-archive-cinema','data-fx-recovery-archive']});
     addEventListener('pagehide',()=>observer.disconnect(),{once:true});
   });
 }
@@ -146,6 +147,7 @@ if(renderer&&texture) {
     renderer.setPixelRatio(Math.min(1.7,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);
   }
   function draw(now){
+    if(integrated&&root.dataset.fxRecoveryArchive==='active'){frame=0;root.dataset.fxProjectionInArchive='off';return;}
     if(blocked()){pausedForIntro=true;frame=0;return;}
     if(pausedForIntro){started=performance.now();pausedForIntro=false;}
     const t=integrated?6:Number.isFinite(pin)?pin:reduced.matches?6:(now-started)/1000;
@@ -196,7 +198,7 @@ if(renderer&&texture) {
   let lifecycle;
   if(integrated){
     const recheck=()=>{if(!blocked()&&!frame)schedule();};
-    lifecycle=new MutationObserver(recheck);lifecycle.observe(root,{attributes:true,attributeFilter:['data-fx-mag-birth-live-r533','data-fx-archive-cinema']});
+    lifecycle=new MutationObserver(recheck);lifecycle.observe(root,{attributes:true,attributeFilter:['data-fx-mag-birth-live-r533','data-fx-archive-cinema','data-fx-recovery-archive']});
     addEventListener('formatx:mag-birth-done',recheck,{once:true});
     addEventListener('load',recheck,{once:true});
     for(const dt of [0,650,2000,5300,11600])setTimeout(recheck,dt);

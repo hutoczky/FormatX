@@ -10,6 +10,7 @@
   const mobile = matchMedia('(max-width:900px),(max-aspect-ratio:27/25)').matches;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)');
   const auditParams = new URLSearchParams(location.search);
+  const sculptedTrial=auditParams.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced.matches&&innerWidth>=1200;
   const surfaceEnergyFunctionalCheck = auditParams.has('r486-optics-energy-check');
   const mobileVisualProof = auditParams.has('mobileproof');
   const auditMode = !surfaceEnergyFunctionalCheck && !mobileVisualProof && (navigator.webdriver === true || /Chrome-Lighthouse/i.test(navigator.userAgent || '') || auditParams.get('lighthouse') === '1');
@@ -311,6 +312,8 @@
   }
 
   function* buildOrganismGeometrySteps(software=false) {
+    // Explicit rendering profile; historic geometry callers retain exact stock buffers.
+    const sculptedTrial=arguments[1]===true;
     /* R1950 — desktop silhouette tessellation.
        The sharpened Signature MAG exposes contour faceting at 44x88, so desktop
        gets a denser body mesh. Mobile topology remains unchanged. */
@@ -1102,6 +1105,88 @@
       }
     }
 
+    // Private independent native closed crystal. Preserve the original mesh as the fallback.
+    const referenceVertexStart=facets.length;
+    if(sculptedTrial){
+      const tau=Math.PI*2, N=software?72:120, R=software?14:22;
+      const radial=a=>.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
+      function skin(a,u,side){
+        const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
+        const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
+        const z=side*(.21+.10*(1-u)+fold)*Math.sqrt(Math.max(0,1-u*u));
+        return [r*ca*(1+.025*Math.sin(a*3)),r*sa*1.08,z];
+      }
+      function sample(a,u,side){
+        const p=skin(a,u,side),da=subtract(skin(a+.003,u,side),p),dr=subtract(skin(a,Math.max(0,Math.min(.99999,u+.001)),side),p);
+        const normal=Math.hypot(...cross(da,dr))>1e-10?normalize(cross(dr,da)).map(x=>x*side):[0,0,side];
+        return surfaceVertex(p,normal,[a/tau,u],.91);
+      }
+      for(const side of [-1,1]){
+        let upper=Array.from({length:N+1},(_,j)=>sample(j*tau/N,0,side));
+        for(let i=0;i<R;i++){
+          const lower=Array.from({length:N+1},(_,j)=>sample(j*tau/N,(i+1)/R,side));
+          for(let j=0;j<N;j++){
+            if(i)triangle([upper[j],lower[j],upper[j+1]],10.10);
+            triangle([upper[j+1],lower[j],lower[j+1]],10.10);
+          }upper=lower;yield;
+        }
+      }
+      for(let i=0;i<4;i++){
+        const a=i*tau/4, u=.57+.018*Math.sin(i*2.7), p=skin(a,u,1);
+        yield* appendEllipsoid([p[0],p[1],p[2]+.025],[.052,.065,.037],10.62,8,18,a);
+      }
+      // Compact, distinctly irregular closed glass curls: same model and same draw.
+      for(let k=0;k<8;k++){
+        const a=(k+.5)*tau/8,sp=k%2?1:-1;
+        const steps=software?22:34,sides=software?4:6;
+        function path(u){
+          const angle=a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u)),r=.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
+          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37)];
+        }
+        function ring(i){
+          const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
+          const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A)),w=.006+.009*Math.sin(Math.PI*u);
+          return Array.from({length:sides},(_,j)=>{
+            const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
+            return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
+          });
+        }
+        let previous=ring(0);
+        for(let i=1;i<=steps;i++){
+          const current=ring(i);
+          for(let j=0;j<sides;j++){
+            const x=(j+1)%sides;
+            triangle([previous[j],current[j],previous[x]],10.35);triangle([previous[x],current[j],current[x]],10.35);
+          }previous=current;
+        }yield;
+      }
+      // A single real emission mesh, projected from the existing 3D optic.
+      // The soft fan is evaluated in the original fragment shader, not DOM lines.
+      const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
+      for(let i=0;i<20;i++){
+        const u=i/20,v=(i+1)/20;
+        for(let j=0;j<4;j++){
+          const a=j/4,b=(j+1)/4;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],11.6);
+          triangle([ray(u,a),ray(v,b),ray(u,b)],11.6);
+        }
+      }
+    }
+    // R11: actual shared native wave geometry, two radial folds around the real optic.
+    if(sculptedTrial){
+      const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
+      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++)for(let j=0;j<12;j++){
+        const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+        triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+      }
+    }
+    if(sculptedTrial){
+      const grain=(i,j,cx,cy)=>({sphere:[.01,.01,.01],crystal:[cx,cy,i+.01],sphereNormal:[0,0,1],crystalNormal:[0,0,1],uv:[(j+.5)/48,(i+.5)/8]});
+      for(let i=0;i<8;i++)for(let j=0;j<48;j++){
+        const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+        triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+      }
+    }
     // R2525: convert and release each completed CPU stream independently.
     // Yield at stream boundaries; never expose a partially built mesh.
     const count=facets.length,arrays=[];
@@ -1122,6 +1207,7 @@
       sizes: [3, 3, 3, 3, 2, 3, 1],
       count,
       tendrils: tendrilCount,
+      recoveredVertices:count-referenceVertexStart,
       microFibers: microFiberCount,
       topology: `${latitudeSegments}x${longitudeSegments}-cortical-organic-core-plus-${tendrilCount}-native-tendrils-r1723`
     };
@@ -1158,7 +1244,7 @@
     };
   }
   function createScalarUniformCache(gl){
-    const values=new Float32Array(13);
+    const values=new Float32Array(16);
     let valid=0;
     return {
       write(slot,location,value){
@@ -1358,6 +1444,7 @@
     // R2522: early boot and the live renderer own the same visual lifetime.
     let bootAnimation=null,bootVisualsReleased=false;
     function releaseBootVisuals(){
+      delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;
       if(bootVisualsReleased)return;
       bootVisualsReleased=true;
       mobileBreathPreference?.removeEventListener?.('change',syncMobileBreathOpacity);
@@ -1407,6 +1494,7 @@
 
     // R2528: configure the complete detached visual tree first. A failed
     // context must never insert a transient stage or create an animation.
+    if(sculptedTrial&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active')root.dataset.fxRecoveryFullStage='active';
     host.prepend(stage);
     /* R1930 — one slow compositor breath on every capable screen.
        No idle JS RAF is introduced; reduced-motion remains fully respected. */
@@ -1452,12 +1540,17 @@
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uAspect,uSiteProgress;
       uniform vec2 uPointer;
       uniform vec3 uRotation,uCommerceReadingFrame;
+      uniform float uReferenceSculpted;
+      uniform vec2 uReferenceBeamTarget;
+      uniform float uReferenceArchive,uReferenceBeat;
+      uniform vec4 uRecoveryGlyphRects[8];
       ${vertexOut} vec3 vNormal;
       ${vertexOut} vec3 vLocal;
       ${vertexOut} vec2 vUv;
       ${vertexOut} vec3 vBary;
       ${vertexOut} float vFacet;
       ${vertexOut} float vMorph;
+      ${vertexOut} vec2 vRecoveryGrainCorner;
       mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,-s,0.,s,c);}
       mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,s,0.,1.,0.,-s,0.,c);}
       mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,-s,0.,s,c,0.,0.,0.,1.);}
@@ -1498,6 +1591,9 @@
         float yaw=${mobile?'.535':'.465'}+uRotation.y+uPointer.x*${mobile?'.12':'.16'}+uTime*.007;
         float pitch=-.070+uRotation.x-uPointer.y*${mobile?'.085':'.125'}+.006*sin(uTime*.19);
         float roll=-.045+uRotation.z+uPointer.x*uPointer.y*${mobile?'.022':'.034'}+.005*sin(uTime*.23);
+        // A scroll chapter may not rotate the private core into a different silhouette.
+        // Preserve actual pointer response and very slight living roll, never the old rack yaw.
+        if(uReferenceSculpted>.5){yaw=.12+.21*uPointer.x;pitch=-.045-.13*uPointer.y;roll=-.025+.024*uPointer.x*uPointer.y+.010*sin(uTime*.35);}
         mat3 rotation=rz(roll)*ry(yaw)*rx(pitch);
         vec3 world=rotation*local;
         vNormal=normalize(rotation*normal);
@@ -1506,6 +1602,7 @@
         vBary=aBary;
         vFacet=aFacet;
         vMorph=morph;
+        vRecoveryGrainCorner=aCrystal.xy;
         float camera=3.12-world.z*.70;
         float perspective=2.76/max(1.72,camera);
         vec2 silhouetteScale=vec2(mix(1.02,1.0,morph),mix(1.03,1.0,morph));
@@ -1515,6 +1612,52 @@
         projected*= ${mobile?'.690':'.825'};
         projected.x+=${mobile?'.002':'.018'};
         projected.y+=${mobile?'.010':'-.006'};
+        if(uReferenceSculpted>.5){
+          projected*=.94;projected.x+=.30;projected.y+=.095;
+          if(uReferenceArchive>0.0){projected.y=projected.y*(1.0-uReferenceArchive)-uReferenceArchive;}
+        }
+        if(aFacet>13.0){
+          vec3 optic=rotation*vec3(0.,0.,.472);
+          float pc=2.76/max(1.72,3.12-optic.z*.70);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
+          int slot=int(floor(aUv.y*8.0));vec4 r=uRecoveryGlyphRects[slot];
+          float seed=fract(sin(aUv.x*57.17+aUv.y*71.8)*43758.54);
+          float beat=clamp(uReferenceBeat,0.0,1.0);
+          float journey=1.0-abs(2.0*beat-1.0);journey=smoothstep(.035+.14*seed,.95-.19*seed,journey);
+          vec2 from=r.xy+vec2(aUv.x*r.z,(seed-.5)*r.w);
+          vec2 point=mix(from,origin,journey);
+          float flow=sin(journey*3.14159);
+          point.y+=flow*(seed-.5)*.32+.018*flow*sin(seed*41.0+journey*6.0);
+          point.x+=flow*(seed-.5)*.10;
+          float size=.0030+.0034*seed+.0012*flow;
+          point+=aCrystal.xy*vec2(size/max(.56,uAspect),size);
+          if(r.z<.0001)point=vec2(3.0,3.0);
+          gl_Position=vec4(point,.80,1.0);return;
+        }
+        if(aFacet>12.0){
+          vec3 optic=rotation*vec3(0.,0.,.472);
+          float pc=2.76/max(1.72,3.12-optic.z*.70);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
+          float theta=aUv.x*6.2831853,q=aUv.y,beat=clamp(uReferenceBeat,0.0,1.0);
+          float layer=step(12.3,aFacet);
+          float radius=.16+beat*1.14+(q-.5)*(.14+.24*beat)+layer*.045;
+          float fold=.022*sin(theta*17.0+beat*10.0+q*7.0)+.017*sin(theta*23.0-beat*13.0-q*4.0);
+          radius+=fold*sin(3.14159*q);
+          vec2 point=origin+vec2(cos(theta)/max(.56,uAspect),sin(theta))*(radius*(1.0+layer*.035));
+          gl_Position=vec4(point,.86-layer*.015,1.0);return;
+        }
+        if(aFacet>11.0){
+          vec3 optic=rotation*vec3(0.,0.,.472);
+          float pc=2.76/max(1.72,3.12-optic.z*.70);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          if(uReferenceArchive>0.0)origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
+          float u=aUv.x,v=2.0*aUv.y-1.0;
+          vec2 point=mix(origin,uReferenceBeamTarget,u);
+          point.y+=v*(.012+.25*u)+.031*sin(u*3.14159)+.015*v*sin(u*6.28318);
+          gl_Position=vec4(point,.94,1.0);return;
+        }
         /* R2775: the native surface must remain drawable before the archive
            owner writes its first commerce reading frame. WebGL initialises an
            untouched vec3 uniform to zero; multiplying by that value collapses
@@ -1873,7 +2016,7 @@
        The four-point silhouette carries the identity; the shader only gives it
        physical depth, broad softbox reflections and restrained living energy. */
     const constrainedFragmentSource = `${versionLine}precision highp float;
-      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission;
+      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -1881,12 +2024,44 @@
       ${fragmentIn} vec3 vBary;
       ${fragmentIn} float vFacet;
       ${fragmentIn} float vMorph;
+      ${fragmentIn} vec2 vRecoveryGrainCorner;
       ${webgl2 ? "out vec4 outColor;" : ""}
       float sat(float v){return clamp(v,0.,1.);}
       float sq(float x){return x*x;}
       vec3 tone(vec3 c){return c/(vec3(1.0)+max(c,vec3(0.0)));}
       void main(){
         if(uReferenceEmission>.5 && (uSurfacePulse<.025||uSurfacePulse>.975))discard;
+        bool sculpted=uReferenceSculpted>.5;
+        if(vFacet>10.0 && !sculpted)discard;
+        if(vFacet>13.0){
+          if(uReferenceBeat<=.04||uReferenceBeat>=.96)discard;
+          float flash=.65+.35*sin(uTime*2.7+vUv.x*33.0+vUv.y*21.0);
+          float r=dot(vRecoveryGrainCorner,vRecoveryGrainCorner);
+          if(r>1.0)discard;
+          float halo=exp(-3.2*r),heart=exp(-10.0*r);
+          float opacity=pow(sin(uReferenceBeat*3.14159),.50)*(.55+.42*flash)*halo;
+          ${outputName}=vec4(mix(vec3(.18,.70,.96),vec3(.94,1.0,1.0),heart*.85+.15*flash),opacity);return;
+        }
+        if(vFacet>12.0){
+          if(uReferenceBeat<=.02||uReferenceBeat>=.98)discard;
+          float p=uReferenceBeat,q=vUv.y,a=vUv.x*6.2831853,layer=step(12.3,vFacet);
+          float env=pow(sin(p*3.14159265),1.25);
+          float core=exp(-19.0*pow(q-.58-.07*sin(a*15.0+p*11.0),2.0));
+          float fold=pow(.5+.5*sin(a*23.0+q*14.0-p*18.0+2.0*sin(a*7.0)),3.0);
+          float haze=exp(-8.0*pow(q-.44,2.0));
+          float alpha=env*(.27*haze+.56*core*(.44+.56*fold))*(1.0-.28*layer)*sin(q*3.14159);
+          ${outputName}=vec4(mix(vec3(.12,.51,.73),vec3(.69,.94,1.0),core*(.45+.55*fold)),alpha);return;
+        }
+        if(vFacet>11.0){
+          float u=vUv.x,v=2.0*vUv.y-1.0;
+          float spread=exp(-4.3*v*v)*(1.0-smoothstep(.72,1.0,abs(v)));
+          float stria=exp(-7.0*abs(v-.31*sin(u*2.7)))+exp(-10.0*abs(v+.47));
+          float pulse=.80+.20*sin(uTime*1.35-u*5.0);
+          float fine=pow(.5+.5*cos(v*67.0+1.5*sin(u*6.0)),14.0)*spread;
+          float alpha=(.27*spread+.10*stria*spread+.15*fine)*pulse*smoothstep(0.0,.07,u)*(1.0-smoothstep(.68,1.0,u));
+          ${outputName}=vec4(vec3(.20,.55,.88),alpha);return;
+        }
+        if(sculpted && vFacet<6.0)discard;
         vec3 n=normalize(vNormal);
         vec3 view=normalize(vec3(-vLocal.xy,2.86-vLocal.z));
         float facing=sat(abs(dot(n,view)));
@@ -2178,6 +2353,29 @@
         c+=vec3(.08,.30,.34)*sweep*.24;
         c+=vec3(.70,.78,.74)*sweep*softboxA*.08;
 
+        if(sculpted&&vFacet>=6.0&&vFacet<10.0){
+          float nucleus=pow(facing,4.0);
+          float ring=pow(1.0-facing,1.8);
+          float iris=pow(.5+.5*sin(atan(vLocal.y,vLocal.x)*13.0+length(vLocal.xy)*39.0),5.0);
+          vec3 optic=vec3(.055,.36,.48)+vec3(.37,1.35,1.65)*nucleus+vec3(.14,.52,.65)*ring+vec3(.07,.26,.34)*iris;
+          ${outputName}=vec4(tone(optic*2.7),1.0);return;
+        }
+        if(sculpted && vFacet>10.0){
+          float rim=pow(1.0-facing,2.4);
+          vec3 travel=refract(-view,n,1.0/1.44);
+          float a=atan(vLocal.y,vLocal.x),r=length(vLocal.xy);
+          float caustic=pow(.5+.5*sin(r*34.0+2.3*sin(a*8.0+vLocal.z*17.0)+1.4*sin(vLocal.x*9.0-vLocal.y*7.0)),14.0);
+          float secondary=pow(.5+.5*sin(25.0*length(vLocal.xy+travel.xy*.12)-3.0*sin(a*5.0)),11.0);
+          float innerFold=.5+.5*sin(r*22.0+2.6*sin(a*4.0+vLocal.z*9.0));
+          float shadow=.42+.58*pow(innerFold,.6);
+          vec3 glass=(vec3(.009,.058,.081)+vec3(.035,.18,.245)*(.32+.68*fill))*shadow+
+            vec3(.34,.68,.78)*(rim*.70+softboxB*.52+softboxC*.38)+
+            vec3(.26,.73,.83)*caustic*(.43+.57*rim)+vec3(.055,.25,.36)*secondary+
+            vec3(.13,.41,.58)*exp(-r*4.2)*(.9+.16*sin(uTime*1.9));
+          if(vFacet>10.30&&vFacet<10.60)glass=mix(glass,vec3(.09,.29,.40)+vec3(.25,.48,.58)*rim,.42);
+          if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
+          ${outputName}=vec4(tone(glass*2.55),1.0);return;
+        }
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);
       }`;
 
@@ -2544,7 +2742,7 @@
       if(geometryStarted||bootTerminal)return;
       geometryStarted=true;
       const geometryStart=performance.now();
-      runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer),
+      runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial),
         ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
           if(bootTerminal){geometry.arrays.length=0;return;}
@@ -2610,7 +2808,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uReferenceArchive','uReferenceBeat','uRecoveryGlyphRects[0]']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -2844,8 +3042,48 @@
     cinematic.corePosition=[0,0,.52];
 
     let introPresentationHost=null;
+    let nativeBeamTarget=[-.54,.0],nativeStageYAdjust=0;
+    let glyphKey='',glyphRects=new Float32Array(32),glyphStamp=-1;
+    let glyphRetry=0;
+    function updateRecoveryGlyphs(now){
+      const panel=document.querySelector('[data-fx-cinema-panel-active="true"]');
+      const key=root.dataset.fxArchiveCinemaChapter||'';
+      const expected=key==='systems'?'live-os-overview':key==='ecosystem'?'experience':key==='diagnostics'?'capabilities':null;
+      if(!panel||!expected||panel.closest('section')?.id!==expected){
+        glyphRects.fill(0);glyphKey='';delete root.dataset.fxRecoveryGlyphTargets;
+        if(glyphRetry<2){glyphRetry++;schedule(1);}return;
+      }
+      glyphRetry=0;
+      if(key===glyphKey&&now-glyphStamp<350)return;glyphKey=key;glyphStamp=now;
+      const stageRect=stage.getBoundingClientRect(),panelRect=panel.getBoundingClientRect();glyphRects.fill(0);
+      let slot=0;
+      for(const node of panel.querySelectorAll('.fx-mag-editorial-heading:not([hidden]),.section-heading p,article p,article strong')){
+        if(slot>=8)break;
+        if(node.closest('button,a,input,select,textarea'))continue;
+        const range=document.createRange();range.selectNodeContents(node);
+        for(const rect of range.getClientRects()){
+          if(slot>=8)break;
+          if(rect.width<12||rect.height<5||rect.bottom<panelRect.top||rect.top>panelRect.bottom)continue;
+          const i=slot++*4;
+          glyphRects[i]=2*(rect.left-stageRect.left)/stageRect.width-1;
+          glyphRects[i+1]=1-2*(rect.top+rect.height*.5-stageRect.top)/stageRect.height;
+          glyphRects[i+2]=2*rect.width/stageRect.width;
+          glyphRects[i+3]=2*rect.height/stageRect.height;
+        }
+      }
+      root.dataset.fxRecoveryGlyphTargets=String(slot);
+    }
     function resize(onlyChanged=false){
-      const rect=(introPresentationHost||stage).getBoundingClientRect();
+      let rect=(introPresentationHost||stage).getBoundingClientRect();
+      if(!introPresentationHost&&sculptedTrial&&root.dataset.fxRecoveryFullStage==='active'&&root.dataset.fxArchiveCinema!=='active'){
+        const topbar=document.querySelector('header.topbar')?.getBoundingClientRect();
+        const desired=topbar?.bottom||76,delta=desired-rect.top;
+        if(Number.isFinite(delta)&&Math.abs(delta)>1){
+          nativeStageYAdjust+=delta;
+          stage.style.setProperty('--fx-recovery-y-adjust',`${nativeStageYAdjust}px`);
+          rect=stage.getBoundingClientRect();
+        }
+      }
       if(rect.width<2||rect.height<2)return false;
       const baseCap=softwareRenderer
         ? (mobile?1.58:1.28)
@@ -2869,6 +3107,10 @@
       const fit=Math.min(1,Math.sqrt(budget/(w*h)),maxW/w,maxH/h);
       if(fit<1){w=Math.max(2,Math.floor(w*fit));h=Math.max(2,Math.floor(h*fit));}
       const nextAspect=rect.width/Math.max(1,rect.height);
+      if(sculptedTrial&&(root.dataset.fxRecoveryFullStage==='active'||root.dataset.fxRecoveryArchive==='active')){
+        const title=(root.dataset.fxRecoveryArchive==='active'?document.querySelector('[data-fx-cinema-panel-active="true"] .fx-mag-chapter-title,[data-fx-cinema-panel-active="true"] h2'):hero.querySelector('.hero-title-main'))?.getBoundingClientRect();
+        if(title&&title.width>0)nativeBeamTarget=[2*(title.left+title.width*.18-rect.left)/rect.width-1,1-2*(title.top+title.height*.5-rect.top)/rect.height];
+      }
       const sizeChanged=width!==w||height!==h||canvas.width!==w||canvas.height!==h;
       const aspectChanged=aspect!==nextAspect;
       // R2311: repeated observer reports must not wake a settled GPU frame.
@@ -3243,6 +3485,14 @@
       // wakes document observers and can induce redundant layout work.
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
+      const ownArchive=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxRecoveryArchive==='active';
+      const ownHero=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
+      const sculptedVisible=ownArchive||ownHero;
+      const fullStage=ownHero?'active':null;
+      if(fullStage&&root.dataset.fxRecoveryFullStage!==fullStage){root.dataset.fxRecoveryFullStage=fullStage;resize(true);}
+      else if(!fullStage&&root.dataset.fxRecoveryFullStage){
+        delete root.dataset.fxRecoveryFullStage;nativeStageYAdjust=0;stage.style.removeProperty('--fx-recovery-y-adjust');resize(true);
+      }
       let postActive=false;
       if(postPipeline&&reduced.matches){postPipeline.releaseTargets();postState='reduced-fallback';}
       if(postRequested&&!reduced.matches&&root.dataset.fxCoreFirstFrameR1913==='painted'){
@@ -3274,7 +3524,17 @@
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
       const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
         (innerWidth<=900&&root.dataset.fxReferenceMobilePlate==='ready');
-      const referenceEmission=referencePlateVisible&&
+      scalarUniforms.write(13,uniforms.uReferenceSculpted,sculptedVisible?1:0);
+      if(sculptedVisible){
+        const nativeTarget=ownArchive?[-.55,.18]:nativeBeamTarget;
+        gl.uniform2fv(uniforms.uReferenceBeamTarget,nativeTarget);
+      }
+      scalarUniforms.write(14,uniforms.uReferenceArchive,ownArchive?Math.min(.15,76/Math.max(1,innerHeight)):0);
+      const beat=ownArchive?Number(root.dataset.fxRecoveryBeat||0):0;
+      scalarUniforms.write(15,uniforms.uReferenceBeat,Number.isFinite(beat)?beat:0);
+      if(ownArchive&&beat>.01&&beat<.99){updateRecoveryGlyphs(now);gl.uniform4fv(uniforms['uRecoveryGlyphRects[0]'],glyphRects);}
+      else if(root.dataset.fxRecoveryGlyphTargets){delete root.dataset.fxRecoveryGlyphTargets;glyphKey='';}
+      const referenceEmission=!sculptedVisible&&referencePlateVisible&&
         root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
       scalarUniforms.write(12,uniforms.uReferenceEmission,referenceEmission?1:0);
       if(referenceLayerActive!==referenceEmission){
@@ -3292,7 +3552,7 @@
          per-triangle material randomization, now removed above. */
       gl.disable(gl.CULL_FACE);
       if(nativeVao)gl.bindVertexArray(nativeVao);
-      try{if(!(root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200))gl.drawArrays(gl.TRIANGLES,0,geometry.count);}
+      try{if(ownArchive||!(root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200))gl.drawArrays(gl.TRIANGLES,0,geometry.count);}
       finally{if(nativeVao)gl.bindVertexArray(null);}
       /* Draw external WebGL2 scene passes only after the original MAG. Modules
          must use their own VAO and restore GL state before returning. */
@@ -3317,6 +3577,9 @@
         try{postPipeline.present(width,height);postFrames++;}
         catch(error){presentationFailed=true;postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}
       }
+      // Only hide the stock art after a native draw was actually submitted.
+      if(sculptedVisible&&!presentationFailed){if(root.dataset.fxRecoveryNative!=='ready')root.dataset.fxRecoveryNative='ready';}
+      else if(root.dataset.fxRecoveryNative)delete root.dataset.fxRecoveryNative;
       if(root.dataset.fxCoreFirstFrameR1913!=='painted'){
         if(postRequested)schedule(1);
         publishBootTiming('fxMagFirstDrawSubmitMsR2516',begin);
@@ -3853,7 +4116,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;nativeFrameReceipt.clear();if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';
@@ -3902,6 +4165,7 @@
     document.querySelectorAll('main > section[id],main section.scene[id]').forEach(section=>organObserver.observe(section));
 
     function destroy(){
+      delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;
       if(disposed)return;disposed=true;
       nativeFrameReceipt.clear();
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
@@ -4110,6 +4374,7 @@
     root.dataset.fxCoreGenomeContinuityR614='r533-dna-genesis-to-same-r326-native-core';
     root.dataset.fxCoreRendererVersion=REVISION;
     root.dataset.fxCoreGeometryTopology=geometry.topology;
+    if(geometry.recoveredVertices)root.dataset.fxRecoveryNativeVertices=String(geometry.recoveredVertices);
     root.dataset.fxCoreVertexCount=String(geometry.count);
     root.dataset.fxCoreDimension='native-closed-3d-volume-r413';
     root.dataset.fxCoreMorphGeometryR413='single-fixed-living-organism-topology-r1723';
