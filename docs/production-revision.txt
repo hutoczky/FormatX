@@ -779,3 +779,6 @@ release_r2801_scope=Extend the verified late inserted showcase reading anchor to
 
 release_r2802=20261222-r2802-stable-secondary-geometry
 release_r2802_scope=Stabilize actual desktop category and feedback geometry, restore bounded native Mini MAG section navigation on both devices, preserve all eight sources, initial idle intent and original commerce/QR targets.
+
+release_r2803=20261222-r2803-proven-late-layout
+release_r2803_scope=Stabilize nested offscreen desktop proof geometry and bounded mobile late border-box settlement; preserve native MAG, original QR and visitor navigation.

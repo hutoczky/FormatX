@@ -1660,6 +1660,16 @@ html body .fx-thought-genome-layer {
   }
 }
 
+/* R2803: nested proof is already inside an offscreen, lazy system host.
+   Avoid a second skipped intrinsic box whose stale coordinates can be
+   exposed at the viewport origin when the archive rebinds its real DOM. */
+@media(min-width:901px){
+  html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof{
+    content-visibility:visible!important;
+    contain-intrinsic-size:none!important;
+  }
+}
+
 /* R2294 — preserve the 76px header flow slot from first paint to runtime.
    Do not override the dedicated cinematic archive presentation. */
 @media (min-width:901px) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (min-aspect-ratio:27/25){

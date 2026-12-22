@@ -35,11 +35,35 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
         assert.equal(before.late,false,'Late sections must not already exist before controlled release');
         releaseLate();
         await page.waitForFunction(()=>['product-showcase','live-operating-system'].every(id=>document.getElementById(id)?.classList.contains('fx-mag-chapter')),null,{timeout:30000});
-        await page.waitForTimeout(600);
+        // R2803: reproduce the exact 30px deferred border-box growth
+        // independently of network timing. A real mobile reading anchor must
+        // remain fixed despite padding applied AFTER initial mount.
+        let restorePadding=null;
+        if(viewport.width<=900){
+          await page.waitForTimeout(100);
+          restorePadding=await page.evaluate(()=>{
+            const e=document.getElementById('live-operating-system');
+            const prior=[e.style.getPropertyValue('padding-bottom'),e.style.getPropertyPriority('padding-bottom')];
+            const before=e.getBoundingClientRect().height;
+            e.style.setProperty('padding-bottom',(parseFloat(getComputedStyle(e).paddingBottom)+30)+'px','important');
+            return {prior,growth:e.getBoundingClientRect().height-before};
+          });
+          assert.equal(Math.round(restorePadding.growth),30,'Delayed border-box growth was not exercised');
+          await page.waitForTimeout(500);
+        }else await page.waitForTimeout(600);
         const after=await snapshot();
         assert.equal(after.chapter,'licensing','Deferred sections displaced the selected reading chapter: '+JSON.stringify({before,after}));
         assert.ok(Math.abs(after.top-before.top)<=3,JSON.stringify({before,after}));
         assert.ok(after.y-before.y>100,'Expected genuine inserted document height');
+        if(restorePadding){
+          await page.evaluate(({prior})=>{
+            const e=document.getElementById('live-operating-system');
+            if(prior[0])e.style.setProperty('padding-bottom',prior[0],prior[1]);
+            else e.style.removeProperty('padding-bottom');
+          },restorePadding);
+          await page.waitForFunction(top=>Math.abs(document.getElementById('pricing').getBoundingClientRect().top-top)<=3,before.top,{timeout:5000});
+          console.log('R2803_DELAYED_BORDER_GROWTH_PASS '+JSON.stringify({viewport,growth:restorePadding.growth,drift:after.top-before.top}));
+        }
         await page.waitForFunction(()=>[...document.querySelectorAll('#pricing [data-plan-qr]')].length===3&&[...document.querySelectorAll('#pricing [data-plan-qr]')].every(c=>c.querySelector('img')?.naturalWidth>=32&&c.classList.contains('is-qr-ready')),null,{timeout:35000});
         await page.locator('#pricing [data-fx-payment-qr-jump-r2760]').click({timeout:5000});
         for(const plan of ['business_lite','business_pro','technician_team']){
