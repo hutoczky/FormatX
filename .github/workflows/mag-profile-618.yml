@@ -20,7 +20,8 @@ jobs:
         run: |
           gh run download 51042506525 --name lighthouse-results -D "$RUNNER_TEMP/lhr"
           cd "$RUNNER_TEMP/lhr"
-          du -ah desktop
+          du -ah .
+          cd "$(dirname "$(find . -type d -name desktop -print -quit)")"
           node <<'JS'
           const fs=require('fs');
           for(const f of fs.readdirSync('desktop').filter(x=>x.endsWith('.json'))){
@@ -34,13 +35,54 @@ jobs:
           }
           JS
       - name: Measure responsive encoding
+        if: always()
         run: |
           cd docs/scifi-ui/assets/images
           src=formatx-mag-reference-desktop-masked-v1.jpg
+          if ! command -v convert; then sudo apt-get update -qq && sudo apt-get install -y imagemagick; fi
           identify "$src"
           for width in 1536 2048; do
             convert "$src" -resize "$width"x -quality 91 "$RUNNER_TEMP/$width.webp"
             identify "$RUNNER_TEMP/$width.webp"
             echo "MAG$width $(base64 -w0 "$RUNNER_TEMP/$width.webp" | head -c 60)"
-            base64 "$RUNNER_TEMP/$width.webp" | sed "s/^/encoded$width /"
+            base64 -w 2048 "$RUNNER_TEMP/$width.webp" | sed "s/^/encoded$width /"
           done
+      - name: Cold browser traces
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts --no-audit --no-fund puppeteer-core@24.12.1
+          node <<'JS'
+          const p=require('puppeteer-core'),fs=require('fs'),path=require('path'),http=require('http');
+          const root=process.env.GITHUB_WORKSPACE+'/docs';
+          const server=http.createServer((req,res)=>{
+            const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+            if(!f.startsWith(root+'/')||!fs.statSync(f,{throwIfNoEntry:false})?.isFile()){res.writeHead(404);res.end();return}
+            res.setHeader('content-type',({html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4'})[f.split('.').pop()]||'application/octet-stream');
+            fs.createReadStream(f).pipe(res);
+          });
+          server.listen(0,'127.0.0.1',async()=>{
+            try {for(let i=0;i<3;i++){
+              const b=await p.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+              try {
+                const tab=await b.newPage();
+                await tab.setViewport({width:1350,height:940});
+                await tab.evaluateOnNewDocument(()=>{
+                  window.paintLog=[];
+                  new PerformanceObserver(l=>l.getEntries().forEach(x=>paintLog.push([x.startTime,x.url,x.size]))).observe({type:'largest-contentful-paint',buffered:true});
+                });
+                await tab.tracing.start({path:'cold'+i+'.json',categories:['devtools.timeline','blink.user_timing','loading']});
+                await tab.goto('http://127.0.0.1:'+server.address().port+'/scifi-ui/index.html',{waitUntil:'domcontentloaded'});
+                await new Promise(r=>setTimeout(r,4500));
+                await tab.tracing.stop();
+                console.log('PAINT',JSON.stringify(await tab.evaluate(()=>[paintLog,performance.getEntriesByType('paint'),document.querySelector('.fx-reference-mag-art img').getBoundingClientRect()])));
+                const events=JSON.parse(fs.readFileSync('cold'+i+'.json')).traceEvents;
+                console.log('TRACE',JSON.stringify(events.filter(x=>x.dur>20000).sort((a,b)=>b.dur-a.dur).slice(0,20).map(x=>[x.name,x.dur,x.args?.data?.url?.split('?')[0]])));
+              }finally{await b.close()}
+            }}finally{server.close()}
+          });
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cold-browser-traces
+          path: ${{ runner.temp }}/cold*.json
