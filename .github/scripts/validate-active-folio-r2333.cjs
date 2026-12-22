@@ -493,3 +493,36 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  for(const [mode,expected] of cases)assert.deepEqual(simulate(mode),expected,mode);
  console.log('R2695 transactional archive admission: PASS '+cases.length+' scenarios');
 }
+
+// R2785: selection and native reading host must become observable together
+// even while the next animation-frame callback is still queued. Exercise
+// the production invalidate body, keeping its ordinary per-frame coalescing.
+{
+  const start=s.indexOf('  function invalidate(){');
+  const end=s.indexOf('  // R2691:',start);
+  assert.ok(start>=0&&end>start,'R2785 invalidate bounds');
+  const build=new Function(`
+    let disposed=false,force=true,journeyArmed=true,cinemaPrepared=true;
+    let archiveActive=true,idleComposed=false,idleFastPathSkips=0;
+    let current=null,lastCinemaKey='',synchronizingChapterBoundary=false,domRaf=0,raf=0,domComposes=0;
+    let next='systems',committed='',boundaryCalls=0,queued=[],reenter=false;
+    const root={dataset:{fxArchiveExperience:'ready'}},document={hidden:false},reduced={matches:false};
+    const stage={},ResponsiveExperience={dock(){},restore(){}};
+    function selectLiveChapter(){current={s:{key:next}};return true;}
+    function setPanelState(){}
+    function syncCinema(){boundaryCalls++;if(reenter){reenter=false;invalidate();}committed=current.s.key;lastCinemaKey=committed;}
+    function requestAnimationFrame(fn){queued.push(fn);return queued.length;}
+    function update(){}
+    function updateRealContentSheets(){}
+    function updateHandoff(){}
+    ${s.slice(start,end)}
+    return {go(key,nested=false){next=key;reenter=nested;invalidate();return {selected:current.s.key,committed,calls:boundaryCalls,queued:queued.length};}};
+  `);
+  const fixture=build();
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('ecosystem',true),{selected:'ecosystem',committed:'ecosystem',calls:2,queued:2});
+  assert.deepEqual(fixture.go('diagnostics'),{selected:'diagnostics',committed:'diagnostics',calls:3,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:4,queued:2});
+  console.log('R2785 synchronous original-folio boundary, reentry and frame coalescing: PASS');
+}
