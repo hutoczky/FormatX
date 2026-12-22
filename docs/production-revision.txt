@@ -743,3 +743,6 @@ release_r2779_scope=User reference motion and audio with live controls, organic 
 
 release_r2782=20261222-r2782-native-archive-reaction
 release_r2782_scope=Native desktop MAG with reversible three-chapter transitions, physical lens and glass surface sweep, real home-view lifecycle, explicit archive deep link, dynamic panel depth and finite native interaction light; existing mobile and licensing routes preserved.
+
+release_r2784=20261222-r2784-responsive-mag
+release_r2784_scope=Desktop MAG responsive WebP delivery with shared mask resource and original JPEG fallback.
