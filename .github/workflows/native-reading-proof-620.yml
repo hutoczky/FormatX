@@ -1,0 +1,39 @@
+name: R2799 native navigation verification
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.number == 620
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [local-qr, live-qr, chapters, cls, genesis]
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      FORMATX_TEST_URL: http://127.0.0.1:4173/scifi-ui/index.html
+      FORMATX_CLS_URL: http://127.0.0.1:4173/scifi-ui/
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS "$FORMATX_TEST_URL" >/dev/null
+          case "${{ matrix.check }}" in
+            local-qr)
+              sed "s|'https://formatxsuite.com/','https://www.formatxsuite.com/'|'http://127.0.0.1:4173/scifi-ui/index.html','http://127.0.0.1:4173/scifi-ui/'|" .github/scripts/validate-live-native-payment-r2630.cjs > "$RUNNER_TEMP/qr.cjs"
+              node "$RUNNER_TEMP/qr.cjs";;
+            live-qr) node .github/scripts/validate-live-native-payment-r2630.cjs;;
+            chapters) node .github/scripts/validate-responsive-production-matrix.cjs;;
+            cls) node .github/scripts/diagnose-mag-first-paint-cls-r2219.cjs;;
+            genesis) node .github/scripts/verify-desktop-genesis-r2164.cjs;;
+          esac
