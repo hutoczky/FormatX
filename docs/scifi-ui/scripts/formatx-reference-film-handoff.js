@@ -2,7 +2,8 @@
   const params=new URLSearchParams(location.search);
   const root=document.documentElement;
   const deliberate=params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0';
-  const defaultFilm=root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'');
+  const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px) and (pointer:fine)').matches;
+  const defaultFilm=!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'');
   if(params.get('archive')==='off'||(!deliberate&&!defaultFilm))return;
   if(location.hash&&location.hash!=='#hero')return;
   root.dataset.fxReferenceAudioMode='film-and-ui-only';

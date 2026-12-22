@@ -87,6 +87,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-cinematic-archive-r1987.cjs
+      - name: Verify the same native desktop MAG throughout all chapters and reverse scroll
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-unified-mag-r2800.cjs
       - name: Reject late mobile reading displacement
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules

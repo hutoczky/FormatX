@@ -355,7 +355,9 @@
     // a user's chapter or change pricing. Honour explicit button/anchor choice.
     openPrivateReading:(id)=>{
       if(new URLSearchParams(location.search).get('fxReferenceRecoveryArchive')==='off')return false;
-      if(id&&!['live-os-overview','experience','capabilities'].includes(id))return false;
+      const unified=root.dataset.fxUnifiedMag==='active';
+      const readingHosts=unified?['live-os-overview','experience','capabilities','system','network','resources','fx-mag-ai-scroll-station-r2030']:['live-os-overview','experience','capabilities'];
+      if(id&&!readingHosts.includes(id))return false;
       const section=id?document.getElementById(id):null,entry=section&&registry.get(section);
       if(privatelyOpened&&privatelyOpened!==entry){
         const previous=privatelyOpened;privatelyOpened=null;
