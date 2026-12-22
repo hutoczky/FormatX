@@ -567,3 +567,20 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
  assert.ok(inv.indexOf('syncCinema();')<inv.indexOf('footerReentryScrollDelta('));
  console.log('R2788 real footer return preserves selected physical reading point once: PASS');
 }
+
+// R2798: late mount after an actual scroll but before scroll-event sampling.
+// Exact absolute geometry protects movement inside a chapter, not across it.
+{
+  const a=s.indexOf('  function lateReadingCorrection('),b=s.indexOf('  function retainLateMobileReading(',a);
+  assert.ok(a>=0&&b>a);
+  const correction=new Function(s.slice(a,b)+'return lateReadingCorrection;')();
+  const prior={y:5130,vh:844,top:-196.59375,bottom:1196};
+  assert.equal(correction(prior,5130,844,-3.59375,175),193);
+  assert.equal(correction(prior,4565,844,561.40625,175),193);
+  assert.equal(correction(prior,4300,844,826.40625,175),0);
+  assert.equal(correction(prior,7200,844,-2073.59375,175),0);
+  assert.equal(correction(prior,5323,844,-196.59375,175),0);
+  assert.equal(correction(prior,5130,844,2195.40625,175),0);
+  assert.equal(correction(prior,5130,800,-3.59375,175),0);
+  console.log('R2798 late reading correction: PASS unchanged, intra-chapter, prior/next chapter, native browser anchoring, raw-height rejection, resize');
+}

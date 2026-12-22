@@ -30,7 +30,7 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
         await page.waitForFunction(()=>['product-showcase','live-operating-system'].every(id=>document.getElementById(id)?.classList.contains('fx-mag-chapter')),null,{timeout:30000});
         await page.waitForTimeout(600);
         const after=await snapshot();
-        assert.equal(after.chapter,'licensing','Deferred sections displaced the selected reading chapter');
+        assert.equal(after.chapter,'licensing','Deferred sections displaced the selected reading chapter: '+JSON.stringify({before,after}));
         assert.ok(Math.abs(after.top-before.top)<=3,JSON.stringify({before,after}));
         assert.ok(after.y-before.y>100,'Expected genuine inserted document height');
         await page.waitForFunction(()=>[...document.querySelectorAll('#pricing [data-plan-qr]')].length===3&&[...document.querySelectorAll('#pricing [data-plan-qr]')].every(c=>c.querySelector('img')?.naturalWidth>=32&&c.classList.contains('is-qr-ready')),null,{timeout:35000});
