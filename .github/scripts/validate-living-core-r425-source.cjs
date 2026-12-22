@@ -1546,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2292,4 +2292,57 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    vertices+=b.g.count;oldCalls+=a.calls;newCalls+=b.calls;
  }
  console.log('R2689 triangle attribute batching: PASS '+JSON.stringify({profiles:profiles.length,vertices,bytes,oldCalls,newCalls,avoided:oldCalls-newCalls}));
+}
+
+// R2796: new cooperative boundaries preserve every sculpted wave/grain vertex.
+{
+ const from=renderer.indexOf('  function normalize(vector)'),to=renderer.indexOf('  function boot(attempt=0)');
+ const current=renderer.slice(from,to);
+ const changes=[
+ [`      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++){
+        for(let j=0;j<12;j++){
+          const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+        }
+        // Yield only after a complete radial group: exact emission order,
+        // vertices and topology remain unchanged.
+        if((i&7)===7)yield;
+      }`,`      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++)for(let j=0;j<12;j++){
+        const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+        triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+      }`],
+ [`      for(let i=0;i<8;i++){
+        for(let j=0;j<48;j++){
+          const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+          triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+        }
+        yield;
+      }`,`      for(let i=0;i<8;i++)for(let j=0;j<48;j++){
+        const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+        triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+      }`]
+ ];
+ let previous=current;
+ for(const [newValue,oldValue] of changes){assert.equal(previous.split(newValue).length,2);previous=previous.replace(newValue,oldValue);}
+ const make=source=>new Function('mobile','constrained','constrainedMobile','auditMode','clamp',source+'return buildOrganismGeometrySteps;');
+ const builds=[make(previous),make(current)];
+ const profiles=[[false,false,false,false,false,true],[true,false,false,false,false,true],[false,true,false,false,false,true],[true,true,true,false,false,true],[false,false,false,false,true,true],[true,true,true,false,true,true],[false,false,false,false,false,false],[true,false,false,false,false,false],[false,true,false,true,true,false],[true,true,true,true,true,false]];
+ const drain=(build,p)=>{
+   const it=build(...p.slice(0,4),(v,a,b)=>Math.max(a,Math.min(b,v)))(p[4],p[5]);
+   let step,yields=0;while(!(step=it.next()).done)yields++;return {g:step.value,yields};
+ };
+ let bytes=0;
+ for(const p of profiles){
+   const a=drain(builds[0],p),b=drain(builds[1],p);
+   assert.equal(b.yields-a.yields,p[5]?32:0);
+   assert.deepEqual({...a.g,arrays:undefined},{...b.g,arrays:undefined});
+   assert.equal(a.g.arrays.length,b.g.arrays.length);
+   for(let i=0;i<a.g.arrays.length;i++){
+     const x=a.g.arrays[i],y=b.g.arrays[i];
+     assert.equal(x.byteLength,y.byteLength);
+     assert.ok(Buffer.from(x.buffer,x.byteOffset,x.byteLength).equals(Buffer.from(y.buffer,y.byteOffset,y.byteLength)),`R2796 byte parity ${p} stream ${i}`);
+     bytes+=x.byteLength;
+   }
+ }
+ console.log('R2796 exact native wave/grain geometry and bounded units: PASS '+profiles.length+' profiles, '+bytes+' bytes');
 }

@@ -1175,16 +1175,24 @@
     // R11: actual shared native wave geometry, two radial folds around the real optic.
     if(sculptedTrial){
       const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
-      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++)for(let j=0;j<12;j++){
-        const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
-        triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+      for(let layer=0;layer<2;layer++)for(let i=0;i<96;i++){
+        for(let j=0;j<12;j++){
+          const u=i/96,v=(i+1)/96,a=j/12,b=(j+1)/12,k=12.1+layer*.35;
+          triangle([ray(u,a),ray(v,a),ray(v,b)],k);triangle([ray(u,a),ray(v,b),ray(u,b)],k);
+        }
+        // Yield only after a complete radial group: exact emission order,
+        // vertices and topology remain unchanged.
+        if((i&7)===7)yield;
       }
     }
     if(sculptedTrial){
       const grain=(i,j,cx,cy)=>({sphere:[.01,.01,.01],crystal:[cx,cy,i+.01],sphereNormal:[0,0,1],crystalNormal:[0,0,1],uv:[(j+.5)/48,(i+.5)/8]});
-      for(let i=0;i<8;i++)for(let j=0;j<48;j++){
-        const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
-        triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+      for(let i=0;i<8;i++){
+        for(let j=0;j<48;j++){
+          const A=grain(i,j,-1,-1),B=grain(i,j,1,-1),C=grain(i,j,1,1),D=grain(i,j,-1,1);
+          triangle([A,B,C],13.1);triangle([A,C,D],13.1);
+        }
+        yield;
       }
     }
     // R2525: convert and release each completed CPU stream independently.

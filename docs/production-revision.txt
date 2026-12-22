@@ -758,3 +758,6 @@ release_r2787_scope=Deliver matching high-fidelity desktop fallback AVIF for the
 
 release_r2788=20261222-r2788-footer-reentry-anchor
 release_r2788_scope=Preserve the selected physical reading anchor once when returning from the expanded footer to the native archive; restore R2783/R2784 responsive WebP delivery after official AVIF Lighthouse regression.
+
+release_r2796=20261222-r2796-wave-grain-slices
+release_r2796_scope=Split the native sculpted MAG wave and grain geometry into bounded cooperative units while preserving every Float32 vertex byte, original optical geometry, and protected visitor controls.
