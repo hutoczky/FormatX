@@ -505,7 +505,7 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
     let disposed=false,force=true,journeyArmed=true,cinemaPrepared=true;
     let archiveActive=true,idleComposed=false,idleFastPathSkips=0;
     let current=null,lastCinemaKey='',synchronizingChapterBoundary=false,domRaf=0,raf=0,domComposes=0;
-    let next='systems',committed='',boundaryCalls=0,queued=[],reenter=false;
+    let next='systems',committed='',sheet='',title='',boundaryCalls=0,queued=[],reenter=false;
     const root={dataset:{fxArchiveExperience:'ready'}},document={hidden:false},reduced={matches:false};
     const stage={},ResponsiveExperience={dock(){},restore(){}};
     function selectLiveChapter(){current={s:{key:next}};return true;}
@@ -513,17 +513,17 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
     function syncCinema(){boundaryCalls++;if(reenter){reenter=false;invalidate();}committed=current.s.key;lastCinemaKey=committed;}
     function requestAnimationFrame(fn){queued.push(fn);return queued.length;}
     function update(){}
-    function updateRealContentSheets(){}
-    function updateHandoff(){}
+    function updateRealContentSheets(){sheet=current.s.key;}
+    function updateHandoff(){title=current.s.key;}
     ${s.slice(start,end)}
-    return {go(key,nested=false){next=key;reenter=nested;invalidate();return {selected:current.s.key,committed,calls:boundaryCalls,queued:queued.length};}};
+    return {go(key,nested=false){next=key;reenter=nested;invalidate();return {selected:current.s.key,committed,sheet,title,calls:boundaryCalls,queued:queued.length};}};
   `);
   const fixture=build();
-  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:1,queued:2});
-  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:1,queued:2});
-  assert.deepEqual(fixture.go('ecosystem',true),{selected:'ecosystem',committed:'ecosystem',calls:2,queued:2});
-  assert.deepEqual(fixture.go('diagnostics'),{selected:'diagnostics',committed:'diagnostics',calls:3,queued:2});
-  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:4,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:1,queued:2});
+  assert.deepEqual(fixture.go('ecosystem',true),{selected:'ecosystem',committed:'ecosystem',sheet:'ecosystem',title:'ecosystem',calls:2,queued:2});
+  assert.deepEqual(fixture.go('diagnostics'),{selected:'diagnostics',committed:'diagnostics',sheet:'diagnostics',title:'diagnostics',calls:3,queued:2});
+  assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',sheet:'systems',title:'systems',calls:4,queued:2});
   console.log('R2785 synchronous original-folio boundary, reentry and frame coalescing: PASS');
 }
 

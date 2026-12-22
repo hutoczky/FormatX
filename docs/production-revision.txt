@@ -752,3 +752,6 @@ release_r2785_scope=Commit the selected original interactive folio synchronously
 
 release_r2786=20261222-r2786-footer-navigation-owner
 release_r2786_scope=Prevent delayed footer anchoring from overriding an explicit return to an earlier chapter before the scroll event is delivered; preserve original folio and protected QR checkout.
+
+release_r2787=20261222-r2787-responsive-avif-fallback
+release_r2787_scope=Deliver matching high-fidelity desktop fallback AVIF for the current viewport density, with all original WebP and JPEG alternatives and native 3D runtime preserved. Commit real sheet and handoff metadata in the same chapter-boundary task to prevent stale scene titles.
