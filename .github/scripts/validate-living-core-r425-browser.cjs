@@ -99,7 +99,8 @@ const readMagVertexParity=new Function('return function(){'+
   const auditMode=!params.has('r486-optics-energy-check')&&!params.has('mobileproof')&&
     (navigator.webdriver===true||/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1');
   const software=root.dataset.fxCoreRendererClassR1541==='software-adaptive';
-  const geometry=reference(mobile,constrained,mobile&&constrained,auditMode,(v,a,b)=>Math.max(a,Math.min(b,v)))(software);
+  const sculpted=!mobile&&innerWidth>=1200&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&params.get('fxReferenceRecoveryNative')!=='off';
+  const geometry=reference(mobile,constrained,mobile&&constrained,auditMode,(v,a,b)=>Math.max(a,Math.min(b,v)))(software,sculpted);
   if(geometry.count!==core.vertexCount)throw Error('Frozen reference vertex count differs');
   if(geometry.topology!==root.dataset.fxCoreGeometryTopology)throw Error('Frozen reference topology differs');
   const result=compare(report,geometry);

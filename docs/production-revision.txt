@@ -770,3 +770,6 @@ release_r2798_scope=Preserve native within-chapter reading motion across deferre
 
 release_r2799=20261222-r2799-early-intent
 release_r2799_scope=Carry real pre-load scroll input into both native chapter owners and stabilize the licensing scrollport during asset arrival.
+
+release_r2800=20261222-r2800-native-boot
+release_r2800_scope=Prioritize the first desktop MAG surface and prefetch the existing native owner chain for explicit shared introductions.

@@ -1,6 +1,21 @@
 (() => {
   const section = document.getElementById('pricing');
   const root = document.documentElement;
+  // A requested shared-context intro needs the real owner, renderer and
+  // loader together. Reuse the scheduler cache identity, without executing
+  // the scripts out of order or creating another WebGL context.
+  if(new URLSearchParams(location.search).get('sharedintro')==='1'&&
+     !matchMedia('(prefers-reduced-motion: reduce), (max-width:900px)').matches){
+    const owner=document.querySelector('script[data-fx-p0-motion-scheduler-r490]');
+    if(owner?.src){
+      const identity=new URL(owner.src).search;
+      for(const file of ['formatx-motion-runtime-loader-r239','formatx-current-mag-loader-r422','formatx-crystal-organism-r326']){
+        const link=document.createElement('link');
+        link.rel='preload';link.as='script';link.href='/scifi-ui/scripts/'+file+'.js'+identity;
+        document.head.appendChild(link);
+      }
+    }
+  }
   // Record genuine input while the heavier chapter and WebGL modules load.
   // Never infer intent from scrollY changes during initial layout.
   const hash=location.hash;

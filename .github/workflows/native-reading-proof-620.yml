@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [local-qr, live-qr, chapters, cls, genesis]
+        check: [local-qr, live-qr, chapters, cls, genesis, vertices]
     env:
       CHROME_BIN: /usr/bin/google-chrome
       PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
@@ -25,6 +25,9 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          case "${{ matrix.check }}" in
+            chapters|cls|vertices) "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium --only-shell;;
+          esac
           python3 -m http.server 4173 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/server.log" 2>&1 &
           trap 'kill "$!" || true' EXIT
           curl --retry 5 --retry-connrefused -fsS "$FORMATX_TEST_URL" >/dev/null
@@ -35,5 +38,6 @@ jobs:
             live-qr) node .github/scripts/validate-live-native-payment-r2630.cjs;;
             chapters) node .github/scripts/validate-responsive-production-matrix.cjs;;
             cls) node .github/scripts/diagnose-mag-first-paint-cls-r2219.cjs;;
+            vertices) FORMATX_CAPTURE_DIR="$RUNNER_TEMP/r454" node .github/scripts/validate-living-core-r425-browser.cjs;;
             genesis) node .github/scripts/verify-desktop-genesis-r2164.cjs;;
           esac
