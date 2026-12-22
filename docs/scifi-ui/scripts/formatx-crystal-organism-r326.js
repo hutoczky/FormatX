@@ -1244,7 +1244,7 @@
     };
   }
   function createScalarUniformCache(gl){
-    const values=new Float32Array(16);
+    const values=new Float32Array(17);
     let valid=0;
     return {
       write(slot,location,value){
@@ -1494,7 +1494,7 @@
 
     // R2528: configure the complete detached visual tree first. A failed
     // context must never insert a transient stage or create an animation.
-    if(sculptedTrial&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active')root.dataset.fxRecoveryFullStage='active';
+    if(sculptedTrial&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&hero.getBoundingClientRect().bottom>76&&hero.getBoundingClientRect().top<innerHeight)root.dataset.fxRecoveryFullStage='active';
     host.prepend(stage);
     /* R1930 — one slow compositor breath on every capable screen.
        No idle JS RAF is introduced; reduced-motion remains fully respected. */
@@ -2016,7 +2016,7 @@
        The four-point silhouette carries the identity; the shader only gives it
        physical depth, broad softbox reflections and restrained living energy. */
     const constrainedFragmentSource = `${versionLine}precision highp float;
-      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat;
+      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat,uReferenceReaction;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -2358,6 +2358,8 @@
           float ring=pow(1.0-facing,1.8);
           float iris=pow(.5+.5*sin(atan(vLocal.y,vLocal.x)*13.0+length(vLocal.xy)*39.0),5.0);
           vec3 optic=vec3(.055,.36,.48)+vec3(.37,1.35,1.65)*nucleus+vec3(.14,.52,.65)*ring+vec3(.07,.26,.34)*iris;
+          optic+=vec3(.17,.60,.78)*sweep*.95;
+          optic+=vec3(.14,.46,.61)*uReferenceReaction*(.35+.65*ring);
           ${outputName}=vec4(tone(optic*2.7),1.0);return;
         }
         if(sculpted && vFacet>10.0){
@@ -2374,6 +2376,8 @@
             vec3(.13,.41,.58)*exp(-r*4.2)*(.9+.16*sin(uTime*1.9));
           if(vFacet>10.30&&vFacet<10.60)glass=mix(glass,vec3(.09,.29,.40)+vec3(.25,.48,.58)*rim,.42);
           if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
+          glass+=vec3(.20,.86,1.08)*sweep*(.92+.40*rim);
+          glass+=vec3(.08,.27,.39)*uReferenceReaction*(.22+.78*rim);
           ${outputName}=vec4(tone(glass*2.55),1.0);return;
         }
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);
@@ -2808,7 +2812,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uReferenceArchive','uReferenceBeat','uRecoveryGlyphRects[0]']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uReferenceArchive','uReferenceBeat','uReferenceReaction','uRecoveryGlyphRects[0]']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -2987,6 +2991,7 @@
     const postRequested=webgl2&&!mobile&&(!softwareRenderer||postProof)&&!auditMode&&!reduced.matches&&auditParams.get('mag-hdr')==='1';
     let postAttempted=false,postPipeline=null,postFrames=0,postState='direct';
     let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;
+    let recoveryHomeVisible=sculptedTrial&&hero.getBoundingClientRect().bottom>76&&hero.getBoundingClientRect().top<innerHeight;
     const nativeFrameReceipt=createNativeFrameReceipt();
     let raf=0,burstFrames=0,width=0,height=0,aspect=1,surfaceFrameTimer=0,slowRenderer=constrained;
     let px=0,py=0,tx=0,ty=0;
@@ -3486,7 +3491,7 @@
       if(root.dataset.fxCoreShapeR337!=='organism'||stage.dataset.shape!=='organism')publishShape();
 
       const ownArchive=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxRecoveryArchive==='active';
-      const ownHero=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
+      const ownHero=sculptedTrial&&recoveryHomeVisible&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
       const sculptedVisible=ownArchive||ownHero;
       const fullStage=ownHero?'active':null;
       if(fullStage&&root.dataset.fxRecoveryFullStage!==fullStage){root.dataset.fxRecoveryFullStage=fullStage;resize(true);}
@@ -3508,6 +3513,8 @@
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
+      const opticalReaction=ownArchive?clamp(Number(root.dataset.fxArchiveReactionR2624)||0,0,1):0;
+      scalarUniforms.write(16,uniforms.uReferenceReaction,opticalReaction);
       scalarUniforms.write(0,uniforms.uTime,simulationTime);
       scalarUniforms.write(1,uniforms.uEnergy,energy);
       scalarUniforms.write(2,uniforms.uBreath,breath);
@@ -3862,6 +3869,19 @@
       scrollFrame=requestAnimationFrame(()=>{
         scrollFrame=0;
         const currentY=scrollY;
+        // The fixed home canvas must follow the actual hero, not remain
+        // visible during a scripted deep-link or before visitor admission.
+        if(sculptedTrial){
+          const box=hero.getBoundingClientRect();
+          const nextHome=box.bottom>76&&box.top<innerHeight;
+          if(nextHome!==recoveryHomeVisible){
+            recoveryHomeVisible=nextHome;
+            if(root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'){
+              if(nextHome){root.dataset.fxRecoveryFullStage='active';resize(true);schedule(1);}
+              else{delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;nativeStageYAdjust=0;stage.style.removeProperty('--fx-recovery-y-adjust');resize(true);}
+            }
+          }
+        }
         const velocity=clamp((currentY-previousScrollY)/120,-1,1);
         previousScrollY=currentY;
         const range=Math.max(1,document.documentElement.scrollHeight-innerHeight);
@@ -4116,7 +4136,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;nativeFrameReceipt.clear();if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';

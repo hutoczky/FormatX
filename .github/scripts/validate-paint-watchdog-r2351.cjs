@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync('docs/scifi-ui/scripts/formatx-deferred-css-r487.js','utf8');
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 const worker=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
-const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css-r2576-pending-watchdog-r2644-shared-style-snapshot-r2779-postpaint-fetch-r2780-native-three-chapters';
+const key='formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css-r2576-pending-watchdog-r2644-shared-style-snapshot-r2779-postpaint-fetch-r2782-native-archive-reaction';
 assert.ok(html.includes(key)&&worker.includes(key));
 class Link{
  constructor(){this.media='print';this.dataset={fxR487Media:'all'};this._sheet={};this.sheetReads=0;this.handlers={};}

@@ -741,5 +741,5 @@ release_r2778_scope=Require the last MAG frame to be drawn before reporting a na
 release_r2779=20261219-r2779-reference-mag-and-mobile-license-stability
 release_r2779_scope=User reference motion and audio with live controls, organic light paths, mobile crystal, and stable licensing navigation.
 
-release_r2780=20261222-r2780-native-three-chapters
-release_r2780_scope=Native desktop MAG with reversible three-chapter light and text transition; existing mobile and licensing routes preserved.
+release_r2782=20261222-r2782-native-archive-reaction
+release_r2782_scope=Native desktop MAG with reversible three-chapter transitions, physical lens and glass surface sweep, real home-view lifecycle, explicit archive deep link, dynamic panel depth and finite native interaction light; existing mobile and licensing routes preserved.

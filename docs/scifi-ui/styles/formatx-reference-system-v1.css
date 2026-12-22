@@ -381,7 +381,7 @@ body.living-architecture :is(a,button):focus-visible {
  html:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture > #fx-reference-projected-mag{display:none!important;visibility:hidden!important;}
  html:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture #hero .fx-crystal-organism-r326-canvas{scale:1!important;opacity:1!important;visibility:visible!important;}
  html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture main#main-content > [data-fx-cinema-host-active="true"]:not(#pricing) > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"]{
-   left:5vw!important;right:auto!important;width:44vw!important;top:10dvh!important;max-height:80dvh!important;transform:none!important;translate:none!important;
+   left:5vw!important;right:auto!important;width:44vw!important;top:10dvh!important;max-height:80dvh!important;transform:perspective(1600px) rotateY(var(--fx-recovery-fold-angle,4deg))!important;transform-origin:center center!important;translate:none!important;
  }
  html:root:root:root:root:root:root:root:root[data-fx-recovery-archive="active"] body.living-architecture .fx-archive-scene-leader-r2605{visibility:hidden!important;}
 }
