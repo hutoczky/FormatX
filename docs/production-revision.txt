@@ -749,3 +749,6 @@ release_r2784_scope=Desktop MAG responsive WebP delivery with shared mask resour
 
 release_r2785=20261222-r2785-atomic-folio-boundary
 release_r2785_scope=Commit the selected original interactive folio synchronously at chapter boundaries while retaining per-frame motion coalescing, protected payment controls and native MAG ownership.
+
+release_r2786=20261222-r2786-footer-navigation-owner
+release_r2786_scope=Prevent delayed footer anchoring from overriding an explicit return to an earlier chapter before the scroll event is delivered; preserve original folio and protected QR checkout.

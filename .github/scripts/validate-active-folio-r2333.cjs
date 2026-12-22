@@ -526,3 +526,20 @@ console.log('R2403_READY_BEFORE_LAYOUT_PASS 3000 pre-ready selections without ge
   assert.deepEqual(fixture.go('systems'),{selected:'systems',committed:'systems',calls:4,queued:2});
   console.log('R2785 synchronous original-folio boundary, reentry and frame coalescing: PASS');
 }
+
+// R2786: a scheduled footer correction may precede the browser's real
+// scroll event. Replay exact observed return coordinates before correction.
+{
+  const a=s.indexOf('  function footerNavigationWon('),b=s.indexOf('  function retainFooterScreenPosition(',a);
+  assert.ok(a>=0&&b>a);
+  const won=new Function(s.slice(a,b)+'return footerNavigationWon;')();
+  assert.equal(won(6974,13809,14709,14709,7213,378,900),true);
+  assert.equal(won(6974,13809,14909,14709,7413,378,900),true);
+  assert.equal(won(8300,14724,15569,15569,6779,355,844),true);
+  assert.equal(won(13809,13388,14709,14288,378,378,900),false);
+  assert.equal(won(14724,12625,15569,13469,355,355,844),false);
+  assert.equal(won(13790,13809,14709,14709,397,378,900),false);
+  const retention=s.slice(b,s.indexOf('  function selectLiveChapter(){',b));
+  assert.ok(retention.indexOf('if(observeNavigation())return;')<retention.indexOf("scrollTo({top:Math.max(0,scrollY+delta)"));
+  console.log('R2786 pending footer correction cannot override earlier chapter return: PASS');
+}
