@@ -137,7 +137,7 @@ function navigateCanonicalTarget(section,hash,source='control-owner-r268'){
   setMenuOpen(false);root.classList.add('fx-section-navigation-active');root.dataset.fxSectionNavigationIsolationR1724='active';
   const token=++sectionLandingToken;clearTimeout(sectionLandingTimer);
   try{history.replaceState(history.state,'',location.pathname+location.search+hash);}catch(_){}
-  if(source==='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first'}}));
+  if(source==='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response'}}));
   landCanonicalSection(section,hash,0,token);
   if(source!=='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r1724-loop-isolated'}}));
   return true;

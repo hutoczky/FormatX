@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const s=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
-const start=s.indexOf('    function refreshDivisor('),end=s.indexOf('    function render(now)',start);
+const start=s.indexOf('    function refreshDivisor('),end=s.indexOf('    function render(now,pulseClockOverride=null)',start);
 assert.ok(start>=0&&end>start);
 const ctx=vm.createContext({});
 vm.runInContext(s.slice(start,end),ctx);

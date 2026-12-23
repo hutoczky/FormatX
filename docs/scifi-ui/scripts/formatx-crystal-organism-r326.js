@@ -3133,6 +3133,7 @@
     let renderPeak=0,framePeak=1000/60,stableBudgetFrames=0,panicFrames=0;
     let heartbeatTimer=0,surfacePulseTimer=0,autonomousTimer=0,scrollFrame=0,scrollSettleTimer=0,tapCandidate=null;
     let surfacePulseStart=-Infinity,lastSurfacePulseAt=-Infinity,surfacePulseCount=0,pendingDirectSurfacePulse=null;
+    let directSoftwareSurfaceResponse=false;
     let activeOrgan='hero',shapeLockUntil=0;
     const cinematic=window.FormatXCoreCinematic=window.FormatXCoreCinematic||{};
     cinematic.version=REVISION;
@@ -3379,6 +3380,14 @@
       // the original pulse window begins on the first actually drawable frame.
       if(explicitInteraction&&!Number.isFinite(surfacePulseStart)){
         pendingDirectSurfacePulse={source,requestedAt:now};
+        // R2819: a direct home MAG control takes the bounded idle frame
+        // from the stale software-scroll settle timer once position agrees
+        // with the last observed scroll. A genuinely moving scroll or the
+        // archive's frame lease must still retain its existing protection.
+        if(softwareRenderer&&scrollSettleTimer&&visible&&scrollY===previousScrollY
+          &&root.dataset.fxArchiveDock!=='active'&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response)/.test(String(source))){
+          clearTimeout(scrollSettleTimer);scrollSettleTimer=0;scrollTransitPermit=false;
+        }
         dispatchEvent(new CustomEvent('formatx:coresurfacesweep',{
           detail:{phase:'request',source,duration:2200}
         }));
@@ -3395,6 +3404,7 @@
       }));
       if(blocked()&&!explicitInteraction)return false;
       surfacePulseStart=lastSurfacePulseAt=now;
+      directSoftwareSurfaceResponse=Boolean(softwareRenderer&&explicitInteraction);
       surfacePulseCount+=1;
       const pulseId=surfacePulseCount;
       targetEnergy=Math.max(targetEnergy,IDLE_ENERGY+.24);
@@ -3426,7 +3436,7 @@
             {const value=String('coalesced-in-final-frame');if(root.dataset.fxCoreSweepQualityResizeR2052!==value)root.dataset.fxCoreSweepQualityResizeR2052='coalesced-in-final-frame';}
           }
           const finish=Math.min(performance.now(),surfacePulseStart+SURFACE_PULSE_WINDOW_MS-1);
-          if(finish>surfacePulseStart)render(finish);
+          if(finish>surfacePulseStart)render(finish,finish);
           {const value=String('rendered-native-final-phase');if(root.dataset.fxCoreSweepEndpointR2050!==value)root.dataset.fxCoreSweepEndpointR2050='rendered-native-final-phase';}
         }else{
           {const value=String('suspended-when-invisible-or-paused');if(root.dataset.fxCoreSweepEndpointR2050!==value)root.dataset.fxCoreSweepEndpointR2050='suspended-when-invisible-or-paused';}
@@ -3563,7 +3573,7 @@
       }finally{restoreNativeSceneBoundary(false);}
       return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
     }
-    function render(now){
+    function render(now,pulseClockOverride=null){
       if(renderExclusiveScene(now)){last=now;return;}
       // A failed/released exclusive film must not expose native geometry during intro concealment.
       if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
@@ -3638,10 +3648,19 @@
         root.dataset.fxArchiveCinemaChapter==='licensing',matchMedia('(max-width: 900px)').matches,aspect);
       gl.uniform3f(uniforms.uCommerceReadingFrame,...commerceFrame);
       scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
-      // RAF may report the preceding presentation timestamp after a timer starts a pulse.
-      // A finite pulse is already active; render its first real frame at phase zero.
-      const surfacePulseElapsed=Math.max(0,now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
-      const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
+      // A late RAF timestamp can be far older than the actual GL submission.
+      // R2820 samples the pulse at submission, not the timestamp of a prior
+      // compositor frame, without changing simulation/rotation dt. Only the
+      // original final endpoint may use its explicitly clamped clock.
+      const surfacePulseNow=pulseClockOverride??performance.now();
+      const surfacePulseElapsed=Math.max(0,surfacePulseNow-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
+      // Software compositors may deliver only the first and final frame during
+      // a short explicit gesture. Its first visible response must not sit in
+      // the shader's invisible <.025 opening. A bounded visible leading
+      // phase holds until the normal clock catches up; hardware and passive
+      // autonomous sweeps retain their exact original profile and duration.
+      const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1
+        ? (directSoftwareSurfaceResponse?Math.max(.08,surfacePulseElapsed):surfacePulseElapsed):-1;
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
       const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
         (innerWidth<=900&&root.dataset.fxReferenceMobilePlate==='ready');
@@ -3874,7 +3893,7 @@
       }
       render(now);burstFrames=Math.max(0,burstFrames-1);
       if(transitDuringScroll){burstFrames=0;return;}
-      const surfacePulseActive=Number.isFinite(surfacePulseStart)&&now-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
+      const surfacePulseActive=Number.isFinite(surfacePulseStart)&&performance.now()-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
       if(burstFrames>0){
         const burstDelay=auditMode&&renderAverage>42?Math.min(260,Math.max(80,renderAverage*2.2)):0;
         {const value=String(burstDelay?'audit-paced':'native-60hz-target');if(root.dataset.fxCoreBurstCadenceR1600!==value)root.dataset.fxCoreBurstCadenceR1600=burstDelay?'audit-paced':'native-60hz-target';}
@@ -3959,7 +3978,7 @@
       scheduleSurfacePulse();
       schedule(1);
     }
-    let previousScrollY=scrollY;
+    let previousScrollY=scrollY,lastSoftwareScrollY=scrollY;
     let scrollTransitPermit=false,lastScrollTransit=-Infinity;
     function holdSoftwareScroll(){
       if(!softwareRenderer)return;
@@ -3986,7 +4005,11 @@
       },180);
     }
     function onScroll(){
-      holdSoftwareScroll();
+      // A late duplicate scroll notification at the exact same document
+      // position must not extend (or create) a software GL hold. Preserve
+      // the real native frame/scroll protection for all moved positions.
+      const position=scrollY;
+      if(position!==lastSoftwareScrollY){lastSoftwareScrollY=position;holdSoftwareScroll();}
       if(scrollFrame)return;
       scrollFrame=requestAnimationFrame(()=>{
         scrollFrame=0;

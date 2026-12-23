@@ -308,6 +308,10 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   // Observe the trusted click, its non-autonomous start and a real luminous
   // native draw within that pulse instead of polling an expired transient flag.
   await page.evaluate(()=>{window.__r2815ClickPulse.armed=true;});
+  // Idle-home duplicate scroll notifications must not postpone a genuine
+  // MAG gesture until its bounded admission expires. The click itself is
+  // trusted and the existing actual GL draw/phase proof remains mandatory.
+  if(isMobile)await page.evaluate(()=>{const timer=setInterval(()=>dispatchEvent(new Event('scroll')),50);setTimeout(()=>clearInterval(timer),2600);});
   await hitLocator.click({noWaitAfter:true});
   try{await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
   await page.waitForFunction(()=>{
