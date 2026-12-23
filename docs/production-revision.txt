@@ -843,3 +843,5 @@ release_r2823_scope=Preserve the exact reader anchor when styling the two origin
 
 release_r2824=20261223-r2824-first-native-lease-frame
 release_r2824_scope=Submit exactly one already-admitted native shared intro frame through the existing full GL boundary with exact lease identity and visibility guard, before waiting for a slow compositor RAF. Later frames, deadline and same-context safety unchanged.
+R2827 staged shared scene: exact first-frame borrowed WebGL pixels, later invisible groups in bounded tasks, strict legacy/canonical control proof.
+R2828 shared desktop geometry worker: eight exact seven-stream profiles, transfer ownership and bounded fallback, staged visible chapters and canonical controls preserved.

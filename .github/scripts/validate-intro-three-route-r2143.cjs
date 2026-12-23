@@ -22,7 +22,7 @@ assert.ok(engine.includes("if(!this.borrowedContext){\n        if(this.renderer.
   'R2727 borrowed renderer may resize the native drawing buffer');
 // R2730: execute the real borrowed frame preparation, including owner resize.
 {
- const start=engine.indexOf('    prepareBorrowedFrame(){'),end=engine.indexOf('    render(r,time){',start);
+ const start=engine.indexOf('    prepareBorrowedFrame(){'),end=engine.indexOf('    finishLateSharedGeometryR2827(){',start);
  assert.ok(start>=0&&end>start);
  const prepare=new Function(engine.slice(start,end).replace('prepareBorrowedFrame(){','function prepareBorrowedFrame(){')+'return prepareBorrowedFrame;')();
  const calls=[],owner={width:588,height:493},guest={width:1,height:1,
@@ -447,12 +447,24 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  const a=source.indexOf('  function disposeGenesisResources('),b=source.indexOf('    makeLights(){',a);
  const d=source.indexOf('    destroy(){',b),e=source.indexOf('\n  }',d);
  assert.ok(a>=0&&b>a&&d>b&&e>d);
- const run=new Function('mode',"\nlet disposed=0,lost=0,geometry=0,material=0,texture=0,threw=false,reason=null;\nconst seeded=()=>()=>0,location={search:''};\nconst URLSearchParams=class{has(){return false;}};\nconst matchMedia=()=>({matches:false}),navigator={hardwareConcurrency:8,deviceMemory:8},innerWidth=1920,innerHeight=1080;\nconst document={documentElement:{dataset:{}}},console={warn(){}};\nconst geo={dispose(){geometry++;}},mat={dispose(){material++;}},tex={isTexture:true,dispose(){texture++;}};\nclass Group{add(){}}\nclass Scene extends Group{traverse(fn){fn({geometry:geo,material:mat});}}\nconst gl={getParameter:()=>4096,getExtension:()=>null};\nconst T={WebGLRenderer:class{constructor(){if(mode==='renderer-failure')throw Error('renderer');}getContext(){return gl;}setClearColor(){if(mode==='early-failure')throw Error('early');}dispose(){disposed++;}forceContextLoss(){lost++;}},\n Scene,Group,Color:class{},FogExp2:class{},PerspectiveCamera:class{position={set(){}}}};\n"+source.slice(a,b)+source.slice(d,e)+'\n  }'+"\nfor(const name of ['makeLights','makeStudioEnvironment','makeCosmicAtmosphere','makeParticles','makeDebris','makeDNAField','makeGenomeParticles','makeCore','makeEmbryoFilm','makeCinematicBiophotons','makeOrganicLayer','makeCellularLayer','makeMechanicalLayer','makeAssemblyWeld','makeTentacles','resize']){\n FormatXGenesisThree.prototype[name]=function(){if(name==='makeStudioEnvironment')this.studioEnvironmentTexture=tex;if((mode==='late-failure'||mode==='borrowed-late-failure')&&name==='makeTentacles')throw Error('late');};\n}\ntry{const instance=new FormatXGenesisThree(T,{},()=>({}),mode.startsWith('borrowed-')?gl:null);instance.destroy();instance.destroy();}catch(error){threw=true;reason=error.message;}\nreturn [disposed,lost,geometry,material,texture,threw,reason];");
+ const run=new Function('mode',"\nlet disposed=0,lost=0,geometry=0,material=0,texture=0,threw=false,reason=null;\nconst seeded=()=>()=>0,location={search:''};\nconst URLSearchParams=class{has(){return mode==='borrowed-late-failure';}};\nconst matchMedia=()=>({matches:false}),navigator={hardwareConcurrency:8,deviceMemory:8},innerWidth=1920,innerHeight=1080;\nconst document={documentElement:{dataset:{}}},console={warn(){}};\nconst geo={dispose(){geometry++;}},mat={dispose(){material++;}},tex={isTexture:true,dispose(){texture++;}};\nclass Group{add(){}}\nclass Scene extends Group{traverse(fn){fn({geometry:geo,material:mat});}}\nconst gl={getParameter:()=>4096,getExtension:()=>null};\nconst T={WebGLRenderer:class{constructor(){if(mode==='renderer-failure')throw Error('renderer');}getContext(){return gl;}setClearColor(){if(mode==='early-failure')throw Error('early');}dispose(){disposed++;}forceContextLoss(){lost++;}},\n Scene,Group,Color:class{},FogExp2:class{},PerspectiveCamera:class{position={set(){}}}};\n"+source.slice(a,b)+source.slice(d,e)+'\n  }'+"\nfor(const name of ['makeLights','makeStudioEnvironment','makeCosmicAtmosphere','makeParticles','makeDebris','makeDNAField','makeGenomeParticles','makeCore','makeEmbryoFilm','makeCinematicBiophotons','makeOrganicLayer','makeCellularLayer','makeMechanicalLayer','makeAssemblyWeld','makeTentacles','resize']){\n FormatXGenesisThree.prototype[name]=function(){if(name==='makeStudioEnvironment')this.studioEnvironmentTexture=tex;if((mode==='late-failure'||mode==='borrowed-late-failure')&&name==='makeTentacles')throw Error('late');};\n}\ntry{const instance=new FormatXGenesisThree(T,{},()=>({}),mode.startsWith('borrowed-')?gl:null);instance.destroy();instance.destroy();}catch(error){threw=true;reason=error.message;}\nreturn [disposed,lost,geometry,material,texture,threw,reason];");
  for(const [mode,expected] of [
  ['renderer-failure',[0,0,0,0,0,true,'renderer']],['early-failure',[1,1,0,0,0,true,'early']],
  ['late-failure',[1,1,1,1,1,true,'late']],['success',[1,0,1,1,1,false,null]],
  ['borrowed-late-failure',[1,0,1,1,1,true,'late']],['borrowed-success',[1,0,1,1,1,false,null]]
  ])assert.deepEqual(run(mode),expected,mode);
+ // R2827: deferred late construction refuses a real failure instead of silently
+ // drawing a missing later chapter; no next task survives a destroyed owner.
+ {
+  const a=source.indexOf('    finishLateSharedGeometryR2827(){'),b=source.indexOf('    render(r,time){',a);
+  assert.ok(a>=0&&b>a);
+  const methods=new Function('console','setTimeout','clearTimeout', 'return class Deferred{'+source.slice(a,b)+'}')({error(){}},()=>7,()=>{});
+  const guest=new methods();guest.lateSharedGeometryR2827=['makeA','makeB'];guest.lateSharedErrorR2827=null;guest.lateSharedTimerR2827=0;
+  let visited=0;guest.makeA=()=>{visited++;};guest.makeB=()=>{throw Error('late-group');};
+  assert.equal(guest.finishLateSharedGeometryR2827(),false);assert.equal(guest.lateSharedErrorR2827.message,'late-group');assert.equal(visited,1);
+  assert.equal(guest.finishLateSharedGeometryR2827(),false);assert.equal(visited,1);
+  guest.disposed=true;guest.scheduleLateSharedGeometryR2827();assert.equal(guest.lateSharedTimerR2827,0);
+ }
  const start=birth.indexOf('    if(canvas.dataset?.fxGenesisCanvasRetiredR2696'),end=birth.indexOf('    filmRendererFallbackStarted=true;',start);
  assert.ok(start>=0&&end>start);
  const simulate=new Function('retired',"\nlet replaced=0,cloned=0;\nconst ROOT={dataset:{}},original={dataset:retired?{fxGenesisCanvasRetiredR2696:'true'}:{},cloneNode(deep){if(deep)throw Error('deep');cloned++;return {dataset:{...this.dataset}};},replaceWith(){replaced++;}};\nlet canvas=original;\n"+birth.slice(start,end)+"return [replaced,cloned,canvas===original,Boolean(canvas.dataset.fxGenesisCanvasRetiredR2696),ROOT.dataset.fxGenesisCanvasRecoveryR2696||null];");

@@ -2790,9 +2790,16 @@
     // KHR_parallel_shader_compile. Both successful results are required before
     // any GPU upload; synchronous drivers retain their original ordering.
     let readyProgram=null,readyGeometry=null,geometryStarted=false,bootTerminal=false;
+    let geometryWorkerR2828=null,geometryMonitorR2828=0;
+    function closeGeometryWorkerR2828(){
+      clearTimeout(geometryMonitorR2828);geometryMonitorR2828=0;
+      if(!geometryWorkerR2828)return;
+      geometryWorkerR2828.terminate();geometryWorkerR2828=null;
+    }
     function abortBoot(error){
       if(bootTerminal)return;
       bootTerminal=true;
+      closeGeometryWorkerR2828();
       discardPendingProgram();
       if(readyProgram){gl.deleteProgram(readyProgram);readyProgram=null;}
       if(readyGeometry){readyGeometry.arrays.length=0;readyGeometry=null;}
@@ -2811,6 +2818,19 @@
       if(geometryStarted||bootTerminal)return;
       geometryStarted=true;
       const geometryStart=performance.now();
+      const finishGeometryR2828=(geometry,cpuMs,stats)=>{
+        if(bootTerminal){geometry.arrays.length=0;return;}
+        root.dataset.fxMagGeometryBuildMsR2516=Math.max(0,stats.completedAt-geometryStart).toFixed(2);
+        root.dataset.fxMagGeometryHandoffMsR2526=stats.handoffMs.toFixed(2);
+        root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
+        root.dataset.fxMagGeometryMaxSliceMsR2525=stats.maxSliceMs.toFixed(2);
+        root.dataset.fxMagGeometrySliceCountR2525=String(stats.sliceCount);
+        recordBootPhase('geometry-build-wall',geometryStart,stats.completedAt);
+        recordBootPhase('geometry-handoff',stats.completedAt,performance.now());
+        readyGeometry=geometry;
+        commitBoot();
+      };
+      const startSlicesR2828=()=>{
       // R2809: an active shared intro is waiting for this native mesh. Avoid
       // accumulating nested setTimeout's 4ms clamp across bounded geometry
       // units. Each slice still uses the original 8ms budget and a real task,
@@ -2841,19 +2861,39 @@
         ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
         (geometry,cpuMs,stats)=>{
           closeGeometryChannelR2809();
-          if(bootTerminal){geometry.arrays.length=0;return;}
-          root.dataset.fxMagGeometryBuildMsR2516=Math.max(0,stats.completedAt-geometryStart).toFixed(2);
-          root.dataset.fxMagGeometryHandoffMsR2526=stats.handoffMs.toFixed(2);
-          root.dataset.fxMagGeometryCpuMsR2523=cpuMs.toFixed(2);
-          root.dataset.fxMagGeometryMaxSliceMsR2525=stats.maxSliceMs.toFixed(2);
-          root.dataset.fxMagGeometrySliceCountR2525=String(stats.sliceCount);
-          recordBootPhase('geometry-build-wall',geometryStart,stats.completedAt);
-          recordBootPhase('geometry-handoff',stats.completedAt,performance.now());
-          readyGeometry=geometry;
-          commitBoot();
+          finishGeometryR2828(geometry,cpuMs,stats);
         },
         error=>{closeGeometryChannelR2809();abortBoot(error);},
         ()=>performance.now(),enqueueGeometryR2809);
+      };
+      // R2828: transfer exactly the canonical CPU mesh off the main thread
+      // only while the borrowed desktop intro owns the startup path. Worker
+      // failure falls back to the existing cooperative slices, never a new GL
+      // context, geometry quality profile, or extended admission deadline.
+      if(!mobile&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof Worker==='function'){
+        try{
+          const worker=new Worker('/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js?v=r2828-shared-geometry');
+          geometryWorkerR2828=worker;
+          const ownsWorker=()=>geometryWorkerR2828===worker&&!bootTerminal;
+          const fallback=()=>{if(!ownsWorker())return;closeGeometryWorkerR2828();root.dataset.fxMagGeometryTaskR2809='worker-fallback';startSlicesR2828();};
+          worker.onerror=event=>{event.preventDefault();fallback();};
+          worker.onmessage=event=>{
+            if(!ownsWorker())return;
+            if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}
+            const {geometry,cpuMs}=event.data||{},sizes=[3,3,3,3,2,3,1];
+            if(!geometry||!Number.isInteger(geometry.count)||geometry.count<1||!Array.isArray(geometry.arrays)||geometry.arrays.length!==sizes.length
+              ||!geometry.arrays.every((a,i)=>a instanceof Float32Array&&a.length===geometry.count*sizes[i])
+              ||!Array.isArray(geometry.sizes)||geometry.sizes.join(',')!==sizes.join(',')||!Number.isFinite(cpuMs)){fallback();return;}
+            closeGeometryWorkerR2828();const completedAt=performance.now();
+            finishGeometryR2828(geometry,cpuMs,{completedAt,handoffMs:0,maxSliceMs:0,sliceCount:1});
+          };
+          const monitor=()=>{if(!ownsWorker())return;if(!stage.isConnected||gl.isContextLost()){abortBoot();return;}if(performance.now()-geometryStart>8000){fallback();return;}geometryMonitorR2828=setTimeout(monitor,250);};
+          geometryMonitorR2828=setTimeout(monitor,250);
+          worker.postMessage({software:softwareRenderer,mobile,constrained,constrainedMobile,sculptedTrial,unifiedGeometry:unifiedMag});
+          root.dataset.fxMagGeometryTaskR2809='worker-r2828';return;
+        }catch(_){closeGeometryWorkerR2828();}
+      }
+      startSlicesR2828();
     }
     function finishWhenReady() {
       if(bootTerminal)return;

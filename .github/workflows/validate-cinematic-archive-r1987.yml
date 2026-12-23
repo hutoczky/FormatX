@@ -109,9 +109,20 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-r2797-late-reading-anchor.cjs
+      - name: Verify native CPU geometry worker is byte-identical across profiles
+        run: node .github/scripts/validate-native-geometry-worker-r2828.cjs
+      - name: Verify staged shared-scene GPU pixels equal eager construction
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-shared-staged-scene-r2827.cjs
       - name: Verify native shared film is independent of delayed UI script
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-independent-shared-admission-r2812.cjs
+      - name: Verify the shared intro still works when geometry worker is unavailable
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+          FORMATX_FORCE_GEOMETRY_WORKER_FALLBACK: "1"
         run: node .github/scripts/validate-independent-shared-admission-r2812.cjs
       - name: Verify genuine mobile first touch allocates the visible native archive
         env:

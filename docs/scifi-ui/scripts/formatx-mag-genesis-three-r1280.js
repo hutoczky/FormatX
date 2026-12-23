@@ -164,11 +164,19 @@
       this.makeCore();
       this.makeEmbryoFilm();
       this.makeCinematicBiophotons();
-      this.makeOrganicLayer();
-      this.makeCellularLayer();
-      this.makeMechanicalLayer();
-      this.makeAssemblyWeld();
-      this.makeTentacles();
+      // The first shared shot contains DNA, not the later embryo/chassis.
+      // Preserve exact seeded construction order. The four dormant groups
+      // are not rendered before their authored first-visible phase.
+      this.lateSharedGeometryR2827=borrowedContext&&!this.proofReadback?[
+        'makeOrganicLayer','makeCellularLayer','makeMechanicalLayer','makeAssemblyWeld','makeTentacles'
+      ]:null;
+      this.lateSharedTimerR2827=0;
+      this.lateSharedErrorR2827=null;
+      if(this.lateSharedGeometryR2827){
+        for(const group of [this.organicGroup,this.cellGroup,this.mechanicalGroup,this.tentacleGroup])group.visible=false;
+      }else{
+        this.makeOrganicLayer();this.makeCellularLayer();this.makeMechanicalLayer();this.makeAssemblyWeld();this.makeTentacles();
+      }
       this.resize();
       }catch(error){
         try{this.destroy();}catch(cleanupError){console.warn('FormatX genesis construction rollback:',cleanupError);}
@@ -3179,13 +3187,35 @@
       this.renderer.setViewport(0,0,this.width,this.height);
     }
 
+    finishLateSharedGeometryR2827(){
+      if(this.lateSharedErrorR2827)return false;
+      if(!this.lateSharedGeometryR2827)return true;
+      clearTimeout(this.lateSharedTimerR2827);this.lateSharedTimerR2827=0;
+      try{while(this.lateSharedGeometryR2827.length)this[this.lateSharedGeometryR2827.shift()]();this.lateSharedGeometryR2827=null;return true;}
+      catch(error){this.lateSharedErrorR2827=error;console.error('FormatX shared scene preparation failed:',error);return false;}
+    }
+    scheduleLateSharedGeometryR2827(){
+      if(this.disposed||this.lateSharedErrorR2827||!this.lateSharedGeometryR2827||this.lateSharedTimerR2827)return;
+      this.lateSharedTimerR2827=setTimeout(()=>{
+        this.lateSharedTimerR2827=0;
+        if(this.disposed||!this.lateSharedGeometryR2827)return;
+        try{
+          this[this.lateSharedGeometryR2827.shift()]();
+          if(this.lateSharedGeometryR2827.length===0)this.lateSharedGeometryR2827=null;
+          else this.scheduleLateSharedGeometryR2827();
+        }catch(error){this.lateSharedErrorR2827=error;console.error('FormatX shared scene preparation failed:',error);}
+      },0);
+    }
     render(r,time){
-      if(this.disposed)return false;
+      if(this.disposed||this.lateSharedErrorR2827)return false;
       const frameContext=this.renderer.getContext();
       if(frameContext.isContextLost())return false;
       if(this.borrowedContext)this.prepareBorrowedFrame();
       else this.updateStudioCadence(time);
       const t=clamp(r)*10;
+      // Complete the identical later geometry before its authored visibility
+      // boundary, even if an idle callback was delayed or a proof seeks ahead.
+      if(t>=3.65&&!this.finishLateSharedGeometryR2827())return false;
       this.updateCamera(t,time);
       this.updateCosmicAtmosphere(t,time);
       this.updateDNA(t,time);
@@ -3193,11 +3223,9 @@
       this.updateGenomeParticles(t,time);
       this.updateCore(t,time);
       this.updateCinematicBiophotons(t,time);
-      this.updateOrganic(t,time);
-      this.updateCells(t,time);
-      this.updateMechanical(t,time);
-      this.updateAssemblyWeld(t,time);
-      this.updateTentacles(t,time);
+      if(!this.lateSharedGeometryR2827){
+        this.updateOrganic(t,time);this.updateCells(t,time);this.updateMechanical(t,time);this.updateAssemblyWeld(t,time);this.updateTentacles(t,time);
+      }
 
       this.particles.rotation.z=time*.000018;
       this.particles.rotation.y=time*.000012;
@@ -3281,6 +3309,7 @@
 
       this.renderer.render(this.scene,this.camera);
       if(frameContext.isContextLost())return false;
+      this.scheduleLateSharedGeometryR2827();
       if(this.proofReadback){
         // R2146: real framebuffer evidence for the canonical R1280 Three.js
         // owner. The former visual proof only supported the retired R1360
@@ -3373,6 +3402,7 @@
     destroy(){
       if(this.disposed)return;
       this.disposed=true;
+      clearTimeout(this.lateSharedTimerR2827);this.lateSharedTimerR2827=0;this.lateSharedGeometryR2827=null;
       try{disposeGenesisResources(this.scene,[
         this.embryoTexture,this.irisTexture,this.microFiberTexture,this.studioEnvironmentTexture
       ],this.studioEnvTarget);}
