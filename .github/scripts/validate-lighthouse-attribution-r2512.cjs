@@ -45,3 +45,14 @@ const e=evidence({lighthouseVersion:'test',categories:{performance:{auditRefs:[{
 assert.equal(e.lcpSelector,'#hero h1');assert.equal(e.lcpNodeLabel,'Heading');assert.equal(e.scoreLoss[0].id,'lcp');assert.ok(Math.abs(e.scoreLoss[0].pointsLost-100*25*.4/55)<1e-10);assert.equal(e.scoreLoss[1].pointsLost,0);assert.deepEqual(e.assetOpportunities.map(x=>x.url),['big.css','app.js','small.css']);assert.equal(e.assetOpportunities[1].wastedMs,0);
 const modern=evidence({audits:{'lcp-breakdown-insight':{details:{items:[{type:'node',selector:'#image'}]}},'largest-contentful-paint-element':{errorMessage:'unavailable'}}});assert.equal(modern.lcpSelector,'#image');assert.equal(modern.lcpAuditError,'unavailable');
 console.log('R2530 Lighthouse network schema, nested LCP node, score loss and ranked assets: PASS');
+
+// R2834: a passing median must not hide a single 0.4025 CLS cold load.
+const guard=src.slice(src.indexOf('function strictIndividualRuns('),src.indexOf("if(profile==='desktop'||profile==='mobile')"));
+const strict=new Function(guard+'return strictIndividualRuns;')();
+const sample={run:1,performance:.96,accessibility:1,bestPractices:1,seo:1,fcp:500,lcp:1350,tbt:25,cls:.00023,ttfb:10};
+assert.deepEqual(strict([sample,{...sample,run:2},{...sample,run:3}],'desktop'),[]);
+assert.ok(strict([{...sample,performance:.77,cls:.402514},sample,sample],'desktop').some(x=>x.includes('cls=')));
+assert.ok(strict([sample,sample,sample],'mobile').some(x=>x.includes('performance=')));
+assert.ok(strict([{...sample,lcp:null,tbt:null,cls:null},sample,sample],'desktop').length>=3);
+assert.ok(strict([sample,sample],'desktop').length>0);
+console.log('R2834 raw per-run performance gate: exact3, bad median outlier, mobile threshold and missing metrics PASS');

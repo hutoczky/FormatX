@@ -171,3 +171,33 @@ const paintDetails=files.map((file,index)=>{
 });
 fs.writeFileSync(`${dir}/paint-diagnostics.json`,JSON.stringify({profile,paintDetails},null,2)+'\n');
 fs.writeFileSync(`${dir}/metrics-summary.json`,JSON.stringify({profile,runs:rows},null,2)+'\n');
+
+// R2834: LHCI's median can pass a severe individual cold-load regression.
+// Keep all reports, then fail closed on every raw sample. No missing metric
+// is treated as zero; the existing LHCI assertions remain independently active.
+function strictIndividualRuns(rows,profile){
+  const failures=[];
+  if(rows.length!==3)failures.push('Expected exactly three raw Lighthouse runs; received '+rows.length);
+  const number=v=>typeof v==='number'&&Number.isFinite(v);
+  for(const row of rows){
+    const checks=[
+      ['performance',number(row.performance)&&row.performance>=(profile==='mobile'?.99:.95)],
+      ['accessibility',row.accessibility===1],
+      ['bestPractices',row.bestPractices===1],
+      ['seo',row.seo===1],
+      ['fcp',number(row.fcp)&&row.fcp>=0&&row.fcp<=1800],
+      ['lcp',number(row.lcp)&&row.lcp>=0&&row.lcp<2000],
+      ['tbt',number(row.tbt)&&row.tbt>=0&&row.tbt<=150],
+      ['cls',number(row.cls)&&row.cls>=0&&row.cls<.05],
+      ['ttfb',number(row.ttfb)&&row.ttfb>=0&&row.ttfb<=600]
+    ];
+    for(const [name,passed] of checks)if(!passed)failures.push('Run '+row.run+' '+name+'='+row[name]);
+  }
+  return failures;
+}
+if(profile==='desktop'||profile==='mobile'){
+  const failures=strictIndividualRuns(rows,profile);
+  fs.writeFileSync(`${dir}/strict-individual-results.json`,JSON.stringify({profile,failures,passed:failures.length===0},null,2)+'\n');
+  if(failures.length){console.error('R2834_STRICT_RAW_FAIL '+failures.join('; '));process.exitCode=1;}
+  else console.log('R2834_STRICT_RAW_PASS '+profile+' 3/3');
+}
