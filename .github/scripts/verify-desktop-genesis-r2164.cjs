@@ -549,6 +549,7 @@ async function main(){
         url.searchParams.set('visualintro','1');
         url.searchParams.set('sharedintro','1');
         url.searchParams.delete('introframe');
+        await livePage.addInitScript(()=>{window.__fxR2749TrustedSkip=false;addEventListener('click',event=>{if(event.isTrusted&&event.target?.closest?.('.fx-mag-birth-r533 .fxb-skip')){window.__fxR2749TrustedSkip=true;window.__r2832TrustedSkipAt=performance.now();}},true);});
         await livePage.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
         if(new URL(livePage.url()).searchParams.get('sharedintro')!=='1'){
           url.pathname='/';
@@ -561,10 +562,12 @@ async function main(){
           const overlay=document.querySelector('.fx-mag-birth-r533');
           const canvas=shared?.canvas;
           if(root.dataset.fxSharedIntroR2747==='painted'&&overlay&&canvas?.parentNode===overlay){
-            window.__fxR2749Observed??={canvas,gl:shared.gl,stage:shared.stage};
+            window.__fxR2749Observed??={canvas,gl:shared.gl,stage:shared.stage,at:performance.now()};
           }
           const observed=window.__fxR2749Observed;
-          return {state:root.dataset.fxSharedIntroR2747||'',intro:root.dataset.fxMagBirthLiveR533||'',
+          const skipButton=overlay?.querySelector('.fxb-skip'),r=skipButton?.getBoundingClientRect(),c=skipButton&&getComputedStyle(skipButton);
+          const skipHit=r?{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,ok:!skipButton.disabled&&c.visibility==='visible'&&Number(c.opacity)>.1&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.fx-mag-birth-r533 .fxb-skip')===skipButton}:null;
+          return {state:root.dataset.fxSharedIntroR2747||'',intro:root.dataset.fxMagBirthLiveR533||'',skipHit,observedAt:observed?.at,
             overlay:!!overlay,moved:!!canvas&&canvas.parentNode===overlay,
             observed:!!observed,same:!!observed&&observed.canvas===canvas&&observed.gl===shared?.gl,
             returned:!!observed&&canvas?.parentNode===observed.stage,
@@ -585,8 +588,11 @@ async function main(){
           // Skip is a non-navigating native action. Observe the actual trusted
           // click and forbid a main-frame navigation while the canvas returns.
           livePage.on('framenavigated',frame=>{if(frame===livePage.mainFrame())skipNavigations.push(frame.url());});
-          await livePage.evaluate(()=>{window.__fxR2749TrustedSkip=false;addEventListener('click',event=>{if(event.isTrusted&&event.target?.closest?.('.fx-mag-birth-r533 .fxb-skip'))window.__fxR2749TrustedSkip=true;},true);});
-          await livePage.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000,noWaitAfter:true});
+          // The moving compositor can starve locator stability polling.
+          // Verify actual center hit geometry, then send a trusted physical
+          // pointer without bypassing the hit target or extending deadlines.
+          assert.ok(result.skipHit?.ok&&result.skipHit.w>=44&&result.skipHit.h>=44,JSON.stringify(result));
+          await livePage.mouse.click(result.skipHit.x,result.skipHit.y);
         }
         deadline=Date.now()+18000;
         while(Date.now()<deadline){
@@ -601,7 +607,8 @@ async function main(){
         assert.equal(result.state,'painted','R2749 shared film fell back after painting');
         if(mode==='skip'){
           assert.equal(result.intro,'user-skip');
-          assert.equal(await livePage.evaluate(()=>window.__fxR2749TrustedSkip),true,'R2749 skip click was not trusted');
+          const skip=await livePage.evaluate(()=>({trusted:window.__fxR2749TrustedSkip,at:window.__r2832TrustedSkipAt,observed:window.__fxR2749Observed.at}));
+          assert.equal(skip.trusted,true,'R2749 skip click was not trusted');assert.ok(skip.at>=skip.observed&&skip.at-skip.observed<10000,'R2749 physical skip must occur during the real film');
           assert.deepEqual(skipNavigations,[],'R2749 skip navigated the document');
         }
         assert.deepEqual(errors,[],'R2749 unhandled browser errors');
