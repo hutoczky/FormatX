@@ -1546,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -2200,7 +2200,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const source=renderer.slice(start,end).replace(/\n    return;\s*$/,'');
  const factory=new Function('root','pendingProgram','gl','stage','finishProgram','releaseBootVisuals','console',
    'performance','runGeometrySlices','buildOrganismGeometrySteps','softwareRenderer','recordBootPhase',
-   'publishBootTiming','bootTimingStart','setTimeout','finishBoot','sculptedTrial','unifiedMag',source);
+   'publishBootTiming','bootTimingStart','setTimeout','finishBoot','sculptedTrial','unifiedMag','mobile','Worker',source);
  function run(spec){
    let clock=0,serial=0,queue=[],polls=0,builds=0,commits=0,releases=0,geometryDelivered=0;
    const events=[],deleted=[],root={dataset:{}},stage={isConnected:true},mesh={arrays:[1,2,3]};
@@ -2226,7 +2226,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
     },(software,sculpted,unified)=>{assert.equal(software,false);assert.equal(sculpted,Boolean(spec.sculpted));assert.equal(unified,Boolean(spec.unified));return {};},false,()=>{},()=>{},0,enqueue,(program,geometry)=>{
       assert.equal(program,'p');assert.equal(geometry,mesh);assert.equal(mesh.arrays.length,3);
       commits++;events.push(['commit',clock]);
-    },Boolean(spec.sculpted),Boolean(spec.unified));
+    },Boolean(spec.sculpted),Boolean(spec.unified),false,undefined);
    let steps=0;
    while(queue.length){queue.sort((a,b)=>a.at-b.at||a.serial-b.serial);const q=queue.shift();clock=q.at;q.fn();if(++steps>900)throw Error('unbounded boot');}
    assert.ok(commits<=1);assert.ok(builds<=1);

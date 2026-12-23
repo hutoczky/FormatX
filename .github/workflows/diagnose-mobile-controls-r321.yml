@@ -49,7 +49,7 @@ jobs:
                 && r.fxControlOwnerR268==='ready'
                 && r.fxCoreShapeshifterR337==='ready'
                 && Boolean(document.querySelector('.fx-reference-mag-button'))
-                && Boolean(document.querySelector('.fx-three-sound'));
+                && Boolean(document.querySelector(r.fxReferenceFilmPolicy==='r2779'?'#fx-reference-header-sound':'.fx-three-sound'));
             },null,{timeout:45000});
             await page.waitForTimeout(800);
 
@@ -57,7 +57,8 @@ jobs:
               const out=[];
               for(let i=0;i<24;i++){
                 await new Promise(resolve=>requestAnimationFrame(resolve));
-                const sound=document.querySelector('.fx-three-sound');
+                const canonical=document.documentElement.dataset.fxReferenceFilmPolicy==='r2779';
+                const sound=document.querySelector(canonical?'#fx-reference-header-sound':'.fx-three-sound');
                 const r=sound?.getBoundingClientRect();
                 const hit=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null;
                 out.push(r?{x:r.x,y:r.y,w:r.width,h:r.height,hit:Boolean(sound&&hit&&sound.contains(hit))}:null);
@@ -70,6 +71,17 @@ jobs:
             console.log('CONTROL_MOTION_SUMMARY',JSON.stringify(motion));
             assert(Object.values(motion).every(v=>v<=1.5),'mobile controls are not geometrically stable: '+JSON.stringify(motion));
             assert(frames.every(v=>v.w>=44&&v.h>=44&&v.hit),'SOUND control is not continuously actionable');
+            const reference=await page.evaluate(()=>document.documentElement.dataset.fxReferenceFilmPolicy==='r2779');
+            if(reference){
+              assert(await page.locator('#fx-reference-header-sound').count()===1,'duplicate canonical SOUND');
+              assert(await page.evaluate(()=>{const old=document.querySelector('#hero .fx-reference-controls-r204');return !!old?.inert&&getComputedStyle(old).display==='none';}),'legacy duplicate controls not inert and hidden');
+              const sound=page.locator('#fx-reference-header-sound');
+              const initial=await sound.getAttribute('aria-pressed');
+              await sound.click();
+              await page.waitForFunction(before=>document.getElementById('fx-reference-header-sound')?.getAttribute('aria-pressed')!==before,initial,{timeout:5000});
+              await sound.click();
+              await page.waitForFunction(before=>document.getElementById('fx-reference-header-sound')?.getAttribute('aria-pressed')===before,initial,{timeout:5000});
+            }
 
             const startShape=await page.evaluate(()=>document.documentElement.dataset.fxCoreShapeR337||'');
             assert(startShape==='organism','canonical MAG state is not organism: '+startShape);

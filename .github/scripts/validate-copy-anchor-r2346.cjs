@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const css=fs.readFileSync('docs/scifi-ui/styles/formatx-p0-first-paint-r490.css','utf8');
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 const worker=fs.readFileSync('billing-worker/src/production-content-entry.js','utf8');
-const rule=css.slice(css.lastIndexOf('/* R2346:'));
+const start=css.indexOf('/* R2346:');const next=css.indexOf('/* R2390:',start);assert.ok(start>=0&&next>start,'R2346 exact rule boundary');const rule=css.slice(start,next);
 assert.ok(rule.includes('align-self:start!important'));
 assert.ok(rule.includes('margin-block-start:calc((clamp(520px,42vw,620px) - 607px) / 2)!important'));
 assert.ok(rule.includes(':not([data-fx-archive-cinema="active"])'));
