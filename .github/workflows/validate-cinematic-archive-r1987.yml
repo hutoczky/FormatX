@@ -24,6 +24,8 @@ on:
       - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
+      - '.github/scripts/validate-native-folio-r2833.cjs'
+      - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
       - '.github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs'
@@ -53,6 +55,8 @@ on:
       - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
+      - '.github/scripts/validate-native-folio-r2833.cjs'
+      - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
       - '.github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs'
@@ -117,6 +121,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-unified-mag-r2800.cjs
+      - name: Verify readable native Live OS folio at three desktop widths
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-native-folio-r2833.cjs
       - name: Reject late mobile and desktop reading displacement
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
