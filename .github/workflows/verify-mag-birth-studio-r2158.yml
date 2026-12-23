@@ -1,5 +1,17 @@
 name: Verify studio DNA-to-MAG birth R2158
 on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/scifi-ui/scripts/formatx-mag-genesis-three-r1280.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-reference-film-r649.js'
+      - 'docs/scifi-ui/styles/formatx-mag-birth-live-r533.css'
+      - 'docs/scifi-ui/index.html'
+      - '.github/scripts/verify-portrait-genesis-r2145.cjs'
+      - '.github/scripts/verify-desktop-genesis-r2164.cjs'
+      - '.github/scripts/validate-intro-three-route-r2143.cjs'
+      - '.github/workflows/verify-mag-birth-studio-r2158.yml'
   push:
     branches: [master]
     paths:
@@ -16,7 +28,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: formatx-studio-dna-mag-proof
+  group: formatx-studio-dna-mag-proof-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   studio-birth:
