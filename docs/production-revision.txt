@@ -849,3 +849,4 @@ R2829 defer concealed native backing allocation until real shared presentation o
 R2830 test fixture observes the genuine shared painted frame using independent polling and performs a trusted skip during the actual film; production runtime and cache revisions unchanged.
 R2831 exact ordinary desktop QR dock grid geometry in render-blocking first-paint style; removes raw full-width pre-style card without altering settled checkout or active archive.
 R2832 exact native visible center hit and trusted physical skip in both remaining browser verification fixtures; no production runtime or quality change.
+R2833 native active desktop Live OS chapter folio: correct lane-relative heading and card geometry from first paint, intact native canvas and independent reader scroll; mobile, reduced motion and commerce unchanged.
