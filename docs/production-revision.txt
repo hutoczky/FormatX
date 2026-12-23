@@ -806,3 +806,6 @@ release_r2810_scope=Keep active native licensing QR card and link hit geometry f
 
 release_r2811=20261223-r2811-first-chapter-gesture
 release_r2811_scope=Retain trusted wheel and touchmove during postpaint loading; consume once on chapter module handoff without synthetic scroll or first-paint mutation. Independently freeze approved R2809 geometry for GPU-bit parity while retaining stock/mobile controls.
+
+release_r2812=20261223-r2812-independent-shared-admission
+release_r2812_scope=Allow only the active shared cinematic native loader and renderer to execute independently of unrelated ordered UI scripts; consume the truthful native readiness event immediately, retain original safety deadlines, context ownership and ordinary/mobile/audit ordering.
