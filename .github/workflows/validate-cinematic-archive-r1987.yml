@@ -20,6 +20,7 @@ on:
       - 'docs/scifi-ui/scripts/formatx-core-mobile-v55.js'
       - '.github/scripts/validate-mag-debanding-r2035.cjs'
       - '.github/scripts/validate-cinematic-archive-r1987.cjs'
+      - '.github/scripts/validate-qr-hover-stability-r2810.cjs'
       - '.github/workflows/validate-cinematic-archive-r1987.yml'
   push:
     branches: [master]
@@ -40,6 +41,7 @@ on:
       - 'docs/scifi-ui/scripts/formatx-core-mobile-v55.js'
       - '.github/scripts/validate-mag-debanding-r2035.cjs'
       - '.github/scripts/validate-cinematic-archive-r1987.cjs'
+      - '.github/scripts/validate-qr-hover-stability-r2810.cjs'
       - '.github/workflows/validate-cinematic-archive-r1987.yml'
   workflow_dispatch:
 
@@ -74,6 +76,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
           sudo apt-get update -o Acquire::Retries=3
           "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify native QR hover and focus hit geometry
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-qr-hover-stability-r2810.cjs
       - name: Serve source website
         run: |
           python3 -m http.server 4178 --directory docs > "$RUNNER_TEMP/archive-server.log" 2>&1 &

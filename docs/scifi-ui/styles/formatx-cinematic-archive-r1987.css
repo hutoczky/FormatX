@@ -2055,3 +2055,15 @@ html[data-fx-archive-cinema="active"] .fx-archive-cinema-folio-r2030 .fx-platfor
     contain-intrinsic-size:none!important;
   }
 }
+
+/* R2810: native commerce hit targets must not drift under a stationary mouse
+   after the explicit QR jump. Legacy hover lifts moved the card and the link
+   independently. Keep their colour/shadow feedback, focus outline and
+   original DOM/checkout destinations; only geometry is fixed in the active
+   pricing folio. No changes to the MAG or other reading surfaces. */
+@media(prefers-reduced-motion:no-preference){
+ html:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root[data-fx-archive-cinema="active"] body.living-architecture main#main-content > #pricing[data-fx-cinema-host-active="true"] > .fx-archive-cinema-folio-r2030[data-fx-cinema-panel-active="true"] #formatx-plan-qr-dock :is(.fx-plan-qr-card,.fx-plan-qr-link){
+   transform:none!important;translate:none!important;scale:none!important;rotate:none!important;
+   transition-property:border-color,box-shadow!important;
+ }
+}
