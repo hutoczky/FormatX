@@ -803,3 +803,6 @@ release_r2809_scope=Cooperative native geometry MessageChannel only for shared i
 
 release_r2810=20261223-r2810-qr-stable-hit-targets
 release_r2810_scope=Keep active native licensing QR card and link hit geometry fixed during hover and focus; preserve existing colour/shadow feedback, focus outline, real QR payloads, checkout links, MAG, other folios and original test timeouts.
+
+release_r2811=20261223-r2811-first-chapter-gesture
+release_r2811_scope=Retain trusted wheel and touchmove during postpaint loading; consume once on chapter module handoff without synthetic scroll or first-paint mutation. Independently freeze approved R2809 geometry for GPU-bit parity while retaining stock/mobile controls.

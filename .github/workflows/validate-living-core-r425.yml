@@ -14,6 +14,27 @@ on:
       - '.github/scripts/validate-living-core-r425-source.cjs'
       - '.github/scripts/validate-living-core-r425-browser.cjs'
       - '.github/workflows/validate-living-core-r425.yml'
+      - '.github/scripts/fixtures/mag-geometry-r2809-unified.cjs'
+      - '.github/scripts/validate-r2811-chapter-intent.cjs'
+      - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/scifi-ui/index.html'
+      - 'docs/scifi-ui/scripts/formatx-crystal-organism-r326.js'
+      - 'docs/scifi-ui/scripts/formatx-current-mag-loader-r422.js'
+      - 'docs/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js'
+      - 'docs/scifi-ui/scripts/formatx-core-mobile-v55.js'
+      - 'docs/scifi-ui/scripts/formatx-mobile-regression-r310.js'
+      - 'docs/scifi-ui/styles/formatx-core-shapeshifter-r337.css'
+      - '.github/scripts/validate-living-core-r425-source.cjs'
+      - '.github/scripts/validate-living-core-r425-browser.cjs'
+      - '.github/workflows/validate-living-core-r425.yml'
+      - '.github/scripts/fixtures/mag-geometry-r2809-unified.cjs'
+      - '.github/scripts/validate-r2811-chapter-intent.cjs'
+      - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
   workflow_dispatch:
 
 permissions:
@@ -54,6 +75,7 @@ jobs:
             curl -fsS http://127.0.0.1:4173/scifi-ui/ >/dev/null && break
             sleep .25
           done
+          node .github/scripts/validate-r2811-chapter-intent.cjs
           node .github/scripts/validate-living-core-r425-browser.cjs
 
       - name: Upload R454 captures

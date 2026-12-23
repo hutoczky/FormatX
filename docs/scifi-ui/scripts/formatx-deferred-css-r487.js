@@ -6,6 +6,23 @@
   if (root.dataset.fxDeferredCssR487) return;
   root.dataset.fxDeferredCssR487 = 'queued-fcp';
 
+  // R2811: retain the first real navigation gesture while chapter JS is lazy.
+  // No synthetic scroll, DOM mutation or animation before actual intent.
+  const chapterGesture = 'fxChapterEarlyGestureR2811';
+  const releaseChapterGesture = () => {
+    document.removeEventListener('wheel', rememberChapterGesture, true);
+    document.removeEventListener('touchmove', rememberChapterGesture, true);
+    document.removeEventListener('formatx:chapter-intent-owner', releaseChapterGesture);
+  };
+  function rememberChapterGesture(event) {
+    if (!event.isTrusted) return;
+    root.dataset[chapterGesture] = event.type;
+    releaseChapterGesture();
+  }
+  document.addEventListener('wheel', rememberChapterGesture, {capture:true, passive:true});
+  document.addEventListener('touchmove', rememberChapterGesture, {capture:true, passive:true});
+  document.addEventListener('formatx:chapter-intent-owner', releaseChapterGesture, {once:true});
+
   let activated = false;
   let frame = 0;
   let fallback = 0;
