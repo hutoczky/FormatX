@@ -3,9 +3,22 @@
   const root=document.documentElement;
   const deliberate=params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0';
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px)').matches&&!matchMedia('(pointer:coarse)').matches;
-  const defaultFilm=!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'');
-  if(params.get('archive')==='off'||(!deliberate&&!defaultFilm))return;
+  const nativeFirst=root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0';
+  const defaultFilm=!nativeFirst&&!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'');
+  if(params.get('archive')==='off')return;
   if(location.hash&&location.hash!=='#hero')return;
+  if(!deliberate&&!defaultFilm){
+    // Native first on real mobile/tablet: existing canonical hero owns
+    // startup, controls, touch and chapter handoff without a prerecorded overlay.
+    // Preserve the established UI sound/geometry policy for the mobile design.
+    if(nativeFirst&&!unified&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'){
+      root.dataset.fxReferenceAudioMode='film-and-ui-only';
+      root.dataset.fxReferenceFilmActive='false';
+      root.dataset.fxReferenceFilmView='ready';
+      root.dataset.fxReferenceFilmResult='native-first';
+    }
+    return;
+  }
   root.dataset.fxReferenceAudioMode='film-and-ui-only';
   const target=document.querySelector('#hero [data-fx-live-os-cta]');
   if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){
@@ -32,6 +45,7 @@
   }
   function unlock(event){
     if(!event.isTrusted||event.target===sound||event.target===cue)return;
+    if(event.target?.closest?.('.fx-reference-mag-button,.fx-mini-mag-launcher-r459')){clean('native-mag-interaction',false);return;}
     if(event.type==='click'&&event.button===0&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){
       const a=event.target?.closest?.('a[href]');
       if(a){const next=new URL(a.href);if(next.origin===location.origin&&next.pathname===location.pathname&&next.search===location.search&&next.hash&&next.hash!=='#hero'&&document.getElementById(next.hash.slice(1))){clean('section-navigation',false);return;}}

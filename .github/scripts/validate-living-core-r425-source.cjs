@@ -586,7 +586,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const backgrounds=[];
  const stage={style:{setProperty:(name,value,priority)=>backgrounds.push([name,value,priority])}};
  const matchMedia=()=>({matches:false});
- const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground','const sculptedVisible=false,ownArchive=false;'+renderer.slice(begin,finish));
+ const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground','const sculptedVisible=false,ownArchive=false,pulseClockOverride=null,directSoftwareSurfaceResponse=false,performance={now:()=>now};'+renderer.slice(begin,finish));
  const state=new Map();let calls=0;
  const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
  const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
@@ -1546,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1688,7 +1688,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const take=(a,b)=>{const i=renderer.indexOf(a),j=renderer.indexOf(b,i);assert.ok(i>=0&&j>i);return renderer.slice(i,j);};
  const code=take('    function genomeOwnsVisibleFrame(){','    function blocked(){')+take('    function onPause(event){','    function onReducedMotionChange(){')+take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
  const factory=new Function('root','counts',`
- let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false,genomeOpen=false;
+ let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false,genomeOpen=false,pendingDirectSurfacePulse=null;
  const document={body:{classList:{contains:name=>name==='fx-genome-open'&&genomeOpen}}};
  const performance={now:()=>42};
  const resize=onlyChanged=>{counts.resize++;return !onlyChanged||changed;};
@@ -1850,7 +1850,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  // R2725: complete shared-pass state boundary, including failed/unregistered
  // callbacks. Do not clear the scene, change native geometry or read GL state.
  {
- const a=renderer.indexOf('    function restoreNativeSceneBoundary(postActive){'),b=renderer.indexOf('    function render(now){',a);
+ const a=renderer.indexOf('    function restoreNativeSceneBoundary(postActive){'),b=renderer.indexOf('    function render(now,pulseClockOverride=null){',a);
  const c=renderer.indexOf('      let sharedStateDirty=false;',b),d=renderer.indexOf('      if(postActive){',c);
  assert.ok(a>=0&&b>a&&c>=0&&d>c);
  const build=new Function('gl','webgl2','postPipeline','postActive','scenePasses','console','disposed','contextLost','program','width','height',
@@ -1883,7 +1883,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  // registry and frame boundary without touching any native geometry.
  {
  const a=renderer.indexOf('    function createScenePassRegistry('),b=renderer.indexOf('    const scenePasses=createScenePassRegistry',a);
- const c=renderer.indexOf('    function renderExclusiveScene(now){'),d=renderer.indexOf('    function render(now){',c);
+ const c=renderer.indexOf('    function renderExclusiveScene(now){'),d=renderer.indexOf('    function render(now,pulseClockOverride=null){',c);
  assert.ok(a>=0&&b>a&&c>=0&&d>c);
  const build=new Function(renderer.slice(a,b)+'return createScenePassRegistry;')();
  const draw=new Function('scenePasses','scalarUniforms','restoreNativeSceneBoundary','gl','console','disposed','contextLost',
@@ -2345,4 +2345,81 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    }
  }
  console.log('R2796 exact native wave/grain geometry and bounded units: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
+
+// R2814: real RAF can precede a newly-started timer by one display interval.
+// Extract the production expressions: first phase zero, next frame admitted,
+// no pulse while idle or beyond the original deadline.
+{
+ const uniform=renderer.match(/const surfacePulseNow=.*?;\s*const surfacePulseElapsed=.*?;[\s\S]*?const surfacePulse=.*?;/s)?.[0];
+ const active=renderer.match(/const surfacePulseActive=.*?;/)?.[0];
+ assert.ok(uniform&&active);
+ const exactSample=new Function('now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','actual','pulseClockOverride','performance','directSoftwareSurfaceResponse',uniform+active+'return [surfacePulse,surfacePulseActive];');
+ const sample=(now,start,dur,actual=now,override=null,direct=false)=>exactSample(now,start,dur,actual,override,{now:()=>actual},direct);
+ for(const dur of [1160,1880]){
+   assert.deepEqual(sample(980,1000,dur),[0,true]);
+   assert.deepEqual(sample(1000,1000,dur),[0,true]);
+   assert.deepEqual(sample(1000+dur/2,1000,dur),[.5,true]);
+   assert.deepEqual(sample(1000+dur,1000,dur),[1,true]);
+   assert.deepEqual(sample(1001+dur,1000,dur),[-1,false]);
+   assert.deepEqual(sample(1000,-Infinity,dur),[-1,false]);
+ }
+ assert.deepEqual(sample(1040,1000,1880,1150),[150/1880,true]);
+ assert.deepEqual(sample(1040,1000,1880,3120),[-1,false]);
+ assert.deepEqual(sample(2879,1000,1880,3120,2879),[1879/1880,false]);
+ assert.deepEqual(sample(1000,1000,1880,1000,null,true),[.08,true]);
+ assert.deepEqual(sample(1100,1000,1880,1100,null,true),[.08,true]);
+ assert.deepEqual(sample(1300,1000,1880,1300,null,true),[300/1880,true]);
+ assert.deepEqual(sample(2881,1000,1880,2881,null,true),[-1,false]);
+ console.log('R2821 visible explicit software response: PASS 19 actual expressions, original endpoint and passive profile retained');
+}
+
+// R2817: a passive focus callback must not supersede a queued direct click.
+{
+ const a=renderer.indexOf('    function startSurfacePulse('),b=renderer.indexOf('    function beginSurfacePulse(',a);assert.ok(a>=0&&b>a);
+ const check=new Function('source',`
+ const performance={now:()=>200};let pendingDirectSurfacePulse={source:'r619-shape-control-direct',requestedAt:100};
+ const blocked=()=>{throw Error('passive source touched renderer ownership');};
+ `+renderer.slice(a,b)+`return {result:startSurfacePulse(source),pendingDirectSurfacePulse};`);
+ for(const source of ['focus-physiology','ambient-physiology','autonomous'])assert.deepEqual(check(source),{result:false,pendingDirectSurfacePulse:{source:'r619-shape-control-direct',requestedAt:100}});
+ console.log('R2817 DIRECT PRIORITY PASS: three passive sources leave queued user pulse intact');
+}
+
+// R2818: a parsed shared host can boot without waiting for unrelated ready-state blockers.
+{
+ const a=renderer.indexOf('  function sharedHostParsedR2818('),b=renderer.indexOf('  if(document.readyState',a);assert.ok(a>=0&&b>a);
+ class Element{};const ready=new Element();
+ const check=(active,warm,mobile,host,resources,footer)=>new Function('mobile','root','document','HTMLElement',renderer.slice(a,b)+'return sharedHostParsedR2818();')(mobile,{dataset:{fxMagBirthCoreWarmupR618:warm},getAttribute:()=>active?'active':'complete'},{querySelector:q=>q==='footer'?footer:host,getElementById:()=>resources},Element);
+ assert.equal(check(true,'shared-intro-r2747',false,ready,ready,ready),true);
+ for(const row of [[false,'shared-intro-r2747',false,ready,ready,ready],[true,'ordinary',false,ready,ready,ready],[true,'shared-intro-r2747',true,ready,ready,ready],[true,'shared-intro-r2747',false,null,ready,ready],[true,'shared-intro-r2747',false,ready,null,ready],[true,'shared-intro-r2747',false,ready,ready,null]])assert.equal(check(...row),false);
+ console.log('R2818 PARSED SHARED HOST BOOT PASS: seven actual eligibility cases');
+}
+
+// R2819: extract the exact release guard and duplicate-scroll hold decision.
+// Real movement and active archive ownership are preserved; an unrelated
+// interaction source cannot cancel the software scroll owner.
+{
+ const release=renderer.match(/if\(softwareRenderer&&scrollSettleTimer&&visible&&scrollY===previousScrollY\s*&&root\.dataset\.fxArchiveDock!=='active'&&\/\^\(r619-shape-control-direct\|mag-button\(\?:-early\)\?-living-response\)\/\.test\(String\(source\)\)\)\{\s*clearTimeout\(scrollSettleTimer\);scrollSettleTimer=0;scrollTransitPermit=false;\s*\}/)?.[0];
+ const hold=renderer.match(/const position=scrollY;\s*if\(position!==lastSoftwareScrollY\)\{lastSoftwareScrollY=position;holdSoftwareScroll\(\);\}/)?.[0];
+ assert.ok(release&&hold,'actual scroll guards missing');
+ const evaluate=new Function('source','softwareRenderer','visible','scrollY','previousScrollY','dock',`let scrollSettleTimer=7,scrollTransitPermit=true,cleared=0;const clearTimeout=()=>cleared++;const root={dataset:{fxArchiveDock:dock}};${release}return [scrollSettleTimer,scrollTransitPermit,cleared];`);
+ assert.deepEqual(evaluate('r619-shape-control-direct',true,true,0,0,'idle'),[0,false,1]);
+ assert.deepEqual(evaluate('mag-button-living-response',true,true,12,12,'idle'),[0,false,1]);
+ for(const row of [['r619-shape-control-direct',true,true,1,0,'idle'],['r619-shape-control-direct',true,true,0,0,'active'],['r619-shape-control-direct',true,false,0,0,'idle'],['focus-physiology',true,true,0,0,'idle'],['r619-shape-control-direct',false,true,0,0,'idle']])assert.deepEqual(evaluate(...row),[7,true,0]);
+ const decide=new Function('scrollY','lastSoftwareScrollY',`let held=0;const holdSoftwareScroll=()=>held++;${hold}return [lastSoftwareScrollY,held];`);
+ assert.deepEqual(decide(0,0),[0,0]);assert.deepEqual(decide(70,0),[70,1]);assert.deepEqual(decide(0,70),[0,1]);
+ console.log('R2819 bounded real scroll guard: PASS 10 actual source assertions');
+}
+
+// R2824: exact generation-bound intro lease permits only one immediate
+// actual submission, through the existing exclusive GL pass boundary.
+{
+ const a=renderer.indexOf('      submitIntroFirstFrameR2824:lease=>{'),b=renderer.indexOf('      // Public API installation',a);
+ assert.ok(a>=0&&b>a);
+ const api=renderer.slice(a,b);
+ const check=new Function('visible','hasHost','intro','matches','drawSucceeds',`let introFirstSubmittedLeaseR2824=null,raf=7,burstFrames=3,scrollTransitPermit=true,last=0,draws=0,cancels=0;const actual=()=>{},wrong=()=>{};const scenePasses={exclusive:[()=>{},actual]},introPresentationHost=hasHost?{}:null;const introOwnsVisibleFrame=()=>intro,blocked=()=>!visible,cancelAnimationFrame=()=>cancels++,performance={now:()=>200},renderExclusiveScene=()=>{draws++;return drawSucceeds;};const api={${api}};const one=api.submitIntroFirstFrameR2824(matches?actual:wrong),two=api.submitIntroFirstFrameR2824(matches?actual:wrong);return {one,two,draws,cancels,raf,burstFrames,scrollTransitPermit,last};`);
+ assert.deepEqual(check(true,true,true,true,true),{one:true,two:false,draws:1,cancels:1,raf:0,burstFrames:0,scrollTransitPermit:false,last:200});
+ assert.deepEqual(check(true,true,true,true,false),{one:false,two:false,draws:1,cancels:1,raf:0,burstFrames:0,scrollTransitPermit:false,last:0});
+ for(const row of [[false,true,true,true,true],[true,false,true,true,true],[true,true,false,true,true],[true,true,true,false,true]])assert.deepEqual(check(...row),{one:false,two:false,draws:0,cancels:0,raf:7,burstFrames:3,scrollTransitPermit:true,last:0});
+ console.log('R2824 bounded exact first intro lease: PASS six actual API cases');
 }

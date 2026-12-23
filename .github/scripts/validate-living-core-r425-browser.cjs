@@ -82,10 +82,10 @@ function compareMagVertexBits(report,expected){
 // Construct a serializable browser function in Node, not through eval on
 // the page. The production CSP and all original WebGL state remain intact.
 const frozenGeometry=require('./fixtures/mag-geometry-r2514.cjs');
-const frozenSculpt=require('./fixtures/mag-geometry-r2800-sculpt.cjs');
+const frozenUnified=require('./fixtures/mag-geometry-r2809-unified.cjs');
 const readMagVertexParity=new Function('return function(){'+
   'const reference=('+frozenGeometry.toString()+');'+
-  'const sculptReference=('+frozenSculpt.toString()+');'+
+  'const unifiedReference=('+frozenUnified.toString()+');'+
   'const compare=('+compareMagVertexBits.toString()+');'+
   `const root=document.documentElement;
   const core=window.FormatXLivingCore;
@@ -105,7 +105,7 @@ const readMagVertexParity=new Function('return function(){'+
   const sculpted=params.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced&&innerWidth>=1200;
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const geometry=sculpted?sculptReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);
+  const geometry=sculpted?unifiedReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);
   if(geometry.count!==core.vertexCount)throw Error('Frozen reference vertex count differs');
   if(geometry.topology!==root.dataset.fxCoreGeometryTopology)throw Error('Frozen reference topology differs');
   const result=compare(report,geometry);
@@ -173,6 +173,22 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     locale: 'hu-HU',
     colorScheme: 'dark',
     reducedMotion: 'no-preference'
+  });
+  await context.addInitScript(() => {
+    const names=new WeakMap(),states=new WeakMap();
+    const probe=window.__r2815ClickPulse={armed:false,events:[],draws:[],trusted:false};
+    addEventListener('click',e=>{if(probe.armed&&e.isTrusted&&e.target?.closest?.('.topbar > .fx-reference-mag-button'))probe.trusted=true;},true);
+    addEventListener('formatx:coresurfacesweep',e=>{if(probe.armed)probe.events.push({...e.detail,at:performance.now()});});
+    for(const Type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+      if(!Type)continue;const proto=Type.prototype,get=proto.getUniformLocation,u=proto.uniform1f,d=proto.depthMask,draw=proto.drawArrays;
+      const state=gl=>{if(!states.has(gl))states.set(gl,{layer:-1,phase:-1,depth:true});return states.get(gl);};
+      proto.getUniformLocation=function(program,name){const location=get.call(this,program,name);if(location)names.set(location,name);return location;};
+      proto.uniform1f=function(location,value){if(names.get(location)==='uLayer')state(this).layer=value;if(names.get(location)==='uSurfacePulse')state(this).phase=value;return u.call(this,location,value);};
+      proto.depthMask=function(v){state(this).depth=v;return d.call(this,v);};
+      proto.drawArrays=function(...args){const result=draw.apply(this,args);const s=state(this);
+        if(probe.armed&&this.canvas?.matches('#hero .fx-crystal-organism-r326-canvas')&&s.layer===0&&s.depth&&s.phase>=0)probe.draws.push({phase:s.phase,at:performance.now()});
+        return result;};
+    }
   });
   const page = await context.newPage();
   const pageErrors = [];
@@ -288,9 +304,25 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   });
   assert.equal(pointerOwnership.stage, 'none', `${name}: R326 visual stage must be pointer-transparent`);
   assert.notEqual(pointerOwnership.hit, 'none', `${name}: current MAG interaction target is inert ${JSON.stringify(pointerOwnership)}`);
-  await hitLocator.click();
-  await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
-  await page.waitForFunction(() => document.documentElement.dataset.fxCoreSurfacePulseR454?.startsWith('sweep-'));
+  // A slow browser may finish the actual short pulse before click() returns.
+  // Observe the trusted click, its non-autonomous start and a real luminous
+  // native draw within that pulse instead of polling an expired transient flag.
+  await page.evaluate(()=>{window.__r2815ClickPulse.armed=true;});
+  // Idle-home duplicate scroll notifications must not postpone a genuine
+  // MAG gesture until its bounded admission expires. The click itself is
+  // trusted and the existing actual GL draw/phase proof remains mandatory.
+  if(isMobile)await page.evaluate(()=>{const timer=setInterval(()=>dispatchEvent(new Event('scroll')),50);setTimeout(()=>clearInterval(timer),2600);});
+  await hitLocator.click({noWaitAfter:true});
+  try{await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
+  await page.waitForFunction(()=>{
+    const p=window.__r2815ClickPulse,s=p.events.find(e=>e.phase==='start'&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response-r1723-\d+-physiology|api-living-response-r1723-\d+-physiology)$/.test(e.source));
+    return p.trusted&&s&&p.draws.some(f=>f.at>=s.at&&f.at<=s.at+s.duration+20&&f.phase>.025&&f.phase<.975);
+  });}catch(error){
+    const failure=await page.evaluate(()=>({probe:window.__r2815ClickPulse,scrollY:scrollY,dataset:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([k])=>/pulse|endpoint|cadence|energybolt|idle|visibility|archiveDock/i.test(k)))}));
+    console.error('R2815_CLICK_PULSE_DIAGNOSTIC '+JSON.stringify({name,...failure}));throw error;
+  }
+  const clickProof=await page.evaluate(()=>{const p=window.__r2815ClickPulse;p.armed=false;return p;});
+  console.log('R2815_TRUSTED_CLICK_NATIVE_PULSE '+JSON.stringify({name,...clickProof}));
   await page.waitForTimeout(260);
 
   const state = await page.evaluate(() => {

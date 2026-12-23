@@ -803,3 +803,43 @@ release_r2809_scope=Cooperative native geometry MessageChannel only for shared i
 
 release_r2810=20261223-r2810-qr-stable-hit-targets
 release_r2810_scope=Keep active native licensing QR card and link hit geometry fixed during hover and focus; preserve existing colour/shadow feedback, focus outline, real QR payloads, checkout links, MAG, other folios and original test timeouts.
+
+release_r2811=20261223-r2811-first-chapter-gesture
+release_r2811_scope=Retain trusted wheel and touchmove during postpaint loading; consume once on chapter module handoff without synthetic scroll or first-paint mutation. Independently freeze approved R2809 geometry for GPU-bit parity while retaining stock/mobile controls.
+
+release_r2812=20261223-r2812-independent-shared-admission
+release_r2812_scope=Allow only the active shared cinematic native loader and renderer to execute independently of unrelated ordered UI scripts; consume the truthful native readiness event immediately, retain original safety deadlines, context ownership and ordinary/mobile/audit ordering.
+
+release_r2813=20261223-r2813-mobile-visible-archive-allocation
+release_r2813_scope=Register the original shared native archive pass on mobile home, allocate its exact unmodified GPU scene only when an actual chapter becomes visible; preserve desktop, deep links, native geometry, genuine touch ownership, rollback and checkout.
+
+release_r2814=20261223-r2814-pulse-raf-clock
+release_r2814_scope=Preserve true timer-started pulse when first RAF timestamp precedes activation; clamp only negative elapsed to phase zero, sustain original finite window and preserve zero idle. Forced archive admission avoids unnecessary mobile query. Native geometry and checkout unchanged.
+
+release_r2815=20261223-r2815-initial-proof-containment
+release_r2815_scope=Establish already-required desktop proof containment at first paint, preserve settled geometry. Verify real trusted click plus actual luminous native GPU draw within original pulse window, not transient DOM polling.
+
+release_r2816=20261223-r2816-visible-pulse-admission
+release_r2816_scope=For explicit idle MAG interaction, bounded wake up to existing 2200ms cooldown; original 1160/1880ms pulse clock begins at first truly drawable frame rather than while GL presentation is unavailable. Governor respects request and original pulse, no continuous idle frames or stale replay.
+
+release_r2817=20261223-r2817-direct-pulse-priority
+release_r2817_scope=Preserve pending real direct interaction against passive focus/ambient physiology notification; only an actually admitted direct frame owns its original sweep. Verify exact direct-click source and real luminous draw.
+
+release_r2818=20261223-r2818-native-first
+release_r2818_scope=Normal mobile/tablet entrance uses verified native shared-canvas MAG instead of automatic prerecorded overlay, preserving UI optics, sound and original explicit comparison route. Semantic click sources share one pending real gesture.
+release_r2818_shared_boot=Active shared desktop can boot after actual host, final chapter and footer are parsed rather than waiting on unrelated DOM-ready script; original admission deadline and normal route retained.
+
+release_r2819=20261223-r2819-stable-scroll-pricing
+release_r2819_scope=Real direct home control releases a settled software scroll hold; unchanged-position duplicate scroll notification cannot extend it. Actual movement and active archive ownership unchanged. Idle desktop pricing lays out in the original settled uncontained geometry before first paint; checkout unchanged.
+
+release_r2820=20261223-r2820-submission-clock
+release_r2820_scope=The native surface sweep uses actual GL submission clock rather than stale RAF timestamp; simulation dt unchanged, original endpoint and duration preserved.
+
+release_r2821=20261223-r2821-visible-software-response
+release_r2821_scope=An explicit software-rendered gesture shows the luminous leading phase on the first actual native GL draw instead of an invisible opening, then rejoins the existing pulse clock at 8 percent. Hardware, passive sweeps, window duration and idle policy unchanged.
+
+release_r2823=20261223-r2823-reading-mutation
+release_r2823_scope=Preserve the exact reader anchor when styling the two original late collapsed nodes even if compositor ResizeObserver delivery is delayed; narrow style/class mutation microtask plus original border-box observer and all genuine navigation guards.
+
+release_r2824=20261223-r2824-first-native-lease-frame
+release_r2824_scope=Submit exactly one already-admitted native shared intro frame through the existing full GL boundary with exact lease identity and visibility guard, before waiting for a slow compositor RAF. Later frames, deadline and same-context safety unchanged.

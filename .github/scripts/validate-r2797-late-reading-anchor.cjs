@@ -12,7 +12,7 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
       let releaseLate;const gate=new Promise(resolve=>{releaseLate=resolve});
       try{
         await context.route(/formatx-(?:product-showcase|live-os-core)\.js(?:\?|$)/,async route=>{await gate;await route.continue()});
-        await context.addInitScript(()=>{try{sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');localStorage.setItem('formatx:intro-seen-v1','1')}catch(_){}});
+        await context.addInitScript(()=>{try{sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');localStorage.setItem('formatx:intro-seen-v1','1')}catch(_){};const Native=window.ResizeObserver;window.ResizeObserver=class extends Native{constructor(cb){super((entries,observer)=>{if(window.__r2823HoldLateResize&&entries.some(e=>['product-showcase','live-operating-system'].includes(e.target.id)))setTimeout(()=>cb(entries,observer),1200);else cb(entries,observer);});}};});
         const page=await context.newPage(),errors=[];
         page.on('pageerror',e=>errors.push(String(e.message)));
         await page.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});
@@ -44,6 +44,9 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
           const beforePadding=await snapshot();
           assert.ok(Math.abs(beforePadding.top-before.top)<=3,JSON.stringify({before,beforePadding}));
           restorePadding=await page.evaluate(()=>{
+            // Deliver the same actual resize notification after the existing
+            // strict 500ms pixel-displacement check, as on a busy compositor.
+            window.__r2823HoldLateResize=true;
             const e=document.getElementById('live-operating-system');
             const prior=[e.style.getPropertyValue('padding-bottom'),e.style.getPropertyPriority('padding-bottom')];
             const before=e.getBoundingClientRect().height;
@@ -54,7 +57,7 @@ const origin=process.env.FORMATX_R2797_TEST_URL||'http://127.0.0.1:4178/scifi-ui
           console.log('R2805_BEFORE_DELAYED_PADDING '+JSON.stringify({viewport,beforePadding,restorePadding}));
           await page.waitForTimeout(500);
         }else await page.waitForTimeout(600);
-        const after=await snapshot();
+        const after=await snapshot();await page.evaluate(()=>window.__r2823HoldLateResize=false);
         assert.equal(after.chapter,'licensing','Deferred sections displaced the selected reading chapter: '+JSON.stringify({before,after}));
         assert.ok(Math.abs(after.top-before.top)<=3,JSON.stringify({before,after}));
         assert.ok(after.y-before.y>100,'Expected genuine inserted document height');

@@ -142,7 +142,8 @@ const simulate=new Function('softwareRenderer',`
  let schedulerLastFrame=0,schedulerRefreshMs=16.67,schedulerTick=0;
  const auditMode=true,mobile=false,renderAverage=0,surfacePulseStart=-Infinity,SURFACE_PULSE_WINDOW_MS=0;
  const root={dataset:{}},delayed=new Set(),pending=new Map();
- let blockedState=false;
+ let blockedState=false,pendingDirectSurfacePulse=null,admissions=[];
+ const reduced={matches:false},beginSurfacePulse=(source,at,direct)=>admissions.push({source,at,direct});
  const performance={now:()=>now},blocked=()=>blockedState;
  const requestAnimationFrame=fn=>{pending.set(++seq,fn);return seq;};
  const cancelAnimationFrame=id=>pending.delete(id);
@@ -150,7 +151,7 @@ const simulate=new Function('softwareRenderer',`
  const render=()=>rendered++,settleAfterBurst=()=>{};
  ${scheduler}${hold}${frame}
  const step=t=>{now=t;const jobs=[...pending];pending.clear();for(const [,fn] of jobs)fn(now);};
- return {holdSoftwareScroll,requestTransitRender,schedule,step,setBlocked:v=>{blockedState=v;},cancelPending:()=>{pending.clear();raf=0;},get count(){return rendered},get pending(){return pending.size}};
+ return {holdSoftwareScroll,requestTransitRender,schedule,step,setBlocked:v=>{blockedState=v;},cancelPending:()=>{pending.clear();raf=0;},get count(){return rendered},get pending(){return pending.size},queueDirect:(source,t)=>{pendingDirectSurfacePulse={source,requestedAt:t};schedule(1);},admitted:()=>admissions};
 `);
 const software=simulate(true);
 software.holdSoftwareScroll();software.schedule(1);assert.equal(software.pending,0);
@@ -161,6 +162,12 @@ software.requestTransitRender();software.step(250);software.requestTransitRender
 assert.equal(software.count,2);assert.equal(software.pending,0);
 const hardware=simulate(false);hardware.requestTransitRender();hardware.step(16);assert.equal(hardware.count,1);
 console.log('R2271_BOUNDED_TRANSIT_PASS '+JSON.stringify({softwareFrames:software.count,hardwareFrames:hardware.count}));
+const pulse=simulate(false);pulse.queueDirect('direct',100);pulse.step(1550);
+assert.deepEqual(pulse.admitted(),[{source:'direct',at:1550,direct:true}]);assert.equal(pulse.count,1);
+pulse.queueDirect('expired',1600);pulse.step(3801);assert.equal(pulse.admitted().length,1);
+pulse.queueDirect('blocked',3900);pulse.setBlocked(true);pulse.step(4000);pulse.setBlocked(false);pulse.schedule(1);pulse.step(4200);assert.equal(pulse.admitted().length,1);
+console.log('R2816_DIRECT_ADMISSION_PASS: actual drawable frame, stale and blocked requests');
+
 
 // R2272: both entry and clearing a previously drawn gate need native frames.
 const needStart=src.indexOf('  function transitNeedsFrame('),needEnd=src.indexOf('  function requestArchiveFrame(',needStart);

@@ -580,8 +580,13 @@ async function main(){
           await new Promise(resolve=>setTimeout(resolve,80));
         }
         assert.ok(result?.observed&&result.moved&&result.same,'R2749 real shared intro never painted '+JSON.stringify(result));
+        const skipNavigations=[];
         if(mode==='skip'){
-          await livePage.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000});
+          // Skip is a non-navigating native action. Observe the actual trusted
+          // click and forbid a main-frame navigation while the canvas returns.
+          livePage.on('framenavigated',frame=>{if(frame===livePage.mainFrame())skipNavigations.push(frame.url());});
+          await livePage.evaluate(()=>{window.__fxR2749TrustedSkip=false;addEventListener('click',event=>{if(event.isTrusted&&event.target?.closest?.('.fx-mag-birth-r533 .fxb-skip'))window.__fxR2749TrustedSkip=true;},true);});
+          await livePage.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000,noWaitAfter:true});
         }
         deadline=Date.now()+18000;
         while(Date.now()<deadline){
@@ -594,7 +599,11 @@ async function main(){
         assert.equal(result.originalClass,true,'R2749 cinematic class leaked into native canvas');
         assert.equal(result.contextAlive,true,'R2749 context lost on finish');
         assert.equal(result.state,'painted','R2749 shared film fell back after painting');
-        if(mode==='skip')assert.equal(result.intro,'user-skip');
+        if(mode==='skip'){
+          assert.equal(result.intro,'user-skip');
+          assert.equal(await livePage.evaluate(()=>window.__fxR2749TrustedSkip),true,'R2749 skip click was not trusted');
+          assert.deepEqual(skipNavigations,[],'R2749 skip navigated the document');
+        }
         assert.deepEqual(errors,[],'R2749 unhandled browser errors');
         console.log('FORMATX_R2749_LIVE_SHARED_INTRO_PASS',JSON.stringify({mode,...result}));
       }finally{await livePage.close();}

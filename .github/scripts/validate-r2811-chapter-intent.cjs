@@ -1,0 +1,39 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const origin=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4173/scifi-ui/';
+async function verify(browser,gesture){
+  const mobile=gesture!=='desktop-wheel';
+  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+  try{
+    await context.addInitScript(()=>{localStorage.setItem('formatx:intro-seen-v1','1');sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');});
+    const page=await context.newPage();
+    let release,observed;
+    const hold=new Promise(r=>release=r), requested=new Promise(r=>observed=r);
+    await page.route('**/formatx-mag-chapters-r2200.js*',async route=>{observed();await hold;await route.continue();});
+    try{
+      await page.goto(origin,{waitUntil:'domcontentloaded'});
+      await Promise.race([requested,new Promise((_,reject)=>setTimeout(()=>reject(Error('lazy chapter request not observed')),10000))]);
+      const status=()=>page.evaluate(()=>({chapter:document.documentElement.dataset.fxMagChapters||null,early:document.documentElement.dataset.fxChapterEarlyGestureR2811||null,count:Number(document.documentElement.dataset.fxMagChapterCount||0)}));
+      // Synthetic events and scripted scrolling MUST NOT provide navigation authorization.
+      await page.evaluate(()=>{document.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:320}));scrollTo(0,100);});
+      assert.deepEqual(await status(),{chapter:null,early:null,count:0});
+      if(gesture==='mobile-touch'){
+        const cdp=await context.newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:190,y:650}]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y:540}]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y:410}]});
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }else await page.mouse.wheel(0,320);
+      await page.waitForFunction(()=>!!document.documentElement.dataset.fxChapterEarlyGestureR2811,null,{timeout:3000});
+      const captured=await status();
+      assert.equal(captured.chapter,null,'chapter activated prior to lazy load');
+      assert.equal(captured.early,gesture==='mobile-touch'?'touchmove':'wheel');
+      release();
+      await page.waitForFunction(()=>document.documentElement.dataset.fxMagChapters==='r2217'&&Number(document.documentElement.dataset.fxMagChapterCount)>=8,null,{timeout:15000});
+      const result=await status();assert.equal(result.early,null,'early intent not consumed');
+      console.log('R2811 first trusted '+gesture+' PASS '+JSON.stringify(result));
+    }finally{release();}
+  }finally{await context.close();}
+}
+(async()=>{const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{for(const g of ['desktop-wheel','mobile-wheel','mobile-touch'])await verify(browser,g);}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1;});

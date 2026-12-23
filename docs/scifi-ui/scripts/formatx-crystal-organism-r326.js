@@ -3132,13 +3132,14 @@
     let lastQualityAdjust=0,qualityResizeTimer=0;
     let renderPeak=0,framePeak=1000/60,stableBudgetFrames=0,panicFrames=0;
     let heartbeatTimer=0,surfacePulseTimer=0,autonomousTimer=0,scrollFrame=0,scrollSettleTimer=0,tapCandidate=null;
-    let surfacePulseStart=-Infinity,lastSurfacePulseAt=-Infinity,surfacePulseCount=0;
+    let surfacePulseStart=-Infinity,lastSurfacePulseAt=-Infinity,surfacePulseCount=0,pendingDirectSurfacePulse=null;
+    let directSoftwareSurfaceResponse=false;
     let activeOrgan='hero',shapeLockUntil=0;
     const cinematic=window.FormatXCoreCinematic=window.FormatXCoreCinematic||{};
     cinematic.version=REVISION;
     cinematic.corePosition=[0,0,.52];
 
-    let introPresentationHost=null;
+    let introPresentationHost=null,introFirstSubmittedLeaseR2824=null;
     let nativeBeamTarget=[-.54,.0],nativeStageYAdjust=0;
     let glyphKey='',glyphRects=new Float32Array(32),glyphStamp=-1;
     let glyphRetry=0;
@@ -3364,11 +3365,38 @@
     }
     function startSurfacePulse(source='autonomous'){
       const now=performance.now();
-      const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619/i.test(String(source||''));
+      const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619|mag-button|api-living-response/i.test(String(source||''));
+      // A focus/ambient physiology notification after a real click must not
+      // own its timer or cancel the pending first drawable frame.
+      if(pendingDirectSurfacePulse&&!explicitInteraction)return false;
+      // Pointerdown and semantic click are the same visitor gesture.
+      if(pendingDirectSurfacePulse&&now-pendingDirectSurfacePulse.requestedAt<250)return true;
       if(disposed||contextLost||reduced.matches||document.hidden||paused
         ||(!visible&&!explicitInteraction)
         ||document.querySelector('.fx-reference-pause')?.dataset.paused==='true'
         ||(!explicitInteraction&&now-lastSurfacePulseAt<2200))return false;
+      // R2816: an explicit idle interaction may coincide with delayed native
+      // presentation (e.g. postpaint task work). Reserve just a bounded wake;
+      // the original pulse window begins on the first actually drawable frame.
+      if(explicitInteraction&&!Number.isFinite(surfacePulseStart)){
+        pendingDirectSurfacePulse={source,requestedAt:now};
+        // R2819: a direct home MAG control takes the bounded idle frame
+        // from the stale software-scroll settle timer once position agrees
+        // with the last observed scroll. A genuinely moving scroll or the
+        // archive's frame lease must still retain its existing protection.
+        if(softwareRenderer&&scrollSettleTimer&&visible&&scrollY===previousScrollY
+          &&root.dataset.fxArchiveDock!=='active'&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response)/.test(String(source))){
+          clearTimeout(scrollSettleTimer);scrollSettleTimer=0;scrollTransitPermit=false;
+        }
+        dispatchEvent(new CustomEvent('formatx:coresurfacesweep',{
+          detail:{phase:'request',source,duration:2200}
+        }));
+        schedule(1);
+        return true;
+      }
+      return beginSurfacePulse(source,now,explicitInteraction);
+    }
+    function beginSurfacePulse(source,now,explicitInteraction){
       // The mobile governor's idle flag is not the user's PAUSE control.
       // Reserve the full sweep before asking the single renderer to draw it.
       dispatchEvent(new CustomEvent('formatx:coresurfacesweep',{
@@ -3376,6 +3404,7 @@
       }));
       if(blocked()&&!explicitInteraction)return false;
       surfacePulseStart=lastSurfacePulseAt=now;
+      directSoftwareSurfaceResponse=Boolean(softwareRenderer&&explicitInteraction);
       surfacePulseCount+=1;
       const pulseId=surfacePulseCount;
       targetEnergy=Math.max(targetEnergy,IDLE_ENERGY+.24);
@@ -3407,7 +3436,7 @@
             {const value=String('coalesced-in-final-frame');if(root.dataset.fxCoreSweepQualityResizeR2052!==value)root.dataset.fxCoreSweepQualityResizeR2052='coalesced-in-final-frame';}
           }
           const finish=Math.min(performance.now(),surfacePulseStart+SURFACE_PULSE_WINDOW_MS-1);
-          if(finish>surfacePulseStart)render(finish);
+          if(finish>surfacePulseStart)render(finish,finish);
           {const value=String('rendered-native-final-phase');if(root.dataset.fxCoreSweepEndpointR2050!==value)root.dataset.fxCoreSweepEndpointR2050='rendered-native-final-phase';}
         }else{
           {const value=String('suspended-when-invisible-or-paused');if(root.dataset.fxCoreSweepEndpointR2050!==value)root.dataset.fxCoreSweepEndpointR2050='suspended-when-invisible-or-paused';}
@@ -3544,7 +3573,7 @@
       }finally{restoreNativeSceneBoundary(false);}
       return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
     }
-    function render(now){
+    function render(now,pulseClockOverride=null){
       if(renderExclusiveScene(now)){last=now;return;}
       // A failed/released exclusive film must not expose native geometry during intro concealment.
       if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
@@ -3619,8 +3648,19 @@
         root.dataset.fxArchiveCinemaChapter==='licensing',matchMedia('(max-width: 900px)').matches,aspect);
       gl.uniform3f(uniforms.uCommerceReadingFrame,...commerceFrame);
       scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
-      const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
-      const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
+      // A late RAF timestamp can be far older than the actual GL submission.
+      // R2820 samples the pulse at submission, not the timestamp of a prior
+      // compositor frame, without changing simulation/rotation dt. Only the
+      // original final endpoint may use its explicitly clamped clock.
+      const surfacePulseNow=pulseClockOverride??performance.now();
+      const surfacePulseElapsed=Math.max(0,surfacePulseNow-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
+      // Software compositors may deliver only the first and final frame during
+      // a short explicit gesture. Its first visible response must not sit in
+      // the shader's invisible <.025 opening. A bounded visible leading
+      // phase holds until the normal clock catches up; hardware and passive
+      // autonomous sweeps retain their exact original profile and duration.
+      const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1
+        ? (directSoftwareSurfaceResponse?Math.max(.08,surfacePulseElapsed):surfacePulseElapsed):-1;
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
       const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
         (innerWidth<=900&&root.dataset.fxReferenceMobilePlate==='ready');
@@ -3813,7 +3853,7 @@
 
     function frame(now){
       raf=0;
-      if(blocked()){scrollTransitPermit=false;return;}
+      if(blocked()){pendingDirectSurfacePulse=null;scrollTransitPermit=false;return;}
       if(softwareRenderer&&scrollSettleTimer&&!scrollTransitPermit)return;
       /* R1622 — refresh-divisor scheduler.
          Use a stable display divisor that never intentionally targets below
@@ -3845,9 +3885,15 @@
       const transitDuringScroll=softwareRenderer&&Boolean(scrollSettleTimer);
       scrollTransitPermit=false;
       if(transitDuringScroll)lastScrollTransit=now;
+      if(pendingDirectSurfacePulse){
+        const pulse=pendingDirectSurfacePulse;pendingDirectSurfacePulse=null;
+        const admitted=performance.now();
+        if(admitted-pulse.requestedAt<=2200&&!reduced.matches)
+          beginSurfacePulse(pulse.source,admitted,true);
+      }
       render(now);burstFrames=Math.max(0,burstFrames-1);
       if(transitDuringScroll){burstFrames=0;return;}
-      const surfacePulseActive=now-surfacePulseStart>=0&&now-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
+      const surfacePulseActive=Number.isFinite(surfacePulseStart)&&performance.now()-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
       if(burstFrames>0){
         const burstDelay=auditMode&&renderAverage>42?Math.min(260,Math.max(80,renderAverage*2.2)):0;
         {const value=String(burstDelay?'audit-paced':'native-60hz-target');if(root.dataset.fxCoreBurstCadenceR1600!==value)root.dataset.fxCoreBurstCadenceR1600=burstDelay?'audit-paced':'native-60hz-target';}
@@ -3914,6 +3960,7 @@
       const wasPaused=paused;
       paused=event.detail?.paused===true||root.dataset.fxReferenceMotionPaused==='true';
       if(paused){
+        pendingDirectSurfacePulse=null;
         surfacePulseStart=-Infinity;
         root.dataset.fxCoreSurfacePulseR454='idle';
         // R2638: repeated pause notifications must not redraw an already
@@ -3924,13 +3971,14 @@
       scheduleSurfacePulse();
     }
     function onReducedMotionChange(){
+      pendingDirectSurfacePulse=null;
       clearTimeout(surfacePulseTimer);surfacePulseTimer=0;
       surfacePulseStart=-Infinity;
       root.dataset.fxCoreSurfacePulseR454='idle';
       scheduleSurfacePulse();
       schedule(1);
     }
-    let previousScrollY=scrollY;
+    let previousScrollY=scrollY,lastSoftwareScrollY=scrollY;
     let scrollTransitPermit=false,lastScrollTransit=-Infinity;
     function holdSoftwareScroll(){
       if(!softwareRenderer)return;
@@ -3957,7 +4005,11 @@
       },180);
     }
     function onScroll(){
-      holdSoftwareScroll();
+      // A late duplicate scroll notification at the exact same document
+      // position must not extend (or create) a software GL hold. Preserve
+      // the real native frame/scroll protection for all moved positions.
+      const position=scrollY;
+      if(position!==lastSoftwareScrollY){lastSoftwareScrollY=position;holdSoftwareScroll();}
       if(scrollFrame)return;
       scrollFrame=requestAnimationFrame(()=>{
         scrollFrame=0;
@@ -4192,6 +4244,7 @@
     }
     function onPageHide(event){
       nativeFrameReceipt.clear();
+      pendingDirectSurfacePulse=null;
       if(!event.persisted){destroy();return;}
       if(raf)cancelAnimationFrame(raf);
       if(scrollFrame)cancelAnimationFrame(scrollFrame);
@@ -4209,6 +4262,7 @@
       // Resume through the existing frame clock and surface pulse owners.
       if(document.hidden){
         nativeFrameReceipt.clear();
+        pendingDirectSurfacePulse=null;
         if(raf){cancelAnimationFrame(raf);raf=0;}
         if(ambientPointerFrame){cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;}
         pendingAmbientPointer=null;
@@ -4229,7 +4283,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();pendingDirectSurfacePulse=null;delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';
@@ -4251,7 +4305,7 @@
       // Initial paint and offscreen-to-visible transitions remain mandatory.
       if(visible){
         if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
-      }else if(!archiveLive&&raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
+      }else if(!archiveLive){pendingDirectSurfacePulse=null;if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}}
       // R2639: an unchanged visibility report must not restart the
       // autonomous sweep deadline. Boot already arms the first timer.
       if(wasVisible!==visible||root.dataset.fxCoreFirstFrameR1913!=='painted')scheduleSurfacePulse();
@@ -4279,7 +4333,7 @@
 
     function destroy(){
       delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;
-      if(disposed)return;disposed=true;
+      if(disposed)return;disposed=true;pendingDirectSurfacePulse=null;
       nativeFrameReceipt.clear();
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
       if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);
@@ -4386,6 +4440,22 @@
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
       registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
+      // R2824: the borrowed intro lease already has a real, bounded first
+      // frame queued. Submit it once through the same full GL boundary
+      // instead of waiting for a potentially stranded compositor RAF.
+      // The exact lease identity and existing visibility/lifecycle guards
+      // apply; the ordinary native owner and subsequent frames are unchanged.
+      submitIntroFirstFrameR2824:lease=>{
+        if(!lease||scenePasses.exclusive?.[1]!==lease||introFirstSubmittedLeaseR2824===lease
+          ||!introPresentationHost||!introOwnsVisibleFrame()||blocked())return false;
+        introFirstSubmittedLeaseR2824=lease;
+        if(raf){cancelAnimationFrame(raf);raf=0;}
+        burstFrames=0;scrollTransitPermit=false;
+        const now=performance.now();
+        const drawn=renderExclusiveScene(now);
+        if(drawn)last=now;
+        return drawn;
+      },
       // Public API installation precedes the deferred ready metadata task.
       // A shared module can finish before that task. Expose that distinction
       // without changing the generation-bound context or allowing early leases.
@@ -4673,6 +4743,21 @@
     }
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});
-  else boot();
+  // Shared cinematic admission only needs the parsed native host and complete
+  // chapter DOM, not completion of an unrelated ordered UI script.
+  // Normal visits retain the original DOM-ready boot contract.
+  function sharedHostParsedR2818(){
+    return !mobile&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'
+      &&root.getAttribute('data-fx-mag-birth-live')==='active'
+      &&document.querySelector('#hero .hero-space') instanceof HTMLElement
+      &&document.getElementById('resources') instanceof HTMLElement
+      &&document.querySelector('footer') instanceof HTMLElement;
+  }
+  if(document.readyState==='loading'&&!sharedHostParsedR2818()){
+    root.dataset.fxNativeBootAdmissionR2818='waiting-dom';
+    document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});
+  }else{
+    root.dataset.fxNativeBootAdmissionR2818=document.readyState==='loading'?'parsed-shared-host':'dom-ready';
+    boot();
+  }
 }());

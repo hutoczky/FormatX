@@ -21,6 +21,10 @@ on:
       - '.github/scripts/validate-mag-debanding-r2035.cjs'
       - '.github/scripts/validate-cinematic-archive-r1987.cjs'
       - '.github/scripts/validate-qr-hover-stability-r2810.cjs'
+      - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
+      - '.github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs'
+      - 'docs/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js'
       - '.github/workflows/validate-cinematic-archive-r1987.yml'
   push:
     branches: [master]
@@ -42,6 +46,10 @@ on:
       - '.github/scripts/validate-mag-debanding-r2035.cjs'
       - '.github/scripts/validate-cinematic-archive-r1987.cjs'
       - '.github/scripts/validate-qr-hover-stability-r2810.cjs'
+      - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
+      - '.github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs'
+      - 'docs/scifi-ui/scripts/formatx-motion-runtime-loader-r239.js'
+      - 'docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js'
       - '.github/workflows/validate-cinematic-archive-r1987.yml'
   workflow_dispatch:
 
@@ -101,6 +109,14 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-r2797-late-reading-anchor.cjs
+      - name: Verify native shared film is independent of delayed UI script
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-independent-shared-admission-r2812.cjs
+      - name: Verify genuine mobile first touch allocates the visible native archive
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4

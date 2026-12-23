@@ -437,5 +437,11 @@
   document.addEventListener('keydown',onKey,{passive:true});
   document.addEventListener('click',onLink,{capture:true,passive:true});
   window.addEventListener('hashchange',onHash,{passive:true});
+  // R2811: consume exactly one real gesture captured before this lazy module
+  // installed its listeners. The existing late-anchor settlement stays owner.
+  const earlyGesture=document.documentElement.dataset.fxChapterEarlyGestureR2811;
+  delete document.documentElement.dataset.fxChapterEarlyGestureR2811;
+  document.dispatchEvent(new CustomEvent('formatx:chapter-intent-owner'));
+  if(earlyGesture==='wheel'||earlyGesture==='touchmove')request();
   onHash();
 })();

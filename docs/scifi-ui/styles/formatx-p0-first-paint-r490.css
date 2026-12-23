@@ -1667,6 +1667,22 @@ html body .fx-thought-genome-layer {
 @media(min-width:901px){
   html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof,
   html:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #system{
+    /* R2815: establish the same final containment before the first paint.
+       A late paint/layout containment switch on the nested offscreen proof
+       can expose a stale origin-sized compositor rectangle to Chromium. */
+    contain:layout paint style!important;
+    content-visibility:visible!important;
+    contain-intrinsic-size:none!important;
+  }
+}
+
+/* R2819: the settled idle pricing host is uncontained. Keep its original
+   real geometry from the first paint to runtime, avoiding a transient
+   origin-sized compositor rectangle for the offscreen QR cards. No
+   QR/card styling, destinations, active archive, or mobile change. */
+@media (min-width:901px) and (prefers-reduced-motion:no-preference){
+  html:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing{
+    contain:none!important;
     content-visibility:visible!important;
     contain-intrinsic-size:none!important;
   }
