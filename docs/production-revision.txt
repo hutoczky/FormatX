@@ -824,3 +824,7 @@ release_r2816_scope=For explicit idle MAG interaction, bounded wake up to existi
 
 release_r2817=20261223-r2817-direct-pulse-priority
 release_r2817_scope=Preserve pending real direct interaction against passive focus/ambient physiology notification; only an actually admitted direct frame owns its original sweep. Verify exact direct-click source and real luminous draw.
+
+release_r2818=20261223-r2818-native-first
+release_r2818_scope=Normal mobile/tablet entrance uses verified native shared-canvas MAG instead of automatic prerecorded overlay, preserving UI optics, sound and original explicit comparison route. Semantic click sources share one pending real gesture.
+release_r2818_shared_boot=Active shared desktop can boot after actual host, final chapter and footer are parsed rather than waiting on unrelated DOM-ready script; original admission deadline and normal route retained.

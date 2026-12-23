@@ -31,15 +31,22 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    shared:document.documentElement.dataset.fxSharedIntroR2747,
    observed:!!window.__fxR2812Observed,
    loader:document.querySelector('script[data-fx-current-mag-loader-r422]')?.async,
-   renderer:[...document.scripts].find(s=>s.src.includes('formatx-crystal-organism-r326.js'))?.async
+   renderer:[...document.scripts].find(s=>s.src.includes('formatx-crystal-organism-r326.js'))?.async,
+   diagnostics:{readyState:document.readyState,boot:document.documentElement.dataset.fxNativeBootAdmissionR2818,
+     core:document.documentElement.dataset.fxCrystalOrganismR326,owner:document.documentElement.dataset.fxMagBirthThreeLoaderR1608,
+     admitted:window.FormatXLivingCore?.introSceneAdmissionReadyR2808,gate:document.documentElement.dataset.fxSharedAdmissionGateR2808,
+     timing:performance.getEntriesByType('resource').filter(r=>/single-language-toggle|crystal-organism-r326|current-mag-loader-r422|mag-genesis-three-r1280|three-r185/.test(r.name)).map(r=>({name:r.name.split('?')[0],start:r.startTime,end:r.responseEnd}))}
   }));
   assert.ok(intercepted,'The unrelated ordered script was not delayed');
   assert.equal(proof.shared,'painted',JSON.stringify(proof));
   assert.equal(proof.observed,true,'Actual same-context film never painted');
   assert.equal(proof.loader,true,'Native cinematic loader remained in ordered queue');
   assert.equal(proof.renderer,true,'Native cinematic renderer remained in ordered queue');
-  await page.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000});
+  const navigations=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});
+  await page.evaluate(()=>{window.__r2812TrustedSkip=false;addEventListener('click',e=>{if(e.isTrusted&&e.target?.closest?.('.fx-mag-birth-r533 .fxb-skip'))window.__r2812TrustedSkip=true;},true);});
+  await page.locator('.fx-mag-birth-r533 .fxb-skip').click({timeout:3000,noWaitAfter:true});
   await page.waitForFunction(()=>{const a=window.FormatXLivingCore,o=window.__fxR2812Observed;return o&&a?.sharedSceneContextR2727?.canvas===o.canvas&&a.sharedSceneContextR2727.gl===o.gl&&o.canvas.parentNode===o.stage&&!o.gl.isContextLost()&&!document.querySelector('.fx-mag-birth-r533')&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'},null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__r2812TrustedSkip),true);assert.deepEqual(navigations,[]);
   assert.deepEqual(errors,[]);
   console.log('FORMATX_R2812_INDEPENDENT_SHARED_ADMISSION_PASS',JSON.stringify({...proof,released}));
  }finally{await context.close();await browser.close();}

@@ -309,9 +309,9 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   // native draw within that pulse instead of polling an expired transient flag.
   await page.evaluate(()=>{window.__r2815ClickPulse.armed=true;});
   await hitLocator.click({noWaitAfter:true});
-  await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
-  try{await page.waitForFunction(()=>{
-    const p=window.__r2815ClickPulse,s=p.events.find(e=>e.phase==='start'&&e.source==='r619-shape-control-direct');
+  try{await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
+  await page.waitForFunction(()=>{
+    const p=window.__r2815ClickPulse,s=p.events.find(e=>e.phase==='start'&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response-r1723-\d+-physiology|api-living-response-r1723-\d+-physiology)$/.test(e.source));
     return p.trusted&&s&&p.draws.some(f=>f.at>=s.at&&f.at<=s.at+s.duration+20&&f.phase>.025&&f.phase<.975);
   });}catch(error){
     const failure=await page.evaluate(()=>({probe:window.__r2815ClickPulse,scrollY:scrollY,dataset:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([k])=>/pulse|endpoint|cadence|energybolt|idle|visibility|archiveDock/i.test(k)))}));

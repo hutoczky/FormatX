@@ -31,15 +31,16 @@ if(referenceDefault){
   assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
   assert(match[1].includes("p.get('intro')!=='0'&&(r.dataset.fxReferenceFilmPolicy!=='r2779'||u)"),
     'The native intro takes eligible desktop ownership only, never covers the retained mobile reference film');
-  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r2800-unified-native"'));
+  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r2818-native-first"'));
   const check=film.match(/const defaultFilm=([^;]+);/);
   const unified=film.match(/const unified=([^;]+);/);
-  assert(check&&unified,'Both default routes must be readable');
-  const route=Function('root','params','navigator','matchMedia','const unified='+unified[1]+';return '+check[1]);
+  const nativeFirst=film.match(/const nativeFirst=([^;]+);/);
+  assert(check&&unified&&nativeFirst,'Both native and explicit legacy routes must be readable');
+  const route=Function('root','params','navigator','matchMedia','const unified='+unified[1]+';const nativeFirst='+nativeFirst[1]+';return '+check[1]);
   const nav=(query,agent='Chrome',desktop=false,policy='r2800',coarse=!desktop)=>route({dataset:{fxReferenceFilmPolicy:'r2779',fxUnifiedMagPolicy:policy}},new URLSearchParams(query),{userAgent:agent},media=>({matches:media.includes('pointer:coarse')?coarse:desktop}));
-  assert.equal(nav(''),true,'Mobile keeps its original film');
+  assert.equal(nav(''),false,'Normal mobile uses the actual canonical native MAG, no prerecorded overlay');
   assert.equal(nav('','Chrome',true),false,'Eligible desktop must not start a second reference-video MAG');
-  assert.equal(nav('','Chrome',true,'r2800',true),true,'A large coarse-pointer tablet retains its prior film');
+  assert.equal(nav('','Chrome',true,'r2800',true),false,'A large coarse-pointer tablet uses native-first without the former movie');
   assert.equal(nav('fxUnifiedMag=0','Chrome',true),true,'Deliberate legacy comparison retains reference film');
   assert.equal(nav('','Chrome',true,'r2799'),true,'Older release policy retains its former default');
   for(const query of ['intro=0','intro=1','visualintro=1','lighthouse=1'])assert.equal(nav(query),false,query);

@@ -3364,10 +3364,12 @@
     }
     function startSurfacePulse(source='autonomous'){
       const now=performance.now();
-      const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619/i.test(String(source||''));
+      const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619|mag-button|api-living-response/i.test(String(source||''));
       // A focus/ambient physiology notification after a real click must not
       // own its timer or cancel the pending first drawable frame.
       if(pendingDirectSurfacePulse&&!explicitInteraction)return false;
+      // Pointerdown and semantic click are the same visitor gesture.
+      if(pendingDirectSurfacePulse&&now-pendingDirectSurfacePulse.requestedAt<250)return true;
       if(disposed||contextLost||reduced.matches||document.hidden||paused
         ||(!visible&&!explicitInteraction)
         ||document.querySelector('.fx-reference-pause')?.dataset.paused==='true'
@@ -4702,6 +4704,21 @@
     }
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});
-  else boot();
+  // Shared cinematic admission only needs the parsed native host and complete
+  // chapter DOM, not completion of an unrelated ordered UI script.
+  // Normal visits retain the original DOM-ready boot contract.
+  function sharedHostParsedR2818(){
+    return !mobile&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'
+      &&root.getAttribute('data-fx-mag-birth-live')==='active'
+      &&document.querySelector('#hero .hero-space') instanceof HTMLElement
+      &&document.getElementById('resources') instanceof HTMLElement
+      &&document.querySelector('footer') instanceof HTMLElement;
+  }
+  if(document.readyState==='loading'&&!sharedHostParsedR2818()){
+    root.dataset.fxNativeBootAdmissionR2818='waiting-dom';
+    document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});
+  }else{
+    root.dataset.fxNativeBootAdmissionR2818=document.readyState==='loading'?'parsed-shared-host':'dom-ready';
+    boot();
+  }
 }());
