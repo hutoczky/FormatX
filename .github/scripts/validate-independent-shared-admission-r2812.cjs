@@ -16,6 +16,9 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(String(error)));
   await page.addInitScript(()=>{
+   const request=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window),held=new Map();
+   window.requestAnimationFrame=cb=>{let id=request(ts=>{if(document.documentElement?.dataset.fxSharedIntroR2747==='leased'){held.set(id,setTimeout(()=>{held.delete(id);cb(performance.now());},13000));}else cb(ts);});return id;};
+   window.cancelAnimationFrame=id=>{if(held.has(id)){clearTimeout(held.get(id));held.delete(id);}else cancel(id);};
    const observe=()=>{
     const a=window.FormatXLivingCore,d=document.documentElement.dataset;
     const owner=a?.sharedSceneContextR2727;

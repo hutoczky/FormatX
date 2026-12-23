@@ -3139,7 +3139,7 @@
     cinematic.version=REVISION;
     cinematic.corePosition=[0,0,.52];
 
-    let introPresentationHost=null;
+    let introPresentationHost=null,introFirstSubmittedLeaseR2824=null;
     let nativeBeamTarget=[-.54,.0],nativeStageYAdjust=0;
     let glyphKey='',glyphRects=new Float32Array(32),glyphStamp=-1;
     let glyphRetry=0;
@@ -4440,6 +4440,22 @@
         settle:root.dataset.fxCoreArchiveSettleR2352||null,postRequested,postState,postFrames};},
       registerScenePass:pass=>scenePasses.register(pass),
       registerExclusiveScenePassR2731:pass=>readyPublished&&root.dataset.fxCoreFirstFrameR1913==='painted'?scenePasses.registerExclusive(pass):null,
+      // R2824: the borrowed intro lease already has a real, bounded first
+      // frame queued. Submit it once through the same full GL boundary
+      // instead of waiting for a potentially stranded compositor RAF.
+      // The exact lease identity and existing visibility/lifecycle guards
+      // apply; the ordinary native owner and subsequent frames are unchanged.
+      submitIntroFirstFrameR2824:lease=>{
+        if(!lease||scenePasses.exclusive?.[1]!==lease||introFirstSubmittedLeaseR2824===lease
+          ||!introPresentationHost||!introOwnsVisibleFrame()||blocked())return false;
+        introFirstSubmittedLeaseR2824=lease;
+        if(raf){cancelAnimationFrame(raf);raf=0;}
+        burstFrames=0;scrollTransitPermit=false;
+        const now=performance.now();
+        const drawn=renderExclusiveScene(now);
+        if(drawn)last=now;
+        return drawn;
+      },
       // Public API installation precedes the deferred ready metadata task.
       // A shared module can finish before that task. Expose that distinction
       // without changing the generation-bound context or allowing early leases.
