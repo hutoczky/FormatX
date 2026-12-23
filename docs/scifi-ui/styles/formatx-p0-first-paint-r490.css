@@ -1737,3 +1737,200 @@ html body .fx-thought-genome-layer {
     width:min(1700px,calc(100% - 34vw));
   }
 }
+
+/* R2831: reproduce the exact ordinary desktop QR dock geometry before the
+   deferred commerce stylesheet arrives. Lighthouse trace shows an unstyled
+   full-width QR card reported at the compositor origin, then removed from
+   viewport rect when the real grid is installed. Preserve the existing
+   selectors/values and let later canonical rules retain normal ownership. */
+@media (min-width:1181px) and (pointer:fine) and (min-aspect-ratio:27/25) and (prefers-reduced-motion:no-preference){
+ :where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content) > #pricing {
+   position:relative;box-sizing:border-box;padding-block:clamp(96px,12vh,150px)!important;padding-inline:clamp(20px,4vw,72px);
+ }
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) #formatx-plan-qr-dock,
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) #formatx-plan-qr-dock * {box-sizing:border-box;}
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) #formatx-plan-qr-dock {
+  position: relative;
+  z-index: 30;
+  width: min(1380px, 100%);
+  margin: 26px auto 0;
+  padding: clamp(22px, 3vw, 38px);
+  border: 1px solid rgba(151, 224, 255, .25);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(84, 211, 255, .13), transparent 31rem),
+    linear-gradient(145deg, rgba(7, 20, 39, .95), rgba(3, 10, 23, .96) 58%, rgba(19, 10, 37, .94));
+  box-shadow: 0 30px 95px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .04);
+  isolation: isolate;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) #formatx-plan-qr-dock::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 0 49.9%, rgba(255,255,255,.025) 50%, transparent 50.1%),
+    repeating-linear-gradient(0deg, transparent 0 86px, rgba(255,255,255,.012) 87px 88px);
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, .72fr);
+  align-items: end;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-head > div {
+  display: grid;
+  gap: 9px;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-head strong {
+  max-width: 720px;
+  color: #f5fbff;
+  font-size: clamp(24px, 3vw, 46px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -.045em;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-head > span {
+  color: #afc3d5;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card {
+  position: relative;
+  min-width: 0;
+  min-height: 235px;
+  padding: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid rgba(145, 211, 246, .18);
+  border-radius: 19px;
+  background: linear-gradient(150deg, rgba(13, 31, 55, .91), rgba(5, 14, 29, .93));
+  transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card.featured {
+  border-color: rgba(180, 232, 255, .42);
+  background: linear-gradient(150deg, rgba(37, 80, 107, .34), rgba(7, 16, 32, .96));
+  box-shadow: inset 0 0 40px rgba(79, 191, 239, .05);
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card:hover {
+  z-index: 2;
+  border-color: rgba(var(--accent), .48);
+  box-shadow: 0 18px 52px rgba(0, 0, 0, .26), 0 0 38px rgba(var(--accent), .08);
+  transform: translateY(-4px);
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy {
+  min-width: 0;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > small,
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > strong,
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > span {
+  display: block;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > small {
+  color: rgba(208, 227, 239, .42);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > strong {
+  margin-top: 26px;
+  color: #f4fbff;
+  font-size: clamp(25px, 2.2vw, 34px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -.045em;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy > span {
+  margin-top: 14px;
+  color: #9deaff;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-copy p {
+  margin: 12px 0 0;
+  color: #aebfd0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-link {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(195, 237, 255, .7);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, .35), 0 0 25px rgba(86, 215, 255, .12);
+  overflow: hidden;
+  text-decoration: none;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-link img {
+  position: absolute;
+  inset: 7px;
+  width: 146px;
+  height: 146px;
+  display: block;
+  object-fit: contain;
+  background: #fff;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card.is-qr-ready .fx-plan-qr-link img {
+  opacity: 1;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-qr-placeholder {
+  color: #14314a;
+  font-size: 17px;
+  font-weight: 950;
+  letter-spacing: .12em;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card.is-qr-ready .fx-qr-placeholder {
+  opacity: 0;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-card.is-qr-error .fx-qr-placeholder {
+  color: #6b2432;
+}
+
+:where(html:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #pricing) .fx-plan-qr-security {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  color: rgba(203, 221, 232, .55);
+  border-top: 1px solid rgba(194, 231, 248, .09);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: .04em;
+}
+
+}

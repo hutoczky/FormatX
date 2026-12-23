@@ -97,6 +97,10 @@ jobs:
           done
           cat "$RUNNER_TEMP/archive-server.log"
           exit 1
+      - name: Verify real early QR grid geometry before delayed commerce CSS
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-qr-first-paint-r2831.cjs
       - name: Test desktop, phone, reversibility, accessibility fallback
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules

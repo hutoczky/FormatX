@@ -847,3 +847,4 @@ R2827 staged shared scene: exact first-frame borrowed WebGL pixels, later invisi
 R2828 shared desktop geometry worker: eight exact seven-stream profiles, transfer ownership and bounded fallback, staged visible chapters and canonical controls preserved.
 R2829 defer concealed native backing allocation until real shared presentation or early skip; retain exact lease, sizing and all deadlines.
 R2830 test fixture observes the genuine shared painted frame using independent polling and performs a trusted skip during the actual film; production runtime and cache revisions unchanged.
+R2831 exact ordinary desktop QR dock grid geometry in render-blocking first-paint style; removes raw full-width pre-style card without altering settled checkout or active archive.
