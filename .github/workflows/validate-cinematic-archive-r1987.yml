@@ -124,6 +124,10 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
           FORMATX_FORCE_GEOMETRY_WORKER_FALLBACK: "1"
         run: node .github/scripts/validate-independent-shared-admission-r2812.cjs
+      - name: Verify borrowed presentation and early skip allocate exactly one native backing store
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-native-deferred-resize-r2829.cjs
       - name: Verify genuine mobile first touch allocates the visible native archive
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules

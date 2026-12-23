@@ -3180,6 +3180,10 @@
     cinematic.corePosition=[0,0,.52];
 
     let introPresentationHost=null,introFirstSubmittedLeaseR2824=null;
+    // R2829: the shared film owns presentation; a concealed native stage
+    // does not need its backing store allocated before the real lease.
+    let deferredNativeResizeR2829=!mobile&&webgl2&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'
+      &&root.getAttribute('data-fx-mag-birth-live')==='active'&&stage.dataset.fxBirthDeferredR2173==='true';
     let nativeBeamTarget=[-.54,.0],nativeStageYAdjust=0;
     let glyphKey='',glyphRects=new Float32Array(32),glyphStamp=-1;
     let glyphRetry=0;
@@ -3212,6 +3216,10 @@
       root.dataset.fxRecoveryGlyphTargets=String(slot);
     }
     function resize(onlyChanged=false){
+      if(deferredNativeResizeR2829&&!introPresentationHost&&root.getAttribute('data-fx-mag-birth-live')==='active'){
+        root.dataset.fxNativeResizeR2829='concealed-deferred';return false;
+      }
+      deferredNativeResizeR2829=false;
       let rect=(introPresentationHost||stage).getBoundingClientRect();
       if(!introPresentationHost&&sculptedTrial&&root.dataset.fxRecoveryFullStage==='active'&&root.dataset.fxArchiveCinema!=='active'){
         const topbar=document.querySelector('header.topbar')?.getBoundingClientRect();
@@ -4514,6 +4522,7 @@
           ||admission.generation!==CANONICAL_REVISION||!stage.isConnected
           ||typeof pass!=='function')return null;
         if(!host){
+          deferredNativeResizeR2829=false;
           if(!resize()||width<2||height<2)return null;
           return scenePasses.registerExclusive(pass);
         }
@@ -4543,6 +4552,7 @@
             canvas.style.setProperty(key,value,'important');
           }
           if(!resize()||width<2||height<2){restore();return null;}
+          if(root.dataset.fxNativeResizeR2829==='concealed-deferred')root.dataset.fxNativeResizeR2829='presentation-sized';
           const lease=scenePasses.registerExclusive(guest);
           if(!lease)restore();
           return lease;
@@ -4577,7 +4587,7 @@
     listen(window,'pagehide',onPageHide,{passive:true});
     // If the intro finishes through a watchdog or fallback before the normal
     // crossfade request, wake the same native owner after its lease is released.
-    listen(document,'formatx:magbirthcomplete',()=>schedule(2),{passive:true});
+    listen(document,'formatx:magbirthcomplete',()=>{if(deferredNativeResizeR2829){deferredNativeResizeR2829=false;resize();}schedule(2);},{passive:true});
     recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);
     later(()=>{
     if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;

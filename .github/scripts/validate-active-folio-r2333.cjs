@@ -29,7 +29,9 @@ function step(active){
  assert.equal(state('active','active','post-assembly-reveal'),false);
  assert.equal(state(null,'complete','true'),false);
  assert.equal(state(null,'active','true'),true);
- assert.ok(native.includes("listen(document,'formatx:magbirthcomplete',()=>schedule(2),{passive:true});"));
+ const complete=native.match(/listen\(document,'formatx:magbirthcomplete',(\(\)=>\{[^\n]*\}),\{passive:true\}\);/);assert.ok(complete,'native completion must wake after early skip');
+ const invoke=new Function('pending','let deferredNativeResizeR2829=pending,steps=[];const resize=()=>steps.push(\"resize\"),schedule=n=>steps.push(n);('+complete[1]+')();return steps;');
+ assert.deepEqual(invoke(false),[2]);assert.deepEqual(invoke(true),['resize',2]);
  console.log('R2700 intro/native visible-frame lease: PASS 5 assertions');
 }
 assert.equal(step(null),8);
