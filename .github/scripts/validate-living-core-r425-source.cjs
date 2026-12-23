@@ -1546,7 +1546,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
@@ -1688,7 +1688,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const take=(a,b)=>{const i=renderer.indexOf(a),j=renderer.indexOf(b,i);assert.ok(i>=0&&j>i);return renderer.slice(i,j);};
  const code=take('    function genomeOwnsVisibleFrame(){','    function blocked(){')+take('    function onPause(event){','    function onReducedMotionChange(){')+take('    function onStageIntersection(entries){','    const io=new IntersectionObserver');
  const factory=new Function('root','counts',`
- let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false,genomeOpen=false;
+ let paused=false,visible=true,disposed=false,contextLost=false,raf=0,scrollTransitPermit=false,surfacePulseStart=0,changed=false,genomeOpen=false,pendingDirectSurfacePulse=null;
  const document={body:{classList:{contains:name=>name==='fx-genome-open'&&genomeOpen}}};
  const performance={now:()=>42};
  const resize=onlyChanged=>{counts.resize++;return !onlyChanged||changed;};
@@ -2345,4 +2345,34 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    }
  }
  console.log('R2796 exact native wave/grain geometry and bounded units: PASS '+profiles.length+' profiles, '+bytes+' bytes');
+}
+
+// R2814: real RAF can precede a newly-started timer by one display interval.
+// Extract the production expressions: first phase zero, next frame admitted,
+// no pulse while idle or beyond the original deadline.
+{
+ const uniform=renderer.match(/const surfacePulseElapsed=.*?;\s*const surfacePulse=.*?;/s)?.[0];
+ const active=renderer.match(/const surfacePulseActive=.*?;/)?.[0];
+ assert.ok(uniform&&active);
+ const sample=new Function('now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS',uniform+active+'return [surfacePulse,surfacePulseActive];');
+ for(const dur of [1160,1880]){
+   assert.deepEqual(sample(980,1000,dur),[0,true]);
+   assert.deepEqual(sample(1000,1000,dur),[0,true]);
+   assert.deepEqual(sample(1000+dur/2,1000,dur),[.5,true]);
+   assert.deepEqual(sample(1000+dur,1000,dur),[1,true]);
+   assert.deepEqual(sample(1001+dur,1000,dur),[-1,false]);
+   assert.deepEqual(sample(1000,-Infinity,dur),[-1,false]);
+ }
+ console.log('R2814 RAF/timer clock parity: PASS 12 production expression assertions');
+}
+
+// R2817: a passive focus callback must not supersede a queued direct click.
+{
+ const a=renderer.indexOf('    function startSurfacePulse('),b=renderer.indexOf('    function beginSurfacePulse(',a);assert.ok(a>=0&&b>a);
+ const check=new Function('source',`
+ const performance={now:()=>200};let pendingDirectSurfacePulse={source:'r619-shape-control-direct',requestedAt:100};
+ const blocked=()=>{throw Error('passive source touched renderer ownership');};
+ `+renderer.slice(a,b)+`return {result:startSurfacePulse(source),pendingDirectSurfacePulse};`);
+ for(const source of ['focus-physiology','ambient-physiology','autonomous'])assert.deepEqual(check(source),{result:false,pendingDirectSurfacePulse:{source:'r619-shape-control-direct',requestedAt:100}});
+ console.log('R2817 DIRECT PRIORITY PASS: three passive sources leave queued user pulse intact');
 }

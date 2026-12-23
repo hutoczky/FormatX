@@ -36,6 +36,7 @@ assert.ok(s.includes('cancelTransitAck();lastPaintedSelection=null;'));
  let registeredApi=api;
  const fault=new Error('fixture render failure');
  const nativeScene={render(value){if(value!==frame)throw Error('wrong frame');renders++;if(mode!=='success')throw fault;}};
+ const ensureNativeScene=()=>nativeScene;
  const setData=(node,name,value)=>node.dataset[name]=value;
  const cancelTransitAck=()=>cancels++;
  const queueMicrotask=fn=>jobs.push(fn);

@@ -1667,6 +1667,10 @@ html body .fx-thought-genome-layer {
 @media(min-width:901px){
   html:root:root:root:root:root body.living-architecture main#main-content #system .fx-origin-proof,
   html:root:root:root:root:root:not([data-fx-archive-cinema="active"]) body.living-architecture main#main-content > #system{
+    /* R2815: establish the same final containment before the first paint.
+       A late paint/layout containment switch on the nested offscreen proof
+       can expose a stale origin-sized compositor rectangle to Chromium. */
+    contain:layout paint style!important;
     content-visibility:visible!important;
     contain-intrinsic-size:none!important;
   }

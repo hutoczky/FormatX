@@ -3132,7 +3132,7 @@
     let lastQualityAdjust=0,qualityResizeTimer=0;
     let renderPeak=0,framePeak=1000/60,stableBudgetFrames=0,panicFrames=0;
     let heartbeatTimer=0,surfacePulseTimer=0,autonomousTimer=0,scrollFrame=0,scrollSettleTimer=0,tapCandidate=null;
-    let surfacePulseStart=-Infinity,lastSurfacePulseAt=-Infinity,surfacePulseCount=0;
+    let surfacePulseStart=-Infinity,lastSurfacePulseAt=-Infinity,surfacePulseCount=0,pendingDirectSurfacePulse=null;
     let activeOrgan='hero',shapeLockUntil=0;
     const cinematic=window.FormatXCoreCinematic=window.FormatXCoreCinematic||{};
     cinematic.version=REVISION;
@@ -3365,10 +3365,27 @@
     function startSurfacePulse(source='autonomous'){
       const now=performance.now();
       const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619/i.test(String(source||''));
+      // A focus/ambient physiology notification after a real click must not
+      // own its timer or cancel the pending first drawable frame.
+      if(pendingDirectSurfacePulse&&!explicitInteraction)return false;
       if(disposed||contextLost||reduced.matches||document.hidden||paused
         ||(!visible&&!explicitInteraction)
         ||document.querySelector('.fx-reference-pause')?.dataset.paused==='true'
         ||(!explicitInteraction&&now-lastSurfacePulseAt<2200))return false;
+      // R2816: an explicit idle interaction may coincide with delayed native
+      // presentation (e.g. postpaint task work). Reserve just a bounded wake;
+      // the original pulse window begins on the first actually drawable frame.
+      if(explicitInteraction&&!Number.isFinite(surfacePulseStart)){
+        pendingDirectSurfacePulse={source,requestedAt:now};
+        dispatchEvent(new CustomEvent('formatx:coresurfacesweep',{
+          detail:{phase:'request',source,duration:2200}
+        }));
+        schedule(1);
+        return true;
+      }
+      return beginSurfacePulse(source,now,explicitInteraction);
+    }
+    function beginSurfacePulse(source,now,explicitInteraction){
       // The mobile governor's idle flag is not the user's PAUSE control.
       // Reserve the full sweep before asking the single renderer to draw it.
       dispatchEvent(new CustomEvent('formatx:coresurfacesweep',{
@@ -3619,7 +3636,9 @@
         root.dataset.fxArchiveCinemaChapter==='licensing',matchMedia('(max-width: 900px)').matches,aspect);
       gl.uniform3f(uniforms.uCommerceReadingFrame,...commerceFrame);
       scalarUniforms.write(5,uniforms.uSiteProgress,siteProgress);
-      const surfacePulseElapsed=(now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
+      // RAF may report the preceding presentation timestamp after a timer starts a pulse.
+      // A finite pulse is already active; render its first real frame at phase zero.
+      const surfacePulseElapsed=Math.max(0,now-surfacePulseStart)/SURFACE_PULSE_WINDOW_MS;
       const surfacePulse=surfacePulseElapsed>=0&&surfacePulseElapsed<=1?surfacePulseElapsed:-1;
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
       const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
@@ -3813,7 +3832,7 @@
 
     function frame(now){
       raf=0;
-      if(blocked()){scrollTransitPermit=false;return;}
+      if(blocked()){pendingDirectSurfacePulse=null;scrollTransitPermit=false;return;}
       if(softwareRenderer&&scrollSettleTimer&&!scrollTransitPermit)return;
       /* R1622 — refresh-divisor scheduler.
          Use a stable display divisor that never intentionally targets below
@@ -3845,9 +3864,15 @@
       const transitDuringScroll=softwareRenderer&&Boolean(scrollSettleTimer);
       scrollTransitPermit=false;
       if(transitDuringScroll)lastScrollTransit=now;
+      if(pendingDirectSurfacePulse){
+        const pulse=pendingDirectSurfacePulse;pendingDirectSurfacePulse=null;
+        const admitted=performance.now();
+        if(admitted-pulse.requestedAt<=2200&&!reduced.matches)
+          beginSurfacePulse(pulse.source,admitted,true);
+      }
       render(now);burstFrames=Math.max(0,burstFrames-1);
       if(transitDuringScroll){burstFrames=0;return;}
-      const surfacePulseActive=now-surfacePulseStart>=0&&now-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
+      const surfacePulseActive=Number.isFinite(surfacePulseStart)&&now-surfacePulseStart<=SURFACE_PULSE_WINDOW_MS;
       if(burstFrames>0){
         const burstDelay=auditMode&&renderAverage>42?Math.min(260,Math.max(80,renderAverage*2.2)):0;
         {const value=String(burstDelay?'audit-paced':'native-60hz-target');if(root.dataset.fxCoreBurstCadenceR1600!==value)root.dataset.fxCoreBurstCadenceR1600=burstDelay?'audit-paced':'native-60hz-target';}
@@ -3914,6 +3939,7 @@
       const wasPaused=paused;
       paused=event.detail?.paused===true||root.dataset.fxReferenceMotionPaused==='true';
       if(paused){
+        pendingDirectSurfacePulse=null;
         surfacePulseStart=-Infinity;
         root.dataset.fxCoreSurfacePulseR454='idle';
         // R2638: repeated pause notifications must not redraw an already
@@ -3924,6 +3950,7 @@
       scheduleSurfacePulse();
     }
     function onReducedMotionChange(){
+      pendingDirectSurfacePulse=null;
       clearTimeout(surfacePulseTimer);surfacePulseTimer=0;
       surfacePulseStart=-Infinity;
       root.dataset.fxCoreSurfacePulseR454='idle';
@@ -4192,6 +4219,7 @@
     }
     function onPageHide(event){
       nativeFrameReceipt.clear();
+      pendingDirectSurfacePulse=null;
       if(!event.persisted){destroy();return;}
       if(raf)cancelAnimationFrame(raf);
       if(scrollFrame)cancelAnimationFrame(scrollFrame);
@@ -4209,6 +4237,7 @@
       // Resume through the existing frame clock and surface pulse owners.
       if(document.hidden){
         nativeFrameReceipt.clear();
+        pendingDirectSurfacePulse=null;
         if(raf){cancelAnimationFrame(raf);raf=0;}
         if(ambientPointerFrame){cancelAnimationFrame(ambientPointerFrame);ambientPointerFrame=0;}
         pendingAmbientPointer=null;
@@ -4229,7 +4258,7 @@
       if(event.target instanceof Element&&event.target.matches('a,button,input,select,textarea,[tabindex]'))signalPhysiology('attention','focus');
     },{passive:true});
     listen(canvas,'webglcontextlost',event=>{
-      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
+      event.preventDefault();contextLost=true;nativeFrameReceipt.clear();pendingDirectSurfacePulse=null;delete root.dataset.fxRecoveryNative;delete root.dataset.fxRecoveryFullStage;if(raf)cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;
       if(introPresentationHost&&scenePasses.exclusive){const [pass,lease]=scenePasses.exclusive;scenePasses.remove(pass,lease);}
       scheduleSurfacePulse();
       root.dataset.fxCoreReal3d='context-lost';root.dataset.fxCrystalOrganismR326='context-lost';
@@ -4251,7 +4280,7 @@
       // Initial paint and offscreen-to-visible transitions remain mandatory.
       if(visible){
         if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
-      }else if(!archiveLive&&raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
+      }else if(!archiveLive){pendingDirectSurfacePulse=null;if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}}
       // R2639: an unchanged visibility report must not restart the
       // autonomous sweep deadline. Boot already arms the first timer.
       if(wasVisible!==visible||root.dataset.fxCoreFirstFrameR1913!=='painted')scheduleSurfacePulse();
@@ -4279,7 +4308,7 @@
 
     function destroy(){
       delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;
-      if(disposed)return;disposed=true;
+      if(disposed)return;disposed=true;pendingDirectSurfacePulse=null;
       nativeFrameReceipt.clear();
       clearTimeout(heartbeatTimer);clearTimeout(surfacePulseTimer);clearTimeout(autonomousTimer);clearTimeout(scrollSettleTimer);delayed.forEach(clearTimeout);delayed.clear();
       if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);

@@ -174,6 +174,22 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
     colorScheme: 'dark',
     reducedMotion: 'no-preference'
   });
+  await context.addInitScript(() => {
+    const names=new WeakMap(),states=new WeakMap();
+    const probe=window.__r2815ClickPulse={armed:false,events:[],draws:[],trusted:false};
+    addEventListener('click',e=>{if(probe.armed&&e.isTrusted&&e.target?.closest?.('.topbar > .fx-reference-mag-button'))probe.trusted=true;},true);
+    addEventListener('formatx:coresurfacesweep',e=>{if(probe.armed)probe.events.push({...e.detail,at:performance.now()});});
+    for(const Type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+      if(!Type)continue;const proto=Type.prototype,get=proto.getUniformLocation,u=proto.uniform1f,d=proto.depthMask,draw=proto.drawArrays;
+      const state=gl=>{if(!states.has(gl))states.set(gl,{layer:-1,phase:-1,depth:true});return states.get(gl);};
+      proto.getUniformLocation=function(program,name){const location=get.call(this,program,name);if(location)names.set(location,name);return location;};
+      proto.uniform1f=function(location,value){if(names.get(location)==='uLayer')state(this).layer=value;if(names.get(location)==='uSurfacePulse')state(this).phase=value;return u.call(this,location,value);};
+      proto.depthMask=function(v){state(this).depth=v;return d.call(this,v);};
+      proto.drawArrays=function(...args){const result=draw.apply(this,args);const s=state(this);
+        if(probe.armed&&this.canvas?.matches('#hero .fx-crystal-organism-r326-canvas')&&s.layer===0&&s.depth&&s.phase>=0)probe.draws.push({phase:s.phase,at:performance.now()});
+        return result;};
+    }
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -288,9 +304,21 @@ async function verify(browser, name, viewport, isMobile, deviceScaleFactor) {
   });
   assert.equal(pointerOwnership.stage, 'none', `${name}: R326 visual stage must be pointer-transparent`);
   assert.notEqual(pointerOwnership.hit, 'none', `${name}: current MAG interaction target is inert ${JSON.stringify(pointerOwnership)}`);
-  await hitLocator.click();
+  // A slow browser may finish the actual short pulse before click() returns.
+  // Observe the trusted click, its non-autonomous start and a real luminous
+  // native draw within that pulse instead of polling an expired transient flag.
+  await page.evaluate(()=>{window.__r2815ClickPulse.armed=true;});
+  await hitLocator.click({noWaitAfter:true});
   await page.waitForFunction(() => document.documentElement.dataset.fxCoreEnergyBoltR455?.startsWith('surface-sweep-'));
-  await page.waitForFunction(() => document.documentElement.dataset.fxCoreSurfacePulseR454?.startsWith('sweep-'));
+  try{await page.waitForFunction(()=>{
+    const p=window.__r2815ClickPulse,s=p.events.find(e=>e.phase==='start'&&e.source==='r619-shape-control-direct');
+    return p.trusted&&s&&p.draws.some(f=>f.at>=s.at&&f.at<=s.at+s.duration+20&&f.phase>.025&&f.phase<.975);
+  });}catch(error){
+    const failure=await page.evaluate(()=>({probe:window.__r2815ClickPulse,scrollY:scrollY,dataset:Object.fromEntries(Object.entries(document.documentElement.dataset).filter(([k])=>/pulse|endpoint|cadence|energybolt|idle|visibility|archiveDock/i.test(k)))}));
+    console.error('R2815_CLICK_PULSE_DIAGNOSTIC '+JSON.stringify({name,...failure}));throw error;
+  }
+  const clickProof=await page.evaluate(()=>{const p=window.__r2815ClickPulse;p.armed=false;return p;});
+  console.log('R2815_TRUSTED_CLICK_NATIVE_PULSE '+JSON.stringify({name,...clickProof}));
   await page.waitForTimeout(260);
 
   const state = await page.evaluate(() => {

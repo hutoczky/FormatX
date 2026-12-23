@@ -812,3 +812,15 @@ release_r2812_scope=Allow only the active shared cinematic native loader and ren
 
 release_r2813=20261223-r2813-mobile-visible-archive-allocation
 release_r2813_scope=Register the original shared native archive pass on mobile home, allocate its exact unmodified GPU scene only when an actual chapter becomes visible; preserve desktop, deep links, native geometry, genuine touch ownership, rollback and checkout.
+
+release_r2814=20261223-r2814-pulse-raf-clock
+release_r2814_scope=Preserve true timer-started pulse when first RAF timestamp precedes activation; clamp only negative elapsed to phase zero, sustain original finite window and preserve zero idle. Forced archive admission avoids unnecessary mobile query. Native geometry and checkout unchanged.
+
+release_r2815=20261223-r2815-initial-proof-containment
+release_r2815_scope=Establish already-required desktop proof containment at first paint, preserve settled geometry. Verify real trusted click plus actual luminous native GPU draw within original pulse window, not transient DOM polling.
+
+release_r2816=20261223-r2816-visible-pulse-admission
+release_r2816_scope=For explicit idle MAG interaction, bounded wake up to existing 2200ms cooldown; original 1160/1880ms pulse clock begins at first truly drawable frame rather than while GL presentation is unavailable. Governor respects request and original pulse, no continuous idle frames or stale replay.
+
+release_r2817=20261223-r2817-direct-pulse-priority
+release_r2817_scope=Preserve pending real direct interaction against passive focus/ambient physiology notification; only an actually admitted direct frame owns its original sweep. Verify exact direct-click source and real luminous draw.
