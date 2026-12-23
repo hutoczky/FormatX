@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor-r2797-late-reading-anchor-r2798-native-scroll-coexistence-r2800-unified-native-r2801-desktop-reading-anchor-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor-r2797-late-reading-anchor-r2798-native-scroll-coexistence-r2800-unified-native-r2801-desktop-reading-anchor-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2813-mobile-visible-allocation';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -3509,9 +3509,23 @@ void main(){
     try{
       const gl=api.canvas.getContext('webgl2');
       if(!gl)throw Error('Archive shared WebGL2 context unavailable');
-      const nativeScene=new MAGScene(gl);
-      // R2695: own the new GPU resources before any further operation can fail.
-      rollback=onceArchiveDisposal(()=>nativeScene.dispose());
+      // R2813: a mobile visitor still reading the home screen needs the
+      // registered native pass, not an unused compiled archive scene. Allocate
+      // on the first actually visible chapter; deep links, replay and desktop
+      // preserve the original eager admission. No geometry/draw changes.
+      const deferMobileScene=mobile()&&!journeyArmed&&!force&&!archiveActive;
+      let nativeScene=null;
+      const ensureNativeScene=()=>{
+        if(!nativeScene){
+          nativeScene=new MAGScene(gl);
+          setData(root,'fxArchiveSceneAllocationR2813','allocated');
+        }
+        return nativeScene;
+      };
+      // R2695: one cleanup owner, including a not-yet-allocated scene.
+      rollback=onceArchiveDisposal(()=>{nativeScene?.dispose();nativeScene=null;});
+      if(deferMobileScene)setData(root,'fxArchiveSceneAllocationR2813','deferred-until-visible');
+      else ensureNativeScene();
       const recovering=root.dataset.fxArchiveExperience==='context-lost';
       const onContextLost=()=>{
         if(disposed||registeredCanvas!==api.canvas||registeredApi!==api)return;
@@ -3532,7 +3546,10 @@ void main(){
         });
       };
       drawPass=frame=>{
-        try{nativeScene.render(frame);}
+        // MAGScene.render already ignores this exact non-visible state.
+        // Do not compile/upload its GPU resources to produce no pixels.
+        if(!nativeScene&&(!current||!archiveActive||document.hidden))return;
+        try{ensureNativeScene().render(frame);}
         catch(error){
           setData(root,'fxArchiveError',String(error?.message||error));
           cancelTransitAck();

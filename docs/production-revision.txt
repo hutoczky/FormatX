@@ -809,3 +809,6 @@ release_r2811_scope=Retain trusted wheel and touchmove during postpaint loading;
 
 release_r2812=20261223-r2812-independent-shared-admission
 release_r2812_scope=Allow only the active shared cinematic native loader and renderer to execute independently of unrelated ordered UI scripts; consume the truthful native readiness event immediately, retain original safety deadlines, context ownership and ordinary/mobile/audit ordering.
+
+release_r2813=20261223-r2813-mobile-visible-archive-allocation
+release_r2813_scope=Register the original shared native archive pass on mobile home, allocate its exact unmodified GPU scene only when an actual chapter becomes visible; preserve desktop, deep links, native geometry, genuine touch ownership, rollback and checkout.
