@@ -866,3 +866,7 @@ R2854: bound selected UHD chapter settlement independently of the compositor fra
 R2855: prove each native target using trusted physical pointer events, independent of compositor locator-stability delays; actual tall guide and Live OS actions, exact link destinations, real native drawing continuity and strict performance gates remain mandatory. No production runtime change from R2854.
 
 R2856: preserve exact mobile fixed Mini MAG launcher geometry and closed-panel/occlusion safety before deferred visual CSS arrives; prevent the observed 248px phantom in-flow footer tail and stale collision over the Live OS/GENESIS controls. Real final open/closed geometry and original interactions retained.
+
+R2858: discover exact immutable desktop layout CSS beside the original early resource hints, without changing its cascade position, and use the exact parser body margin/scrollbar reservation before either stylesheet arrives. Compact the unchanged film CSS cache identity; existing seven style hints and two references preserve their strict discovery budgets.
+
+R2859: isolate the complete existing native archive, handoff, UHD interaction and mobile Mini MAG checks in independent equivalent CI runners, each retaining the original 14-minute job ceiling and every original per-check timeout and assertion. Failure-only native state diagnostics added. Production runtime identical to R2858.
