@@ -45,11 +45,11 @@ const CONTENT_ASSETS = [
   '<link rel="stylesheet" data-fx-content-standard-style="true" href="/scifi-ui/styles/formatx-content-standard.css?v=20260812-quality-r1">',
   '<script defer src="/scifi-ui/scripts/release-metadata.js?v=20260807-full-release-1"></script>',
   '<script defer src="/scifi-ui/scripts/formatx-public-shell.js?v=20260731-public-shell-1"></script>',
-  '<script defer src="/scifi-ui/scripts/formatx-content-standard.js?v=20261219-reference-system-copy-v1"></script>',
+  '<script defer src="/scifi-ui/scripts/formatx-content-standard.js?v=20261219-reference-system-copy-v1-r2884-76d08defe176"></script>',
   '<script defer src="/scifi-ui/scripts/formatx-seo.js?v=20260812-final-polish-r1"></script>',
   '<script defer src="/scifi-ui/scripts/formatx-content-finalizer.js?v=20260813-single-mag-root-r70"></script>',
   '<script defer src="/scifi-ui/scripts/formatx-platform-surface-finalizer.js?v=20260731-platform-final-1"></script>',
-  '<script defer src="/scifi-ui/scripts/formatx-organism-trust.js?v=20260731-organism-trust-1"></script>',
+  '<script defer src="/scifi-ui/scripts/formatx-organism-trust.js?v=20260731-organism-trust-1-r2884-bbaeddbd9946"></script>',
   '<script defer src="/scifi-ui/scripts/formatx-organism-semantic-state.js?v=20260731-organism-semantic-1"></script>'
 ].join('\n');
 const FEEDBACK_ASSETS = [

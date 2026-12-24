@@ -56,6 +56,17 @@
   }
   observeStyleLinks();
 
+  // The secondary projection module has an exact existing eligibility
+  // contract. Do not fetch/evaluate it on a mobile, reduced-motion or
+  // unified-native page where its own body would never construct a canvas.
+  function projectionPreviewEligibleR2897() {
+    const standalone=document.getElementById('mag');
+    const params=new URLSearchParams(location.search);
+    const integrated=!standalone&&!!document.getElementById('hero')&&(root.dataset.fxReferenceFilmPolicy==='r2779'||(params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0'));
+    const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches&&!matchMedia('(pointer:coarse)').matches;
+    return !!standalone||integrated&&!unified&&matchMedia('(min-width:1200px) and (prefers-reduced-motion:no-preference)').matches;
+  }
+
   function activate(reason) {
     if (activated) return;
     activated = true;
@@ -147,6 +158,14 @@
     }
     for (const spec of assets) {
       if (!spec.dataset?.fxPostpaintSrc) continue;
+      if(spec.hasAttribute('data-fx-conditional-projection-r2897')){
+        if(!projectionPreviewEligibleR2897()){
+          root.dataset.fxProjectionPreviewAdmissionR2897='not-needed';
+          spec.remove();
+          continue;
+        }
+        root.dataset.fxProjectionPreviewAdmissionR2897='eligible-postpaint';
+      }
       const script = document.createElement('script');
       for (const attribute of spec.attributes) {
         if (attribute.name === 'data-fx-postpaint-src' || attribute.name === 'defer') continue;

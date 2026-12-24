@@ -519,3 +519,22 @@ html[data-fx-recovery-archive="active"] .fx-archive-cinema-folio-r2030[data-fx-c
     bottom:-31px!important;
   }
 }
+
+/* Keep the actual desktop action rail, native guide link and proof controls
+   in separate visible regions of the shallow desktop hero. Tall reference
+   viewports retain their existing grid anchor, and the archive is untouched. */
+@media(min-width:1440px) and (min-height:820px) and (max-height:1000px){
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero>.hero-grid>.hero-copy{
+    transform:translateY(clamp(-44px,calc(80svh - 690px),138px))!important;
+  }
+}
+@media(min-width:1440px) and (min-height:820px) and (max-height:1099px){
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-reference-proof{
+    top:calc(100svh - 360px)!important;
+    bottom:auto!important;
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero a.fx-reference-heading{
+    width:max-content!important;
+    max-width:calc(100vw - 32px)!important;
+  }
+}

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');const {chromium}=require('playwright');
 const source=fs.readFileSync('docs/scifi-ui/index.html','utf8'),asset='formatx-mobile-first-paint-r358.css';
-const version='20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-063995308975';
+const version='20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-5df44294f4de';
 assert.equal((source.match(new RegExp(asset.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 (async()=>{
  const css=fs.readFileSync('docs/scifi-ui/styles/'+asset);
@@ -38,6 +38,25 @@ assert.equal((source.match(new RegExp(asset.replace('.','\\.')+'\\?v='+version,'
    await page.evaluate(()=>window.FormatXMiniMagR459.open());await page.waitForFunction(()=>document.querySelector('.fx-mini-mag-assistant-r459')?.dataset.open==='true');
    await page.waitForTimeout(250);const opened=await measure();assert.equal(opened.panel.visibility,'visible');assert.ok(opened.panel.w>100&&opened.panel.h>100);const close=await page.evaluate(()=>{const n=document.querySelector('.fx-mini-mag-close-r459'),b=n.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y))}});assert.ok(close.hit);await page.mouse.click(close.x,close.y);await page.waitForFunction(()=>document.querySelector('.fx-mini-mag-assistant-r459')?.dataset.open==='false');assert.deepEqual(errors,[]);
    console.log('R2856_MOBILE_MINI_HANDOFF_PASS',JSON.stringify({width,before,after,opened}));
+  }finally{release();await page.close();}
+ }
+ // The real guide link must be a complete 44px touch target even while
+ // the later reference-system stylesheet is still in flight. No hidden or
+ // synthetic targets, no smaller cold first-paint substitute.
+ for(const [width,height] of [[320,568],[390,844],[844,390]]){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'hu-HU'});
+  let release,held=false;const gate=new Promise(r=>release=r);
+  try{
+   await page.route(/formatx-reference-system-v1\.css(?:\?|$)/,async route=>{held=true;await gate;await route.continue().catch(()=>{});});
+   await page.goto(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html',{waitUntil:'commit',timeout:45000});
+   await page.locator('a.fx-reference-heading').waitFor({state:'attached',timeout:15000});
+   await page.waitForFunction(()=>!!document.querySelector('link[data-fx-mobile-first-paint-r358]')?.sheet,null,{timeout:15000});
+   assert.equal(held,true);
+   const measure=()=>page.evaluate(()=>{const a=document.querySelector('a.fx-reference-heading'),r=a.getBoundingClientRect(),s=getComputedStyle(a);return{w:r.width,h:r.height,display:s.display,visibility:s.visibility,minimum:s.minHeight,laterReady:!!document.querySelector('link[rel=stylesheet][href*="formatx-reference-system-v1.css"]')?.sheet,overflow:document.documentElement.scrollWidth-innerWidth,href:a.getAttribute('href')};});
+   const before=await measure();assert.equal(before.laterReady,false);assert.ok(before.h>=44&&before.w>=44&&before.overflow<=2&&before.display!=='none'&&before.visibility==='visible'&&before.href.endsWith('#experience'),JSON.stringify(before));
+   release();await page.waitForLoadState('domcontentloaded');await page.waitForFunction(()=>!!document.querySelector('link[rel=stylesheet][href*="formatx-reference-system-v1.css"]')?.sheet,null,{timeout:15000});
+   const after=await measure();assert.ok(after.h>=44&&after.w>=44&&after.overflow<=2&&after.href===before.href,JSON.stringify(after));
+   console.log('R2882_COLD_GUIDE_TARGET_PASS',JSON.stringify({width,before,after}));
   }finally{release();await page.close();}
  }
  }finally{await browser.close();}

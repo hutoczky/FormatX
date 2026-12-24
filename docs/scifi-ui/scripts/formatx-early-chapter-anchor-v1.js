@@ -42,13 +42,13 @@
     };
     frame=requestAnimationFrame(frameCheck);
   }
-  // R2851: a genuine tall-desktop home guide link must retain its selected
+  // R2851: a genuine desktop home guide link must retain its selected
   // ecosystem chapter when the native archive replaces the home geometry.
   // Never run this for reduced motion, synthetic input, a different URL,
   // or after an intervening genuine user scroll/keyboard/pointer action.
   function followTallExperienceUntilComposed(liveOsGuide=false) {
     const target=document.getElementById('experience');
-    if(!target||!matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches)return;
+    if(!target||!matchMedia('(min-width:1440px) and (min-height:820px) and (prefers-reduced-motion:no-preference)').matches)return;
     clear();
     const id=token,until=performance.now()+8000;
     let seenHash=false,stableSince=null,lastPosition=null;
@@ -111,9 +111,13 @@
     // The source page has a /scifi-ui/ base URL. A fragment-only link from
     // /scifi-ui/index.html (or canonical /) must not reload the native world.
     // Keep the genuine user click, current homepage path and browser history.
-    if(a.getAttribute('href')==='#experience'&&a.matches('#hero a.fx-reference-heading,#hero a.fx-reference-liveos')&&
+    // The shallow desktop Live OS button is the actual console launcher.
+    // Only the explicit heading owns the shallow ecosystem guide; preserve
+    // the original UHD Live OS guide route and do not steal console focus.
+    const tallLiveOsGuide=a.matches('#hero a.fx-reference-liveos')&&matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches;
+    if((a.getAttribute('href')==='#experience'||a.getAttribute('href')==='/#experience')&&(a.matches('#hero a.fx-reference-heading')||tallLiveOsGuide)&&
        url.origin===location.origin&&['/','/scifi-ui/','/scifi-ui/index.html'].includes(location.pathname)&&
-       matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches){
+       matchMedia('(min-width:1440px) and (min-height:820px) and (prefers-reduced-motion:no-preference)').matches){
       event.preventDefault();
       followTallExperienceUntilComposed(a.matches('#hero a.fx-reference-liveos'));
       if(location.hash!=='#experience')location.hash='#experience';

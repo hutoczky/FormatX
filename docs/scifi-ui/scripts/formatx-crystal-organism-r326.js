@@ -1550,7 +1550,11 @@
     }
 
     const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
-    const rendererName=String(debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'').toLowerCase();
+    const rendererIdentityR2893=debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'';
+    const rendererName=String(rendererIdentityR2893).toLowerCase();
+    // The true renderer is immutable for this generation of the context.
+    // Reuse the native boot query rather than synchronizing live GPU work.
+    const diagnosticRendererR2893=debugInfo?String(rendererIdentityR2893).slice(0,72):'WebGL 2';
     const softwareRenderer=/swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(rendererName);
     root.dataset.fxCoreRendererClassR1541=softwareRenderer?'software-adaptive':'hardware-full';
 
@@ -3231,6 +3235,21 @@
         }
       }
       if(rect.width<2||rect.height<2)return false;
+      // R2892: when the native archive yields to a real offscreen home
+      // stage (e.g. the Live OS console), no new drawing buffer is needed.
+      // Keep the last valid buffer until the same stage visibly returns;
+      // recompute physical geometry before any returning native frame.
+      if(softwareRenderer&&!mobile&&!reduced.matches&&!introPresentationHost&&
+         root.getAttribute('data-fx-mag-birth-live')!=='active'&&
+         root.dataset.fxCoreFirstFrameR1913==='painted'&&innerWidth>=3200&&innerHeight>=1800&&
+         root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'&&
+         (rect.bottom<=0||rect.top>=innerHeight||rect.right<=0||rect.left>=innerWidth)){
+        root.dataset.fxSoftwareResizeOffscreenR2892='deferred';
+        return false;
+      }
+      if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred'){
+        root.dataset.fxSoftwareResizeOffscreenR2892='returned';
+      }
       const baseCap=softwareRenderer
         ? (mobile?1.58:1.28)
         : (auditMode ? 1.34 : constrainedMobile?1.72:mobile?2.00:constrained?1.68:2.10);
@@ -3253,6 +3272,35 @@
       const fit=Math.min(1,Math.sqrt(budget/(w*h)),maxW/w,maxH/h);
       if(fit<1){w=Math.max(2,Math.floor(w*fit));h=Math.max(2,Math.floor(h*fit));}
       const nextAspect=rect.width/Math.max(1,rect.height);
+      // R2890: keep a software UHD drawing-buffer envelope through the
+      // transition from the header-inset hero to the full-viewport archive.
+      // Reassigning canvas.width flushes queued software rendering and can
+      // block the document for seconds. Reserve both axes once at the same
+      // quality setting; neither axis is ever below the original request.
+      // Projection still uses the measured CSS aspect, and actual viewport,
+      // quality or hardware changes still recalculate the physical buffer.
+      if(softwareRenderer&&!mobile&&!reduced.matches&&!introPresentationHost&&
+         root.getAttribute('data-fx-mag-birth-live')!=='active'&&innerWidth>=3200&&innerHeight>=1800){
+        const requested=[w,h];
+        const headerHeight=document.querySelector('header.topbar')?.offsetHeight||0;
+        const insetWidth=Math.max(2,document.documentElement.clientWidth||innerWidth);
+        const reserve=(cssWidth,cssHeight)=>{
+          let rw=Math.max(2,Math.round(cssWidth*dpr)),rh=Math.max(2,Math.round(cssHeight*dpr));
+          const scale=Math.min(1,Math.sqrt(budget/(rw*rh)),maxW/rw,maxH/rh);
+          return[Math.max(2,Math.floor(rw*scale)),Math.max(2,Math.floor(rh*scale))];
+        };
+        const inset=reserve(insetWidth,Math.max(2,innerHeight-headerHeight));
+        const full=reserve(innerWidth,innerHeight);
+        const ew=Math.max(w,inset[0],full[0]),eh=Math.max(h,inset[1],full[1]);
+        // Never exceed the existing per-renderer absolute pixel ceiling or
+        // physical GL limits. Area overhead bounded to the real 5% folio
+        // aspect transition; outside it retain the original measured target.
+        if(ew<=maxW&&eh<=maxH&&ew*eh<=560000&&ew*eh<=Math.ceil(budget*1.05)){
+          w=ew;h=eh;
+          const state=`${w}x${h}:${requested[0]}x${requested[1]}`;
+          if(root.dataset.fxSoftwareResizeEnvelopeR2890!==state)root.dataset.fxSoftwareResizeEnvelopeR2890=state;
+        }
+      }
       if(sculptedTrial&&(root.dataset.fxRecoveryFullStage==='active'||root.dataset.fxRecoveryArchive==='active')){
         const title=(root.dataset.fxRecoveryArchive==='active'?document.querySelector('[data-fx-cinema-panel-active="true"] .fx-mag-chapter-title,[data-fx-cinema-panel-active="true"] h2'):hero.querySelector('.hero-title-main'))?.getBoundingClientRect();
         if(title&&title.width>0)nativeBeamTarget=[2*(title.left+title.width*.18-rect.left)/rect.width-1,1-2*(title.top+title.height*.5-rect.top)/rect.height];
@@ -3411,6 +3459,34 @@
       if(source==='autonomous')scheduleSurfacePulse();
       return true;
     }
+    // R2895: a visible idle software-mobile MAG can have its next RAF
+    // withheld during cold compositor work. Give the same genuine direct
+    // request one bounded task admission; never open a continuous loop,
+    // start a second pulse, override a real scroll, or wake a hidden stage.
+    function submitMobileDirectSurfaceFrameR2895(request){
+      if(pendingDirectSurfacePulse!==request||!softwareRenderer||!mobile)return false;
+      const admitted=performance.now();
+      if(admitted-request.requestedAt>2200||!readyPublished||disposed||contextLost||document.hidden||paused||reduced.matches||
+        introOwnsVisibleFrame()||genomeOwnsVisibleFrame()||root.dataset.fxArchiveDock==='active'||
+        scrollSettleTimer||scrollY!==previousScrollY||scrollY!==lastSoftwareScrollY||
+        root.dataset.fxCoreFirstFrameR1913!=='painted'||document.querySelector('.fx-reference-pause')?.dataset.paused==='true')return false;
+      const rect=stage.getBoundingClientRect(),style=getComputedStyle(stage);
+      const overlap=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left))*
+        Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
+      if(rect.width<=0||rect.height<=0||overlap/(rect.width*rect.height)<=.04||
+        style.display==='none'||style.visibility==='hidden'||Number(style.opacity||1)<=.01)return false;
+      // The measured physical intersection is current, even if a compositor
+      // callback has not yet delivered the matching observer report.
+      visible=true;
+      if(blocked())return false;
+      pendingDirectSurfacePulse=null;
+      if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
+      beginSurfacePulse(request.source,admitted,true);
+      render(admitted,admitted);
+      burstFrames=Math.max(0,burstFrames-1);
+      root.dataset.fxCoreDirectResponseR2895='native-one-task-submitted';
+      return true;
+    }
     function startSurfacePulse(source='autonomous'){
       const now=performance.now();
       const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619|mag-button|api-living-response/i.test(String(source||''));
@@ -3440,6 +3516,10 @@
           detail:{phase:'request',source,duration:2200}
         }));
         schedule(1);
+        if(mobile&&softwareRenderer&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response)/.test(String(source))){
+          const request=pendingDirectSurfacePulse;
+          later(()=>submitMobileDirectSurfaceFrameR2895(request),80);
+        }
         return true;
       }
       return beginSurfacePulse(source,now,explicitInteraction);
@@ -3622,6 +3702,10 @@
       return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
     }
     function render(now,pulseClockOverride=null){
+      if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred'){
+        resize(true);
+        if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred')return;
+      }
       if(renderExclusiveScene(now)){last=now;return;}
       // A failed/released exclusive film must not expose native geometry during intro concealment.
       if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
@@ -4352,6 +4436,7 @@
       // R2638: duplicate visible reports cannot wake a settled renderer.
       // Initial paint and offscreen-to-visible transitions remain mandatory.
       if(visible){
+        if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred')resize(true);
         if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
       }else if(!archiveLive){pendingDirectSurfacePulse=null;if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}}
       // R2639: an unchanged visibility report must not restart the
@@ -4564,6 +4649,8 @@
       // GL boundary is restored after every draw and exception.
       get sharedSceneContextR2727(){return webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
         ?{gl,canvas,stage,generation:CANONICAL_REVISION}:null;},
+      get nativeRendererInfoR2893(){return webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
+        ?{label:'WebGL 2',detail:diagnosticRendererR2893}:null;},
       inspectNativeGeometryR2722,
       sharedWebGL2:webgl2,
       destroy,

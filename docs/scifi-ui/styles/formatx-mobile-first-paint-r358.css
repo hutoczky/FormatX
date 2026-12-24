@@ -1232,3 +1232,12 @@
  .fx-mini-mag-panel-r459{right:0;width:calc(100vw - 20px);max-width:calc(100vw - 20px)}
 }
 
+
+/* Keep the real mobile guide hit area valid before deferred visual CSS. */
+@media (max-width:900px),(pointer:coarse){
+  html:root:root:root body.living-architecture main#main-content section#hero.scene.hero > .hero-grid > a.fx-reference-heading {
+    min-height:44px!important;
+    min-block-size:44px!important;
+    align-items:center!important;
+  }
+}

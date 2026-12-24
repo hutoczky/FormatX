@@ -143,6 +143,12 @@ jobs:
         run: node .github/scripts/validate-qr-parser-first-r2836.cjs
       - name: Verify measured early layout and exact production Worker delivery
         run: node .github/scripts/validate-core-layout-first-r2842.cjs
+      - name: Verify projection module admission and actual network requests after first paint
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: |
+          node .github/scripts/validate-projection-admission-r2897.cjs
+          node .github/scripts/validate-projection-admission-r2897-browser.cjs
       - name: Verify the same native desktop MAG throughout all chapters and reverse scroll
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
@@ -256,7 +262,9 @@ jobs:
           cat "$RUNNER_TEMP/archive-server.log"
           exit 1
       - name: Verify the hard guide deadline, actual target and cancellation
-        run: node .github/scripts/validate-tall-guide-deadline-r2860.cjs
+        run: |
+          node .github/scripts/validate-tall-guide-deadline-r2860.cjs
+          node .github/scripts/validate-software-uhd-buffer-r2894.cjs
       - name: Verify native GENESIS, Live OS and guide controls inside the tall desktop hero
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
