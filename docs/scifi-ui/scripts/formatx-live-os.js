@@ -15,7 +15,7 @@
         return;
       }
       const script = document.createElement('script');
-      script.src = src + version;
+      script.src = src + version + (marker==='core'?'-r2868-console-owner':'');
       script.async = false;
       script.dataset.fxLiveOsPart = marker;
       script.addEventListener('load', resolve, { once: true });

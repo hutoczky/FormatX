@@ -773,8 +773,36 @@
   function openFromLauncher() {
     const section = makeSection();
     if (!section) return;
-    section.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    // The genuine UHD hero link owns #experience, not this asynchronously
+    // inserted supplemental console. Load the complete console, but do not
+    // start a competing smooth scroll (or focus an offscreen input). The
+    // existing explicit console CTA/shortcut retains its normal navigation.
+    if(root.dataset.fxLiveOsGuideRouteR2866&&location.hash==='#experience'&&
+       root.dataset.fxLiveOsOpenSourceR644!=='keyboard-shortcut'){
+      root.dataset.fxLiveOsGuideRouteR2866='prepared';
+      return;
+    }
     const input = section.querySelector('#fx-live-command');
+    // Explicit console use in the native archive owns this actual auxiliary
+    // section rather than the nearest unrelated fixed MAG folio. Expand the
+    // original disclosure and synchronously retire the old fixed panel before
+    // aligning/focusing the real input. No new canvas or substitute console.
+    if(!reducedMotion.matches&&matchMedia('(min-width:1200px)').matches&&section.classList.contains('fx-mag-chapter')&&
+       (root.dataset.fxUnifiedMag==='active'||root.dataset.fxArchiveCinema==='active')){
+      root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+      try{if(location.hash!=='#live-operating-system')history.pushState(history.state,'',location.pathname+location.search+'#live-operating-system');}catch(_){}
+      window.FormatXMagChapters?.open?.(section.id);
+      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+      if(section.dataset.fxExpanded==='true'&&input instanceof HTMLElement){
+        input.scrollIntoView({behavior:'instant',block:'center'});
+        root.dataset.fxLiveOsConsoleOwnerR2868='active';
+        dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+        input.focus({preventScroll:true});
+        return;
+      }
+      delete root.dataset.fxLiveOsConsoleOwnerR2868;
+    }
+    section.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
     setTimeout(() => input.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 480);
   }
 

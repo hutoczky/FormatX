@@ -1115,6 +1115,21 @@
       // Absolute layout only, never alter document scroll position.
       let closest=null,score=Infinity;
       const vh=innerHeight,anchor=vh*.52;
+      // An explicitly opened, original Live OS auxiliary console is a real
+      // reading surface; do not keep a fixed neighbouring licensing folio
+      // over its command input. Release when the actual reading line leaves.
+      const consoleOwner=root.dataset.fxLiveOsConsoleOwnerR2868;
+      if(consoleOwner){
+        const consoleSection=document.getElementById('live-operating-system');
+        if(consoleSection?.isConnected&&location.hash==='#live-operating-system'){
+          if(consoleOwner==='landing')return null;
+          if(consoleSection.dataset.fxExpanded==='true'){
+            const box=consoleSection.getBoundingClientRect();
+            if(box.height>0&&box.top<=anchor&&box.bottom>=anchor)return null;
+          }
+        }
+        delete root.dataset.fxLiveOsConsoleOwnerR2868;
+      }
       // R2752: the footer is a real reading region, not an infinite final rack.
       // Both device classes must retire stale fixed content at the footer.
       const footer=document.querySelector('footer.site-footer');
@@ -3763,6 +3778,7 @@ void main(){
       addEventListener('formatx:mag-chapter-toggle',()=>startJourney(null),{passive:true});
       addEventListener('formatx:sectionnavigation',event=>{if(event.detail?.source==='mini-mag-r459'&&event.detail?.hash!=='#hero')startJourney(null);},{passive:true});
     }
+    addEventListener('formatx:live-os-console-open',invalidate,{passive:true});
     sceneObserver=new ResizeObserver(()=>invalidate());
     addEventListener('formatx:late-reading-sections-ready',retainLateMobileReading,{passive:true});
     for(const [type,handler] of [['pointerover',onReactionEnter],['pointerout',onReactionLeave],['focusin',onReactionEnter],['focusout',onReactionLeave],['pointerdown',onReactionEnter],['pointerup',releaseTouchReaction],['pointercancel',releaseTouchReaction]])

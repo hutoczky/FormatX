@@ -98,8 +98,17 @@ function healthy(hero,mobile){
   if(!(controls instanceof HTMLElement))return false;
   const grid=hero.querySelector(':scope > .hero-grid'),space=grid?.querySelector(':scope > .hero-space');
   if(!(controls.parentElement===space&&!controls.querySelector('.fx-reference-pause')))return false;
-  const sound=mobile?null:controls.querySelector(':scope > .fx-three-sound'),ask=controls.querySelector('.fx-reference-ask');
-  return visibleControl(mag)&&visibleControl(lang)&&visibleControl(currentMenu)&&(mobile||visibleControl(sound))&&visibleControl(ask);
+  const sound=controls.querySelector(':scope > .fx-three-sound'),ask=controls.querySelector('.fx-reference-ask');
+  if(!(sound instanceof HTMLButtonElement)||!(ask instanceof HTMLButtonElement))return false;
+  if(!visibleControl(mag)||!visibleControl(lang)||!visibleControl(currentMenu))return false;
+  // The actual interactive label owner intentionally retires the original
+  // rail. Verify the real, bound visible replacements, never that hidden
+  // legacy proxy. A ready label that has not mounted still fails health.
+  if(root.dataset.fxReferenceInteractiveLabels==='ready'){
+    const publicSound=document.getElementById('fx-reference-header-sound'),publicAsk=document.getElementById('fx-reference-ask-label');
+    return controls.inert&&publicSound instanceof HTMLButtonElement&&publicAsk instanceof HTMLButtonElement&&visibleControl(publicSound)&&visibleControl(publicAsk);
+  }
+  return (mobile||visibleControl(sound))&&visibleControl(ask);
 }
 // R2588: discard only self-generated records after a verified repair.
 // External changes after ready notification must remain observable.
@@ -132,9 +141,10 @@ function boot(){
   ensureShapeshifter();bindAudioObserver();
   function watchBoot(){if(bootObserver)return;const target=document.body||document.documentElement;bootObserver=new MutationObserver(()=>schedule(true));bootObserver.observe(target,{subtree:true,childList:true});bootTimer=setTimeout(()=>{bootObserver?.disconnect();bootObserver=null;bootTimer=0;reconcile(true);},4000);}
   // The measured synchronous startup layout issue is in the full desktop
-  // presentation. Keep the original mobile/coarse/reduced-motion owner
-  // bootstrap byte-for-byte in behavior, with no pending verification timer.
-  if(!matchMedia('(min-width:901px) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches){if(!reconcile(true))watchBoot();return;}
+  // presentation. Match its viewport rather than the presence of a fine
+  // pointer: keyboard-only, touchscreen and remote desktops use the same
+  // wide layout. Keep the immediate mobile/reduced-motion bootstrap.
+  if(!matchMedia('(min-width:901px) and (prefers-reduced-motion:no-preference)').matches){if(!reconcile(true))watchBoot();return;}
   const hero=document.getElementById('hero');
   if(!(hero instanceof HTMLElement)){if(!reconcile(true))watchBoot();return;}
   // R2862: install and bind the actual controls immediately, then inspect
@@ -199,7 +209,7 @@ addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp','PageDown','PageUp'
 document.addEventListener('pointerdown',event=>{const current=liveMenuButton(),nav=document.getElementById('main-nav');if(!(current instanceof HTMLButtonElement)||!(nav instanceof HTMLElement)||!nav.classList.contains('open'))return;const target=event.target;if(target instanceof Node&&(current.contains(target)||nav.contains(target)))return;setMenuOpen(false);},true);
 document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null,menuTarget=target?.closest('#menu-toggle.fx-reference-menu-button');if(menuTarget instanceof HTMLButtonElement){menu=menuTarget;event.preventDefault();event.stopImmediatePropagation();const nav=document.getElementById('main-nav');setMenuOpen(!(nav instanceof HTMLElement&&nav.classList.contains('open')));return;}const navLink=target?.closest('#main-nav a[href^="#"]');if(navLink instanceof HTMLAnchorElement&&navigateCanonicalSection(navLink,event))return;const nav=document.getElementById('main-nav');if(nav instanceof HTMLElement&&nav.classList.contains('open')&&target?.closest('#main-nav a[href]'))setMenuOpen(false);},true);
 addEventListener('keydown',event=>{if(event.key==='Escape')setMenuOpen(false);});
-for(const eventName of ['formatx:languagechange','formatx:real3dready','formatx:coredetailready','formatx:organisminterfaceready','formatx:mobilelayoutready','pageshow'])addEventListener(eventName,()=>schedule(eventName==='formatx:languagechange'),{passive:true});
+for(const eventName of ['formatx:languagechange','formatx:real3dready','formatx:coredetailready','formatx:organisminterfaceready','formatx:mobilelayoutready','formatx:referenceinteractivecontrolsready','pageshow'])addEventListener(eventName,()=>schedule(eventName==='formatx:languagechange'),{passive:true});
 addEventListener('formatx:immersiveactivate',()=>schedule(true),{passive:true});
 // R2468: CSS owns within-breakpoint geometry. Mobile browser toolbar
 // resize bursts must not rebuild the canonical header/hero control tree.

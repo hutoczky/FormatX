@@ -3,12 +3,12 @@
   const root = document.documentElement;
   if (!section) return;
   let frame=0, token=0, experienceTimer=0;
-  const clear=()=>{token++;cancelAnimationFrame(frame);frame=0;if(experienceTimer){clearTimeout(experienceTimer);experienceTimer=0;}};
+  const clear=()=>{delete root.dataset.fxLiveOsGuideRouteR2866;token++;cancelAnimationFrame(frame);frame=0;if(experienceTimer){clearTimeout(experienceTimer);experienceTimer=0;}};
   for (const type of ['wheel','touchstart','pointerdown','pagehide']) {
-    addEventListener(type,clear,{passive:true,capture:true});
+    addEventListener(type,event=>{if(type==='pagehide'||event.isTrusted)clear();},{passive:true,capture:true});
   }
   addEventListener('keydown',event=>{
-    if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab'].includes(event.key)) clear();
+    if(event.isTrusted&&(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab','Enter'].includes(event.key)||((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='k')))clear();
   },{capture:true});
   function followUntilComposed() {
     clear();
@@ -46,13 +46,14 @@
   // ecosystem chapter when the native archive replaces the home geometry.
   // Never run this for reduced motion, synthetic input, a different URL,
   // or after an intervening genuine user scroll/keyboard/pointer action.
-  function followTallExperienceUntilComposed() {
+  function followTallExperienceUntilComposed(liveOsGuide=false) {
     const target=document.getElementById('experience');
     if(!target||!matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches)return;
     clear();
     const id=token,until=performance.now()+8000;
     let seenHash=false,stableSince=null,lastPosition=null;
     root.dataset.fxEarlyExperience='pending';
+    if(liveOsGuide)root.dataset.fxLiveOsGuideRouteR2866='ecosystem';
     // R2854: use a bounded timer independent of slow UHD render cadence.
     // Original 8s correction limit, actual geometry and 500ms stability remain.
     const frameCheck=()=>{
@@ -78,7 +79,9 @@
         experienceTimer=setTimeout(frameCheck,95);return;
       }
       seenHash=true;
-      if(root.dataset.fxArchiveCinema==='active'){
+      // The physical source anchor is available before archive admission.
+      // Do not wait behind a slow WebGL first composed folio to align it.
+      {
         const r=target.getBoundingClientRect(),cut=innerHeight*.52;
         if(r.height>0&&(r.top>cut||r.bottom<cut)){
           root.dataset.fxEarlyExperience='aligned';
@@ -86,7 +89,7 @@
           stableSince=null;
         }else{
           const position=Math.round(scrollY/4)+'/'+Math.round(r.top/4)+'/'+Math.round(r.height/4);
-          const settled=root.dataset.fxArchiveCinemaChapter==='ecosystem'&&root.dataset.fxRecoveryNative==='ready';
+          const settled=root.dataset.fxArchiveCinema==='active'&&root.dataset.fxArchiveCinemaChapter==='ecosystem'&&root.dataset.fxRecoveryNative==='ready';
           if(!settled||lastPosition!==position)stableSince=null;
           if(settled&&stableSince===null)stableSince=now;
           lastPosition=position;
@@ -100,6 +103,7 @@
     };
     experienceTimer=setTimeout(frameCheck,95);
   }
+  addEventListener('hashchange',()=>{if(location.hash!=='#experience')delete root.dataset.fxLiveOsGuideRouteR2866;},{passive:true});
   document.addEventListener('click',event=>{
     const a=event.target?.closest?.('a[href]');
     if(!event.isTrusted||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!a)return;
@@ -111,7 +115,7 @@
        url.origin===location.origin&&['/','/scifi-ui/','/scifi-ui/index.html'].includes(location.pathname)&&
        matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches){
       event.preventDefault();
-      followTallExperienceUntilComposed();
+      followTallExperienceUntilComposed(a.matches('#hero a.fx-reference-liveos'));
       if(location.hash!=='#experience')location.hash='#experience';
       else document.getElementById('experience')?.scrollIntoView({block:'start',behavior:'instant'});
       return;

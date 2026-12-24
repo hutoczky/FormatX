@@ -57,10 +57,25 @@ assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'
     const result=await page.evaluate(()=>({trusted:window.__r2852Trusted,same:window.FormatXLivingCore.canvas===window.__r2852Canvas,contexts:document.documentElement.dataset.fxCoreContexts,loss:window.FormatXLivingCore.sharedSceneContextR2727.gl.isContextLost(),chapter:document.documentElement.dataset.fxArchiveCinemaChapter,hash:location.hash,scroll:scrollY}));
     assert.ok(result.trusted&&result.same&&!result.loss&&result.contexts==='1'&&result.chapter==='ecosystem'&&result.hash==='#experience',JSON.stringify(result));
     const actual=new URL(page.url());assert.equal(actual.origin+actual.pathname+actual.search,original.origin+original.pathname+original.search);
+    if(width===3840){const live=await page.evaluate(()=>({section:!!document.querySelector('#live-operating-system #fx-live-command'),route:document.documentElement.dataset.fxLiveOsGuideRouteR2866,active:document.activeElement?.id,consumed:document.documentElement.dataset.fxLiveOsOpenConsumedR644}));assert.ok(live.section&&live.route==='prepared'&&live.active!=='fx-live-command'&&live.consumed==='core-ready',JSON.stringify(live));console.log('R2866_GUIDE_CONSOLE_PREPARED',JSON.stringify(live));}
     const wheelPoint=await page.evaluate(()=>{window.__r2854TrustedWheel=false;addEventListener('wheel',e=>{if(e.isTrusted)window.__r2854TrustedWheel=true},{capture:true,passive:true,once:true});for(const x of [.5,.95,.8,.25])for(const y of [.5,.7,.3]){const n=document.elementFromPoint(innerWidth*x,innerHeight*y);if(n===document.querySelector('main#main-content'))return{x:innerWidth*x,y:innerHeight*y};}return null;});
     assert.ok(wheelPoint,'need unobstructed native document scroll surface');
     await page.mouse.move(wheelPoint.x,wheelPoint.y);await page.mouse.wheel(0,360);await page.waitForFunction(y=>window.__r2854TrustedWheel===true&&scrollY>y+8,result.scroll,{timeout:5000});
+    if(width===3840)assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxLiveOsGuideRouteR2866),undefined,'real new navigation releases wide guide route');
     console.log('R2852_TRUE_TALL_GUIDE_PASS',JSON.stringify({width,height,selector,...result}));
+    if(width===3840){
+      await page.keyboard.press('Control+k');
+      try{await page.waitForFunction(()=>{const root=document.documentElement,input=document.getElementById('fx-live-command');if(!input)return false;const b=input.getBoundingClientRect(),c=getComputedStyle(input);return root.dataset.fxLiveOsOpenPendingR644==='consumed'&&document.activeElement===input&&b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight&&c.visibility!=='hidden'&&c.display!=='none'&&input===document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);},null,{timeout:15000,polling:100});}
+      catch(error){console.error('R2867_CONSOLE_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>{const input=document.getElementById('fx-live-command'),b=input?.getBoundingClientRect(),c=input&&getComputedStyle(input);return {active:document.activeElement?.id,rect:b&&[b.x,b.y,b.width,b.height],visibility:c?.visibility,chapter:document.documentElement.dataset.fxArchiveCinemaChapter,hash:location.hash,pending:document.documentElement.dataset.fxLiveOsOpenPendingR644,source:document.documentElement.dataset.fxLiveOsOpenSourceR644,route:document.documentElement.dataset.fxLiveOsGuideRouteR2866,scrollY}})));throw error;}
+      await page.keyboard.insertText('diagnosztika');const commandStart=Date.now();await page.keyboard.press('Enter');
+      // The initial automatic sampling can already have eight metric cards.
+      // Require actual user-command completion, not the pre-existing cards;
+      // retain the established original Live OS browser 30s action limit.
+      try{await page.waitForFunction(()=>{const s=document.querySelector('#live-operating-system'),m=s?.querySelector('[data-fx-metrics]');return document.activeElement===s?.querySelector('#fx-live-command')&&m?.getAttribute('aria-busy')!=='true'&&m?.querySelectorAll('article').length===8&&s?.querySelector('[data-fx-output]')?.textContent?.includes('A helyi böngésződiagnosztika elkészült');},null,{timeout:30000,polling:100});}
+      catch(error){console.error('R2869_COMMAND_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>{const s=document.querySelector('#live-operating-system'),m=s?.querySelector('[data-fx-metrics]');return{active:document.activeElement?.id,value:s?.querySelector('#fx-live-command')?.value,busy:m?.getAttribute('aria-busy'),metrics:m?.querySelectorAll('article').length,output:s?.querySelector('[data-fx-output]')?.textContent,owner:document.documentElement.dataset.fxLiveOsConsoleOwnerR2868,hash:location.hash,archive:document.documentElement.dataset.fxArchiveCinema,expanded:s?.dataset.fxExpanded};})));throw error;}
+      console.log('R2869_ACTUAL_COMMAND_COMPLETE',Date.now()-commandStart);
+      assert.equal(await page.evaluate(()=>window.FormatXLivingCore.canvas===window.__r2852Canvas),true);console.log('R2867_REPEAT_CONSOLE_COMMAND_PASS');
+    }
    }
 
   }finally{await page.close();}
