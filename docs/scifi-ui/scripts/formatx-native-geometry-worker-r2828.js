@@ -868,12 +868,24 @@ self.onmessage=event=>{
           return [r*Math.cos(angle),r*Math.sin(angle)*1.10,z];
         }
         function ring(i){
-          const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
+          const t=i/steps;
+          // R2845: distribute the same number of ring stations
+          // toward the rounded open terminal, not additional mesh vertices.
+          const u=open&&t>.5?.5+.5*(1-Math.pow((1-t)*2,1.8)):t;
+          const P=path(u),before=path(Math.max(0,u-.001)),after=path(Math.min(1,u+.001)),T=normalize(subtract(after,before));
           const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A));
-          const w=unifiedGeometry?(open?(.007+.009*Math.sin(Math.PI*u))*(1-.69*u)+.019*Math.exp(-Math.pow((u-.918)/.058,2)):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const radius=q=>{
+            const shaft=(.007+.009*Math.sin(Math.PI*q))*(1-.69*q);
+            const taper=q<.88?1:Math.sqrt(Math.max(0,1-Math.pow((q-.88)/.12,2)));
+            const bulb=.020*Math.sqrt(Math.max(0,1-Math.pow((q-.953)/.047,2)));
+            return Math.hypot(shaft*taper,bulb);
+          };
+          const w=unifiedGeometry?(open?radius(u):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const slope=open&&u>.88?(radius(Math.min(1,u+.001))-radius(Math.max(0,u-.001)))/Math.max(1e-8,Math.hypot(...subtract(after,before))):0;
           return Array.from({length:sides},(_,j)=>{
-            const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
-            return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
+            const alpha=j*tau/sides,radial=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
+            const normal=slope?normalize(radial.map((x,l)=>x-T[l]*slope)):radial;
+            return surfaceVertex(P.map((x,l)=>x+w*radial[l]),normal,[j/sides,u],.91);
           });
         }
         let previous=ring(0);

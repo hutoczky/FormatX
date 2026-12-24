@@ -1155,12 +1155,24 @@
           return [r*Math.cos(angle),r*Math.sin(angle)*1.10,z];
         }
         function ring(i){
-          const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
+          const t=i/steps;
+          // R2845: distribute the same number of ring stations
+          // toward the rounded open terminal, not additional mesh vertices.
+          const u=open&&t>.5?.5+.5*(1-Math.pow((1-t)*2,1.8)):t;
+          const P=path(u),before=path(Math.max(0,u-.001)),after=path(Math.min(1,u+.001)),T=normalize(subtract(after,before));
           const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A));
-          const w=unifiedGeometry?(open?(.007+.009*Math.sin(Math.PI*u))*(1-.69*u)+.019*Math.exp(-Math.pow((u-.918)/.058,2)):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const radius=q=>{
+            const shaft=(.007+.009*Math.sin(Math.PI*q))*(1-.69*q);
+            const taper=q<.88?1:Math.sqrt(Math.max(0,1-Math.pow((q-.88)/.12,2)));
+            const bulb=.020*Math.sqrt(Math.max(0,1-Math.pow((q-.953)/.047,2)));
+            return Math.hypot(shaft*taper,bulb);
+          };
+          const w=unifiedGeometry?(open?radius(u):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const slope=open&&u>.88?(radius(Math.min(1,u+.001))-radius(Math.max(0,u-.001)))/Math.max(1e-8,Math.hypot(...subtract(after,before))):0;
           return Array.from({length:sides},(_,j)=>{
-            const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
-            return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
+            const alpha=j*tau/sides,radial=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
+            const normal=slope?normalize(radial.map((x,l)=>x-T[l]*slope)):radial;
+            return surfaceVertex(P.map((x,l)=>x+w*radial[l]),normal,[j/sides,u],.91);
           });
         }
         let previous=ring(0);
@@ -1609,7 +1621,9 @@
            after geometry cleanup and created a mouth/visor-like horizontal seam. */
         float layerScale=uLayer>.5?.50:1.0;
         float heartbeat=1.0+uBreath*(uLayer>.5?.040:.020);
-        vec3 local=(base+normal*(living+cortex+microFold))*layerScale*heartbeat;
+        // R2845: preserve physical narrow filament radius.
+        float strandFineR2845=${unifiedMag?'step(10.30,aFacet)*(1.0-step(10.60,aFacet))*uReferenceSculpted':'0.0'};
+        vec3 local=(base+normal*(living+cortex+microFold)*mix(1.0,.12,strandFineR2845))*layerScale*heartbeat;
         float tendrilVertex=step(2.0,aFacet)*(1.0-step(4.0,aFacet));
         ${unifiedMag?`tendrilVertex=max(tendrilVertex,step(10.30,aFacet)*(1.0-step(10.60,aFacet))*uReferenceSculpted*.72);`:''}
         float tendrilTip=tendrilVertex*smoothstep(.10,1.0,aUv.y);
@@ -2434,9 +2448,16 @@
           ${unifiedMag?`if(vFacet>10.30&&vFacet<10.60){
             float along=vUv.y;
             float wave=pow(.5+.5*cos(uTime*2.7-along*16.0+atan(vLocal.y,vLocal.x)*3.0),7.0);
-            float tip=smoothstep(.83,.99,along);
-            vec3 strand=vec3(.025,.16,.22)+vec3(.19,.62,.76)*(.70+.55*rim)+
-              vec3(.55,1.35,1.65)*(wave*.95+tip*.82)+vec3(.16,.62,.80)*uReferenceReaction;
+            float tip=smoothstep(.86,.96,along);
+            // R2845: keep luminous motion on the slender shaft,
+            // but model terminal glass as a convex lit surface, not flat neon.
+            vec3 shaft=vec3(.025,.16,.22)+vec3(.19,.62,.76)*(.70+.55*rim)+
+              vec3(.55,1.35,1.65)*wave*.95;
+            // R2845 terminal finish: luminous cyan glass remains
+            // rounded via facing and rim, not the old flat uniform emission.
+            vec3 bead=vec3(.035,.18,.23)+vec3(.18,.58,.75)*rim+
+              vec3(.60,1.90,2.40)*pow(facing,2.8)+vec3(.19,.58,.73)*wave*.48;
+            vec3 strand=mix(shaft,bead,tip)+vec3(.16,.62,.80)*uReferenceReaction;
             ${outputName}=vec4(tone(strand*2.05),1.0);return;
           }`:''}
           if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
@@ -2872,7 +2893,7 @@
       // context, geometry quality profile, or extended admission deadline.
       if(!mobile&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof Worker==='function'){
         try{
-          const worker=new Worker('/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js?v=r2828-shared-geometry');
+          const worker=new Worker('/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js?v=r2828-shared-geometry-r2845-luminous-filament');
           geometryWorkerR2828=worker;
           const ownsWorker=()=>geometryWorkerR2828===worker&&!bootTerminal;
           const fallback=()=>{if(!ownsWorker())return;closeGeometryWorkerR2828();root.dataset.fxMagGeometryTaskR2809='worker-fallback';startSlicesR2828();};

@@ -15,6 +15,9 @@ on:
       - '.github/scripts/validate-living-core-r425-browser.cjs'
       - '.github/workflows/validate-living-core-r425.yml'
       - '.github/scripts/fixtures/mag-geometry-r2809-unified.cjs'
+      - '.github/scripts/fixtures/mag-geometry-r2845-luminous.cjs'
+      - '.github/scripts/validate-luminous-geometry-r2845.cjs'
+      - 'docs/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js'
       - '.github/scripts/validate-r2811-chapter-intent.cjs'
       - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
       - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
@@ -32,6 +35,9 @@ on:
       - '.github/scripts/validate-living-core-r425-browser.cjs'
       - '.github/workflows/validate-living-core-r425.yml'
       - '.github/scripts/fixtures/mag-geometry-r2809-unified.cjs'
+      - '.github/scripts/fixtures/mag-geometry-r2845-luminous.cjs'
+      - '.github/scripts/validate-luminous-geometry-r2845.cjs'
+      - 'docs/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js'
       - '.github/scripts/validate-r2811-chapter-intent.cjs'
       - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
       - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
@@ -54,6 +60,7 @@ jobs:
           node --check .github/scripts/validate-living-core-r425-source.cjs
           node --check .github/scripts/validate-living-core-r425-browser.cjs
           node .github/scripts/validate-living-core-r425-source.cjs
+          node .github/scripts/validate-luminous-geometry-r2845.cjs
 
       - name: Install Chromium
         run: |

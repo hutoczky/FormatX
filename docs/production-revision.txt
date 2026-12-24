@@ -854,3 +854,9 @@ R2834 defer cinematic initial scroll sampling to actual boot; no pre-intent geom
 R2835 hold the actual early dependency until native concealed state is verified, then trusted skip; preserve six cold desktop traces and strict per-run results for intermittent layout diagnosis. No runtime renderer or commerce change.
 
 R2842 measured desktop geometry: first-paint source-derived structural declarations, preserve original deferred visual core and exact P0 scrollbar reservation, original QR destinations and native MAG unchanged. Twelve cold desktop candidate checks passed locally, plus five actual browser families and Worker source delivery; official per-run acceptance and exact both-domain deployment remain required.
+
+R2845 luminous native filaments: restore narrow physical radial displacement, rounded open terminals using unchanged ring count and lit convex emission, only unified desktop facet 10.35. Original non-filament geometry, mobile profiles, native context and commerce unchanged. Official and deployment acceptance required.
+
+R2846 parser body geometry: reserve the exact original zero body margin before P0 and external early layout arrives; retain R2845 native luminous filaments, original QR geometry, checkout and mobile behavior. Strict official and actual deployment acceptance required.
+
+R2847 desktop first-image decode: existing high-priority fallback picture uses synchronized decode to avoid a second painted text-to-image LCP transition; same source pixels and native renderer, no desktop image source on phone. Strict actual test and release acceptance required.

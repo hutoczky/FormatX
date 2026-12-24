@@ -25,6 +25,7 @@ on:
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
       - '.github/scripts/validate-qr-parser-first-r2836.cjs'
+      - '.github/scripts/validate-r2847-first-image.cjs'
       - '.github/scripts/validate-core-layout-first-r2842.cjs'
       - '.github/scripts/generate-measured-core-layout-r2841.cjs'
       - '.github/scripts/core-layout-measured-selectors-r2841.json'
@@ -63,6 +64,7 @@ on:
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
       - '.github/scripts/validate-qr-parser-first-r2836.cjs'
+      - '.github/scripts/validate-r2847-first-image.cjs'
       - '.github/scripts/validate-core-layout-first-r2842.cjs'
       - '.github/scripts/generate-measured-core-layout-r2841.cjs'
       - '.github/scripts/core-layout-measured-selectors-r2841.json'
@@ -133,6 +135,10 @@ jobs:
         run: node .github/scripts/validate-qr-parser-first-r2836.cjs
       - name: Verify measured early layout and exact production Worker delivery
         run: node .github/scripts/validate-core-layout-first-r2842.cjs
+      - name: Verify genuine first paint with held desktop image and no mobile request
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-r2847-first-image.cjs
       - name: Test desktop, phone, reversibility, accessibility fallback
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
