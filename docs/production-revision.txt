@@ -851,3 +851,4 @@ R2831 exact ordinary desktop QR dock grid geometry in render-blocking first-pain
 R2832 exact native visible center hit and trusted physical skip in both remaining browser verification fixtures; no production runtime or quality change.
 R2833 native active desktop Live OS chapter folio: correct lane-relative heading and card geometry from first paint, intact native canvas and independent reader scroll; mobile, reduced motion and commerce unchanged.
 R2834 defer cinematic initial scroll sampling to actual boot; no pre-intent geometry flush. Real hit-tested trusted chapter wheel proof and raw per-run Lighthouse quality gate, no renderer or commerce change.
+R2835 hold the actual early dependency until native concealed state is verified, then trusted skip; preserve six cold desktop traces and strict per-run results for intermittent layout diagnosis. No runtime renderer or commerce change.
