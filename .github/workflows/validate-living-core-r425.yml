@@ -20,6 +20,7 @@ on:
       - '.github/scripts/validate-mobile-direct-frame-r2895.cjs'
       - '.github/scripts/validate-mobile-direct-frame-r2895-browser.cjs'
       - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
+      - 'docs/scifi-ui/scripts/formatx-deferred-reduced-style-r232.js'
       - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
   pull_request:
     branches: [master]
@@ -40,6 +41,7 @@ on:
       - '.github/scripts/validate-mobile-direct-frame-r2895.cjs'
       - '.github/scripts/validate-mobile-direct-frame-r2895-browser.cjs'
       - 'docs/scifi-ui/scripts/formatx-deferred-css-r487.js'
+      - 'docs/scifi-ui/scripts/formatx-deferred-reduced-style-r232.js'
       - 'docs/scifi-ui/scripts/formatx-mag-chapters-r2200.js'
   workflow_dispatch:
 

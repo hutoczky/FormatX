@@ -74,19 +74,29 @@ function activate(){
     full.href=FULL_URL;
     full.media='all';
     full.dataset.fxCriticalReducedFullR299='true';
-    full.addEventListener('load',()=>{root.dataset.fxReducedStyleR233='activated-on-user-intent-r299';},{once:true});
+    full.addEventListener('load',()=>{
+      root.dataset.fxReducedStyleR233='activated-on-user-intent-r299';
+      if(stub instanceof HTMLLinkElement)stub.media='not all';
+    },{once:true});
     full.addEventListener('error',()=>{root.dataset.fxReducedStyleR233='full-style-load-failed';},{once:true});
     document.head.appendChild(full);
   }else{
-    root.dataset.fxReducedStyleR233='activated-on-user-intent-r299';
+    if(full.sheet){
+      root.dataset.fxReducedStyleR233='activated-on-user-intent-r299';
+      if(stub instanceof HTMLLinkElement)stub.media='not all';
+    }
   }
-  if(stub instanceof HTMLLinkElement)stub.media='not all';
-  for(const [type,opts] of listeners)removeEventListener(type,activate,opts);
+  for(const [type,opts] of listeners)removeEventListener(type,onReducedIntent,opts);
 }
 
+// A dispatched WheelEvent and a scrollTo/restore notification do not
+// authorize an expensive reduced stylesheet swap. A real user gesture or
+// an actual document deep link does. Keep the existing first-paint style
+// while the full reduced stylesheet is fetched and attached.
+function onReducedIntent(event){if(event.isTrusted)activate();}
 const passive={passive:true};
-const listeners=[['wheel',passive],['touchstart',passive],['pointerdown',passive],['scroll',passive],['keydown',false]];
-for(const [type,opts] of listeners)addEventListener(type,activate,opts);
+const listeners=[['wheel',passive],['touchstart',passive],['touchmove',passive],['pointerdown',passive],['keydown',false]];
+for(const [type,opts] of listeners)addEventListener(type,onReducedIntent,opts);
 if(location.hash&&location.hash!=='#top'&&location.hash!=='#hero')activate();
 else root.dataset.fxReducedStyleR233='armed-no-full-fetch-r299';
 }());
