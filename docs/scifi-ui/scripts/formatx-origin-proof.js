@@ -278,10 +278,21 @@
       : 'Live OS — FormatX parancs';
   }
 
+  let openReadyQueued=false;
   function requestOpenR644(source='launcher') {
     root.dataset.fxLiveOsOpenPendingR644 = 'true';
     root.dataset.fxLiveOsOpenSourceR644 = source;
     inject();
+    // Once loaded, later direct CTA/keyboard requests still need the ready
+    // handoff. Coalesce bound and delegated handlers in the same click.
+    if(loaded&&!openReadyQueued){
+      openReadyQueued=true;
+      queueMicrotask(()=>{
+        openReadyQueued=false;
+        if(root.dataset.fxLiveOsOpenPendingR644==='true'&&root.dataset.fxLiveOsLoadState==='ready')
+          dispatchEvent(new CustomEvent('formatx:open-live-os-ready'));
+      });
+    }
   }
 
   function ensureLauncher() {
@@ -323,7 +334,7 @@
     document.head.appendChild(stylesheet);
 
     const script = document.createElement('script');
-    script.src = './scripts/formatx-live-os.js?v=20260806-live-os-1';
+    script.src = './scripts/formatx-live-os.js?v=20260806-live-os-1-r2876-console-reading-r2882-bounded-diagnostics';
     script.async = true;
     script.dataset.fxLiveOsScript = 'true';
     script.addEventListener('load', () => {

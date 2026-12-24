@@ -32,6 +32,11 @@ on:
       - 'docs/scifi-ui/styles/formatx-critical-core-r227.css'
       - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
+      - '.github/scripts/validate-tall-native-controls-r2849.cjs'
+      - '.github/scripts/validate-tall-guide-deadline-r2860.cjs'
+      - 'docs/scifi-ui/scripts/formatx-early-chapter-anchor-v1.js'
+      - '.github/scripts/validate-mobile-mini-handoff-r2856.cjs'
+      - 'docs/scifi-ui/styles/formatx-mobile-first-paint-r358.css'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
@@ -70,6 +75,11 @@ on:
       - 'docs/scifi-ui/styles/formatx-critical-core-r227.css'
       - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
+      - '.github/scripts/validate-tall-native-controls-r2849.cjs'
+      - '.github/scripts/validate-tall-guide-deadline-r2860.cjs'
+      - 'docs/scifi-ui/scripts/formatx-early-chapter-anchor-v1.js'
+      - '.github/scripts/validate-mobile-mini-handoff-r2856.cjs'
+      - 'docs/scifi-ui/styles/formatx-mobile-first-paint-r358.css'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
@@ -133,10 +143,6 @@ jobs:
         run: node .github/scripts/validate-qr-parser-first-r2836.cjs
       - name: Verify measured early layout and exact production Worker delivery
         run: node .github/scripts/validate-core-layout-first-r2842.cjs
-      - name: Test desktop, phone, reversibility, accessibility fallback
-        env:
-          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
-        run: node .github/scripts/validate-cinematic-archive-r1987.cjs
       - name: Verify the same native desktop MAG throughout all chapters and reverse scroll
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
@@ -145,6 +151,61 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-native-folio-r2833.cjs
+  browser-journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
+          sudo apt-get update -o Acquire::Retries=3
+          "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Serve source website
+        run: |
+          python3 -m http.server 4178 --directory docs > "$RUNNER_TEMP/archive-server.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4178/scifi-ui/index.html >/dev/null && exit 0
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/archive-server.log"
+          exit 1
+      - name: Test desktop, phone, reversibility, accessibility fallback
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-cinematic-archive-r1987.cjs
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatx-archive-visual-proof
+          path: .archive-artifacts/
+          if-no-files-found: ignore
+  browser-native-handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
+          sudo apt-get update -o Acquire::Retries=3
+          "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Serve source website
+        run: |
+          python3 -m http.server 4178 --directory docs > "$RUNNER_TEMP/archive-server.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4178/scifi-ui/index.html >/dev/null && exit 0
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/archive-server.log"
+          exit 1
       - name: Reject late mobile and desktop reading displacement
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
@@ -172,10 +233,57 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-mobile-visible-archive-allocation-r2813.cjs
-      - name: Save screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
+  browser-uhd-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: formatx-archive-visual-proof
-          path: .archive-artifacts/
-          if-no-files-found: ignore
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
+          sudo apt-get update -o Acquire::Retries=3
+          "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Serve source website
+        run: |
+          python3 -m http.server 4178 --directory docs > "$RUNNER_TEMP/archive-server.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4178/scifi-ui/index.html >/dev/null && exit 0
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/archive-server.log"
+          exit 1
+      - name: Verify the hard guide deadline, actual target and cancellation
+        run: node .github/scripts/validate-tall-guide-deadline-r2860.cjs
+      - name: Verify native GENESIS, Live OS and guide controls inside the tall desktop hero
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-tall-native-controls-r2849.cjs
+  browser-mobile-mini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/formatx-archive" --no-audit --no-fund playwright@1.62.0
+          sudo apt-get update -o Acquire::Retries=3
+          "$RUNNER_TEMP/formatx-archive/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Serve source website
+        run: |
+          python3 -m http.server 4178 --directory docs > "$RUNNER_TEMP/archive-server.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:4178/scifi-ui/index.html >/dev/null && exit 0
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/archive-server.log"
+          exit 1
+      - name: Verify mobile Mini MAG geometry before deferred visual CSS
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-mobile-mini-handoff-r2856.cjs

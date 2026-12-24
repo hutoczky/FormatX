@@ -16,15 +16,19 @@ async function exercise(page, label) {
   });
 
   await page.goto(baseUrl, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.locator('[data-fx-live-os-launcher]').waitFor({ state: 'visible', timeout: 30000 });
-  await page.locator('[data-fx-live-os-launcher]').click();
+  // The mobile layout intentionally retires the duplicate proof-card anchor.
+  // Its real primary hero CTA remains visible and must open the same console.
+  const launcher = label === 'mobile' ? page.locator('#hero [data-fx-live-os-cta]').first() : page.locator('[data-fx-live-os-launcher]').first();
+  await launcher.waitFor({ state: 'visible', timeout: 30000 });
+  const launcherVisible = await launcher.isVisible();
+  await launcher.click();
   const live = page.locator('#live-operating-system');
   await live.waitFor({ state: 'visible', timeout: 30000 });
 
   const input = live.locator('#fx-live-command');
   await input.fill(label === 'desktop' ? 'diagnosztika' : 'diagnostics');
   await input.press('Enter');
-  await page.waitForFunction(() => document.querySelectorAll('#live-operating-system [data-fx-metrics] article').length === 8);
+  await page.waitForFunction(() => {const section=document.querySelector('#live-operating-system'),metrics=section?.querySelector('[data-fx-metrics]');return metrics?.querySelectorAll('article').length===8&&metrics.getAttribute('aria-busy')!=='true'&&Number(metrics.dataset.fxFrameSamplesR2882)>0&&section.querySelector('[data-fx-output]')?.textContent?.match(/A helyi böngésződiagnosztika elkészült|Local browser diagnostics complete/i);},null,{timeout:30000,polling:100});
 
   await input.fill(label === 'desktop' ? 'tesztek' : 'tests');
   await input.press('Enter');
@@ -46,16 +50,19 @@ async function exercise(page, label) {
     return {
       title: live.querySelector('[data-fx-live-title]')?.textContent || '',
       metrics: live.querySelectorAll('[data-fx-metrics] article').length,
+      frameSamples:Number(live.querySelector('[data-fx-metrics]').dataset.fxFrameSamplesR2882),
       proofCards: live.querySelectorAll('[data-fx-proof-grid] article').length,
       threeState: stage.dataset.state,
       liveState: root.dataset.fxLiveOsState,
       loadState: root.dataset.fxLiveOsLoadState,
       fallbackLoaded: root.dataset.fxLiveOsFallback === 'v1',
       horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
-      launcherVisible: Boolean(document.querySelector('[data-fx-live-os-launcher]'))
+      launcherPresent: Boolean(document.querySelector('[data-fx-live-os-launcher]'))
     };
   });
 
+  result.launcherVisible = launcherVisible;
+  if (!result.launcherVisible || !result.launcherPresent) throw new Error(`${label}: actual primary launcher unavailable`);
   if (result.metrics !== 8) throw new Error(`${label}: expected 8 diagnostics metrics`);
   if (result.proofCards !== 4) throw new Error(`${label}: expected 4 evidence cards`);
   if (!['ready', 'fallback'].includes(result.threeState)) throw new Error(`${label}: neither Three.js nor Canvas topology started (${result.threeState})`);

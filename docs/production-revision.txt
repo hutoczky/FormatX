@@ -854,3 +854,61 @@ R2834 defer cinematic initial scroll sampling to actual boot; no pre-intent geom
 R2835 hold the actual early dependency until native concealed state is verified, then trusted skip; preserve six cold desktop traces and strict per-run results for intermittent layout diagnosis. No runtime renderer or commerce change.
 
 R2842 measured desktop geometry: first-paint source-derived structural declarations, preserve original deferred visual core and exact P0 scrollbar reservation, original QR destinations and native MAG unchanged. Twelve cold desktop candidate checks passed locally, plus five actual browser families and Worker source delivery; official per-run acceptance and exact both-domain deployment remain required.
+
+R2849 tall desktop navigation: constrain the existing GENESIS, Live OS and guide links to the real capped hero grid at 2K and 4K. Actual native 1920/2560/3840 hit testing and static reduced-motion fallback validated; original geometry, shaders, controls, commerce, QR, and normal-height/mobile layouts retained. Production remains subject to every official per-run acceptance gate and exact live deployment.
+
+R2850 preserves R2849 exact layout and uses a compact content-derived stylesheet cache key, retaining all original high-priority hints within the existing strict early discovery budget.
+
+R2852: genuine tall-desktop guide/Live OS fragment navigation retains the original native canvas and current homepage path rather than reloading via the base URL. The selected ecosystem reading line is retained only during the bounded initial native layout settlement, and any intervening wheel/touch/pointer/key input cancels retention. Original pricing guard, mobile and static reduced-motion behavior preserved.
+
+R2854: bound selected UHD chapter settlement independently of the compositor frame cadence, with the original 8-second maximum, measured geometry, 500 ms stability and user-input cancellation unchanged.
+
+R2855: prove each native target using trusted physical pointer events, independent of compositor locator-stability delays; actual tall guide and Live OS actions, exact link destinations, real native drawing continuity and strict performance gates remain mandatory. No production runtime change from R2854.
+
+R2856: preserve exact mobile fixed Mini MAG launcher geometry and closed-panel/occlusion safety before deferred visual CSS arrives; prevent the observed 248px phantom in-flow footer tail and stale collision over the Live OS/GENESIS controls. Real final open/closed geometry and original interactions retained.
+
+R2858: discover exact immutable desktop layout CSS beside the original early resource hints, without changing its cascade position, and use the exact parser body margin/scrollbar reservation before either stylesheet arrives. Compact the unchanged film CSS cache identity; existing seven style hints and two references preserve their strict discovery budgets.
+
+R2859: isolate the complete existing native archive, handoff, UHD interaction and mobile Mini MAG checks in independent equivalent CI runners, each retaining the original 14-minute job ceiling and every original per-check timeout and assertion. Failure-only native state diagnostics added. Production runtime identical to R2858.
+
+R2860: at the unchanged 8-second native guide deadline, distinguish an already verified correct chapter/reading line from a genuine expiration, without any further corrective scroll. The physical test independently requires 500 ms of stable real geometry and the same trusted canvas before accepting either terminal success state; original 15s test and all user cancellation constraints unchanged.
+
+R2861: retain the genuinely selected UHD ecosystem through the full existing 8-second bound, not just the first 500ms stable sample, because an observed late chapter reflow can displace an otherwise correct initial selection. Actual user wheel/touch/pointer/key cancels immediately; final observed geometry and stable terminal sample remain mandatory, with no scroll after the deadline.
+
+R2862: immediately install original canonical controls and handlers, then verify actual visible 40px geometry on the first natural layout (250ms bounded fallback), avoiding the observed synchronous 91.7ms whole-document layout in control-owner script initialization. Existing real health, repair, ready events and first gesture unchanged.
+
+R2863 scopes the natural control geometry verification to the full-motion fine-pointer desktop where the measured forced layout occurred. Preserve the original immediate mobile/coarse/reduced-motion bootstrap, protecting its separate performance and interaction path.
+
+R2864: use the actual wide full-motion presentation to schedule initial control geometry after natural layout, including touch-only and keyboard-only desktop displays. Chrome desktop traces confirmed the fine-pointer-only guard left the observed synchronous layout path active; mobile and reduced-motion immediate boot and all real geometry checks remain unchanged.
+
+R2865: verify the same actual first trusted native navigation intent with a browser MutationObserver acknowledgement rather than waiting for RAF polling; the existing 3000ms action deadline, captured real input, pre-load chapter ownership and post-load consumption assertions remain. No production runtime change from R2864.
+
+R2866: 4K CPU-throttled real scroll trace proved that the hero Live OS link selected #experience while its delayed runtime simultaneously requested smooth scrolling to the supplemental console, causing licensing drift under slow admission. The genuine tall native guide owns one destination, aligns the physical source before archive admission, and the Live OS runtime still mounts the full console without stealing that route or focusing offscreen. Existing explicit console CTA and Ctrl/Command-K retain navigation; real new input cancels the guide and the original 8-second bound remains.
+
+R2867: preserve the repeatedly usable explicit Live OS console CTA and shortcut after the wide hero guide has prepared it. On a subsequent request when the bundle is already loaded, coalesce the ready acknowledgement for the same actual click; pending requests are still consumed exactly once by the original core.
+
+R2868: actual canonical shell failure showed an intentionally hidden legacy ASK rail could prevent readiness when the bound interactive label replaced it. Verify the visible bound active owner and retired inert proxy; never claim readiness from hidden elements. Real explicit wide console shortcut now opens the original auxiliary chapter, retires the unrelated fixed folio only while the real console owns the reading line, sets its destination and focuses the actual input; existing native canvas identity and ordinary scroll ownership retained.
+
+R2869: verify the eight actual metrics and Hungarian completion result of the explicit keyboard command, not the existing initialization metrics. Retain the original Live OS browser 30-second diagnostic action window; keep original 15s visible console, 8s wide guide and physical user-action checks. Add the six-case actual-source active-control health regression. Production runtime identical to R2868.
+
+R2872: preserve legacy control health fixture comparison with the actual document root passed explicitly, and pin the original Live OS Playwright1.55 Chromium job to supported Ubuntu24.04 instead of unsupported ubuntu-latest 26.04. Existing versions, assertions, browser coverage and time limits retained. Production runtime identical to R2869.
+
+R2873: synchronize the internal archive VERSION with the already cache-busted native-console owner suffix, preserving the existing Worker/script exact cache-key identity gate. Runtime behavior otherwise identical to R2869/R2872.
+
+R2874: original desktop/mobile Live OS browser test revealed the first explicit launcher could create the real console before chapter registration, then lose input visibility when the asynchronous chapter mounted collapsed. Retain the single genuine console destination through its actual late disclosure mount, open the real registered chapter and focus the real input, with original eight-second bounded request and actual user cancellation. Wide #experience guide remains distinct and prepares without stealing scroll.
+
+R2875: the real 390px mobile primary Live OS CTA is visible and the old proof-card duplicate deliberately hidden by existing mobile CSS. The original full browser test now uses that actual visible mobile hero control while retaining all original command, eight metrics, proof, topology and overflow assertions. Discover the two unchanged exact desktop first-paint image hints before the unchanged CSS hint sequence, improving early asset scheduling without changing any source, resolution, decode mode, CSS cascade or mobile image.
+
+R2876: official slow UHD real console command lost focus after the geometry changed and a neighbouring fixed folio returned during the 48-frame measurement. Keep the explicit landing through its original eight-second window, observe the actual console and parent border boxes only, align real visible input if displaced, then stop all corrective scrolling. While the explicitly focused console or actual diagnostics owns the auxiliary reading surface, do not resurrect another fixed folio. Genuine wheel/touch releases corrective ownership immediately and only the physical reading line remains eligible. Preserve actual command, original 30s test, canvas and following navigation.
+
+R2877: actual mobile primary hero CTA click raced the deferred feedback handler; persistent early content owner now handles the genuine primary CTA directly, so first click loads the real console without a hidden proxy or second click. Existing duplicate retired mobile launcher remains hidden. Move only the unchanged 1536 desktop image hint earlier and keep the 2048 hint after the original style hint sequence. Compact three unchanged CSS cache keys using their exact content digests; preserve the original 2300/2700-byte hint budgets, same matched media, Worker/source URL identity and visual byte parity.
+
+R2878: retain the original mobile first-paint canonical revision prefix before the exact unchanged content digest, satisfying the historical layout gate while keeping the original early hint byte budgets and source/Worker URL identity. Runtime identical to R2877.
+
+R2879: preserve the complete historical mobile category/readable-first-frame prefix on the content-derived unchanged cache key, still within the original early discovery budgets. No runtime or layout changes from R2877.
+
+R2880: synchronize the unchanged mobile first-paint fallback recovery URL with the exact canonical content-derived cache key and preserve all five existing recovery paths, no extra requests. Runtime unchanged otherwise.
+
+R2881: observe the actual post-guide trusted native wheel and real scroll displacement with the original 5000ms limit, independent of overloaded UHD RAF polling; validate the real pointer hit immediately before dispatch and report actual event/scroll/route state on failure. No runtime change from R2880.
+
+R2882: retain the authored DNA CSS and real 8/12 second shared admission bounds while no empty JavaScript animation frames compete with first borrowed frame. Live OS cadence uses up to 48 actual intervals with a 20 second measurement window, sample count disclosure, zero invented fallback, cancels superseded samples and keeps real native context. Ready-state MAG interaction proves the first actual native GPU frame within the existing readiness bound.

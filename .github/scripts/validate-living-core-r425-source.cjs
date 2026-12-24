@@ -950,7 +950,14 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const sheets=tags.filter(tag=>/rel="stylesheet"/.test(tag));
  const attr=(tag,key)=>tag.match(new RegExp('\\b'+key+'="([^"]*)"','i'))?.[1];
  const referenceHints=hints.filter(tag=>/\/formatx-reference-(?:system-v1|film-handoff)\.css(?:\?|$)/.test(attr(tag,'href')||''));
- assert.equal(hints.length-referenceHints.length,7);
+ const layoutHints=hints.filter(tag=>/data-fx-core-layout-preload-r2858="true"/.test(tag));
+ assert.equal(layoutHints.length,1,'one measured-layout preload');
+ const layoutHint=layoutHints[0];
+ assert.equal(attr(layoutHint,'href'),'/scifi-ui/styles/formatx-critical-core-layout-r2841.css?v=20261224-r2841');
+ assert.equal(attr(layoutHint,'media'),'(prefers-reduced-motion: no-preference) and (min-width: 901px)');
+ assert.equal(attr(layoutHint,'fetchpriority'),'high');
+ assert.ok(head.indexOf(layoutHint)<head.indexOf(hints.find(tag=>/formatx-p0-first-paint-r490/.test(tag))));
+ assert.equal(hints.length-referenceHints.length-layoutHints.length,7);
  assert.deepEqual(referenceHints.map(tag=>(attr(tag,'href')||'').split('?')[0]).sort(),[
     '/scifi-ui/styles/formatx-reference-film-handoff.css',
     '/scifi-ui/styles/formatx-reference-system-v1.css',
@@ -968,7 +975,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    assert.ok(matching.length>=1);
    assert.equal(hints.filter(tag=>attr(tag,'href')===attr(hint,'href')).length,1);
  }
- const originalHints=hints.filter(tag=>!referenceHints.includes(tag));
+ const originalHints=hints.filter(tag=>!referenceHints.includes(tag)&&!layoutHints.includes(tag));
  const last=head.indexOf(originalHints.at(-1))+originalHints.at(-1).length;
  assert.ok(last<2300,'first-paint discovery escaped early HTML prefix');
  assert.ok(referenceHints.every(tag=>head.indexOf(tag)+tag.length<2700),'mobile reference preloads escaped the first 2700 bytes');
@@ -1321,7 +1328,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const c=source.indexOf('function reconcile(force=false)'),d=source.indexOf('function boot()',c);
  assert.ok(a>=0&&b>a&&c>=0&&d>c);
  const fixture=new Function('scenario',
-   "let queued=false,queuedForce=false,applying=false,lastMobile=true,controlObserver=null,controlObserverTarget=null,bootObserver=null,bootTimer=0;"+
+   "let queued=false,queuedForce=false,applying=false,lastMobile=true,controlObserver=null,controlObserverTarget=null,bootObserver=null,bootTimer=0,initialGeometryPending=false;"+
    "class HTMLElement{};const hero=new HTMLElement(),root={dataset:{fxControlOwnerR268:'ready'}};let controls=new HTMLElement();hero.querySelector=()=>controls;"+
    "const document={getElementById:()=>hero},queue=[],events=[],observers=[];let repairs=0,checks=0,healthyState=true;"+
    "class MutationObserver{constructor(fn){this.fn=fn;this.records=[];this.connected=true;observers.push(this);}observe(target){this.target=target;}disconnect(){this.connected=false;this.records=[];}takeRecords(){return this.records.splice(0);}}"+

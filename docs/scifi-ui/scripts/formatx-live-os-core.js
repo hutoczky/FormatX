@@ -225,44 +225,64 @@
     return article;
   }
 
-  async function measureFrames(sampleCount = 48) {
+  // Measure only actual display intervals. A very slow or occluded display
+  // must not hold the command busy forever; its measured sample size is shown,
+  // and a session with no usable intervals reports unavailable, not 60 Hz.
+  async function measureFrames(sampleCount = 48, signal) {
     return new Promise(resolve => {
       const times = [];
-      let previous = performance.now();
+      let previous = null, raf = 0, timer = 0, finished = false;
+      const complete = () => {
+        if (finished) return;
+        finished = true;
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', complete);
+        const usable = times.slice(4).filter(value => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
+        if (!usable.length) { resolve(null); return; }
+        const median = usable[Math.floor(usable.length / 2)];
+        const p95 = usable[Math.min(usable.length - 1, Math.floor(usable.length * .95))];
+        resolve({ fps: 1000 / median, median, p95, samples: usable.length });
+      };
       function frame(now) {
-        times.push(now - previous);
+        if (finished) return;
+        if (previous !== null) times.push(now - previous);
         previous = now;
-        if (times.length < sampleCount) requestAnimationFrame(frame);
-        else {
-          const usable = times.slice(4).sort((a, b) => a - b);
-          const median = usable[Math.floor(usable.length / 2)] || 16.7;
-          const p95 = usable[Math.floor(usable.length * 0.95)] || median;
-          resolve({
-            fps: Math.max(1, Math.round(1000 / median)),
-            median,
-            p95
-          });
-        }
+        if (times.length < sampleCount) raf = requestAnimationFrame(frame);
+        else complete();
       }
-      requestAnimationFrame(frame);
+      signal?.addEventListener('abort', complete, {once:true});
+      if (signal?.aborted) { complete(); return; }
+      timer = setTimeout(complete, 20000);
+      raf = requestAnimationFrame(frame);
     });
   }
 
   function webglInfo() {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' });
+    const shared = window.FormatXLivingCore?.sharedSceneContextR2727?.gl;
+    const canvas = shared ? null : document.createElement('canvas');
+    const gl = shared || canvas.getContext('webgl2', { powerPreference: 'high-performance' });
     if (!gl) return { label: 'WebGL 1 / fallback', detail: '' };
-    const extension = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : 'WebGL 2';
-    return { label: 'WebGL 2', detail: String(renderer).slice(0, 72) };
+    try {
+      const extension = gl.getExtension('WEBGL_debug_renderer_info');
+      const renderer = extension ? gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) : 'WebGL 2';
+      return { label: 'WebGL 2', detail: String(renderer).slice(0, 72) };
+    } finally { if (!shared) gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   }
 
   async function runDiagnostics(announce) {
     const section = makeSection();
     if (!section) return;
     const metrics = section.querySelector('[data-fx-metrics]');
+    // An explicit command supersedes unannounced background measurements.
+    // The superseded measurement cannot overwrite its result or clear busy.
+    if (!announce && state.diagnosticsController) return;
+    state.diagnosticsController?.abort();
+    const controller = new AbortController();
+    state.diagnosticsController = controller;
     metrics.setAttribute('aria-busy', 'true');
-    const frames = await measureFrames();
+    const frames = await measureFrames(48, controller.signal);
+    if (controller.signal.aborted || state.diagnosticsController !== controller) return;
     const gl = webglInfo();
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const memory = navigator.deviceMemory ? navigator.deviceMemory + ' GB+' : copy().unknown;
@@ -273,8 +293,10 @@
     const viewport = innerWidth + '×' + innerHeight + ' @' + Math.min(devicePixelRatio || 1, 4).toFixed(2) + 'x';
 
     metrics.replaceChildren(
-      metricCard('fps', frames.fps + ' Hz', 'median ' + frames.median.toFixed(1) + ' ms'),
-      metricCard('frame', frames.p95.toFixed(1) + ' ms', 'p95'),
+      metricCard('fps', frames ? (frames.fps < 10 ? frames.fps.toFixed(2) : Math.round(frames.fps)) + ' Hz' : copy().unknown,
+        frames ? 'median ' + frames.median.toFixed(1) + ' ms · n=' + frames.samples : 'n=0'),
+      metricCard('frame', frames ? frames.p95.toFixed(1) + ' ms' : copy().unknown,
+        frames ? 'p95 · n=' + frames.samples : 'n=0'),
       metricCard('latency', latency, 'current session'),
       metricCard('webgl', gl.label, gl.detail),
       metricCard('cores', String(navigator.hardwareConcurrency || copy().unknown), 'navigator.hardwareConcurrency'),
@@ -282,6 +304,8 @@
       metricCard('network', network, 'Network Information API'),
       metricCard('viewport', viewport, screen.width + '×' + screen.height)
     );
+    state.diagnosticsController = null;
+    metrics.dataset.fxFrameSamplesR2882 = String(frames?.samples || 0);
     metrics.removeAttribute('aria-busy');
     if (announce) output(copy().diagnosticsDone, 'success');
   }
@@ -770,12 +794,72 @@
     addEventListener('pagehide', () => observer.disconnect(), { once: true });
   }
 
+  let consoleLanding=null;
   function openFromLauncher() {
     const section = makeSection();
     if (!section) return;
-    section.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
-    const input = section.querySelector('#fx-live-command');
-    setTimeout(() => input.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 480);
+    // The genuine UHD hero link owns #experience, not this asynchronously
+    // inserted supplemental console. Keep its explicit native guide route.
+    if(root.dataset.fxLiveOsGuideRouteR2866&&location.hash==='#experience'&&
+       root.dataset.fxLiveOsOpenSourceR644!=='keyboard-shortcut'){
+      root.dataset.fxLiveOsGuideRouteR2866='prepared';
+      return;
+    }
+    const input=section.querySelector('#fx-live-command');
+    if(!(input instanceof HTMLElement))return;
+    // The runtime section may exist before the lazily activated chapter
+    // registry has mounted its real disclosure. The explicit command must
+    // survive that single late mount, not focus a now-collapsed input.
+    consoleLanding?.abort();
+    const controller=new AbortController();consoleLanding=controller;
+    let observer=null,geometryObserver=null,timer=0,positioned=false,opened=false,settling=false;
+    const finish=()=>{observer?.disconnect();geometryObserver?.disconnect();clearTimeout(timer);if(consoleLanding===controller)consoleLanding=null;};
+    controller.signal.addEventListener('abort',finish,{once:true});
+    const cancel=event=>{
+      if(event.type==='pagehide'){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();return;}
+      if(!event.isTrusted)return;
+      if(event.type==='wheel'||event.type==='touchstart'){
+        // Real scrolling relinquishes corrective landing immediately; the
+        // auxiliary console owns only its current physical reading line.
+        root.dataset.fxLiveOsConsoleOwnerR2868='reading';controller.abort();return;
+      }
+      if(!section.contains(event.target)){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}
+    };
+    for(const type of ['wheel','touchstart','pointerdown','pagehide'])addEventListener(type,cancel,{capture:true,passive:true,signal:controller.signal});
+    addEventListener('keydown',event=>{if(event.isTrusted&&!section.contains(event.target)&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab'].includes(event.key))cancel(event);},{capture:true,signal:controller.signal});
+    addEventListener('hashchange',()=>{if(location.hash!=='#live-operating-system'){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}},{signal:controller.signal});
+    root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+    try{if(location.hash!=='#live-operating-system')history.pushState(history.state,'',location.pathname+location.search+'#live-operating-system');}catch(_){}
+    const reconcile=()=>{
+      if(controller.signal.aborted||settling||location.hash!=='#live-operating-system'||!section.isConnected)return;
+      settling=true;
+      try{
+      const mounted=section.classList.contains('fx-mag-chapter');
+      if(mounted&&section.dataset.fxExpanded!=='true'){
+        root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+        window.FormatXMagChapters?.open?.(section.id);
+        if(section.dataset.fxExpanded!=='true')return;
+      }
+      const rect=input.getBoundingClientRect(),style=getComputedStyle(input);
+      if(rect.width<=0||rect.height<=0||style.visibility==='hidden'||style.display==='none')return;
+      const hit=rect.top>=0&&rect.bottom<=innerHeight&&document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===input;
+      if(positioned&&(!mounted||opened)&&hit)return;
+      root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+      input.scrollIntoView({behavior:'instant',block:'center'});
+      positioned=true;opened=mounted;
+      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+      if(document.activeElement!==input)input.focus({preventScroll:true});
+      }finally{settling=false;}
+    };
+    if(typeof MutationObserver==='function'){observer=new MutationObserver(reconcile);observer.observe(section,{attributes:true,attributeFilter:['class','data-fx-expanded','data-fx-mag-phase']});}
+    if(typeof ResizeObserver==='function'){geometryObserver=new ResizeObserver(reconcile);geometryObserver.observe(section);geometryObserver.observe(section.parentElement);}
+    // Same hard eight-second corrective window. After it, retain only the
+    // explicitly owned real console/focus while actual diagnostics complete;
+    // no further corrective scrolling. User input cancels at once.
+    timer=setTimeout(()=>{observer?.disconnect();geometryObserver?.disconnect();if(positioned&&opened)root.dataset.fxLiveOsConsoleOwnerR2868='active';else{delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}},8000);
+    window.FormatXMagChapters?.open?.(section.id);
+    reconcile();
   }
 
   function consumePendingOpenR644() {

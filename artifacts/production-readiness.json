@@ -1,0 +1,260 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-24T07:43:14.672Z",
+  "ready": true,
+  "errors": [],
+  "warnings": [
+    "No detached signature asset is published for the current release"
+  ],
+  "release": {
+    "internal_version": "v147",
+    "public_version_visible": false,
+    "package_digest": "sha256:8014f70da73cff8a2e796ced4b06af9ab8f29f002ec6d851902e312442ba87c0",
+    "android_package_digest": "sha256:ac8add4fa5d1532c35f6994fe22a97ca8400781ce272f8577d313628e509b69f",
+    "android_package_size": 906731,
+    "primary_platform": "linux-bazzite",
+    "supported_platforms": [
+      "linux-bazzite",
+      "windows",
+      "android"
+    ],
+    "integrity_status": "digest_published"
+  },
+  "checks": [
+    {
+      "id": "production-worker",
+      "passed": true,
+      "detail": "Production Worker ownership is invalid"
+    },
+    {
+      "id": "canonical-homepage-query-parity",
+      "passed": true,
+      "detail": "Canonical production owner must preserve supported functional homepage query state"
+    },
+    {
+      "id": "preview-worker",
+      "passed": true,
+      "detail": "Preview Worker must remain isolated on workers.dev"
+    },
+    {
+      "id": "production-wrapper",
+      "passed": true,
+      "detail": "production public content wrapper is incomplete"
+    },
+    {
+      "id": "preview-wrapper",
+      "passed": true,
+      "detail": "preview public content wrapper is incomplete"
+    },
+    {
+      "id": "release-provenance",
+      "passed": true,
+      "detail": "Current release provenance is invalid"
+    },
+    {
+      "id": "official-package",
+      "passed": true,
+      "detail": "Official package or SHA-256 digest is invalid"
+    },
+    {
+      "id": "android-package-integrity",
+      "passed": true,
+      "detail": "Official Android package size or SHA-256 digest is invalid"
+    },
+    {
+      "id": "public-platform-contract",
+      "passed": true,
+      "detail": "Public Bazzite-first multiplatform contract is invalid"
+    },
+    {
+      "id": "detached-signature",
+      "passed": false,
+      "detail": "No detached signature asset is published for the current release"
+    },
+    {
+      "id": "public-copy",
+      "passed": true,
+      "detail": "Public release copy still contains a stale or Windows-only contract"
+    },
+    {
+      "id": "download-csp",
+      "passed": true,
+      "detail": "Downloads page styling is incompatible with its CSP"
+    },
+    {
+      "id": "trusted-download-gate",
+      "passed": true,
+      "detail": "Public download controller does not enforce trust, accessibility, hidden versions and legacy channel normalization"
+    },
+    {
+      "id": "release-sync-asset-order",
+      "passed": true,
+      "detail": "Release sync must prefer ZIP before tar fallbacks"
+    },
+    {
+      "id": "release-sync-deterministic",
+      "passed": true,
+      "detail": "Release sync is not deterministic, resilient and deploy-aware"
+    },
+    {
+      "id": "desktop-layout",
+      "passed": true,
+      "detail": "Desktop hero composition contract is incomplete"
+    },
+    {
+      "id": "organism-loader",
+      "passed": true,
+      "detail": "Current Organism / Native Apex loader contract is missing"
+    },
+    {
+      "id": "native-apex-floor",
+      "passed": true,
+      "detail": "Native Apex Igloo-floor production contract is incomplete"
+    },
+    {
+      "id": "organism-safe-defaults",
+      "passed": true,
+      "detail": "Organism privacy or default-state contract failed"
+    },
+    {
+      "id": "organism-overlay-stability",
+      "passed": true,
+      "detail": "Organism overlay or duplicate-instance stability contract failed"
+    },
+    {
+      "id": "organism-master-sync",
+      "passed": true,
+      "detail": "Organism master switch does not control every optional thought layer safely"
+    },
+    {
+      "id": "thought-genome",
+      "passed": true,
+      "detail": "Thought Genome privacy or progressive-disclosure contract failed"
+    },
+    {
+      "id": "privacy-notice",
+      "passed": true,
+      "detail": "Privacy notice is incomplete"
+    },
+    {
+      "id": "sitemap-root",
+      "passed": true,
+      "detail": "Sitemap missing canonical root homepage"
+    },
+    {
+      "id": "sitemap-/scifi-ui/downloads/",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/downloads/"
+    },
+    {
+      "id": "sitemap-/scifi-ui/android/",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/android/"
+    },
+    {
+      "id": "sitemap-/scifi-ui/known-issues.html",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/known-issues.html"
+    },
+    {
+      "id": "sitemap-/scifi-ui/security.html",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/security.html"
+    },
+    {
+      "id": "sitemap-/scifi-ui/privacy.html",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/privacy.html"
+    },
+    {
+      "id": "sitemap-/scifi-ui/support.html",
+      "passed": true,
+      "detail": "Sitemap missing /scifi-ui/support.html"
+    },
+    {
+      "id": "robots-sitemap",
+      "passed": true,
+      "detail": "robots.txt does not declare the canonical sitemap"
+    },
+    {
+      "id": "required-docs/scifi-ui/styles/formatx-desktop-unified.css",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/styles/formatx-desktop-unified.css"
+    },
+    {
+      "id": "required-docs/scifi-ui/styles/downloads-page.css",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/styles/downloads-page.css"
+    },
+    {
+      "id": "required-docs/scifi-ui/styles/organism-master-sync.css",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/styles/organism-master-sync.css"
+    },
+    {
+      "id": "required-docs/scifi-ui/scripts/release-metadata.js",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/scripts/release-metadata.js"
+    },
+    {
+      "id": "required-docs/scifi-ui/scripts/formatx-public-shell.js",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/scripts/formatx-public-shell.js"
+    },
+    {
+      "id": "required-docs/scifi-ui/scripts/public-evidence-pages.js",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/scripts/public-evidence-pages.js"
+    },
+    {
+      "id": "required-docs/scifi-ui/scripts/organism-master-sync.js",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/scripts/organism-master-sync.js"
+    },
+    {
+      "id": "required-docs/scifi-ui/scripts/formatx-apex-native.js",
+      "passed": true,
+      "detail": "Missing production readiness component: docs/scifi-ui/scripts/formatx-apex-native.js"
+    },
+    {
+      "id": "required-.github/scripts/validate-public-release-integration.py",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/scripts/validate-public-release-integration.py"
+    },
+    {
+      "id": "required-.github/scripts/validate-public-pages-browser.cjs",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/scripts/validate-public-pages-browser.cjs"
+    },
+    {
+      "id": "required-.github/scripts/validate-thought-disclosure-browser.cjs",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/scripts/validate-thought-disclosure-browser.cjs"
+    },
+    {
+      "id": "required-.github/scripts/validate-igloo-floor.cjs",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/scripts/validate-igloo-floor.cjs"
+    },
+    {
+      "id": "required-.github/workflows/validate-organism-dialogue.yml",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/workflows/validate-organism-dialogue.yml"
+    },
+    {
+      "id": "required-.github/workflows/validate-android-release-integrity.yml",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/workflows/validate-android-release-integrity.yml"
+    },
+    {
+      "id": "required-.github/workflows/validate-igloo-floor.yml",
+      "passed": true,
+      "detail": "Missing production readiness component: .github/workflows/validate-igloo-floor.yml"
+    },
+    {
+      "id": "production-revision-unaltered-when-served",
+      "passed": true,
+      "detail": "Cloudflare Worker must preserve /production-revision.txt byte-for-byte through concealUpstreamPlatform"
+    }
+  ]
+}

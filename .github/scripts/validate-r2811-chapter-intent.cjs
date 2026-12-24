@@ -6,9 +6,13 @@ async function verify(browser,gesture){
   const mobile=gesture!=='desktop-wheel';
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
   try{
+    let acknowledge;const acknowledgement=new Promise(resolve=>acknowledge=resolve);
+    await context.exposeBinding('__r2865IntentObserved',(_source,detail)=>acknowledge(detail));
     await context.addInitScript(()=>{localStorage.setItem('formatx:intro-seen-v1','1');sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');
       window.__r2834Gesture=[];
       for(const type of ['wheel','touchmove'])addEventListener(type,event=>window.__r2834Gesture.push({type,trusted:event.isTrusted,x:event.clientX,y:event.clientY,target:event.target?.tagName,time:performance.now()}),true);
+      const observer=new MutationObserver(()=>{const root=document.documentElement,marker=root?.dataset.fxChapterEarlyGestureR2811;if(!marker)return;const physical=window.__r2834Gesture.find(e=>e.trusted&&e.type===marker);if(!physical)return;observer.disconnect();void window.__r2865IntentObserved({type:marker,physical,observedAt:performance.now(),chapter:root.dataset.fxMagChapters||null});});
+      observer.observe(document,{subtree:true,attributes:true,attributeFilter:['data-fx-chapter-early-gesture-r2811']});
     });
     const page=await context.newPage();
     let release,observed;
@@ -35,8 +39,11 @@ async function verify(browser,gesture){
         await page.mouse.move(hit.x,hit.y);
         await page.mouse.wheel(0,320);
       }
-      try{await page.waitForFunction(()=>!!document.documentElement.dataset.fxChapterEarlyGestureR2811,null,{timeout:3000});}
-      catch(error){console.error('R2834_REAL_INPUT_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>({events:window.__r2834Gesture,early:document.documentElement.dataset.fxChapterEarlyGestureR2811,owner:document.documentElement.dataset.fxMagChapters,scrollY,viewport:[innerWidth,innerHeight]}))));throw error;}
+      let timer;
+      try{const detail=await Promise.race([acknowledgement,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Trusted chapter acknowledgement timeout (3000ms)')),3000);})]);
+        assert.equal(detail.type,gesture==='mobile-touch'?'touchmove':'wheel');assert.equal(detail.physical.trusted,true);assert.equal(detail.chapter,null);assert.ok(detail.observedAt-detail.physical.time<=3000,JSON.stringify(detail));
+      }
+      catch(error){console.error('R2834_REAL_INPUT_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>({events:window.__r2834Gesture,early:document.documentElement.dataset.fxChapterEarlyGestureR2811,owner:document.documentElement.dataset.fxMagChapters,scrollY,viewport:[innerWidth,innerHeight]}))));throw error;}finally{clearTimeout(timer);}
       const physical=await page.evaluate(type=>window.__r2834Gesture.filter(e=>e.trusted&&e.type===type),gesture==='mobile-touch'?'touchmove':'wheel');
       assert.ok(physical.length>0,'Expected actual trusted browser input '+JSON.stringify(physical));
       const captured=await status();

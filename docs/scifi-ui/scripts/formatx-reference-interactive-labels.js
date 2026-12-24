@@ -210,4 +210,5 @@
   },{once:true});
   root.dataset.fxReferenceInteractiveLabels='ready';
   sync();
+  dispatchEvent(new CustomEvent('formatx:referenceinteractivecontrolsready'))
 })();

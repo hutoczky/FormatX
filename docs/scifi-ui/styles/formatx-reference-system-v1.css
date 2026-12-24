@@ -504,3 +504,18 @@ html[data-fx-recovery-archive="active"] .fx-archive-cinema-folio-r2030[data-fx-c
   word-break:normal!important;overflow-wrap:normal!important;hyphens:auto;
 }
 }
+
+/* R2849: tall desktop viewports outgrow the capped hero-grid. Anchor the
+   three native chapter links to that actual grid instead of viewport height.
+   Normal-height desktop, mobile and active archive are unaffected; the
+   reduced-motion fallback stays static with the same safe link geometry. */
+@media(min-width:1600px) and (min-height:1100px){
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-reference-proof{
+    top:auto!important;
+    bottom:24px!important;
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .fx-reference-heading{
+    top:auto!important;
+    bottom:-31px!important;
+  }
+}
