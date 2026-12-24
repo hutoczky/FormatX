@@ -44,8 +44,8 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    loader:document.querySelector('script[data-fx-current-mag-loader-r422]')?.async,
    renderer:[...document.scripts].find(s=>s.src.includes('formatx-crystal-organism-r326.js'))?.async,
    diagnostics:{readyState:document.readyState,boot:document.documentElement.dataset.fxNativeBootAdmissionR2818,
-     core:document.documentElement.dataset.fxCrystalOrganismR326,geometryTask:document.documentElement.dataset.fxMagGeometryTaskR2809,owner:document.documentElement.dataset.fxMagBirthThreeLoaderR1608,
-     admitted:window.FormatXLivingCore?.introSceneAdmissionReadyR2808,gate:document.documentElement.dataset.fxSharedAdmissionGateR2808,
+     core:document.documentElement.dataset.fxCrystalOrganismR326,geometryTask:document.documentElement.dataset.fxMagGeometryTaskR2809,geometryReason:document.documentElement.dataset.fxMagGeometryTaskReasonR2899,priorityScheduler:typeof globalThis.scheduler?.postTask==='function',software:document.documentElement.dataset.fxCoreRendererClassR1541==='software-adaptive',constrained:Number(navigator.hardwareConcurrency||8)<=4||Number(navigator.deviceMemory||8)<=4,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory,owner:document.documentElement.dataset.fxMagBirthThreeLoaderR1608,
+     admitted:window.FormatXLivingCore?.introSceneAdmissionReadyR2808,gate:document.documentElement.dataset.fxSharedAdmissionGateR2808,sharedAttach:document.documentElement.dataset.fxSharedAttachMsR2806,sharedAdmission:document.documentElement.dataset.fxSharedAdmissionMsR2806,
      timing:performance.getEntriesByType('resource').filter(r=>/single-language-toggle|crystal-organism-r326|current-mag-loader-r422|mag-genesis-three-r1280|three-r185/.test(r.name)).map(r=>({name:r.name.split('?')[0],start:r.startTime,end:r.responseEnd}))}
   }));
   assert.ok(intercepted,'The unrelated ordered script was not delayed');
@@ -53,12 +53,19 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   assert.equal(proof.observed,true,'Actual same-context film never painted');
   assert.equal(proof.loader,true,'Native cinematic loader remained in ordered queue');
   assert.equal(proof.renderer,true,'Native cinematic renderer remained in ordered queue');
-  assert.equal(proof.diagnostics.geometryTask,forceWorkerFallback?'message-channel':'worker-r2828','native mesh execution mode not observed');
+  const constrainedSoftware=proof.diagnostics.software&&proof.diagnostics.constrained&&proof.diagnostics.priorityScheduler;
+  if(constrainedSoftware){
+    assert.equal(proof.diagnostics.geometryReason,'constrained-software-priority','genuine constrained software admission policy not observed');
+    assert.equal(proof.diagnostics.geometryTask,'scheduler-user-blocking','native cooperative mesh task not observed');
+  }else{
+    assert.equal(proof.diagnostics.geometryReason,undefined,'software-only policy leaked onto a different profile');
+    assert.equal(proof.diagnostics.geometryTask,forceWorkerFallback?'message-channel':'worker-r2828','native mesh execution mode not observed');
+  }
   const navigations=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url());});
   // Check real visible hit geometry, then send a trusted physical pointer.
   // Playwright's locator stability wait also relies on the intentionally
   // delayed animation clock; no synthetic click or forced hit is accepted.
-  assert.ok(proof.skipHit?.hit&&proof.skipHit.width>0&&proof.skipHit.height>0,'skip control must actually receive its centre hit');
+  assert.ok(proof.skipHit?.hit&&proof.skipHit.width>0&&proof.skipHit.height>0,'skip control must actually receive its centre hit: '+JSON.stringify(proof));
   await page.mouse.click(proof.skipHit.x,proof.skipHit.y);
   await page.waitForFunction(()=>{const a=window.FormatXLivingCore,o=window.__fxR2812Observed;return o&&a?.sharedSceneContextR2727?.canvas===o.canvas&&a.sharedSceneContextR2727.gl===o.gl&&o.canvas.parentNode===o.stage&&!o.gl.isContextLost()&&!document.querySelector('.fx-mag-birth-r533')&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'},null,{timeout:15000,polling:50});
   const skip=await page.evaluate(()=>({trusted:window.__r2812TrustedSkip,at:window.__r2830SkipAt,observed:window.__fxR2812Observed.at}));

@@ -838,7 +838,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const end=source.indexOf("    recordBootPhase('finish-boot',",start);
  assert.ok(start>=0&&end>start);
  const code=source.slice(start,end);
- const tokens=["const listenersStart=performance.now();","const controller=new AbortController();","const resizeStart=performance.now();","recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);","    resize();","const apiStart=performance.now();","recordBootPhase('initial-resize',resizeStart,apiStart);","const publicApi={","window.FormatXLivingCore=publicApi;","const readyQueuedAt=performance.now();","recordBootPhase('public-api-install',apiStart,readyQueuedAt);","listen(window,'pagehide',onPageHide,{passive:true});","recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);","later(()=>{","if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;","const metadataStart=performance.now();","recordBootPhase('ready-task-handoff',readyQueuedAt,metadataStart);","root.dataset.fxCrystalOrganismR326='ready';","const scheduleStart=performance.now();","recordBootPhase('ready-metadata',metadataStart,scheduleStart);","readyPublished=true;","publishShape('initial');","scheduleAutonomousMorph();","const eventStart=performance.now();","recordBootPhase('initial-scheduling',scheduleStart,eventStart);","dispatchEvent(new CustomEvent('formatx:real3dready'","const eventEnd=performance.now();","recordBootPhase('ready-event-listeners',eventStart,eventEnd);"];
+ const tokens=["const listenersStart=performance.now();","const controller=new AbortController();","const resizeStart=performance.now();","recordBootPhase('listener-and-observer-setup',listenersStart,resizeStart);","    resize();","const apiStart=performance.now();","recordBootPhase('initial-resize',resizeStart,apiStart);","const publicApi={","window.FormatXLivingCore=publicApi;","const readyQueuedAt=performance.now();","recordBootPhase('public-api-install',apiStart,readyQueuedAt);","listen(window,'pagehide',onPageHide,{passive:true});","recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);","readyLaterR2900(()=>{","if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;","const metadataStart=performance.now();","recordBootPhase('ready-task-handoff',readyQueuedAt,metadataStart);","root.dataset.fxCrystalOrganismR326='ready';","const scheduleStart=performance.now();","recordBootPhase('ready-metadata',metadataStart,scheduleStart);","readyPublished=true;","publishShape('initial');","scheduleAutonomousMorph();","const eventStart=performance.now();","recordBootPhase('initial-scheduling',scheduleStart,eventStart);","dispatchEvent(new CustomEvent('formatx:real3dready'","const eventEnd=performance.now();","recordBootPhase('ready-event-listeners',eventStart,eventEnd);"];
  let cursor=0;
  for(const token of tokens){const at=code.indexOf(token,cursor);assert.ok(at>=cursor,token);cursor=at+token.length;}
  console.log('R2549 boot subphase order and readiness ownership: PASS');
@@ -1071,14 +1071,14 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const blockedStart=source.indexOf('    function introOwnsVisibleFrame(){');
  const blockedEnd=source.indexOf('    // R2291:',blockedStart);
  const gate=source.slice(blockedStart,blockedEnd);
- const create=new Function('scenario',[
-   "const root={dataset:{fxCrystalOrganismR326:'booting'},getAttribute:()=>null};",
+ const create=new Function('scenario','priority',[
+   "const root={dataset:{fxCrystalOrganismR326:'booting',fxMagBirthCoreWarmupR618:priority?'shared-intro-r2747':undefined},getAttribute:()=>null};",
    "let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;",
    "const document={hidden:false};const stage={isConnected:true,dataset:{}};const publicApi={};const window={FormatXLivingCore:publicApi};",
-   "const VERSION='v',REVISION='r',READY='ready',mobile=false,webgl2=true,constrainedMobile=false,constrained=false,softwareRenderer=false,hardwareConcurrency=8,deviceMemory=8;",
+   "const VERSION='v',REVISION='r',READY='ready',mobile=false,webgl2=true,constrainedMobile=false,constrained=priority,softwareRenderer=priority,hardwareConcurrency=8,deviceMemory=8;",
    "const geometry={count:42,topology:'native',tendrils:0,microFibers:0};",
    "let now=0;const apiStart=0,uploadStart=0,performance={now:()=>++now};const calls=[],tasks=[];",
-   "const recordBootPhase=(name)=>calls.push(name);const listen=()=>calls.push('lifecycle-installed');const onPageHide=()=>{};const later=(fn,ms)=>{tasks.push(fn);calls.push('task:'+ms);};",
+   "const recordBootPhase=(name)=>calls.push(name);const listen=()=>calls.push('lifecycle-installed');const onPageHide=()=>{};const later=(fn,ms)=>{tasks.push(fn);calls.push('task:'+ms);};const queueSharedCriticalR2900=(fn,fallback)=>{tasks.push(fn);calls.push('priority-task');};",
    "const publishShape=()=>calls.push('shape');const schedule=()=>{if(!blocked())calls.push('frame');};const scheduleHeartbeat=()=>{};const scheduleSurfacePulse=()=>{};const scheduleAutonomousMorph=()=>{};",
    "const CustomEvent=function(type,init){this.type=type;this.detail=init.detail;};const dispatchEvent=e=>{if(root.dataset.fxCrystalOrganismR326!=='ready'||blocked())throw Error('premature event');calls.push(e.type);};",
    gate,tail,
@@ -1086,8 +1086,9 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    "if(scenario==='disposed')disposed=true;if(scenario==='lost')contextLost=true;if(scenario==='detached')stage.isConnected=false;if(scenario==='replaced')window.FormatXLivingCore={};",
    "tasks.shift()();return {before,state:root.dataset.fxCrystalOrganismR326,blocked:blocked(),calls};"
  ].join('\n'));
- for(const scenario of ['normal','disposed','lost','detached','replaced']){
-   const result=create(scenario);
+ for(const priority of [false,true])for(const scenario of ['normal','disposed','lost','detached','replaced']){
+   const result=create(scenario,priority);
+   assert.ok(result.before.calls.includes(priority?'priority-task':'task:0'));
    assert.equal(result.before.state,'booting');
    assert.equal(result.before.blocked,true);
    assert.equal(result.before.tasks,1);
@@ -1103,7 +1104,29 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      assert.ok(!result.calls.includes('frame')&&!result.calls.includes('formatx:real3dready'));
    }
  }
- console.log('R2574 isolated native readiness task: PASS 5 lifecycle scenarios');
+ console.log('R2574 isolated native readiness task: PASS 10 lifecycle scenarios including shared priority');
+}
+
+ // R2900: use actual scheduler priority only for the explicit constrained
+ // software shared intro; keep a single real fallback task on rejection.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+ const start=source.indexOf('    const sharedCriticalR2900=');
+ const end=source.indexOf('    function startGeometry(){',start);
+ assert.ok(start>=0&&end>start);
+ const create=new Function('profile','scheduler',`const {mobile,softwareRenderer,constrained,shared}=profile; const globalThis={scheduler};const root={dataset:{fxMagBirthCoreWarmupR618:shared?'shared-intro-r2747':undefined}};${source.slice(start,end)};return queueSharedCriticalR2900;`);
+ const eligible={mobile:false,softwareRenderer:true,constrained:true,shared:true};
+ for(const disqualified of [{mobile:true},{softwareRenderer:false},{constrained:false},{shared:false}]){
+  let calls=0;const api={postTask(){throw Error('ineligible scheduler called');}};
+  assert.equal(create({...eligible,...disqualified},api)(()=>{},()=>{calls++;}),false);assert.equal(calls,1);
+ }
+ let absent=0; assert.equal(create(eligible,undefined)(()=>{},()=>{absent++;}),false);assert.equal(absent,1);
+ let executed=0,fallback=0,task=null,reject=null;
+ const api={postTask(fn,options){assert.deepEqual(options,{priority:'user-blocking'});task=fn;return {catch(cb){reject=cb;}};}};
+ const queue=create(eligible,api);assert.equal(queue(()=>{executed++;},()=>{fallback++;}),true);assert.equal(executed,0);task();assert.equal(executed,1);assert.equal(fallback,0);
+ queue(()=>{executed++;},()=>{fallback++;});reject(Error('controlled unavailable'));assert.equal(fallback,1);assert.equal(executed,1);
+ assert.equal(create(eligible,{postTask(){throw Error('unsupported')}})(()=>{},()=>{fallback++;}),false);assert.equal(fallback,2);
+ console.log('R2900 explicit shared priority: PASS eligible scheduling, no execution leakage, one fallback');
 }
 
  // R2575: only the matching responsive preload requests high priority.
@@ -1553,7 +1576,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
