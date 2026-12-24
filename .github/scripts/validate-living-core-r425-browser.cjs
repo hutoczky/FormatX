@@ -83,9 +83,32 @@ function compareMagVertexBits(report,expected){
 // the page. The production CSP and all original WebGL state remain intact.
 const frozenGeometry=require('./fixtures/mag-geometry-r2514.cjs');
 const frozenUnified=require('./fixtures/mag-geometry-r2809-unified.cjs');
+const frozenLuminous=require('./fixtures/mag-geometry-r2845-luminous.cjs');
+function assertLuminousGeometryScope(before,after){
+  if(before.count!==after.count||before.topology!==after.topology)throw Error('R2845 changed native topology');
+  const facets=before.arrays[6];let affected=0;
+  const views=g=>g.arrays.map(x=>new Uint32Array(x.buffer,x.byteOffset,x.length));const aa=views(before),bb=views(after);
+  for(let i=0;i<before.count;i++){
+    const intended=facets[i]>10.3&&facets[i]<10.6;
+    let changed=false;
+    for(let k=0;k<7;k++){
+      const n=before.sizes[k];
+      const a=aa[k],b=bb[k];
+      for(let j=0;j<n;j++)if(a[i*n+j]!==b[i*n+j]){
+        if(!intended||k>=5)throw Error('R2845 changed frozen non-filament geometry at '+i+' stream '+k);
+        changed=true;
+      }
+    }
+    if(changed)affected++;
+  }
+  if(!affected)throw Error('R2845 intended unified filament change absent');
+  return affected;
+}
 const readMagVertexParity=new Function('return function(){'+
   'const reference=('+frozenGeometry.toString()+');'+
   'const unifiedReference=('+frozenUnified.toString()+');'+
+  'const luminousReference=('+frozenLuminous.toString()+');'+
+  'const assertLuminousScope=('+assertLuminousGeometryScope.toString()+');'+
   'const compare=('+compareMagVertexBits.toString()+');'+
   `const root=document.documentElement;
   const core=window.FormatXLivingCore;
@@ -105,7 +128,9 @@ const readMagVertexParity=new Function('return function(){'+
   const sculpted=params.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced&&innerWidth>=1200;
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const geometry=sculpted?unifiedReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);
+  const oldGeometry=sculpted?unifiedReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);
+  const geometry=sculpted&&unified?luminousReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):oldGeometry;
+  if(sculpted&&unified)assertLuminousScope(oldGeometry,geometry);
   if(geometry.count!==core.vertexCount)throw Error('Frozen reference vertex count differs');
   if(geometry.topology!==root.dataset.fxCoreGeometryTopology)throw Error('Frozen reference topology differs');
   const result=compare(report,geometry);

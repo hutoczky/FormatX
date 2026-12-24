@@ -20,13 +20,13 @@ const base=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
  const edge=await resp.text();assert.equal(edge.match(/<style data-fx-qr-prepaint-r2836="true">([\s\S]*?)<\/style>/)?.[1],css,'Worker must preserve exact parser stylesheet bytes');
  assert.ok(edge.match(/<meta[^>]*Content-Security-Policy[^>]*>/i)?.[0].includes(hash),'edge meta hash must agree');
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- let release,held=false,p0Requested=false,coreRequested=false;
+ let release,held=false,p0Requested=false,coreRequested=false,layoutRequested=false;
  const gate=new Promise(r=>release=()=>{held=false;r();});held=true;
  try{
   const page=await browser.newPage({viewport:{width:1350,height:940},deviceScaleFactor:1,reducedMotion:'no-preference',locale:'hu-HU'});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.route(/formatx-(p0-first-paint-r490|critical-core-r227)\.css(?:\?|$)/,async route=>{
-   if(route.request().url().includes('p0-first-paint'))p0Requested=true;else coreRequested=true;
+  await page.route(/formatx-(p0-first-paint-r490|critical-core-r227|critical-core-layout-r2841)\.css(?:\?|$)/,async route=>{
+   if(route.request().url().includes('p0-first-paint'))p0Requested=true;else if(route.request().url().includes('critical-core-layout'))layoutRequested=true;else coreRequested=true;
    await gate;await route.continue().catch(()=>{});
   });
   await page.goto(base,{waitUntil:'commit',timeout:45000});
@@ -38,7 +38,8 @@ const base=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
     p0:[...document.styleSheets].some(x=>x.href?.includes('formatx-p0-first-paint-r490.css')&&(!x.media.mediaText||matchMedia(x.media.mediaText).matches)),
     cards:[...g.children].map(c=>{const r=c.getBoundingClientRect(),link=c.querySelector('.fx-plan-qr-link'),q=link.getBoundingClientRect();return {id:c.dataset.planQr,display:getComputedStyle(c).display,w:r.width,h:r.height,x:r.x-gr.x,linkW:q.width,linkH:q.height,href:link.getAttribute('href'),qr:link.querySelector('img')?.getAttribute('src')}})};
   });
-  const before=await sample();assert.ok(p0Requested&&held,'actual P0 CSS request must be held');assert.equal(before.p0,false,'P0 must not yet own geometry');assert.ok(before.rules>0&&before.media,'parser-inline hash must apply in desktop media');assert.equal(before.grid,'grid');assert.equal(before.cols.split(' ').length,3);assert.equal(before.cards.length,3);
+  await page.waitForFunction(()=>document.querySelector('link[data-fx-core-layout-first-r2841]'),null,{timeout:1000,polling:10});
+  const before=await sample();assert.ok(p0Requested&&layoutRequested&&held,'both actual P0 and external early layout CSS requests must be held');assert.equal(before.p0,false,'P0 must not yet own geometry');assert.ok(before.rules>0&&before.media,'parser-inline hash must apply in desktop media');assert.equal(before.grid,'grid');assert.equal(before.cols.split(' ').length,3);assert.equal(before.cards.length,3);
   for(const c of before.cards){assert.equal(c.display,'grid');assert.ok(c.w>200&&c.w<before.gridWidth/2,JSON.stringify(c));assert.equal(c.h,235);assert.equal(c.linkW,160);assert.equal(c.linkH,160);assert.ok(c.href.includes('checkout.html?plan='+c.id));assert.ok(c.qr.includes(c.id));}
   release();await page.waitForLoadState('domcontentloaded');await page.waitForFunction(()=>[...document.styleSheets].some(x=>x.href?.includes('formatx-critical-core-r227.css')&&(!x.media.mediaText||matchMedia(x.media.mediaText).matches)),null,{timeout:15000,polling:50});
   await page.waitForTimeout(500);const after=await sample();assert.ok(coreRequested&&after.p0,'deferred commerce and P0 must actually settle');assert.equal(after.grid,'grid');
