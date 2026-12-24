@@ -2818,6 +2818,19 @@
       readyProgram=null;readyGeometry=null; // ownership passes to the live renderer
       finishBoot(program,geometry);
     }
+    // R2900: visible shared-intro admission is user-blocking work on
+    // constrained software GL. Keep each existing bounded unit on a real
+    // task, but prioritize it over unrelated queued background tasks.
+    const sharedCriticalR2900=()=>!mobile&&softwareRenderer&&constrained&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof globalThis.scheduler?.postTask==='function';
+    function queueSharedCriticalR2900(fn,fallback){
+      const scheduler=globalThis.scheduler;
+      if(!sharedCriticalR2900()||typeof scheduler?.postTask!=='function'){fallback(fn);return false;}
+      let started=false;
+      try{
+        scheduler.postTask(()=>{started=true;fn();},{priority:'user-blocking'}).catch(error=>{if(!started)fallback(fn);else console.error(error);});
+        return true;
+      }catch(_){if(!started)fallback(fn);return false;}
+    }
     function startGeometry(){
       if(geometryStarted||bootTerminal)return;
       geometryStarted=true;
@@ -2855,11 +2868,15 @@
           root.dataset.fxMagGeometryTaskR2809='message-channel';
         }catch(_){closeGeometryChannelR2809();}
       }
-      const enqueueGeometryR2809=fn=>{
-        if(!geometryChannelR2809){setTimeout(fn,0);return;}
+      const fallbackGeometryR2809=fn=>{
+        if(!geometryChannelR2809){root.dataset.fxMagGeometryTaskR2809='timer';setTimeout(fn,0);return;}
+        root.dataset.fxMagGeometryTaskR2809='message-channel';
         geometryTaskR2809=fn;
         try{geometryChannelR2809.port2.postMessage(0);}
-        catch(_){closeGeometryChannelR2809();setTimeout(fn,0);}
+        catch(_){closeGeometryChannelR2809();root.dataset.fxMagGeometryTaskR2809='timer';setTimeout(fn,0);}
+      };
+      const enqueueGeometryR2809=fn=>{
+        queueSharedCriticalR2900(()=>{root.dataset.fxMagGeometryTaskR2809='scheduler-user-blocking';fn();},()=>fallbackGeometryR2809(fn));
       };
       runGeometrySlices(buildOrganismGeometrySteps(softwareRenderer,sculptedTrial,unifiedMag),
         ()=>!bootTerminal&&stage.isConnected&&!gl.isContextLost(),
@@ -2870,6 +2887,19 @@
         error=>{closeGeometryChannelR2809();abortBoot(error);},
         ()=>performance.now(),enqueueGeometryR2809);
       };
+      // R2899: on a constrained software GL renderer the sibling
+      // worker's transferable message can be delayed by seconds of
+      // compositor contention, even when the mesh itself finished in a
+      // few hundred milliseconds. Start the existing 8ms cooperative
+      // path with a user-blocking scheduler directly for this specific
+      // shared-intro profile, instead of delayed transferable delivery.
+      // Without scheduler support, hardware and software retain worker path;
+      // all paths build exactly the same geometry and share one context.
+      delete root.dataset.fxMagGeometryTaskReasonR2899;
+      if(sharedCriticalR2900()){
+        root.dataset.fxMagGeometryTaskReasonR2899='constrained-software-priority';
+        startSlicesR2828();return;
+      }
       // R2828: transfer exactly the canonical CPU mesh off the main thread
       // only while the borrowed desktop intro owns the startup path. Worker
       // failure falls back to the existing cooperative slices, never a new GL
@@ -4676,7 +4706,8 @@
     // crossfade request, wake the same native owner after its lease is released.
     listen(document,'formatx:magbirthcomplete',()=>{if(deferredNativeResizeR2829){deferredNativeResizeR2829=false;resize();}schedule(2);},{passive:true});
     recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);
-    later(()=>{
+    const readyLaterR2900=!mobile&&softwareRenderer&&constrained&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'?fn=>queueSharedCriticalR2900(fn,task=>later(task,0)):later;
+    readyLaterR2900(()=>{
     if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;
     const metadataStart=performance.now();
     recordBootPhase('ready-task-handoff',readyQueuedAt,metadataStart);

@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
+const vm=require('node:vm');
 const journeyPath='docs/scifi-ui/scripts/formatx-cinematic-journey-r536.js';
 const archivePath='docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js';
 function section(source,start,end){
@@ -44,7 +45,18 @@ function run(journey,archive){
   ];
   for(const [force,hash,scroll,navigation,expected] of cases)
     assert.equal(initial(force,hash,scroll,navigation),expected);
-  return {journey:tests.length,archive:cases.length};
+  // R2903: execute the real production admission expression, not a model.
+  // The actual getter must be untouched on fresh/reload/deep-link navigation.
+  const admission=section(archive,'  function initialJourney(', '  root.dataset.fxArchiveEngagementR2220=');
+  const script=new vm.Script(admission+'\njourneyArmed;');
+  for(const [force,hash,scroll,navigationType,expected] of cases){
+    let reads=0;
+    const env={force,location:{hash},navigationType};
+    Object.defineProperty(env,'scrollY',{get(){reads++;return scroll;}});
+    assert.equal(script.runInNewContext(env),expected);
+    assert.equal(reads,navigationType==='back_forward'?1:0,'R2903 unwanted synchronous history read');
+  }
+  return {journey:tests.length,archive:cases.length,historyRead:cases.length};
 }
 if(require.main===module)console.log('R2253_MAG_VISITOR_INTENT_PASS '+JSON.stringify(run(fs.readFileSync(journeyPath,'utf8'),fs.readFileSync(archivePath,'utf8'))));
 module.exports={run};

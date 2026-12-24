@@ -634,17 +634,22 @@ verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
 {
  const start=permanent.indexOf('      let geometryChannelR2809=null'),end=permanent.indexOf('      runGeometrySlices(',start);
  assert.ok(start>=0&&end>start);
- const create=new Function('root','MessageChannel','setTimeout',
-   permanent.slice(start,end)+'return {enqueue:enqueueGeometryR2809,close:closeGeometryChannelR2809};');
- function mock(marker,fail=false){
-   const queue=[],timers=[],calls=[],root={dataset:{fxMagBirthCoreWarmupR618:marker}};
+ const priorityStart=permanent.indexOf('    const sharedCriticalR2900='),priorityEnd=permanent.indexOf('    function startGeometry(){',priorityStart);
+ assert.ok(priorityStart>=0&&priorityEnd>priorityStart);
+ // Execute the actual production admission helper together with its original
+ // channel queue, not a replacement or bypass of the task scheduler.
+ const create=new Function('root','MessageChannel','setTimeout','scheduler','constrained',
+   'const globalThis={scheduler},mobile=false,softwareRenderer=constrained;'+permanent.slice(priorityStart,priorityEnd)+permanent.slice(start,end)+'return {enqueue:enqueueGeometryR2809,close:closeGeometryChannelR2809};');
+ function mock(marker,fail=false,priority=false){
+   const queue=[],timers=[],calls=[],priorityTasks=[],rejections=[],root={dataset:{fxMagBirthCoreWarmupR618:marker}};
    class Channel{constructor(){
      this.port1={onmessage:null,close:()=>calls.push('close1')};
      this.port2={postMessage:()=>{if(fail)throw Error('post');queue.push(()=>this.port1.onmessage());},
        close:()=>calls.push('close2')};
    }}
-   const api=create(root,Channel,fn=>timers.push(fn));
-   return {api,queue,timers,calls,root};
+   const scheduler=priority?{postTask(fn,options){assert.deepEqual(options,{priority:'user-blocking'});priorityTasks.push(fn);return {catch(callback){rejections.push(callback);}};}}:undefined;
+   const api=create(root,Channel,fn=>timers.push(fn),scheduler,priority);
+   return {api,queue,timers,calls,root,priorityTasks,rejections};
  }
  let m=mock('shared-intro-r2747'),ran=0;
  m.api.enqueue(()=>{ran++;m.api.enqueue(()=>ran++);});assert.equal(ran,0);assert.equal(m.queue.length,1);
@@ -655,5 +660,9 @@ verifyR2697Attach().catch(error=>{console.error(error);process.exitCode=1;});
  m.timers.shift()();assert.equal(ran,3);m.api.close();assert.deepEqual(m.calls,[]);
  m=mock('shared-intro-r2747',true);m.api.enqueue(()=>ran++);assert.deepEqual(m.calls,['close1','close2']);assert.equal(m.timers.length,1);
  m.timers.shift()();assert.equal(ran,4);
- console.log('R2809 shared native geometry task scheduler: PASS cooperative, normal, fallback and cleanup');
+ m=mock('shared-intro-r2747',false,true);m.api.enqueue(()=>ran++);assert.equal(ran,4);assert.equal(m.priorityTasks.length,1);assert.equal(m.queue.length,0);
+ m.priorityTasks.shift()();assert.equal(ran,5);assert.equal(m.root.dataset.fxMagGeometryTaskR2809,'scheduler-user-blocking');
+ m.api.enqueue(()=>ran++);m.priorityTasks.shift();m.rejections.pop()(Error('controlled scheduler rejection'));assert.equal(m.queue.length,1);m.queue.shift()();assert.equal(ran,6);assert.equal(m.root.dataset.fxMagGeometryTaskR2809,'message-channel');
+ m.api.close();m.api.close();assert.deepEqual(m.calls,['close1','close2']);
+ console.log('R2809 shared native geometry task scheduler: PASS cooperative, normal, fallback, priority, rejection and cleanup');
 }
