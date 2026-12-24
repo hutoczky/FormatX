@@ -84,7 +84,7 @@ function setup(){
 }
 function run(source,state,mobile){
  styleReads=rectReads=0;
- const fn=new Function('HTMLElement','HTMLButtonElement','canonicalTopbar','document','getComputedStyle',source+'return healthy;')(E,B,()=>state.topbar,{getElementById:()=>state.menu},node=>{styleReads++;return node.styleState;});
+ const fn=new Function('HTMLElement','HTMLButtonElement','canonicalTopbar','document','getComputedStyle','root',source+'return healthy;')(E,B,()=>state.topbar,{getElementById:()=>state.menu},node=>{styleReads++;return node.styleState;},{dataset:{}});
  const result=fn(state.hero,mobile);
  return {result,styleReads,rectReads};
 }

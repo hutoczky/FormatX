@@ -770,40 +770,72 @@
     addEventListener('pagehide', () => observer.disconnect(), { once: true });
   }
 
+  let consoleLanding=null;
   function openFromLauncher() {
     const section = makeSection();
     if (!section) return;
     // The genuine UHD hero link owns #experience, not this asynchronously
-    // inserted supplemental console. Load the complete console, but do not
-    // start a competing smooth scroll (or focus an offscreen input). The
-    // existing explicit console CTA/shortcut retains its normal navigation.
+    // inserted supplemental console. Keep its explicit native guide route.
     if(root.dataset.fxLiveOsGuideRouteR2866&&location.hash==='#experience'&&
        root.dataset.fxLiveOsOpenSourceR644!=='keyboard-shortcut'){
       root.dataset.fxLiveOsGuideRouteR2866='prepared';
       return;
     }
-    const input = section.querySelector('#fx-live-command');
-    // Explicit console use in the native archive owns this actual auxiliary
-    // section rather than the nearest unrelated fixed MAG folio. Expand the
-    // original disclosure and synchronously retire the old fixed panel before
-    // aligning/focusing the real input. No new canvas or substitute console.
-    if(!reducedMotion.matches&&matchMedia('(min-width:1200px)').matches&&section.classList.contains('fx-mag-chapter')&&
-       (root.dataset.fxUnifiedMag==='active'||root.dataset.fxArchiveCinema==='active')){
-      root.dataset.fxLiveOsConsoleOwnerR2868='landing';
-      try{if(location.hash!=='#live-operating-system')history.pushState(history.state,'',location.pathname+location.search+'#live-operating-system');}catch(_){}
-      window.FormatXMagChapters?.open?.(section.id);
-      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
-      if(section.dataset.fxExpanded==='true'&&input instanceof HTMLElement){
-        input.scrollIntoView({behavior:'instant',block:'center'});
-        root.dataset.fxLiveOsConsoleOwnerR2868='active';
-        dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
-        input.focus({preventScroll:true});
-        return;
+    const input=section.querySelector('#fx-live-command');
+    if(!(input instanceof HTMLElement))return;
+    // The runtime section may exist before the lazily activated chapter
+    // registry has mounted its real disclosure. The explicit command must
+    // survive that single late mount, not focus a now-collapsed input.
+    consoleLanding?.abort();
+    const controller=new AbortController();consoleLanding=controller;
+    let observer=null,geometryObserver=null,timer=0,positioned=false,opened=false,settling=false;
+    const finish=()=>{observer?.disconnect();geometryObserver?.disconnect();clearTimeout(timer);if(consoleLanding===controller)consoleLanding=null;};
+    controller.signal.addEventListener('abort',finish,{once:true});
+    const cancel=event=>{
+      if(event.type==='pagehide'){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();return;}
+      if(!event.isTrusted)return;
+      if(event.type==='wheel'||event.type==='touchstart'){
+        // Real scrolling relinquishes corrective landing immediately; the
+        // auxiliary console owns only its current physical reading line.
+        root.dataset.fxLiveOsConsoleOwnerR2868='reading';controller.abort();return;
       }
-      delete root.dataset.fxLiveOsConsoleOwnerR2868;
-    }
-    section.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
-    setTimeout(() => input.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 480);
+      if(!section.contains(event.target)){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}
+    };
+    for(const type of ['wheel','touchstart','pointerdown','pagehide'])addEventListener(type,cancel,{capture:true,passive:true,signal:controller.signal});
+    addEventListener('keydown',event=>{if(event.isTrusted&&!section.contains(event.target)&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab'].includes(event.key))cancel(event);},{capture:true,signal:controller.signal});
+    addEventListener('hashchange',()=>{if(location.hash!=='#live-operating-system'){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}},{signal:controller.signal});
+    root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+    try{if(location.hash!=='#live-operating-system')history.pushState(history.state,'',location.pathname+location.search+'#live-operating-system');}catch(_){}
+    const reconcile=()=>{
+      if(controller.signal.aborted||settling||location.hash!=='#live-operating-system'||!section.isConnected)return;
+      settling=true;
+      try{
+      const mounted=section.classList.contains('fx-mag-chapter');
+      if(mounted&&section.dataset.fxExpanded!=='true'){
+        root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+        window.FormatXMagChapters?.open?.(section.id);
+        if(section.dataset.fxExpanded!=='true')return;
+      }
+      const rect=input.getBoundingClientRect(),style=getComputedStyle(input);
+      if(rect.width<=0||rect.height<=0||style.visibility==='hidden'||style.display==='none')return;
+      const hit=rect.top>=0&&rect.bottom<=innerHeight&&document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===input;
+      if(positioned&&(!mounted||opened)&&hit)return;
+      root.dataset.fxLiveOsConsoleOwnerR2868='landing';
+      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+      input.scrollIntoView({behavior:'instant',block:'center'});
+      positioned=true;opened=mounted;
+      dispatchEvent(new CustomEvent('formatx:live-os-console-open'));
+      if(document.activeElement!==input)input.focus({preventScroll:true});
+      }finally{settling=false;}
+    };
+    if(typeof MutationObserver==='function'){observer=new MutationObserver(reconcile);observer.observe(section,{attributes:true,attributeFilter:['class','data-fx-expanded','data-fx-mag-phase']});}
+    if(typeof ResizeObserver==='function'){geometryObserver=new ResizeObserver(reconcile);geometryObserver.observe(section);geometryObserver.observe(section.parentElement);}
+    // Same hard eight-second corrective window. After it, retain only the
+    // explicitly owned real console/focus while actual diagnostics complete;
+    // no further corrective scrolling. User input cancels at once.
+    timer=setTimeout(()=>{observer?.disconnect();geometryObserver?.disconnect();if(positioned&&opened)root.dataset.fxLiveOsConsoleOwnerR2868='active';else{delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}},8000);
+    window.FormatXMagChapters?.open?.(section.id);
+    reconcile();
   }
 
   function consumePendingOpenR644() {

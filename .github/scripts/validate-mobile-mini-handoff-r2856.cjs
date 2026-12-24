@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');const {chromium}=require('playwright');
 const source=fs.readFileSync('docs/scifi-ui/index.html','utf8'),asset='formatx-mobile-first-paint-r358.css';
-const version='20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-r2408-nav-flow-r2778-mobile-status-order-r2856-mini-handoff';
+const version='20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-063995308975';
 assert.equal((source.match(new RegExp(asset.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 (async()=>{
  const css=fs.readFileSync('docs/scifi-ui/styles/'+asset);

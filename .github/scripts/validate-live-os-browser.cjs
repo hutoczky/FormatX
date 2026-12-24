@@ -16,8 +16,12 @@ async function exercise(page, label) {
   });
 
   await page.goto(baseUrl, { waitUntil: 'networkidle', timeout: 90000 });
-  await page.locator('[data-fx-live-os-launcher]').waitFor({ state: 'visible', timeout: 30000 });
-  await page.locator('[data-fx-live-os-launcher]').click();
+  // The mobile layout intentionally retires the duplicate proof-card anchor.
+  // Its real primary hero CTA remains visible and must open the same console.
+  const launcher = label === 'mobile' ? page.locator('#hero [data-fx-live-os-cta]').first() : page.locator('[data-fx-live-os-launcher]').first();
+  await launcher.waitFor({ state: 'visible', timeout: 30000 });
+  const launcherVisible = await launcher.isVisible();
+  await launcher.click();
   const live = page.locator('#live-operating-system');
   await live.waitFor({ state: 'visible', timeout: 30000 });
 
@@ -52,10 +56,12 @@ async function exercise(page, label) {
       loadState: root.dataset.fxLiveOsLoadState,
       fallbackLoaded: root.dataset.fxLiveOsFallback === 'v1',
       horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
-      launcherVisible: Boolean(document.querySelector('[data-fx-live-os-launcher]'))
+      launcherPresent: Boolean(document.querySelector('[data-fx-live-os-launcher]'))
     };
   });
 
+  result.launcherVisible = launcherVisible;
+  if (!result.launcherVisible || !result.launcherPresent) throw new Error(`${label}: actual primary launcher unavailable`);
   if (result.metrics !== 8) throw new Error(`${label}: expected 8 diagnostics metrics`);
   if (result.proofCards !== 4) throw new Error(`${label}: expected 4 evidence cards`);
   if (!['ready', 'fallback'].includes(result.threeState)) throw new Error(`${label}: neither Three.js nor Canvas topology started (${result.threeState})`);

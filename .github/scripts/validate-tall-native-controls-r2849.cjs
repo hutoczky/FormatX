@@ -58,9 +58,15 @@ assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'
     assert.ok(result.trusted&&result.same&&!result.loss&&result.contexts==='1'&&result.chapter==='ecosystem'&&result.hash==='#experience',JSON.stringify(result));
     const actual=new URL(page.url());assert.equal(actual.origin+actual.pathname+actual.search,original.origin+original.pathname+original.search);
     if(width===3840){const live=await page.evaluate(()=>({section:!!document.querySelector('#live-operating-system #fx-live-command'),route:document.documentElement.dataset.fxLiveOsGuideRouteR2866,active:document.activeElement?.id,consumed:document.documentElement.dataset.fxLiveOsOpenConsumedR644}));assert.ok(live.section&&live.route==='prepared'&&live.active!=='fx-live-command'&&live.consumed==='core-ready',JSON.stringify(live));console.log('R2866_GUIDE_CONSOLE_PREPARED',JSON.stringify(live));}
-    const wheelPoint=await page.evaluate(()=>{window.__r2854TrustedWheel=false;addEventListener('wheel',e=>{if(e.isTrusted)window.__r2854TrustedWheel=true},{capture:true,passive:true,once:true});for(const x of [.5,.95,.8,.25])for(const y of [.5,.7,.3]){const n=document.elementFromPoint(innerWidth*x,innerHeight*y);if(n===document.querySelector('main#main-content'))return{x:innerWidth*x,y:innerHeight*y};}return null;});
+    const wheelPoint=await page.evaluate(()=>{window.__r2854TrustedWheel=false;window.__r2881Wheel=[];const log=(event)=>{window.__r2881Wheel.push({type:event.type,trusted:event.isTrusted,y:scrollY,t:performance.now(),target:event.target?.tagName,delta:event.deltaY});if(event.type==='wheel'&&event.isTrusted)window.__r2854TrustedWheel=true;};addEventListener('wheel',log,{capture:true,passive:true,once:true});addEventListener('scroll',log,{capture:true,passive:true});for(const x of [.5,.95,.8,.25])for(const y of [.5,.7,.3]){const n=document.elementFromPoint(innerWidth*x,innerHeight*y);if(n===document.querySelector('main#main-content'))return{x:innerWidth*x,y:innerHeight*y};}return null;});
     assert.ok(wheelPoint,'need unobstructed native document scroll surface');
-    await page.mouse.move(wheelPoint.x,wheelPoint.y);await page.mouse.wheel(0,360);await page.waitForFunction(y=>window.__r2854TrustedWheel===true&&scrollY>y+8,result.scroll,{timeout:5000});
+    await page.mouse.move(wheelPoint.x,wheelPoint.y);
+    const actualHit=await page.evaluate(({x,y})=>document.elementFromPoint(x,y)===document.querySelector('main#main-content'),wheelPoint);assert.equal(actualHit,true,'physical wheel must still hit the native scroll surface');
+    await page.mouse.wheel(0,360);
+    // Observe real scroll geometry under the same 5000ms deadline without
+    // waiting for an overloaded UHD animation-frame polling cadence.
+    try{await page.waitForFunction(y=>window.__r2854TrustedWheel===true&&scrollY>y+8,result.scroll,{timeout:5000,polling:100});}
+    catch(error){console.error('R2881_WHEEL_DIAGNOSTIC',width,JSON.stringify(await page.evaluate(()=>({events:window.__r2881Wheel,scroll:scrollY,hash:location.hash,early:document.documentElement.dataset.fxEarlyExperience,chapter:document.documentElement.dataset.fxArchiveCinemaChapter,route:document.documentElement.dataset.fxLiveOsGuideRouteR2866,now:performance.now()}))));throw error;}
     if(width===3840)assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxLiveOsGuideRouteR2866),undefined,'real new navigation releases wide guide route');
     console.log('R2852_TRUE_TALL_GUIDE_PASS',JSON.stringify({width,height,selector,...result}));
     if(width===3840){

@@ -76,7 +76,7 @@
 
   function requestLiveOsRuntime(event) {
     const target = event?.target instanceof Element
-      ? event.target.closest('[data-fx-live-os-launcher]')
+      ? event.target.closest('[data-fx-live-os-launcher],[data-fx-live-os-cta]')
       : null;
     if (!(target instanceof HTMLElement)) return;
     event.preventDefault();
@@ -94,11 +94,21 @@
   root.dataset.fxDeferredVisualStylesR300 = 'production-css-owned-r497';
   root.dataset.fxFirstFrameStabilityR283 = 'immutable-css-r497';
   for (const [type, options] of listeners) addEventListener(type, onIntent, options);
+  // The actual mobile hero CTA is visible before feedback/content scripts
+  // finish mounting. Its first genuine click must own the same persistent
+  // runtime request; do not rely on a later listener or hidden proxy click.
+  function requestPrimaryLiveOs(event){
+    const target=event.target instanceof Element?event.target.closest('[data-fx-live-os-cta]'):null;
+    if(!target||!event.isTrusted||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    requestLiveOsRuntime(event);
+    event.stopImmediatePropagation();
+  }
+  document.addEventListener('click',requestPrimaryLiveOs,true);
   document.addEventListener('click', requestLiveOsRuntime);
 
   // Deep links and the explicit immersive action are deliberate navigation
   // intent, so enhancement scripts may mount without touching stylesheet media.
   addEventListener('formatx:immersiveactivate', start, { passive: true });
-  addEventListener('pagehide',()=>document.removeEventListener('click',requestLiveOsRuntime),{once:true});
+  addEventListener('pagehide',()=>{document.removeEventListener('click',requestPrimaryLiveOs,true);document.removeEventListener('click',requestLiveOsRuntime);},{once:true});
   if (location.hash && location.hash !== '#top' && location.hash !== '#hero') start();
 }());
