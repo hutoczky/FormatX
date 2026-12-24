@@ -53,3 +53,5 @@ assert.match(loader, /ctrlKey \|\| event\.metaKey/, 'keyboard command launcher m
 assert.match(loader, /IntersectionObserver/, 'near-viewport lazy loading missing');
 
 console.log('FormatX Live OS validation passed.');
+
+require('./validate-live-os-sampler-r2882.cjs');

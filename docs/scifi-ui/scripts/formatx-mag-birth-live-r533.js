@@ -1053,7 +1053,11 @@
         if(!frame)return true;
         state.pending=null;
         if(renderer.draw(frame.r,frame.time)!==true)return false;
+        const firstSharedFrame=!sharedClockStartedR2799;
         if(!beginSharedPresentationR2799())return false;
+        // The real borrowed draw starts the JavaScript film clock. The CSS
+        // DNA shell held the visible stage without empty RAFs during admission.
+        if(firstSharedFrame)queueRender();
         state.drawn=true;lastParticleDraw=frame.time;
         if(frame.r>=1)finalParticleFrameDrawn=true;
         releaseFirstFrameDnaR2181('shared-gpu-film-first-frame');
@@ -1100,6 +1104,13 @@
 
   function sizeCanvas() {
     if (finished || !(canvas instanceof HTMLCanvasElement)) return;
+    if(UNIFIED_INTRO_R2800&&SHARED_INTRO_R2747&&!sharedAttemptedR2747){
+      locateStage();
+      if(!coreApi?.introSceneAdmissionReadyR2808||!window.FormatXMagGenesisThreeR1280?.attachBorrowed){
+        if(!lastTargetSync)syncTarget(true);
+        if(trySharedIntroR2747())return;
+      }
+    }
     syncTarget(true);
     if(AUTOMATION && FORCE && !VISUAL_PROOF){
       ROOT.dataset.fxMagBirthRendererR1360='automation-handoff-lightweight';
@@ -1348,6 +1359,7 @@
 
   function queueRender(delay=0) {
     if(finished||raf||frameTimer)return;
+    if(UNIFIED_INTRO_R2800&&SHARED_INTRO_R2747&&!sharedClockStartedR2799)return;
     // Background tabs cannot present cinematic frames. Preserve the timeline
     // without waking the main thread for an invisible 60 Hz render loop.
     if(document.hidden && !HAS_VISUAL_FRAME)delay=Math.max(delay,250);

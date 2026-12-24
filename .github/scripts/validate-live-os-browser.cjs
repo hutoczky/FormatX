@@ -28,7 +28,7 @@ async function exercise(page, label) {
   const input = live.locator('#fx-live-command');
   await input.fill(label === 'desktop' ? 'diagnosztika' : 'diagnostics');
   await input.press('Enter');
-  await page.waitForFunction(() => document.querySelectorAll('#live-operating-system [data-fx-metrics] article').length === 8);
+  await page.waitForFunction(() => {const section=document.querySelector('#live-operating-system'),metrics=section?.querySelector('[data-fx-metrics]');return metrics?.querySelectorAll('article').length===8&&metrics.getAttribute('aria-busy')!=='true'&&Number(metrics.dataset.fxFrameSamplesR2882)>0&&section.querySelector('[data-fx-output]')?.textContent?.match(/A helyi böngésződiagnosztika elkészült|Local browser diagnostics complete/i);},null,{timeout:30000,polling:100});
 
   await input.fill(label === 'desktop' ? 'tesztek' : 'tests');
   await input.press('Enter');
@@ -50,6 +50,7 @@ async function exercise(page, label) {
     return {
       title: live.querySelector('[data-fx-live-title]')?.textContent || '',
       metrics: live.querySelectorAll('[data-fx-metrics] article').length,
+      frameSamples:Number(live.querySelector('[data-fx-metrics]').dataset.fxFrameSamplesR2882),
       proofCards: live.querySelectorAll('[data-fx-proof-grid] article').length,
       threeState: stage.dataset.state,
       liveState: root.dataset.fxLiveOsState,

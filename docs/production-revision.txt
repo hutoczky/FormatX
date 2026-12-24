@@ -910,3 +910,5 @@ R2879: preserve the complete historical mobile category/readable-first-frame pre
 R2880: synchronize the unchanged mobile first-paint fallback recovery URL with the exact canonical content-derived cache key and preserve all five existing recovery paths, no extra requests. Runtime unchanged otherwise.
 
 R2881: observe the actual post-guide trusted native wheel and real scroll displacement with the original 5000ms limit, independent of overloaded UHD RAF polling; validate the real pointer hit immediately before dispatch and report actual event/scroll/route state on failure. No runtime change from R2880.
+
+R2882: retain the authored DNA CSS and real 8/12 second shared admission bounds while no empty JavaScript animation frames compete with first borrowed frame. Live OS cadence uses up to 48 actual intervals with a 20 second measurement window, sample count disclosure, zero invented fallback, cancels superseded samples and keeps real native context. Ready-state MAG interaction proves the first actual native GPU frame within the existing readiness bound.
