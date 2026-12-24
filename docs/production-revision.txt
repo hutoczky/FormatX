@@ -870,3 +870,11 @@ R2856: preserve exact mobile fixed Mini MAG launcher geometry and closed-panel/o
 R2858: discover exact immutable desktop layout CSS beside the original early resource hints, without changing its cascade position, and use the exact parser body margin/scrollbar reservation before either stylesheet arrives. Compact the unchanged film CSS cache identity; existing seven style hints and two references preserve their strict discovery budgets.
 
 R2859: isolate the complete existing native archive, handoff, UHD interaction and mobile Mini MAG checks in independent equivalent CI runners, each retaining the original 14-minute job ceiling and every original per-check timeout and assertion. Failure-only native state diagnostics added. Production runtime identical to R2858.
+
+R2860: at the unchanged 8-second native guide deadline, distinguish an already verified correct chapter/reading line from a genuine expiration, without any further corrective scroll. The physical test independently requires 500 ms of stable real geometry and the same trusted canvas before accepting either terminal success state; original 15s test and all user cancellation constraints unchanged.
+
+R2861: retain the genuinely selected UHD ecosystem through the full existing 8-second bound, not just the first 500ms stable sample, because an observed late chapter reflow can displace an otherwise correct initial selection. Actual user wheel/touch/pointer/key cancels immediately; final observed geometry and stable terminal sample remain mandatory, with no scroll after the deadline.
+
+R2862: immediately install original canonical controls and handlers, then verify actual visible 40px geometry on the first natural layout (250ms bounded fallback), avoiding the observed synchronous 91.7ms whole-document layout in control-owner script initialization. Existing real health, repair, ready events and first gesture unchanged.
+
+R2863 scopes the natural control geometry verification to the full-motion fine-pointer desktop where the measured forced layout occurred. Preserve the original immediate mobile/coarse/reduced-motion bootstrap, protecting its separate performance and interaction path.

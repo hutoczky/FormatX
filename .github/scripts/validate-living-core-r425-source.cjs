@@ -1328,7 +1328,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const c=source.indexOf('function reconcile(force=false)'),d=source.indexOf('function boot()',c);
  assert.ok(a>=0&&b>a&&c>=0&&d>c);
  const fixture=new Function('scenario',
-   "let queued=false,queuedForce=false,applying=false,lastMobile=true,controlObserver=null,controlObserverTarget=null,bootObserver=null,bootTimer=0;"+
+   "let queued=false,queuedForce=false,applying=false,lastMobile=true,controlObserver=null,controlObserverTarget=null,bootObserver=null,bootTimer=0,initialGeometryPending=false;"+
    "class HTMLElement{};const hero=new HTMLElement(),root={dataset:{fxControlOwnerR268:'ready'}};let controls=new HTMLElement();hero.querySelector=()=>controls;"+
    "const document={getElementById:()=>hero},queue=[],events=[],observers=[];let repairs=0,checks=0,healthyState=true;"+
    "class MutationObserver{constructor(fn){this.fn=fn;this.records=[];this.connected=true;observers.push(this);}observe(target){this.target=target;}disconnect(){this.connected=false;this.records=[];}takeRecords(){return this.records.splice(0);}}"+

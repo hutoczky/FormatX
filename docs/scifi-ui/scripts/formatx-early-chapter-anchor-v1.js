@@ -59,7 +59,20 @@
       experienceTimer=0;
       const now=performance.now();
       if(id!==token)return;
-      if(now>until){root.dataset.fxEarlyExperience='expired';return;}
+      if(now>until){
+        // No corrective scroll after the original hard deadline. A busy
+        // compositor/task queue can miss the 500ms sample even though the
+        // genuine selected reading line is already correct. Record that
+        // observed state distinctly, without claiming sampled stability.
+        const r=target.getBoundingClientRect(),cut=innerHeight*.52;
+        const correct=location.hash==='#experience'&&root.dataset.fxArchiveCinema==='active'&&
+          root.dataset.fxArchiveCinemaChapter==='ecosystem'&&root.dataset.fxRecoveryNative==='ready'&&
+          r.height>0&&r.top<=cut&&r.bottom>=cut;
+        const finalPosition=Math.round(scrollY/4)+'/'+Math.round(r.top/4)+'/'+Math.round(r.height/4);
+        const sampled=correct&&stableSince!==null&&now-stableSince>=500&&lastPosition===finalPosition;
+        root.dataset.fxEarlyExperience=correct?(sampled?'settled':'verified-at-deadline'):'expired';
+        return;
+      }
       if(location.hash!=='#experience'){
         if(seenHash)return;
         experienceTimer=setTimeout(frameCheck,95);return;
@@ -77,7 +90,10 @@
           if(!settled||lastPosition!==position)stableSince=null;
           if(settled&&stableSince===null)stableSince=now;
           lastPosition=position;
-          if(stableSince!==null&&now-stableSince>=500){root.dataset.fxEarlyExperience='settled';return;}
+          // The initial correct chapter may still be displaced by late native
+          // document composition (observed at UHD). Retain only this genuine
+          // destination through the unchanged hard bound; stop on real input.
+          if(stableSince!==null&&now-stableSince>=500)root.dataset.fxEarlyExperience='tracking-stable';
         }
       }
       experienceTimer=setTimeout(frameCheck,95);
