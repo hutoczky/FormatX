@@ -9,7 +9,7 @@ assert.ok(a>=0&&b>a);
 const sim=new Function('w','h','devicePixelRatio','softwareRenderer','mobile','qualityScale',`
  let width=0,height=0,aspect=1;
  const introPresentationHost=null,sculptedTrial=false;let deferredNativeResizeR2829=false;
- const stage={getBoundingClientRect:()=>({width:w,height:h})},canvas={width:0,height:0},gl={viewport(){}},root={dataset:{}};
+ const stage={getBoundingClientRect:()=>({width:w,height:h,top:0,bottom:h,left:0,right:w})},canvas={width:0,height:0},gl={viewport(){}},root={dataset:{},getAttribute:()=>null};const reduced={matches:false},innerWidth=w,innerHeight=h,document={documentElement:{clientWidth:w},querySelector:()=>({offsetHeight:76})};
  const auditMode=false,constrainedMobile=false,constrained=false;
  ${core.slice(a,b)}
  resize();return [canvas.width,canvas.height];

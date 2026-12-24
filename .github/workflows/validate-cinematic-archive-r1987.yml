@@ -256,7 +256,9 @@ jobs:
           cat "$RUNNER_TEMP/archive-server.log"
           exit 1
       - name: Verify the hard guide deadline, actual target and cancellation
-        run: node .github/scripts/validate-tall-guide-deadline-r2860.cjs
+        run: |
+          node .github/scripts/validate-tall-guide-deadline-r2860.cjs
+          node .github/scripts/validate-software-uhd-buffer-r2894.cjs
       - name: Verify native GENESIS, Live OS and guide controls inside the tall desktop hero
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules

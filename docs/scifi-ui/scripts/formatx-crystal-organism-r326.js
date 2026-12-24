@@ -1550,7 +1550,11 @@
     }
 
     const debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
-    const rendererName=String(debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'').toLowerCase();
+    const rendererIdentityR2893=debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||'';
+    const rendererName=String(rendererIdentityR2893).toLowerCase();
+    // The true renderer is immutable for this generation of the context.
+    // Reuse the native boot query rather than synchronizing live GPU work.
+    const diagnosticRendererR2893=debugInfo?String(rendererIdentityR2893).slice(0,72):'WebGL 2';
     const softwareRenderer=/swiftshader|llvmpipe|software|softpipe|mesa offscreen/.test(rendererName);
     root.dataset.fxCoreRendererClassR1541=softwareRenderer?'software-adaptive':'hardware-full';
 
@@ -3231,6 +3235,21 @@
         }
       }
       if(rect.width<2||rect.height<2)return false;
+      // R2892: when the native archive yields to a real offscreen home
+      // stage (e.g. the Live OS console), no new drawing buffer is needed.
+      // Keep the last valid buffer until the same stage visibly returns;
+      // recompute physical geometry before any returning native frame.
+      if(softwareRenderer&&!mobile&&!reduced.matches&&!introPresentationHost&&
+         root.getAttribute('data-fx-mag-birth-live')!=='active'&&
+         root.dataset.fxCoreFirstFrameR1913==='painted'&&innerWidth>=3200&&innerHeight>=1800&&
+         root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active'&&
+         (rect.bottom<=0||rect.top>=innerHeight||rect.right<=0||rect.left>=innerWidth)){
+        root.dataset.fxSoftwareResizeOffscreenR2892='deferred';
+        return false;
+      }
+      if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred'){
+        root.dataset.fxSoftwareResizeOffscreenR2892='returned';
+      }
       const baseCap=softwareRenderer
         ? (mobile?1.58:1.28)
         : (auditMode ? 1.34 : constrainedMobile?1.72:mobile?2.00:constrained?1.68:2.10);
@@ -3253,6 +3272,35 @@
       const fit=Math.min(1,Math.sqrt(budget/(w*h)),maxW/w,maxH/h);
       if(fit<1){w=Math.max(2,Math.floor(w*fit));h=Math.max(2,Math.floor(h*fit));}
       const nextAspect=rect.width/Math.max(1,rect.height);
+      // R2890: keep a software UHD drawing-buffer envelope through the
+      // transition from the header-inset hero to the full-viewport archive.
+      // Reassigning canvas.width flushes queued software rendering and can
+      // block the document for seconds. Reserve both axes once at the same
+      // quality setting; neither axis is ever below the original request.
+      // Projection still uses the measured CSS aspect, and actual viewport,
+      // quality or hardware changes still recalculate the physical buffer.
+      if(softwareRenderer&&!mobile&&!reduced.matches&&!introPresentationHost&&
+         root.getAttribute('data-fx-mag-birth-live')!=='active'&&innerWidth>=3200&&innerHeight>=1800){
+        const requested=[w,h];
+        const headerHeight=document.querySelector('header.topbar')?.offsetHeight||0;
+        const insetWidth=Math.max(2,document.documentElement.clientWidth||innerWidth);
+        const reserve=(cssWidth,cssHeight)=>{
+          let rw=Math.max(2,Math.round(cssWidth*dpr)),rh=Math.max(2,Math.round(cssHeight*dpr));
+          const scale=Math.min(1,Math.sqrt(budget/(rw*rh)),maxW/rw,maxH/rh);
+          return[Math.max(2,Math.floor(rw*scale)),Math.max(2,Math.floor(rh*scale))];
+        };
+        const inset=reserve(insetWidth,Math.max(2,innerHeight-headerHeight));
+        const full=reserve(innerWidth,innerHeight);
+        const ew=Math.max(w,inset[0],full[0]),eh=Math.max(h,inset[1],full[1]);
+        // Never exceed the existing per-renderer absolute pixel ceiling or
+        // physical GL limits. Area overhead bounded to the real 5% folio
+        // aspect transition; outside it retain the original measured target.
+        if(ew<=maxW&&eh<=maxH&&ew*eh<=560000&&ew*eh<=Math.ceil(budget*1.05)){
+          w=ew;h=eh;
+          const state=`${w}x${h}:${requested[0]}x${requested[1]}`;
+          if(root.dataset.fxSoftwareResizeEnvelopeR2890!==state)root.dataset.fxSoftwareResizeEnvelopeR2890=state;
+        }
+      }
       if(sculptedTrial&&(root.dataset.fxRecoveryFullStage==='active'||root.dataset.fxRecoveryArchive==='active')){
         const title=(root.dataset.fxRecoveryArchive==='active'?document.querySelector('[data-fx-cinema-panel-active="true"] .fx-mag-chapter-title,[data-fx-cinema-panel-active="true"] h2'):hero.querySelector('.hero-title-main'))?.getBoundingClientRect();
         if(title&&title.width>0)nativeBeamTarget=[2*(title.left+title.width*.18-rect.left)/rect.width-1,1-2*(title.top+title.height*.5-rect.top)/rect.height];
@@ -3622,6 +3670,10 @@
       return drawn&&!contextLost&&!disposed&&!gl.isContextLost();
     }
     function render(now,pulseClockOverride=null){
+      if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred'){
+        resize(true);
+        if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred')return;
+      }
       if(renderExclusiveScene(now)){last=now;return;}
       // A failed/released exclusive film must not expose native geometry during intro concealment.
       if(disposed||contextLost||gl.isContextLost()||introOwnsVisibleFrame())return;
@@ -4352,6 +4404,7 @@
       // R2638: duplicate visible reports cannot wake a settled renderer.
       // Initial paint and offscreen-to-visible transitions remain mandatory.
       if(visible){
+        if(root.dataset.fxSoftwareResizeOffscreenR2892==='deferred')resize(true);
         if(!wasVisible||root.dataset.fxCoreFirstFrameR1913!=='painted')schedule(1);
       }else if(!archiveLive){pendingDirectSurfacePulse=null;if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}}
       // R2639: an unchanged visibility report must not restart the
@@ -4564,6 +4617,8 @@
       // GL boundary is restored after every draw and exception.
       get sharedSceneContextR2727(){return webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
         ?{gl,canvas,stage,generation:CANONICAL_REVISION}:null;},
+      get nativeRendererInfoR2893(){return webgl2&&!disposed&&!contextLost&&!gl.isContextLost()
+        ?{label:'WebGL 2',detail:diagnosticRendererR2893}:null;},
       inspectNativeGeometryR2722,
       sharedWebGL2:webgl2,
       destroy,

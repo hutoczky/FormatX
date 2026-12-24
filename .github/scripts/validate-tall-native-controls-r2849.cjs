@@ -110,16 +110,59 @@ async function verifyShallowLiveOsConsole(browser){
    if(height>=1100){
     const original=new URL(page.url());
     const selector=width===2560?'#hero a.fx-reference-heading':'#hero a.fx-reference-liveos';
-    const hit=await page.evaluate(selector=>{const n=document.querySelector(selector),r=n.getBoundingClientRect();const x=r.x+Math.min(110,r.width/2),y=r.y+r.height/2;window.__r2852Canvas=window.FormatXLivingCore.canvas;window.__r2852Trusted=false;addEventListener('click',e=>{if(e.isTrusted&&e.target?.closest?.(selector))window.__r2852Trusted=true},{capture:true,once:true});return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y))}},selector);
+    // Start observing actual geometry in the page on the trusted click, not
+    // on completion of a round trip to a saturated UHD renderer. Keep the
+    // original 15s deadline and require at least 500ms of observed stability.
+    const hit=await page.evaluate(selector=>{
+      const n=document.querySelector(selector),r=n.getBoundingClientRect();
+      const x=r.x+Math.min(110,r.width/2),y=r.y+r.height/2;
+      window.__r2852Canvas=window.FormatXLivingCore.canvas;window.__r2894OriginalSize=[window.__r2852Canvas.width,window.__r2852Canvas.height];
+      window.__r2852Trusted=false;
+      const state=window.__r2886Observation={samples:[],timer:null,stableSince:null,anchor:null,stableSamples:0,lastAt:null};
+      state.read=()=>{
+        const r=document.documentElement.dataset,t=document.getElementById('experience'),b=t.getBoundingClientRect(),core=window.FormatXLivingCore,cut=innerHeight*.52;
+        const correct=window.__r2852Trusted===true&&['settled','verified-at-deadline'].includes(r.fxEarlyExperience)&&r.fxArchiveCinemaChapter==='ecosystem'&&r.fxRecoveryNative==='ready'&&r.fxCoreContexts==='1'&&core?.canvas===window.__r2852Canvas&&!core.sharedSceneContextR2727.gl.isContextLost()&&location.hash==='#experience'&&b.height>0&&b.top<=cut&&b.bottom>=cut;
+        return {correct,p:[scrollY,b.top,b.bottom],at:performance.now()};
+      };
+      const sample=()=>{
+        const v=state.read();
+        state.samples.push(v);if(state.samples.length>200)state.samples.shift();
+        if(!v.correct){
+          state.anchor=null;state.stableSince=null;state.stableSamples=0;
+        }else if(!state.anchor||v.p.some((value,i)=>Math.abs(value-state.anchor[i])>1)||v.at-state.lastAt>500){
+          state.anchor=v.p;state.stableSince=v.at;state.stableSamples=1;
+        }else{state.stableSamples++;}
+        state.lastAt=v.at;
+      };
+      addEventListener('click',e=>{
+        if(e.isTrusted&&e.target?.closest?.(selector)){
+          window.__r2852Trusted=true;sample();state.timer=setInterval(sample,100);
+        }
+      },{capture:true,once:true});
+      return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y))};
+    },selector);
     assert.ok(hit.hit,JSON.stringify(hit));await page.mouse.click(hit.x,hit.y);
-    try{await page.waitForFunction(()=>{
-      const r=document.documentElement.dataset,t=document.getElementById('experience'),b=t.getBoundingClientRect(),core=window.FormatXLivingCore,cut=innerHeight*.52;
-      const correct=window.__r2852Trusted===true&&['settled','verified-at-deadline'].includes(r.fxEarlyExperience)&&r.fxArchiveCinemaChapter==='ecosystem'&&r.fxRecoveryNative==='ready'&&r.fxCoreContexts==='1'&&core?.canvas===window.__r2852Canvas&&!core.sharedSceneContextR2727.gl.isContextLost()&&location.hash==='#experience'&&b.height>0&&b.top<=cut&&b.bottom>=cut;
-      if(!correct){window.__r2860Stable=null;return false;}
-      const p=[scrollY,b.top,b.bottom],now=performance.now(),previous=window.__r2860Stable;
-      if(!previous||p.some((v,i)=>Math.abs(v-previous.p[i])>1))window.__r2860Stable={p,at:now};
-      return !!previous&&window.__r2860Stable===previous&&now-previous.at>=500;
-    },null,{timeout:15000,polling:100});}catch(error){const d=await page.evaluate(()=>{let a=window.FormatXLivingCore,r=document.documentElement.dataset,t=document.getElementById('experience'),b=t.getBoundingClientRect();return{trusted:window.__r2852Trusted,same:a?.canvas===window.__r2852Canvas,contexts:r.fxCoreContexts,loss:a?.sharedSceneContextR2727?.gl?.isContextLost(),chapter:r.fxArchiveCinemaChapter,early:r.fxEarlyExperience,engagement:r.fxArchiveEngagementR2220,ready:r.fxRecoveryNative,archive:r.fxArchiveCinema,hash:location.hash,path:location.pathname,scroll:scrollY,cut:innerHeight*.52,actualTarget:{top:b.top,bottom:b.bottom},now:performance.now()}});console.error('R2859_TALL_TIMEOUT_DIAGNOSTIC',width,JSON.stringify(d));throw error;}
+    try{
+      await page.waitForFunction(()=>{
+        const s=window.__r2886Observation,v=s.read();
+        return v.correct&&s.anchor&&s.stableSamples>=3&&s.lastAt-s.stableSince>=500&&v.at-s.lastAt<=500&&!v.p.some((value,i)=>Math.abs(value-s.anchor[i])>1);
+      },null,{timeout:15000,polling:100});
+      const proof=await page.evaluate(()=>{const s=window.__r2886Observation;return{elapsed:s.lastAt-s.stableSince,count:s.stableSamples,samples:s.samples.filter(v=>v.at>=s.stableSince)};});
+      assert.ok(proof.elapsed>=500&&proof.count>=3&&proof.samples.every(v=>v.correct));
+      console.log('R2886_TALL_OBSERVED_STABILITY_PASS',width,JSON.stringify(proof));
+    }catch(error){
+      const d=await page.evaluate(()=>{let a=window.FormatXLivingCore,r=document.documentElement.dataset,t=document.getElementById('experience'),b=t.getBoundingClientRect(),s=window.__r2886Observation;return{trusted:window.__r2852Trusted,same:a?.canvas===window.__r2852Canvas,contexts:r.fxCoreContexts,loss:a?.sharedSceneContextR2727?.gl?.isContextLost(),chapter:r.fxArchiveCinemaChapter,early:r.fxEarlyExperience,engagement:r.fxArchiveEngagementR2220,ready:r.fxRecoveryNative,archive:r.fxArchiveCinema,hash:location.hash,path:location.pathname,scroll:scrollY,cut:innerHeight*.52,actualTarget:{top:b.top,bottom:b.bottom},now:performance.now(),observations:s?.samples,stableSince:s?.stableSince,stableSamples:s?.stableSamples}});
+      console.error('R2859_TALL_TIMEOUT_DIAGNOSTIC',width,JSON.stringify(d));throw error;
+    }finally{await page.evaluate(()=>{const s=window.__r2886Observation;if(s)clearInterval(s.timer);});}
+    if(width===3840){
+      const size=await page.evaluate(()=>{const root=document.documentElement.dataset,c=window.FormatXLivingCore.canvas;return{renderer:root.fxCoreRendererClassR1541,initial:window.__r2894OriginalSize,actual:[c.width,c.height],envelope:root.fxSoftwareResizeEnvelopeR2890,aspect:root.fxCoreViewportAspect};});
+      if(size.renderer==='software-adaptive'){
+        assert.deepEqual(size.actual,size.initial);assert.ok(size.envelope);
+        const [physical,requested]=size.envelope.split(':').map(pair=>pair.split('x').map(Number));
+        assert.deepEqual(physical,size.actual);assert.ok(physical.every((value,i)=>value>=requested[i]));
+      }
+      console.log('R2894_NATIVE_UHD_BUFFER_PASS',JSON.stringify(size));
+    }
     const result=await page.evaluate(()=>({trusted:window.__r2852Trusted,same:window.FormatXLivingCore.canvas===window.__r2852Canvas,contexts:document.documentElement.dataset.fxCoreContexts,loss:window.FormatXLivingCore.sharedSceneContextR2727.gl.isContextLost(),chapter:document.documentElement.dataset.fxArchiveCinemaChapter,hash:location.hash,scroll:scrollY}));
     assert.ok(result.trusted&&result.same&&!result.loss&&result.contexts==='1'&&result.chapter==='ecosystem'&&result.hash==='#experience',JSON.stringify(result));
     const actual=new URL(page.url());assert.equal(actual.origin+actual.pathname+actual.search,original.origin+original.pathname+original.search);
@@ -147,6 +190,18 @@ async function verifyShallowLiveOsConsole(browser){
       catch(error){console.error('R2869_COMMAND_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>{const s=document.querySelector('#live-operating-system'),m=s?.querySelector('[data-fx-metrics]');return{active:document.activeElement?.id,value:s?.querySelector('#fx-live-command')?.value,busy:m?.getAttribute('aria-busy'),metrics:m?.querySelectorAll('article').length,output:s?.querySelector('[data-fx-output]')?.textContent,owner:document.documentElement.dataset.fxLiveOsConsoleOwnerR2868,hash:location.hash,archive:document.documentElement.dataset.fxArchiveCinema,expanded:s?.dataset.fxExpanded};})));throw error;}
       console.log('R2869_ACTUAL_COMMAND_COMPLETE',Date.now()-commandStart);
       assert.equal(await page.evaluate(()=>window.FormatXLivingCore.canvas===window.__r2852Canvas),true);console.log('R2867_REPEAT_CONSOLE_COMMAND_PASS');
+      const metrics=await page.evaluate(()=>{const root=document.documentElement.dataset,c=window.FormatXLivingCore.canvas,m=document.querySelector('[data-fx-metrics]');return{
+        native:window.FormatXLivingCore.nativeRendererInfoR2893,actual:m.querySelector('[data-metric=webgl] span').textContent,
+        samples:Number(m.dataset.fxFrameSamplesR2882),fps:m.querySelector('[data-metric=fps] strong').textContent,frame:m.querySelector('[data-metric=frame] strong').textContent,
+        fpsHint:m.querySelector('[data-metric=fps] span').textContent,frameHint:m.querySelector('[data-metric=frame] span').textContent,
+        renderer:root.fxCoreRendererClassR1541,deferred:root.fxSoftwareResizeOffscreenR2892,stage:window.FormatXLivingCore.stage.getBoundingClientRect().toJSON(),
+        initial:window.__r2894OriginalSize,canvas:[c.width,c.height]}});
+      assert.ok(metrics.native);assert.equal(metrics.actual,metrics.native.detail);
+      assert.ok(Number.isInteger(metrics.samples)&&metrics.samples>=0&&metrics.samples<=44);
+      if(metrics.samples===0){assert.equal(metrics.fps,'nem érhető el');assert.equal(metrics.frame,'nem érhető el');assert.equal(metrics.fpsHint,'n=0');assert.equal(metrics.frameHint,'n=0');}
+      else{assert.ok(parseFloat(metrics.fps)>0&&parseFloat(metrics.frame)>0);assert.ok(metrics.fpsHint.endsWith('n='+metrics.samples)&&metrics.frameHint.endsWith('n='+metrics.samples));}
+      if(metrics.renderer==='software-adaptive'&&metrics.stage.bottom<=0){assert.equal(metrics.deferred,'deferred');assert.deepEqual(metrics.canvas,metrics.initial);}
+      console.log('R2894_NATIVE_CONSOLE_IDENTITY_PASS',JSON.stringify(metrics));
     }
    }
 

@@ -334,7 +334,7 @@
     document.head.appendChild(stylesheet);
 
     const script = document.createElement('script');
-    script.src = './scripts/formatx-live-os.js?v=20260806-live-os-1-r2876-console-reading-r2882-bounded-diagnostics';
+    script.src = './scripts/formatx-live-os.js?v=20260806-live-os-1-r2876-console-reading-r2882-bounded-diagnostics-r2894-native-info';
     script.async = true;
     script.dataset.fxLiveOsScript = 'true';
     script.addEventListener('load', () => {

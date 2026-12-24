@@ -259,6 +259,11 @@
   }
 
   function webglInfo() {
+    // The native owner already measured this actual context at initialization.
+    // An unmasked renderer query against a busy shared software GL queue can
+    // stall the document. Never invent renderer data or create an extra context.
+    const native = window.FormatXLivingCore?.nativeRendererInfoR2893;
+    if (native?.label === 'WebGL 2' && typeof native.detail === 'string') return native;
     const shared = window.FormatXLivingCore?.sharedSceneContextR2727?.gl;
     const canvas = shared ? null : document.createElement('canvas');
     const gl = shared || canvas.getContext('webgl2', { powerPreference: 'high-performance' });

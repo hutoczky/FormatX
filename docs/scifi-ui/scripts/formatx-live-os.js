@@ -15,7 +15,7 @@
         return;
       }
       const script = document.createElement('script');
-      script.src = src + version + (marker==='core'?'-r2876-console-reading-r2882-bounded-diagnostics':'');
+      script.src = src + version + (marker==='core'?'-r2876-console-reading-r2882-bounded-diagnostics-r2894-native-info':'');
       script.async = false;
       script.dataset.fxLiveOsPart = marker;
       script.addEventListener('load', resolve, { once: true });
