@@ -3459,6 +3459,34 @@
       if(source==='autonomous')scheduleSurfacePulse();
       return true;
     }
+    // R2895: a visible idle software-mobile MAG can have its next RAF
+    // withheld during cold compositor work. Give the same genuine direct
+    // request one bounded task admission; never open a continuous loop,
+    // start a second pulse, override a real scroll, or wake a hidden stage.
+    function submitMobileDirectSurfaceFrameR2895(request){
+      if(pendingDirectSurfacePulse!==request||!softwareRenderer||!mobile)return false;
+      const admitted=performance.now();
+      if(admitted-request.requestedAt>2200||!readyPublished||disposed||contextLost||document.hidden||paused||reduced.matches||
+        introOwnsVisibleFrame()||genomeOwnsVisibleFrame()||root.dataset.fxArchiveDock==='active'||
+        scrollSettleTimer||scrollY!==previousScrollY||scrollY!==lastSoftwareScrollY||
+        root.dataset.fxCoreFirstFrameR1913!=='painted'||document.querySelector('.fx-reference-pause')?.dataset.paused==='true')return false;
+      const rect=stage.getBoundingClientRect(),style=getComputedStyle(stage);
+      const overlap=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left))*
+        Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
+      if(rect.width<=0||rect.height<=0||overlap/(rect.width*rect.height)<=.04||
+        style.display==='none'||style.visibility==='hidden'||Number(style.opacity||1)<=.01)return false;
+      // The measured physical intersection is current, even if a compositor
+      // callback has not yet delivered the matching observer report.
+      visible=true;
+      if(blocked())return false;
+      pendingDirectSurfacePulse=null;
+      if(raf){cancelAnimationFrame(raf);raf=0;scrollTransitPermit=false;}
+      beginSurfacePulse(request.source,admitted,true);
+      render(admitted,admitted);
+      burstFrames=Math.max(0,burstFrames-1);
+      root.dataset.fxCoreDirectResponseR2895='native-one-task-submitted';
+      return true;
+    }
     function startSurfacePulse(source='autonomous'){
       const now=performance.now();
       const explicitInteraction=/interaction|direct|shape|tap|keyboard|r538|r619|mag-button|api-living-response/i.test(String(source||''));
@@ -3488,6 +3516,10 @@
           detail:{phase:'request',source,duration:2200}
         }));
         schedule(1);
+        if(mobile&&softwareRenderer&&/^(r619-shape-control-direct|mag-button(?:-early)?-living-response)/.test(String(source))){
+          const request=pendingDirectSurfacePulse;
+          later(()=>submitMobileDirectSurfaceFrameR2895(request),80);
+        }
         return true;
       }
       return beginSurfacePulse(source,now,explicitInteraction);
