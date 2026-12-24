@@ -85,6 +85,41 @@ jobs:
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
+      - name: Repeat desktop cold-load verification independently
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          rm -rf .lighthouseci
+          lhci collect --config=./lighthouserc.json 2>&1 | tee lighthouse-desktop-repeat-output.txt
+          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-desktop-repeat-output.txt
+          mkdir -p lighthouse-results/desktop-repeat
+          cp -a .lighthouseci/. lighthouse-results/desktop-repeat/
+          PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop-repeat | tee -a lighthouse-desktop-repeat-output.txt
+
+      - name: Summarize actual cold layout-shift trace evidence
+        if: always()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const files=fs.readdirSync('.').filter(f=>f.endsWith('-0.trace.json')).sort();
+          const output=[];
+          for(const file of files){
+            const events=JSON.parse(fs.readFileSync(file,'utf8')).traceEvents||[];
+            const shifts=events.filter(e=>e.name==='LayoutShift'&&e.args?.data?.is_main_frame&&!e.args.data.had_recent_input).map(e=>{
+              const d=e.args.data;
+              const before=events.filter(x=>x.ts>=e.ts-150000&&x.ts<=e.ts&&['Layout','UpdateLayoutTree','EvaluateScript'].includes(x.name)&&x.dur>=1000).map(x=>({name:x.name,deltaMs:(x.ts-e.ts)/1000,durationMs:x.dur/1000,stack:x.args?.beginData?.stackTrace||[],url:x.args?.data?.url||null}));
+              return {ts:e.ts,score:d.weighted_score_delta,maxDistance:d.frame_max_distance,nodes:d.impacted_nodes,preceding:before};
+            });
+            output.push({file,shifts});
+            console.log('R2835_COLD_TRACE '+JSON.stringify({file,large:shifts.filter(x=>x.score>=.05)}));
+          }
+          fs.mkdirSync('lighthouse-results',{recursive:true});
+          fs.writeFileSync('lighthouse-results/cold-layout-shifts.json',JSON.stringify(output,null,2)+'\n');
+          if(files.length!==6)throw Error('Expected six preserved independent desktop traces, got '+files.length);
+          NODE
+
       - name: Upload Lighthouse results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -94,6 +129,9 @@ jobs:
             lighthouse-results/
             lighthouse-desktop-output.txt
             lighthouse-mobile-output.txt
+            lighthouse-desktop-repeat-output.txt
+            *-0.trace.json
+            *-0.devtoolslog.json
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 30
@@ -107,16 +145,16 @@ jobs:
             echo "Validated surfaces: desktop + mobile, normal visitor experience"
             echo
             echo "### Strict truthful thresholds"
-            echo "- Performance ≥ 0.95; 1.00 remains the optimisation target"
+            echo "- Each raw run: desktop performance ≥ 0.95, mobile ≥ 0.99; 1.00 remains the optimisation target"
             echo "- Accessibility = 1.00"
             echo "- Best practices = 1.00"
             echo "- SEO = 1.00"
             echo "- FCP ≤ 1.8s"
-            echo "- LCP ≤ 2.5s"
-            echo "- TBT ≤ 200ms"
-            echo "- CLS ≤ 0.10"
-            echo "- TTFB ≤ 600ms"
-            echo "- 3 runs per viewport profile"
+            echo "- LCP < 2.0s"
+            echo "- TBT ≤ 150ms"
+            echo "- CLS < 0.05"
+            echo "- Lighthouse simulated TTFB ≤ 600ms; actual edge timing measured separately"
+            echo "- 6 independent raw desktop runs and 3 raw mobile runs; desktop Chrome traces retained for diagnosis"
             echo "- No audit-only query parameter"
             echo "- No forced reduced-motion mode"
             echo "- No skipped Lighthouse audits"

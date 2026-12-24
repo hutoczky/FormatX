@@ -57,8 +57,11 @@
   let geometryObserver = null;
   let suspended=false;
   let cutRaf = 0;
-  let lastY = scrollY;
-  let lastT = performance.now();
+  // R2834: registration is pre-intent. Reading scrollY here can force the
+  // entire dirty document to lay out while deferred CSS is still arriving.
+  // The actual boot owns the first scroll sample, after its geometry pass.
+  let lastY = 0;
+  let lastT = 0;
   let velocity = 0;
   let pointerNX = 0;
   let pointerNY = 0;
@@ -553,6 +556,7 @@
       return;
     }
     cacheGeometry('boot');
+    lastY=scrollY;lastT=performance.now();
 
     scenes.forEach((scene,i)=>scene.node.dataset.fxC536State=i===0?'active':'future');
     active=0;

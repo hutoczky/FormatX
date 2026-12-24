@@ -24,6 +24,13 @@ on:
       - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
+      - '.github/scripts/validate-qr-parser-first-r2836.cjs'
+      - '.github/scripts/validate-core-layout-first-r2842.cjs'
+      - '.github/scripts/generate-measured-core-layout-r2841.cjs'
+      - '.github/scripts/core-layout-measured-selectors-r2841.json'
+      - 'docs/scifi-ui/styles/formatx-critical-core-layout-r2841.css'
+      - 'docs/scifi-ui/styles/formatx-critical-core-r227.css'
+      - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
@@ -55,6 +62,13 @@ on:
       - '.github/scripts/validate-independent-shared-admission-r2812.cjs'
       - '.github/scripts/validate-native-deferred-resize-r2829.cjs'
       - '.github/scripts/validate-qr-first-paint-r2831.cjs'
+      - '.github/scripts/validate-qr-parser-first-r2836.cjs'
+      - '.github/scripts/validate-core-layout-first-r2842.cjs'
+      - '.github/scripts/generate-measured-core-layout-r2841.cjs'
+      - '.github/scripts/core-layout-measured-selectors-r2841.json'
+      - 'docs/scifi-ui/styles/formatx-critical-core-layout-r2841.css'
+      - 'docs/scifi-ui/styles/formatx-critical-core-r227.css'
+      - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
@@ -113,6 +127,12 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-qr-first-paint-r2831.cjs
+      - name: Verify native QR geometry even before the blocking P0 stylesheet arrives
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-qr-parser-first-r2836.cjs
+      - name: Verify measured early layout and exact production Worker delivery
+        run: node .github/scripts/validate-core-layout-first-r2842.cjs
       - name: Test desktop, phone, reversibility, accessibility fallback
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules

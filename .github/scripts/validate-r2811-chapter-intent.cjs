@@ -6,7 +6,10 @@ async function verify(browser,gesture){
   const mobile=gesture!=='desktop-wheel';
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
   try{
-    await context.addInitScript(()=>{localStorage.setItem('formatx:intro-seen-v1','1');sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');});
+    await context.addInitScript(()=>{localStorage.setItem('formatx:intro-seen-v1','1');sessionStorage.setItem('formatx:mag-birth-live-r533-seen','1');
+      window.__r2834Gesture=[];
+      for(const type of ['wheel','touchmove'])addEventListener(type,event=>window.__r2834Gesture.push({type,trusted:event.isTrusted,x:event.clientX,y:event.clientY,target:event.target?.tagName,time:performance.now()}),true);
+    });
     const page=await context.newPage();
     let release,observed;
     const hold=new Promise(r=>release=r), requested=new Promise(r=>observed=r);
@@ -24,8 +27,18 @@ async function verify(browser,gesture){
         await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y:540}]});
         await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y:410}]});
         await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      }else await page.mouse.wheel(0,320);
-      await page.waitForFunction(()=>!!document.documentElement.dataset.fxChapterEarlyGestureR2811,null,{timeout:3000});
+      }else {
+        // Real hardware wheels are delivered over a visible page surface.
+        // Never rely on Playwright's implicit (0,0) viewport boundary.
+        const hit=await page.evaluate(()=>{const x=Math.floor(innerWidth/2),y=Math.floor(innerHeight/2);return {x,y,target:document.elementFromPoint(x,y)?.tagName,viewport:[innerWidth,innerHeight]};});
+        assert.ok(hit.target&&hit.x>0&&hit.y>0,JSON.stringify(hit));
+        await page.mouse.move(hit.x,hit.y);
+        await page.mouse.wheel(0,320);
+      }
+      try{await page.waitForFunction(()=>!!document.documentElement.dataset.fxChapterEarlyGestureR2811,null,{timeout:3000});}
+      catch(error){console.error('R2834_REAL_INPUT_DIAGNOSTIC',JSON.stringify(await page.evaluate(()=>({events:window.__r2834Gesture,early:document.documentElement.dataset.fxChapterEarlyGestureR2811,owner:document.documentElement.dataset.fxMagChapters,scrollY,viewport:[innerWidth,innerHeight]}))));throw error;}
+      const physical=await page.evaluate(type=>window.__r2834Gesture.filter(e=>e.trusted&&e.type===type),gesture==='mobile-touch'?'touchmove':'wheel');
+      assert.ok(physical.length>0,'Expected actual trusted browser input '+JSON.stringify(physical));
       const captured=await status();
       assert.equal(captured.chapter,null,'chapter activated prior to lazy load');
       assert.equal(captured.early,gesture==='mobile-touch'?'touchmove':'wheel');

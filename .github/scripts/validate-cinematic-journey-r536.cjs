@@ -67,8 +67,14 @@ console.log('PASS: R1948 cinematic journey preserves one canonical organism, kee
   let layoutReads=0;
   const root={dataset:{},get scrollHeight(){layoutReads++;return 4200;}};
   const document={documentElement:root,readyState:'loading',addEventListener(){}};
-  const run=new Function('document','matchMedia','URLSearchParams','location','navigator','scrollY','innerHeight','performance','addEventListener','removeEventListener',js);
-  run(document,()=>({matches:false}),URLSearchParams,{search:'',hash:''},{userAgent:'Mozilla/5.0'},0,900,{now:()=>0},()=>{},()=>{});
+  let scrollReads=0;
+  // R2834: the original scalar argument hid a real browser scrollY getter.
+  const scope={document,matchMedia:()=>({matches:false}),URLSearchParams,
+    location:{search:'',hash:''},navigator:{userAgent:'Mozilla/5.0'},
+    get scrollY(){scrollReads++;return 0;},innerHeight:900,
+    performance:{now:()=>0},addEventListener(){},removeEventListener(){}};
+  new Function('scope','with(scope){'+js+'}')(scope);
+  assert.equal(scrollReads,0,'Deferred journey registration must never read scrollY before real intent');
   assert.equal(layoutReads,0,'Deferred journey registration must not force document layout');
   assert.equal(root.dataset.fxCinematicJourneyR536,'deferred-first-paint-r1737');
   const start=js.indexOf('  function cacheGeometry('),end=js.indexOf('  function updateHud(',start);
