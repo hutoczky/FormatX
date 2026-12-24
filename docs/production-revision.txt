@@ -854,3 +854,5 @@ R2834 defer cinematic initial scroll sampling to actual boot; no pre-intent geom
 R2835 hold the actual early dependency until native concealed state is verified, then trusted skip; preserve six cold desktop traces and strict per-run results for intermittent layout diagnosis. No runtime renderer or commerce change.
 
 R2842 measured desktop geometry: first-paint source-derived structural declarations, preserve original deferred visual core and exact P0 scrollbar reservation, original QR destinations and native MAG unchanged. Twelve cold desktop candidate checks passed locally, plus five actual browser families and Worker source delivery; official per-run acceptance and exact both-domain deployment remain required.
+
+R2849 tall desktop navigation: constrain the existing GENESIS, Live OS and guide links to the real capped hero grid at 2K and 4K. Actual native 1920/2560/3840 hit testing and static reduced-motion fallback validated; original geometry, shaders, controls, commerce, QR, and normal-height/mobile layouts retained. Production remains subject to every official per-run acceptance gate and exact live deployment.
