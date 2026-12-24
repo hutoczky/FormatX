@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const style='formatx-reference-system-v1.css';
-const version='r2779-reference-geometry-r2779-live-ray-guide-touch-r2782-r2800-unified-native-r2833-r2849-tall-native-controls';
+const version='r2850-769ab0154556';
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 (async()=>{
@@ -30,9 +30,32 @@ assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'
    assert.equal(p.contexts,'1');assert.equal(p.canvas,true);assert.equal(p.controls.length,3);assert.deepEqual(p.controls.map(c=>c.href),['#experience','/genesis/index.html','#experience']);
    assert.ok(p.controls.every(c=>c.hits.every(Boolean)),JSON.stringify(p));assert.ok(p.card.bottom<=p.hero.bottom&&p.heading.bottom<=p.hero.bottom,JSON.stringify(p));
    if(height>=1100){assert.ok(Math.abs(p.grid.bottom-p.card.bottom-24)<1,JSON.stringify(p));assert.ok(Math.abs(p.heading.bottom-p.grid.bottom-31)<1,JSON.stringify(p));}
-   // Real hit targets, including the actual navigation controls; do not activate external navigation.
-   for(const link of await page.locator('#hero .fx-reference-proof a[href],#hero a.fx-reference-heading').all())await link.click({trial:true,timeout:5000});
+   // Real trusted physical clicks, not compositor-dependent locator stability.
+   // Observe each exact destination, cancel its action only for this initial
+   // isolated hit proof. The actual tall guide/Live OS navigation is exercised below.
+   for(const selector of ['#hero a.fx-reference-heading','#hero .fx-reference-proof a.button','#hero a.fx-reference-liveos']){
+    const hit=await page.evaluate(selector=>{const n=document.querySelector(selector);const r=n.getBoundingClientRect(),x=r.x+(selector.includes('heading')?Math.min(110,r.width/2):r.width/2),y=r.y+r.height/2;window.__r2855Hit=null;addEventListener('click',e=>{window.__r2855Hit={trusted:e.isTrusted,correct:e.target?.closest?.(selector)===n,href:n.getAttribute('href')};e.preventDefault();e.stopImmediatePropagation()},{capture:true,once:true});return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y)),href:n.getAttribute('href')}},selector);
+    assert.ok(hit.hit,JSON.stringify(hit));await page.mouse.click(hit.x,hit.y);
+    const received=await page.evaluate(()=>window.__r2855Hit);assert.deepEqual(received,{trusted:true,correct:true,href:hit.href});
+   }
    assert.deepEqual(errors,[]);console.log('R2849_TALL_NATIVE_CONTROLS_PASS',JSON.stringify({width,height,...p}));
+   // R2852: exercise the corrected links, not just pointer hit tests.
+   // Source index.html has a base URL, so this catches accidental page reloads.
+   if(height>=1100){
+    const original=new URL(page.url());
+    const selector=width===2560?'#hero a.fx-reference-heading':'#hero a.fx-reference-liveos';
+    const hit=await page.evaluate(selector=>{const n=document.querySelector(selector),r=n.getBoundingClientRect();const x=r.x+Math.min(110,r.width/2),y=r.y+r.height/2;window.__r2852Canvas=window.FormatXLivingCore.canvas;window.__r2852Trusted=false;addEventListener('click',e=>{if(e.isTrusted&&e.target?.closest?.(selector))window.__r2852Trusted=true},{capture:true,once:true});return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y))}},selector);
+    assert.ok(hit.hit,JSON.stringify(hit));await page.mouse.click(hit.x,hit.y);
+    await page.waitForFunction(()=>window.__r2852Trusted===true&&document.documentElement.dataset.fxEarlyExperience==='settled'&&document.documentElement.dataset.fxArchiveCinemaChapter==='ecosystem'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:15000});
+    const result=await page.evaluate(()=>({trusted:window.__r2852Trusted,same:window.FormatXLivingCore.canvas===window.__r2852Canvas,contexts:document.documentElement.dataset.fxCoreContexts,loss:window.FormatXLivingCore.sharedSceneContextR2727.gl.isContextLost(),chapter:document.documentElement.dataset.fxArchiveCinemaChapter,hash:location.hash,scroll:scrollY}));
+    assert.ok(result.trusted&&result.same&&!result.loss&&result.contexts==='1'&&result.chapter==='ecosystem'&&result.hash==='#experience',JSON.stringify(result));
+    const actual=new URL(page.url());assert.equal(actual.origin+actual.pathname+actual.search,original.origin+original.pathname+original.search);
+    const wheelPoint=await page.evaluate(()=>{window.__r2854TrustedWheel=false;addEventListener('wheel',e=>{if(e.isTrusted)window.__r2854TrustedWheel=true},{capture:true,passive:true,once:true});for(const x of [.5,.95,.8,.25])for(const y of [.5,.7,.3]){const n=document.elementFromPoint(innerWidth*x,innerHeight*y);if(n===document.querySelector('main#main-content'))return{x:innerWidth*x,y:innerHeight*y};}return null;});
+    assert.ok(wheelPoint,'need unobstructed native document scroll surface');
+    await page.mouse.move(wheelPoint.x,wheelPoint.y);await page.mouse.wheel(0,360);await page.waitForFunction(y=>window.__r2854TrustedWheel===true&&scrollY>y+8,result.scroll,{timeout:5000});
+    console.log('R2852_TRUE_TALL_GUIDE_PASS',JSON.stringify({width,height,selector,...result}));
+   }
+
   }finally{await page.close();}
  }
  // Verify the same links in the actual static reduced-motion fallback.

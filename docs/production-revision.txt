@@ -856,3 +856,13 @@ R2835 hold the actual early dependency until native concealed state is verified,
 R2842 measured desktop geometry: first-paint source-derived structural declarations, preserve original deferred visual core and exact P0 scrollbar reservation, original QR destinations and native MAG unchanged. Twelve cold desktop candidate checks passed locally, plus five actual browser families and Worker source delivery; official per-run acceptance and exact both-domain deployment remain required.
 
 R2849 tall desktop navigation: constrain the existing GENESIS, Live OS and guide links to the real capped hero grid at 2K and 4K. Actual native 1920/2560/3840 hit testing and static reduced-motion fallback validated; original geometry, shaders, controls, commerce, QR, and normal-height/mobile layouts retained. Production remains subject to every official per-run acceptance gate and exact live deployment.
+
+R2850 preserves R2849 exact layout and uses a compact content-derived stylesheet cache key, retaining all original high-priority hints within the existing strict early discovery budget.
+
+R2852: genuine tall-desktop guide/Live OS fragment navigation retains the original native canvas and current homepage path rather than reloading via the base URL. The selected ecosystem reading line is retained only during the bounded initial native layout settlement, and any intervening wheel/touch/pointer/key input cancels retention. Original pricing guard, mobile and static reduced-motion behavior preserved.
+
+R2854: bound selected UHD chapter settlement independently of the compositor frame cadence, with the original 8-second maximum, measured geometry, 500 ms stability and user-input cancellation unchanged.
+
+R2855: prove each native target using trusted physical pointer events, independent of compositor locator-stability delays; actual tall guide and Live OS actions, exact link destinations, real native drawing continuity and strict performance gates remain mandatory. No production runtime change from R2854.
+
+R2856: preserve exact mobile fixed Mini MAG launcher geometry and closed-panel/occlusion safety before deferred visual CSS arrives; prevent the observed 248px phantom in-flow footer tail and stale collision over the Live OS/GENESIS controls. Real final open/closed geometry and original interactions retained.

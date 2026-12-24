@@ -2,8 +2,8 @@
   const section = document.getElementById('pricing');
   const root = document.documentElement;
   if (!section) return;
-  let frame=0, token=0;
-  const clear=()=>{token++;cancelAnimationFrame(frame);frame=0;};
+  let frame=0, token=0, experienceTimer=0;
+  const clear=()=>{token++;cancelAnimationFrame(frame);frame=0;if(experienceTimer){clearTimeout(experienceTimer);experienceTimer=0;}};
   for (const type of ['wheel','touchstart','pointerdown','pagehide']) {
     addEventListener(type,clear,{passive:true,capture:true});
   }
@@ -42,10 +42,65 @@
     };
     frame=requestAnimationFrame(frameCheck);
   }
+  // R2851: a genuine tall-desktop home guide link must retain its selected
+  // ecosystem chapter when the native archive replaces the home geometry.
+  // Never run this for reduced motion, synthetic input, a different URL,
+  // or after an intervening genuine user scroll/keyboard/pointer action.
+  function followTallExperienceUntilComposed() {
+    const target=document.getElementById('experience');
+    if(!target||!matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches)return;
+    clear();
+    const id=token,until=performance.now()+8000;
+    let seenHash=false,stableSince=null,lastPosition=null;
+    root.dataset.fxEarlyExperience='pending';
+    // R2854: use a bounded timer independent of slow UHD render cadence.
+    // Original 8s correction limit, actual geometry and 500ms stability remain.
+    const frameCheck=()=>{
+      experienceTimer=0;
+      const now=performance.now();
+      if(id!==token)return;
+      if(now>until){root.dataset.fxEarlyExperience='expired';return;}
+      if(location.hash!=='#experience'){
+        if(seenHash)return;
+        experienceTimer=setTimeout(frameCheck,95);return;
+      }
+      seenHash=true;
+      if(root.dataset.fxArchiveCinema==='active'){
+        const r=target.getBoundingClientRect(),cut=innerHeight*.52;
+        if(r.height>0&&(r.top>cut||r.bottom<cut)){
+          root.dataset.fxEarlyExperience='aligned';
+          scrollTo({top:Math.max(0,scrollY+r.top+Math.min(r.height/2,innerHeight*.45)-cut),behavior:'instant'});
+          stableSince=null;
+        }else{
+          const position=Math.round(scrollY/4)+'/'+Math.round(r.top/4)+'/'+Math.round(r.height/4);
+          const settled=root.dataset.fxArchiveCinemaChapter==='ecosystem'&&root.dataset.fxRecoveryNative==='ready';
+          if(!settled||lastPosition!==position)stableSince=null;
+          if(settled&&stableSince===null)stableSince=now;
+          lastPosition=position;
+          if(stableSince!==null&&now-stableSince>=500){root.dataset.fxEarlyExperience='settled';return;}
+        }
+      }
+      experienceTimer=setTimeout(frameCheck,95);
+    };
+    experienceTimer=setTimeout(frameCheck,95);
+  }
   document.addEventListener('click',event=>{
     const a=event.target?.closest?.('a[href]');
     if(!event.isTrusted||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!a)return;
     const url=new URL(a.href);
-    if(url.origin===location.origin&&url.pathname===location.pathname&&url.search===location.search&&url.hash==='#pricing') followUntilComposed();
+    // The source page has a /scifi-ui/ base URL. A fragment-only link from
+    // /scifi-ui/index.html (or canonical /) must not reload the native world.
+    // Keep the genuine user click, current homepage path and browser history.
+    if(a.getAttribute('href')==='#experience'&&a.matches('#hero a.fx-reference-heading,#hero a.fx-reference-liveos')&&
+       url.origin===location.origin&&['/','/scifi-ui/','/scifi-ui/index.html'].includes(location.pathname)&&
+       matchMedia('(min-width:1600px) and (min-height:1100px) and (prefers-reduced-motion:no-preference)').matches){
+      event.preventDefault();
+      followTallExperienceUntilComposed();
+      if(location.hash!=='#experience')location.hash='#experience';
+      else document.getElementById('experience')?.scrollIntoView({block:'start',behavior:'instant'});
+      return;
+    }
+    if(url.origin!==location.origin||url.pathname!==location.pathname||url.search!==location.search)return;
+    if(url.hash==='#pricing') followUntilComposed();
   },{capture:true});
 })();

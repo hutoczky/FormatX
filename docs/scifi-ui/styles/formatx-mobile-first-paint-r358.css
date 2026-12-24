@@ -1214,3 +1214,21 @@
     order:3;
   }
 }
+
+/* R2856: exact existing closed Mini MAG geometry before its deferred
+   visual stylesheet arrives. Avoid a 248px raw in-flow tail and probe the
+   real fixed launcher against information even with slow CSS. */
+
+@media(max-width:680px),(pointer:coarse){
+ .fx-mini-mag-assistant-r459{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:12040;width:58px;height:58px;pointer-events:none;contain:layout style;font-family:"Helvetica Neue",Arial,system-ui,sans-serif}
+ .fx-mini-mag-launcher-r459{position:absolute;right:0;bottom:0;box-sizing:border-box;width:58px;height:58px;min-width:58px;min-height:58px;pointer-events:auto}
+ .fx-mini-mag-panel-r459{position:absolute;right:0;bottom:70px;box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 96px));overflow:auto;visibility:hidden;opacity:0;pointer-events:none}
+ .fx-mini-mag-assistant-r459[data-open="true"] .fx-mini-mag-panel-r459{visibility:visible;opacity:1;pointer-events:auto}
+ .fx-mini-mag-assistant-r459[data-context-hidden="true"][data-open="false"]{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+}
+@media(max-width:360px){
+ .fx-mini-mag-assistant-r459[data-open="false"]{display:none}
+ .fx-mini-mag-assistant-r459[data-open="true"]{display:block;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+ .fx-mini-mag-panel-r459{right:0;width:calc(100vw - 20px);max-width:calc(100vw - 20px)}
+}
+

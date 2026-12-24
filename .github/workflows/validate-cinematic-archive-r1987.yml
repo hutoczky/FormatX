@@ -33,6 +33,8 @@ on:
       - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
       - '.github/scripts/validate-tall-native-controls-r2849.cjs'
+      - '.github/scripts/validate-mobile-mini-handoff-r2856.cjs'
+      - 'docs/scifi-ui/styles/formatx-mobile-first-paint-r358.css'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
@@ -72,6 +74,8 @@ on:
       - 'billing-worker/src/production-content-entry.js'
       - '.github/scripts/validate-native-folio-r2833.cjs'
       - '.github/scripts/validate-tall-native-controls-r2849.cjs'
+      - '.github/scripts/validate-mobile-mini-handoff-r2856.cjs'
+      - 'docs/scifi-ui/styles/formatx-mobile-first-paint-r358.css'
       - 'docs/scifi-ui/styles/formatx-reference-system-v1.css'
       - '.github/scripts/validate-native-geometry-worker-r2828.cjs'
       - '.github/scripts/validate-shared-staged-scene-r2827.cjs'
@@ -151,6 +155,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
         run: node .github/scripts/validate-tall-native-controls-r2849.cjs
+      - name: Verify mobile Mini MAG geometry before deferred visual CSS
+        env:
+          NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
+        run: node .github/scripts/validate-mobile-mini-handoff-r2856.cjs
       - name: Reject late mobile and desktop reading displacement
         env:
           NODE_PATH: ${{ runner.temp }}/formatx-archive/node_modules
