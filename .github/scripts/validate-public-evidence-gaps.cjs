@@ -125,6 +125,20 @@ assert.match(sitemap, /technical-report\.html/, 'technical report is absent from
   assert.ok(invalid.errors.contact_email);
   assert.ok(invalid.errors.privacy_consent);
 
+  const vm=require('node:vm'),crypto=require('node:crypto');
+  const contentSource=read('docs/scifi-ui/scripts/formatx-content-standard.js'),trustSource=read('docs/scifi-ui/scripts/formatx-organism-trust.js');
+  const hash=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,12);assert.ok(contentBase.includes('r2884-'+hash(contentSource)));assert.ok(contentBase.includes('r2884-'+hash(trustSource)));
+  const from=contentSource.indexOf('  const evidencePaths ='),to=contentSource.indexOf('  async function loadData()',from);assert.ok(from>=0&&to>from);const excerpt=contentSource.slice(from,to);
+  const status='/scifi-ui/data/platform-status.json',tests='/scifi-ui/data/test-matrix.json',issues='/scifi-ui/data/known-issues.json',release='/scifi-ui/data/current-release.json';
+  const calls=[],pending=[],ROOT={dataset:{fxUnifiedMagPolicy:'r2800'}},URLS={status,tests,issues};
+  vm.runInNewContext(excerpt,{ROOT,URLS,location:{pathname:'/'},fetch:(url,opts)=>{calls.push({url,cache:opts.cache,credentials:opts.credentials});return new Promise(r=>pending.push(r));},Map,Set,Promise,Error,JSON});
+  const shared=ROOT.__FORMATX_PUBLIC_EVIDENCE_READ_R2884__;assert.equal(typeof shared,'function');let p=shared(status),q=shared(status);assert.equal(calls.length,1);assert.deepEqual(calls[0],{url:status,cache:'no-store',credentials:'same-origin'});
+  pending.shift()({ok:true,status:200,text:async()=>'{"a":[1],"n":-0}'});let [u,v]=await Promise.all([p,q]);assert.ok(Object.is(u.n,-0)&&Object.is(v.n,-0));u.a.push(2);assert.deepEqual(v.a,[1]);assert.notEqual(u,v);
+  let r=shared(status);assert.equal(calls.length,2,'no settled cache retained');pending.shift()({ok:true,status:200,text:async()=>'{"updated":true}'});assert.deepEqual(await r,{updated:true});
+  let x=shared(issues),y=shared(issues);assert.equal(calls.length,3);pending.shift()({ok:false,status:503,text:async()=>''});let bad=await Promise.allSettled([x,y]);assert.ok(bad.every(z=>z.status==='rejected'&&String(z.reason).includes('503')));
+  let retry=shared(issues);assert.equal(calls.length,4);pending.shift()({ok:true,status:200,text:async()=>'{"retry":true}'});assert.deepEqual(await retry,{retry:true});await assert.rejects(shared(release),/unsupported evidence URL/);assert.equal(calls.length,4,'release untouched');assert.ok(trustSource.includes("u!==URLS[1]&&typeof shared==='function'"));
+  const old={dataset:{}};vm.runInNewContext(excerpt,{ROOT:old,URLS,location:{pathname:'/scifi-ui/license.html'},fetch:()=>{throw Error('not called')},Map,Set,Promise,Error,JSON});assert.equal(old.__FORMATX_PUBLIC_EVIDENCE_READ_R2884__,undefined);
+  console.log('PUBLIC_EVIDENCE_CONCURRENT_ONLY_PASS same request options, independent parsed values incl -0, later fresh, failure+retry, excluded release, legacy page unchanged');
   console.log('FormatX public evidence, lazy feedback and consent-gated public comment validation passed through the current production content pipeline.');
 })().catch(error => {
   console.error(error);

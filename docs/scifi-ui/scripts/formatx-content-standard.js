@@ -280,7 +280,28 @@
     if (paragraph.textContent !== next) paragraph.textContent = next;
   }
 
+  // Only concurrent public evidence reads on the authored homepage are
+  // shared. Keep no-store/same-origin network semantics, no persisted cache,
+  // no release/checkout/payment data, and reparse bytes for every consumer.
+  const evidencePaths = new Set(Object.values(URLS));
+  if (ROOT.dataset.fxUnifiedMagPolicy === 'r2800' && ['/', '/scifi-ui/', '/scifi-ui/index.html'].includes(location.pathname) && typeof ROOT.__FORMATX_PUBLIC_EVIDENCE_READ_R2884__ !== 'function') {
+    const inFlight = new Map();
+    ROOT.__FORMATX_PUBLIC_EVIDENCE_READ_R2884__ = function (url) {
+      if (!evidencePaths.has(url)) return Promise.reject(new Error('unsupported evidence URL'));
+      let request = inFlight.get(url);
+      if (!request) {
+        request = fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(response => {
+          if (!response.ok) throw new Error(`${url}: ${response.status}`);
+          return response.text();
+        }).finally(() => { if (inFlight.get(url) === request) inFlight.delete(url); });
+        inFlight.set(url, request);
+      }
+      return request.then(text => JSON.parse(text));
+    };
+  }
   async function fetchJson(url) {
+    const shared = ROOT.__FORMATX_PUBLIC_EVIDENCE_READ_R2884__;
+    if (typeof shared === 'function' && evidencePaths.has(url)) return shared(url);
     const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return response.json();

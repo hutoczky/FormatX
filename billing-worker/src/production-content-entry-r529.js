@@ -100,6 +100,23 @@ function stabilizeMobileFirstPaint(html) {
     return tag;
   });
 }
+// Only the exact modern homepage's redundant R250 pair is replaced. Keep
+// the existing final cascade position, original asset/version and media;
+// deliver the sole functional stylesheet through the existing FCP owner.
+const NATIVE_ORB_URL = '/scifi-ui/styles/formatx-native-orb-reference-r250.css?v=20260824-native-orb-r250';
+function dedupeNativeOrbReference(html) {
+  const source = String(html || '');
+  if (!source.includes('data-fx-unified-mag-policy="r2800"')) return source;
+  const tags = source.match(/<link\b[^>]*\bdata-fx-native-orb-reference-r250=["']true["'][^>]*>/gi) || [];
+  if (tags.length !== 2) return source;
+  const authored = tags.find(tag => tag.includes('data-fx-postpaint-href="'+NATIVE_ORB_URL+'"') && tag.includes('media="not all"'));
+  const active = tags.find(tag => /\shref=/.test(tag) && tag.includes('href="'+NATIVE_ORB_URL+'"') && tag.includes('media="(max-width: 900px)"'));
+  if (!authored || !active) return source;
+  // The R487 scheduler adds the exact href only after a committed painted
+  // frame, then restores the same narrow media. No inactive duplicate fetch.
+  const sole = '<link rel="stylesheet" data-fx-native-orb-reference-r250="true" data-fx-r487-deferred-style="true" data-fx-r487-media="(max-width: 900px)" media="print" data-fx-postpaint-href="'+NATIVE_ORB_URL+'">';
+  return source.replace(authored, '').replace(active, sole);
+}
 function injectStaticHeart(html) {
   let source = String(html || '');
   const links = source.match(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi) || [];
@@ -168,6 +185,7 @@ export default {
     if (HOMEPAGE_PATHS.has(url.pathname)) {
       html = stabilizeMobileFirstPaint(html);
       html = injectStaticHeart(html);
+      html = dedupeNativeOrbReference(html);
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');

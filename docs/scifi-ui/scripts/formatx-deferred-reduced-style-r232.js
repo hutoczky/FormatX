@@ -5,7 +5,7 @@ const root=document.documentElement;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const stub=document.querySelector('link[data-fx-critical-reduced-r228]');
 const FULL_URL='./styles/formatx-critical-reduced-full-r298.css?v=20260822-r299-reduced-only';
-const MOBILE_FIRST_PAINT_URL='/scifi-ui/styles/formatx-mobile-first-paint-r358.css?v=20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-063995308975';
+const MOBILE_FIRST_PAINT_URL='/scifi-ui/styles/formatx-mobile-first-paint-r358.css?v=20261127-r2294-mobile-title-first-paint-r2313-category-r2353-readable-first-frame-5df44294f4de';
 
 function seedMobileGeometry(){
   let firstPaint=document.querySelector('link[data-fx-mobile-first-paint-r358]');
