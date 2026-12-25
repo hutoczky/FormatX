@@ -194,13 +194,15 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
  // R2699: assert the 3.5s one-shot desktop warmup without changing film duration.
  {
  const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
- const start=source.indexOf('    if(!HAS_VISUAL_FRAME){\n      if(!SHARED_INTRO_R2747)armPhaseTimeline();'),end=source.indexOf('    document.body.prepend(overlay);',start);
+ const mount=source.indexOf("    ROOT.setAttribute('data-fx-mag-birth-live','active');"),start=source.indexOf('    if(!HAS_VISUAL_FRAME){',mount),end=source.indexOf('    document.body.prepend(overlay);',start);
+ assert.ok(mount>=0&&start>mount);
  const latchStart=source.indexOf('  function requestCoreWarmup('),latchEnd=source.indexOf('  function syncNativeCore(',latchStart);
  assert.ok(start>=0&&end>start&&latchStart>=0&&latchEnd>latchStart);
  const progress=source.match(/const CORE_WARMUP_PROGRESS = [^;]+;/)[0];
- const fixture=new Function('MOBILE','REDUCED','HAS_VISUAL_FRAME','scenario',`
-   const DURATION=10000,SHARED_INTRO_R2747=false;`+progress+`
+ const fixture=new Function('MOBILE','REDUCED','HAS_VISUAL_FRAME','scenario','SOFTWARE_SAFE','SHARED_INTRO_R2747',`
+   const DURATION=10000;`+progress+`
    let finished=false,warmupDispatched=false,phaseCalls=0,events=[],timers=new Map(),seq=0;
+   let startedAt=0,sharedMountAtR2799=0;const performance={now:()=>123};
    const ROOT={dataset:{}},phaseTimers=new Set();
    const document={dispatchEvent:e=>events.push(e.detail.source)};
    const CustomEvent=class{constructor(n,o){this.detail=o.detail;}};
@@ -212,21 +214,46 @@ console.log('FORMATX_R2143_ROOT_THREE_MODULE_ROUTE_PASS');
    if(scenario==='finished')finished=true;
    for(const t of timers.values())t.fn();
    if(scenario==='timer-first')requestCoreWarmup('timeline-'+Math.round(CORE_WARMUP_PROGRESS*100));
-   return {delays,phaseCalls,events,remaining:phaseTimers.size,progress:CORE_WARMUP_PROGRESS};
+   return {delays,phaseCalls,events,remaining:phaseTimers.size,progress:CORE_WARMUP_PROGRESS,startedAt,sharedMountAtR2799};
  `);
- for(const [mobile,reduced,proof] of [[false,false,false],[true,false,false],[false,true,false],[false,false,true]]){
+ for(const software of [false,true])for(const shared of [false,true])for(const [mobile,reduced,proof] of [[false,false,false],[true,false,false],[false,true,false],[false,false,true]]){
    for(const scenario of ['normal','raf-first','finished','timer-first']){
-     const x=fixture(mobile,reduced,proof,scenario),enabled=!mobile&&!reduced&&!proof;
+     const x=fixture(mobile,reduced,proof,scenario,software,shared),enabled=!mobile&&!reduced&&!proof;
+     assert.equal(x.startedAt,software&&!shared&&enabled?123:0);
+     assert.equal(x.sharedMountAtR2799,shared?123:0);
      assert.deepEqual(x.delays,enabled?[3500]:[]);
-     assert.equal(x.phaseCalls,proof?0:1);
+     assert.equal(x.phaseCalls,proof||shared?0:1);
      assert.equal(x.progress,mobile?.72:.35);
      assert.equal(x.remaining,0);
      assert.deepEqual(x.events,scenario==='raf-first'?['timeline-'+Math.round(x.progress*100)]:enabled&&scenario!=='finished'?['desktop-timer-r2662']:scenario==='timer-first'?['timeline-'+Math.round(x.progress*100)]:[]);
    }
  }
  assert.ok(source.includes('const DURATION = 10000;'));
- console.log('R2662 desktop warmup timer: PASS 16 scenarios, single dispatch, unchanged mobile/proof/film duration');
+ console.log('R2662/R2918 desktop warmup and clock: PASS 64 scenarios, single dispatch, unchanged mobile/proof/shared/film duration');
  }
+
+// R2918: actual phase application rejects only stale legacy software
+// callbacks, leaving the mobile, shared, hardware and fixed-frame paths intact.
+{
+ const source=fs.readFileSync('docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js','utf8');
+ const start=source.indexOf('  function applyPhase('),end=source.indexOf('  function armPhaseTimeline()',start);
+ assert.ok(start>=0&&end>start);
+ const run=new Function('SOFTWARE_SAFE','MOBILE','SHARED_INTRO_R2747','HAS_VISUAL_FRAME',`
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),overlay={dataset:{phase:'3'}},ROOT={dataset:{}};
+ let visiblePhase=3,phaseChangedAt=0;
+ const performance={now:()=>123},HTMLElement=class{},dnaStage=null,stage=null;
+ const percent={},progress={},status={},copy={statuses:Array.from({length:8},()=>['',''])};
+ const locateStage=()=>{},coreApi=null,requestCoreWarmup=()=>{},setStageOpacity=()=>{};
+ `+source.slice(start,end)+`
+ const accepted=applyPhase(1,'stale');const after=visiblePhase;const final=applyPhase(4,'final');
+ return {accepted,after,final,phase:visiblePhase};`);
+ for(const software of [false,true])for(const mobile of [false,true])for(const shared of [false,true])for(const proof of [false,true]){
+   const state=run(software,mobile,shared,proof),legacy=software&&!mobile&&!shared&&!proof;
+   assert.equal(state.accepted,!legacy);assert.equal(state.after,legacy?3:1);
+   assert.equal(state.final,true);assert.equal(state.phase,4);
+ }
+ console.log('R2918 actual phase callbacks: PASS 16 profile combinations, only legacy software prevents rewind');
+}
 
 /* R2673: exact parser/rescue route, and byte-identical edge delivery for
    canonical intro and on-demand engine assets. */

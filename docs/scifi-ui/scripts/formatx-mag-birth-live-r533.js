@@ -638,6 +638,9 @@
   }
   function applyPhase(next,source='timeline') {
     const value=clamp(Number(next)||0,0,4);
+    // Delayed catch-up callbacks must not rewind the real legacy film after
+    // its independently scheduled phase timers have already advanced.
+    if(SOFTWARE_SAFE&&!MOBILE&&!SHARED_INTRO_R2747&&!HAS_VISUAL_FRAME&&value<visiblePhase)return false;
     if(value===visiblePhase && overlay.dataset.phase===String(value))return false;
     visiblePhase=value;
     phaseChangedAt=performance.now();
@@ -1546,6 +1549,9 @@
     ROOT.dataset.fxMagBirthPhase='0';
     ROOT.setAttribute('data-fx-mag-birth-live','active');
     if(!HAS_VISUAL_FRAME){
+      // Match the existing absolute 10s phase timers and hard deadline to
+      // the software fallback render clock, rather than a delayed first RAF.
+      if(SOFTWARE_SAFE&&!MOBILE&&!SHARED_INTRO_R2747&&!REDUCED)startedAt=performance.now();
       if(!SHARED_INTRO_R2747)armPhaseTimeline();
       // R2662: a stalled RAF must not postpone desktop warmup until handoff.
       // The one-shot request latch also handles the normal render-loop path.
@@ -1690,6 +1696,14 @@
     }
 
     queueRender();
+    // The software fallback's native context must not queue behind its later
+    // expensive raster phases. Start after the initial overlay paint; keep
+    // the existing bounded timer as recovery and the same concealed stage.
+    if(SOFTWARE_SAFE&&!MOBILE&&!SHARED_INTRO_R2747&&!HAS_VISUAL_FRAME){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!finished)requestCoreWarmup('software-post-first-paint');
+      }));
+    }
   }
 
   /* R1701 — all meaningful input reaches the same physical Three scene.
