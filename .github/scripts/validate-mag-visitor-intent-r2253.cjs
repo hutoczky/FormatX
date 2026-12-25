@@ -58,5 +58,40 @@ function run(journey,archive){
   }
   return {journey:tests.length,archive:cases.length,historyRead:cases.length};
 }
-if(require.main===module)console.log('R2253_MAG_VISITOR_INTENT_PASS '+JSON.stringify(run(fs.readFileSync(journeyPath,'utf8'),fs.readFileSync(archivePath,'utf8'))));
+// R2904: execute the entire real scheduler in a controlled DOM/paint clock.
+// A transport hint must never claim scene ownership or advance launch timing.
+function runPostpaintWarmup(source){
+  function simulate({painted=false,hidden=false,audit=false,birth=false,mobile=false}={}){
+    const nodes=[],raf=[],timers=new Map(),events=new Map(),observers=[];
+    const root={dataset:birth?{fxMagBirthOwnerR533:'active'}:{},getAttribute:()=>birth?'active':null};
+    const document={documentElement:root,readyState:'complete',visibilityState:hidden?'hidden':'visible',baseURI:'https://formatxsuite.com/scifi-ui/',
+      querySelector:s=>s.startsWith('script[src')?nodes.find(n=>n.tag==='script'):null,
+      querySelectorAll:()=>nodes.filter(n=>n.tag==='link'),getElementById:()=>null,
+      createElement:tag=>({tag,dataset:{},addEventListener(){}}),head:{appendChild:n=>nodes.push(n)}};
+    class PO {static supportedEntryTypes=['paint'];constructor(fn){this.fn=fn;this.stopped=false;observers.push(this)}observe(){}disconnect(){this.stopped=true}}
+    let next=0;
+    const ctx={document,location:{search:audit?'?lighthouse=1':''},navigator:{webdriver:false,userAgent:'test'},URL,URLSearchParams,
+      HTMLElement:class {},Element:class {},performance:{getEntriesByName:()=>painted?[{name:'first-contentful-paint'}]:[]},PerformanceObserver:PO,
+      matchMedia:s=>({matches:mobile&&s.includes('max-width')}),requestAnimationFrame:fn=>raf.push(fn),
+      setTimeout:(fn,delay)=>{const id=++next;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id),
+      addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)};
+    ctx.window=ctx;vm.runInNewContext(source,ctx);
+    function frame(){while(raf.length)raf.shift()()}
+    function paint(){painted=true;for(const o of observers)if(!o.stopped)o.fn({getEntries:()=>[{name:'first-contentful-paint'}]})}
+    function intent(){events.get('pointerdown')?.({isTrusted:true,type:'pointerdown'})}
+    function runTimer(){const [id,t]=[...timers][0];timers.delete(id);t.fn()}
+    return {nodes,root,document,frame,paint,intent,runTimer,timers,observers};
+  }
+  const normal=simulate();normal.frame();assert.equal(normal.nodes.length,0);assert.equal([...normal.timers.values()][0].delay,1450);
+  normal.paint();assert.equal(normal.nodes.length,1);assert.equal(normal.nodes[0].tag,'link');assert.equal(normal.nodes[0].as,'script');assert.equal(normal.nodes[0].fetchPriority,'low');assert.equal(normal.nodes[0].dataset.fxRuntimePostpaintWarmR2904,'true');assert.equal([...normal.timers.values()][0].delay,1450);assert.equal(normal.root.dataset.fxP0MotionSchedulerR490,'armed-r1971-late-webgl-handoff');
+  normal.paint();assert.equal(normal.nodes.length,1);normal.runTimer();normal.runTimer();assert.equal(normal.nodes.length,2);assert.equal(normal.nodes[1].tag,'script');assert.equal(normal.nodes[1].src,normal.nodes[0].href);
+  const mobile=simulate({painted:true,mobile:true});mobile.frame();assert.equal(mobile.nodes.length,1);assert.equal([...mobile.timers.values()][0].delay,2600);
+  const hidden=simulate({hidden:true});hidden.frame();hidden.paint();assert.equal(hidden.nodes.length,0);
+  const audit=simulate({audit:true,painted:true});audit.frame();assert.equal(audit.nodes.length,0);assert.equal(audit.timers.size,0);
+  const birth=simulate({birth:true,painted:true});birth.frame();assert.equal(birth.nodes.length,1);assert.equal(birth.nodes[0].tag,'script');assert.equal(birth.timers.size,0);
+  const explicit=simulate();explicit.frame();explicit.intent();explicit.paint();assert.equal(explicit.nodes.length,1);assert.equal(explicit.nodes[0].tag,'script');assert.equal(explicit.timers.size,0);assert.equal(explicit.observers[0].stopped,true);
+  const warmed=simulate({painted:true});warmed.frame();warmed.intent();assert.equal(warmed.nodes.length,2);assert.equal(warmed.nodes[1].src,warmed.nodes[0].href);assert.equal(warmed.timers.size,0);
+  return 7;
+}
+if(require.main===module){const result=run(fs.readFileSync(journeyPath,'utf8'),fs.readFileSync(archivePath,'utf8'));result.postpaintWarmup=runPostpaintWarmup(fs.readFileSync('docs/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js','utf8'));console.log('R2253_MAG_VISITOR_INTENT_PASS '+JSON.stringify(result));}
 module.exports={run};
