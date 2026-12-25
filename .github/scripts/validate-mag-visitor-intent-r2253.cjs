@@ -61,7 +61,7 @@ function run(journey,archive){
 // R2904: execute the entire real scheduler in a controlled DOM/paint clock.
 // A transport hint must never claim scene ownership or advance launch timing.
 function runPostpaintWarmup(source){
-  function simulate({painted=false,hidden=false,audit=false,birth=false,mobile=false}={}){
+  function simulate({painted=false,hidden=false,audit=false,birth=false,mobile=false,reduced=false}={}){
     const nodes=[],raf=[],timers=new Map(),events=new Map(),observers=[];
     const root={dataset:birth?{fxMagBirthOwnerR533:'active'}:{},getAttribute:()=>birth?'active':null};
     const document={documentElement:root,readyState:'complete',visibilityState:hidden?'hidden':'visible',baseURI:'https://formatxsuite.com/scifi-ui/',
@@ -72,7 +72,7 @@ function runPostpaintWarmup(source){
     let next=0;
     const ctx={document,location:{search:audit?'?lighthouse=1':''},navigator:{webdriver:false,userAgent:'test'},URL,URLSearchParams,
       HTMLElement:class {},Element:class {},performance:{getEntriesByName:()=>painted?[{name:'first-contentful-paint'}]:[]},PerformanceObserver:PO,
-      matchMedia:s=>({matches:mobile&&s.includes('max-width')}),requestAnimationFrame:fn=>raf.push(fn),
+      matchMedia:s=>({matches:(mobile&&s.includes('max-width'))||(reduced&&s.includes('prefers-reduced-motion'))}),requestAnimationFrame:fn=>raf.push(fn),
       setTimeout:(fn,delay)=>{const id=++next;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id),
       addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)};
     ctx.window=ctx;vm.runInNewContext(source,ctx);
@@ -91,7 +91,9 @@ function runPostpaintWarmup(source){
   const birth=simulate({birth:true,painted:true});birth.frame();assert.equal(birth.nodes.length,1);assert.equal(birth.nodes[0].tag,'script');assert.equal(birth.timers.size,0);
   const explicit=simulate();explicit.frame();explicit.intent();explicit.paint();assert.equal(explicit.nodes.length,1);assert.equal(explicit.nodes[0].tag,'script');assert.equal(explicit.timers.size,0);assert.equal(explicit.observers[0].stopped,true);
   const warmed=simulate({painted:true});warmed.frame();warmed.intent();assert.equal(warmed.nodes.length,2);assert.equal(warmed.nodes[1].src,warmed.nodes[0].href);assert.equal(warmed.timers.size,0);
-  return 7;
+  const staticReduced=simulate({painted:true,reduced:true});staticReduced.frame();assert.equal(staticReduced.nodes.length,0);assert.equal([...staticReduced.timers.values()][0].delay,1450);staticReduced.runTimer();assert.equal(staticReduced.nodes.length,1);assert.equal(staticReduced.nodes[0].tag,'script');assert.equal(staticReduced.root.dataset.fxP0MotionSchedulerR490,'starting:reduced-motion-native-static-r2621');
+  const reducedInput=simulate({mobile:true,reduced:true});reducedInput.frame();reducedInput.paint();assert.equal(reducedInput.nodes.length,0);assert.equal([...reducedInput.timers.values()][0].delay,2600);reducedInput.intent();assert.equal(reducedInput.nodes.length,1);assert.equal(reducedInput.nodes[0].tag,'script');assert.equal(reducedInput.timers.size,0);
+  return 9;
 }
 if(require.main===module){const result=run(fs.readFileSync(journeyPath,'utf8'),fs.readFileSync(archivePath,'utf8'));result.postpaintWarmup=runPostpaintWarmup(fs.readFileSync('docs/scifi-ui/scripts/formatx-p0-motion-scheduler-r490.js','utf8'));console.log('R2253_MAG_VISITOR_INTENT_PASS '+JSON.stringify(result));}
 module.exports={run};
