@@ -2821,7 +2821,10 @@
     // R2900: visible shared-intro admission is user-blocking work on
     // constrained software GL. Keep each existing bounded unit on a real
     // task, but prioritize it over unrelated queued background tasks.
-    const sharedCriticalR2900=()=>!mobile&&softwareRenderer&&constrained&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof globalThis.scheduler?.postTask==='function';
+    const sharedCriticalR2900=()=>!mobile&&softwareRenderer&&constrained&&(
+      root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'||
+      (root.dataset.fxMagBirthCoreWarmupR618==='software-post-first-paint'&&root.dataset.fxMagBirthLiveR533==='active')
+    )&&typeof globalThis.scheduler?.postTask==='function';
     function queueSharedCriticalR2900(fn,fallback){
       const scheduler=globalThis.scheduler;
       if(!sharedCriticalR2900()||typeof scheduler?.postTask!=='function'){fallback(fn);return false;}
@@ -3019,6 +3022,13 @@
       if(error)failShader(error);
       else{releaseBootVisuals();root.dataset.fxCrystalOrganismR326='boot-aborted';root.dataset.fxCoreReal3d='boot-aborted';}
     }
+    // Early concealed legacy software boot owns the same bounded transfer
+    // tasks. Do not leave those tasks behind the fallback raster queue.
+    const queueUploadR2918=fn=>{
+      if(root.dataset.fxMagBirthCoreWarmupR618==='software-post-first-paint')
+        queueSharedCriticalR2900(fn,task=>setTimeout(task,0));
+      else setTimeout(fn,0);
+    };
     function uploadSlice(){
       if(uploadFinished)return;
       if(!stage.isConnected||gl.isContextLost()){abortUpload();return;}
@@ -3037,10 +3047,10 @@
           skipInactiveStreams();
         }
       }catch(error){abortUpload(error);return;}
-      if(uploadIndex<buffers.length){setTimeout(uploadSlice,0);return;}
+      if(uploadIndex<buffers.length){queueUploadR2918(uploadSlice);return;}
       // R2618: release the last transfer task before listener/API/resize work.
       // The ownership guard remains live across this cancellable boundary.
-      setTimeout(commitUpload,0);
+      queueUploadR2918(commitUpload);
     }
     function commitUpload(){
       if(uploadFinished)return;
@@ -3056,7 +3066,7 @@
     // R2598: use the same cooperative upload path on mobile.
     // R2679: separate initial driver queries/allocation from the first transfer.
     // Recheck ownership in uploadSlice before the first byte is uploaded.
-    setTimeout(uploadSlice,0);
+    queueUploadR2918(uploadSlice);
 
     function finishUpload(){
 
@@ -4706,7 +4716,7 @@
     // crossfade request, wake the same native owner after its lease is released.
     listen(document,'formatx:magbirthcomplete',()=>{if(deferredNativeResizeR2829){deferredNativeResizeR2829=false;resize();}schedule(2);},{passive:true});
     recordBootPhase('finish-boot-setup-task',uploadStart,readyQueuedAt);
-    const readyLaterR2900=!mobile&&softwareRenderer&&constrained&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'?fn=>queueSharedCriticalR2900(fn,task=>later(task,0)):later;
+    const readyLaterR2900=sharedCriticalR2900()?fn=>queueSharedCriticalR2900(fn,task=>later(task,0)):later;
     readyLaterR2900(()=>{
     if(disposed||contextLost||!stage.isConnected||window.FormatXLivingCore!==publicApi)return;
     const metadataStart=performance.now();

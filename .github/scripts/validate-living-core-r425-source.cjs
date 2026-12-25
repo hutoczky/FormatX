@@ -300,21 +300,29 @@ console.log('R2520 frozen R2514 reference parity: PASS '+profiles.length+' profi
 const from=renderer.indexOf('    // R2597: desktop transfers'),to=renderer.indexOf('    // R2521: bufferData',from);
 assert.ok(from>=0&&to>from);
 const code=renderer.slice(from,to);
-const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout','webgl2','nativeVao',code+'geometry.arrays.length=0; gl.complete(); }');
-function fixture(mobile,failAt=-1,cancelAt=-1,webgl2=true,allocationFailure=false){
+const priorityFrom=renderer.indexOf('    const sharedCriticalR2900='),priorityTo=renderer.indexOf('    function startGeometry(){',priorityFrom);
+assert.ok(priorityFrom>=0&&priorityTo>priorityFrom);
+const run=new Function('buffers','upload','geometry','attributes','mobile','stage','gl','program','failShader','releaseBootVisuals','root','setTimeout','webgl2','nativeVao','softwareRenderer','constrained','globalThis',renderer.slice(priorityFrom,priorityTo)+code+'geometry.arrays.length=0; gl.complete(); }');
+function fixture(mobile,failAt=-1,cancelAt=-1,webgl2=true,allocationFailure=false,profile={}){
  const widths=[3,3,3,3,2,3,1],attributes=[0,1,2,3,4,5,6];
  const geometry={arrays:widths.map((w,i)=>Float32Array.from({length:3*w},(_,k)=>i+k/8)),sizes:widths,count:3};
  const expected=geometry.arrays.map(x=>Array.from(x)),buffers=attributes.map(i=>({i})),copies=[],queue=[],deleted=[],stage={isConnected:true},root={dataset:{}};
- let complete=0,failed=0,released=0,programDeleted=0,vaoDeleted=0;
+ let complete=0,failed=0,released=0,programDeleted=0,vaoDeleted=0,priorityTasks=0;
+ if(profile.legacy)root.dataset.fxMagBirthCoreWarmupR618='software-post-first-paint';
+ if(profile.shared)root.dataset.fxMagBirthCoreWarmupR618='shared-intro-r2747';
+ root.dataset.fxMagBirthLiveR533=profile.active===false?'complete':'active';
+ const scheduler=profile.noScheduler?undefined:{postTask(fn,options){assert.equal(options.priority,'user-blocking');if(profile.reject)throw Error('scheduler rejected');priorityTasks++;queue.push(fn);return {catch(){}};}};
+
  const nativeVao=webgl2&&!allocationFailure?{owner:'mag'}:null;
  const gl={isContextLost:()=>false,deleteBuffer:b=>deleted.push(b.i),deleteProgram:()=>programDeleted++,complete:()=>complete++,deleteVertexArray:v=>{assert.equal(v,nativeVao);vaoDeleted++;}};
- run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn),webgl2,nativeVao);
+ run(buffers,(buffer,data,index,size)=>{assert.equal(buffer.i,index);assert.equal(size,widths[index]);if(index===failAt)throw Error('upload interrupted');copies.push(Array.from(data));},geometry,attributes,mobile,stage,gl,{},()=>failed++,()=>released++,root,fn=>queue.push(fn),webgl2,nativeVao,profile.software!==false,profile.constrained!==false,{scheduler});
  let tasks=0;
  assert.equal(copies.length,0);assert.equal(queue.length,1);
  while(queue.length){for(let i=0;i<copies.length;i++)assert.equal(geometry.arrays[i],null);for(let i=copies.length;i<7;i++)assert.ok(geometry.arrays[i] instanceof Float32Array);if(copies.length===cancelAt)stage.isConnected=false;queue.shift()();tasks++;}
  assert.equal(geometry.arrays.length,0);assert.equal(geometry.count,3);
  if(failAt>=0||cancelAt>=0||allocationFailure){assert.equal(complete,0);assert.equal(programDeleted,1);assert.equal(vaoDeleted,nativeVao?1:0);assert.deepEqual(deleted,attributes);assert.equal(failed,failAt>=0||allocationFailure?1:0);assert.equal(released,cancelAt>=0?1:0);}
  else{assert.deepEqual(copies,expected);assert.equal(complete,1);assert.equal(deleted.length,0);assert.equal(vaoDeleted,0);assert.equal(tasks,8);}
+ assert.equal(priorityTasks,profile.legacy&&profile.active!==false&&!mobile&&profile.software!==false&&profile.constrained!==false&&!profile.noScheduler&&!profile.reject?tasks:0);
 }
 fixture(false);fixture(true);fixture(false,4);fixture(false,-1,3);fixture(true,4);fixture(true,-1,3);
 fixture(false,-1,7);fixture(true,-1,7);
@@ -322,6 +330,17 @@ fixture(false,-1,0);fixture(true,-1,0);
 // R2721: verify both compatibility paths and failed VAO allocation.
 fixture(false,-1,-1,false);fixture(true,4,-1,false);fixture(false,-1,3,false);
 fixture(false,-1,-1,true,true);fixture(true,-1,-1,true,true);
+// R2918: run the very same seven-stream fixture on the real priority
+// scheduler, including loss/cancellation and all noneligible fallbacks.
+const legacy={legacy:true};
+fixture(false,-1,-1,true,false,legacy);
+fixture(false,4,-1,true,false,legacy);
+fixture(false,-1,0,true,false,legacy);
+fixture(false,-1,3,true,false,legacy);
+fixture(false,-1,7,true,false,legacy);
+fixture(true,-1,-1,true,false,legacy);
+for(const profile of [{...legacy,active:false},{...legacy,software:false},{...legacy,constrained:false},{...legacy,noScheduler:true},{...legacy,reject:true},{shared:true}])fixture(false,-1,-1,true,false,profile);
+console.log('R2918 actual priority transfer order, rollback and noneligible paths: PASS');
 assert.ok(renderer.includes("root.dataset.fxCrystalOrganismR326='restoring';destroy();requestAnimationFrame(()=>boot());"));
 console.log('R2679 exact seven streams, isolated first transfer and commit tasks, immediate CPU release, desktop/mobile rollback including pre-upload and final handoff: PASS');
 }
@@ -1071,11 +1090,16 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const blockedStart=source.indexOf('    function introOwnsVisibleFrame(){');
  const blockedEnd=source.indexOf('    // R2291:',blockedStart);
  const gate=source.slice(blockedStart,blockedEnd);
+ const predicateStart=source.indexOf('    const sharedCriticalR2900=');
+ const predicateEnd=source.indexOf('    function queueSharedCriticalR2900',predicateStart);
+ assert.ok(predicateStart>=0&&predicateEnd>predicateStart);
+ const predicate=source.slice(predicateStart,predicateEnd);
  const create=new Function('scenario','priority',[
-   "const root={dataset:{fxCrystalOrganismR326:'booting',fxMagBirthCoreWarmupR618:priority?'shared-intro-r2747':undefined},getAttribute:()=>null};",
+   "const root={dataset:{fxCrystalOrganismR326:'booting',fxMagBirthCoreWarmupR618:priority==='legacy'?'software-post-first-paint':priority?'shared-intro-r2747':undefined,fxMagBirthLiveR533:'active'},getAttribute:()=>null};",
    "let disposed=false,contextLost=false,visible=true,paused=false,readyPublished=false;",
    "const document={hidden:false};const stage={isConnected:true,dataset:{}};const publicApi={};const window={FormatXLivingCore:publicApi};",
-   "const VERSION='v',REVISION='r',READY='ready',mobile=false,webgl2=true,constrainedMobile=false,constrained=priority,softwareRenderer=priority,hardwareConcurrency=8,deviceMemory=8;",
+   "const VERSION='v',REVISION='r',READY='ready',mobile=false,webgl2=true,constrainedMobile=false,constrained=Boolean(priority),softwareRenderer=Boolean(priority),hardwareConcurrency=8,deviceMemory=8;",
+   "const globalThis={scheduler:{postTask(){}}};",predicate,
    "const geometry={count:42,topology:'native',tendrils:0,microFibers:0};",
    "let now=0;const apiStart=0,uploadStart=0,performance={now:()=>++now};const calls=[],tasks=[];",
    "const recordBootPhase=(name)=>calls.push(name);const listen=()=>calls.push('lifecycle-installed');const onPageHide=()=>{};const later=(fn,ms)=>{tasks.push(fn);calls.push('task:'+ms);};const queueSharedCriticalR2900=(fn,fallback)=>{tasks.push(fn);calls.push('priority-task');};",
@@ -1086,7 +1110,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
    "if(scenario==='disposed')disposed=true;if(scenario==='lost')contextLost=true;if(scenario==='detached')stage.isConnected=false;if(scenario==='replaced')window.FormatXLivingCore={};",
    "tasks.shift()();return {before,state:root.dataset.fxCrystalOrganismR326,blocked:blocked(),calls};"
  ].join('\n'));
- for(const priority of [false,true])for(const scenario of ['normal','disposed','lost','detached','replaced']){
+ for(const priority of [false,true,'legacy'])for(const scenario of ['normal','disposed','lost','detached','replaced']){
    const result=create(scenario,priority);
    assert.ok(result.before.calls.includes(priority?'priority-task':'task:0'));
    assert.equal(result.before.state,'booting');
@@ -1104,7 +1128,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
      assert.ok(!result.calls.includes('frame')&&!result.calls.includes('formatx:real3dready'));
    }
  }
- console.log('R2574 isolated native readiness task: PASS 10 lifecycle scenarios including shared priority');
+ console.log('R2574 isolated native readiness task: PASS 15 lifecycle scenarios including shared and legacy priority');
 }
 
  // R2900: use actual scheduler priority only for the explicit constrained
@@ -1114,7 +1138,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const start=source.indexOf('    const sharedCriticalR2900=');
  const end=source.indexOf('    function startGeometry(){',start);
  assert.ok(start>=0&&end>start);
- const create=new Function('profile','scheduler',`const {mobile,softwareRenderer,constrained,shared}=profile; const globalThis={scheduler};const root={dataset:{fxMagBirthCoreWarmupR618:shared?'shared-intro-r2747':undefined}};${source.slice(start,end)};return queueSharedCriticalR2900;`);
+ const create=new Function('profile','scheduler',`const {mobile,softwareRenderer,constrained,shared,legacy,active}=profile; const globalThis={scheduler};const root={dataset:{fxMagBirthCoreWarmupR618:shared?'shared-intro-r2747':legacy?'software-post-first-paint':undefined,fxMagBirthLiveR533:active?'active':'complete'}};${source.slice(start,end)};return queueSharedCriticalR2900;`);
  const eligible={mobile:false,softwareRenderer:true,constrained:true,shared:true};
  for(const disqualified of [{mobile:true},{softwareRenderer:false},{constrained:false},{shared:false}]){
   let calls=0;const api={postTask(){throw Error('ineligible scheduler called');}};
@@ -1126,7 +1150,15 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  const queue=create(eligible,api);assert.equal(queue(()=>{executed++;},()=>{fallback++;}),true);assert.equal(executed,0);task();assert.equal(executed,1);assert.equal(fallback,0);
  queue(()=>{executed++;},()=>{fallback++;});reject(Error('controlled unavailable'));assert.equal(fallback,1);assert.equal(executed,1);
  assert.equal(create(eligible,{postTask(){throw Error('unsupported')}})(()=>{},()=>{fallback++;}),false);assert.equal(fallback,2);
- console.log('R2900 explicit shared priority: PASS eligible scheduling, no execution leakage, one fallback');
+ const legacy={...eligible,shared:false,legacy:true,active:true};
+ let legacyCalls=0,legacyFallback=0;
+ assert.equal(create(legacy,{postTask(fn,options){assert.deepEqual(options,{priority:'user-blocking'});fn();return {catch(){}};}})(()=>legacyCalls++,()=>legacyFallback++),true);
+ assert.equal(legacyCalls,1);assert.equal(legacyFallback,0);
+ for(const disqualified of [{active:false},{mobile:true},{softwareRenderer:false},{constrained:false},{legacy:false}]){
+  assert.equal(create({...legacy,...disqualified},{postTask(){throw Error('ineligible legacy scheduler called');}})(()=>assert.fail('wrong task'),()=>legacyFallback++),false);
+ }
+ assert.equal(legacyFallback,5);
+ console.log('R2900 explicit shared and legacy priority: PASS eligible scheduling, no execution leakage, one fallback');
 }
 
  // R2575: only the matching responsive preload requests high priority.
@@ -1576,7 +1608,7 @@ console.log('R2532 exact optical guardian emission: PASS '+profiles.length+' pro
  assert.equal(version(url(schedule,'SRC')),version(actual));
  const tag=page.match(/src="[^"]*formatx-p0-motion-scheduler-r490\.js\?v=([^"]+)"/);
  assert.ok(tag);assert.equal(tag[1],version(actual));
- assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority-r2904-postpaint-warm-r2908-reduced-input'));
+ assert.ok(version(actual).endsWith('r2621-mag-visibility-recovery-r2628-post-pipeline-r2629-post-integration-r2632-post-uniform-cache-r2637-organic-row-cache-r2638-render-wake-guard-r2639-observer-deadline-r2640-shape-snapshot-r2641-active-attribute-upload-r2642-transfer-task-reuse-r2648-mini-context-handoff-r2650-signed-axis-reuse-r2653-telemetry-value-reuse-r2655-desktop-studio-material-r2656-mesh-exponent-reuse-r2660-armour-scratch-r2664-corner-descriptors-r2668-lazy-historical-shaders-r2669-preload-snapshot-r2670-parallel-boot-r2677-pass-lease-r2679-upload-start-r2688-frame-snapshot-r2689-triangle-stream-r2700-intro-visible-lease-r2709-genome-native-lease-r2720-native-vao-r2722-vao-inspection-r2723-vao-bit-readback-r2724-scene-state-boundary-r2725-complete-state-boundary-r2727-native-scene-pass-r2731-exclusive-scene-r2759-commerce-frame-r2767-frame-receipt-r2768-lifecycle-r2775-initial-frame-r2779-reference-emission-r2779-mobile-reference-emission-r2779-postpaint-fetch-r2782-native-archive-reaction-r2796-wave-grain-slices-r2800-unified-native-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority-r2904-postpaint-warm-r2908-reduced-input-r2917-legacy-native-priority-r2918-upload-clock'));
  assert.equal(url(fs.readFileSync(base+'scripts/formatx-core-mobile-v55.js','utf8'),'PRIMARY_RENDERER'),actual);
  console.log('R2618 canonical asset URL chain: PASS (four stages, one renderer URL)');
  }
