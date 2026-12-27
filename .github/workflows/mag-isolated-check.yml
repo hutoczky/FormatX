@@ -1,0 +1,33 @@
+name: MAG isolated browser comparison
+on:
+  push:
+    branches: ['candidate/r2919-mag-controls-isolated-dec27']
+permissions:
+  contents: read
+concurrency:
+  group: mag-isolation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Run independent browser measurements
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          node .github/scripts/mag-isolated-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-mag-evidence
+          path: artifacts/mag-review
+          retention-days: 7
+          if-no-files-found: warn
