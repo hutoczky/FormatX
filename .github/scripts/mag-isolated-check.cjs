@@ -123,22 +123,29 @@ async function journey(p,name,errors){
     record.reload=await reload();
     await verifyHeart(p,name+'-reload',errors);
     await reload();
+    await p.evaluate(()=>{window.originalMag=document.querySelector('.fx-crystal-organism-r326-canvas')});
     await p.locator('#hero a.fx-reference-heading').click({timeout:4300});
     await p.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active'||location.hash==='#experience',null,{timeout:8500}).catch(()=>{});
     await p.waitForTimeout(1350);
     record.guide=await p.evaluate(()=>[location.hash,scrollY,document.documentElement.dataset.fxArchiveCinemaChapter]);
+    record.canvasRetained=await p.evaluate(()=>window.originalMag===document.querySelector('.fx-crystal-organism-r326-canvas'));
+    if(!record.canvasRetained)process.exitCode=1;
+    await p.keyboard.press('End');
+    await p.keyboard.press('Home');
     await p.evaluate(()=>new Promise(resolve=>{
       scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
       requestAnimationFrame(()=>{scrollTo({top:0,behavior:'instant'});resolve()});
     }));
     await p.waitForTimeout(1100);
-    record.back=await p.evaluate(()=>[scrollY,document.documentElement.dataset.fxCoreFirstFrameR1913,document.documentElement.dataset.fxArchiveCinemaChapter]);
+    record.back=await p.evaluate(()=>[scrollY,document.documentElement.dataset.fxCoreFirstFrameR1913,document.documentElement.dataset.fxArchiveCinemaChapter,location.href]);
     if(record.back[0]>2||record.back[1]!=='painted'||record.back[2]!=='home')process.exitCode=1;
     if(record.back[0]>2)await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
     await p.locator('#hero [data-fx-simulator-entry="hero"]').click({timeout:6000});
     await p.waitForURL(/project-simulator\.html/,{timeout:6400});
     record.simulator=await p.title();
     await p.goBack({waitUntil:'domcontentloaded'});
+    record.backUrl=p.url();
+    await p.keyboard.press('Home');
     await p.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:18000});
     record.returned=await p.locator('.fx-crystal-organism-r326-canvas').count();
     if(!record.simulator||record.returned!==1||record.reload!==1||(!record.guide[1]&&!record.guide[0]&&record.guide[2]==='home'))process.exitCode=1;
@@ -216,18 +223,89 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
     }
   }finally{await ctx.close()}
 }
+function verifyCamera(){
+  const assert=require('node:assert/strict');
+  const src=fs.readFileSync('review/docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js','utf8');
+  const shader=fs.readFileSync('review/docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+  const read=src.slice(src.indexOf('    static magTrack('),src.indexOf('    static get(){',src.indexOf('    static magTrack(')));
+  const scenes=['systems','ecosystem','diagnostics'].map(key=>({key}));
+  const rig=new Function('scenes','physicalScrollAnchor','return class { '+read+' }')(scenes,s=>s.key);
+  const a=shader.indexOf('        const track=Number(root.dataset.fxMagCameraTrack)');
+  const b=shader.indexOf('      }else scalarUniforms.writeRotation(',a);
+  assert.ok(a>0&&b>a);
+  const camera=new Function('root','scalarUniforms','uniforms',shader.slice(a,b));
+  const values=[];
+  let maxStep=0;
+  let previous;
+  for(const direction of [1,-1]){
+    for(let i=0;i<=4000;i++){
+      const y=direction===1?i:4000-i;
+      const boxes=new Map([['systems',{top:100-y,bottom:1200-y,height:1100}],['ecosystem',{top:1260-y,bottom:2730-y,height:1470}],['diagnostics',{top:2810-y,bottom:3900-y,height:1090}]]);
+      const phase=rig.magTrack(boxes,0);
+      let result;
+      camera({dataset:{fxMagCameraTrack:phase.toFixed(4)}},{writeRotation:(loc,...args)=>result=args},{});
+      assert.ok(result?.length===3&&result.every(Number.isFinite));
+      if(previous)maxStep=Math.max(maxStep,...result.map((v,k)=>Math.abs(v-previous[k])));
+      if(direction===1)values.push(result);else assert.deepEqual(result,values[y]);
+      previous=result;
+    }
+  }
+  assert.ok(maxStep<.001);
+  assert.deepEqual(values[0],values[4000]);
+  assert.notDeepEqual(values[650],values[1995]);
+  assert.notDeepEqual(values[1995],values[3355]);
+  report('CAMERA_REVERSAL',{samples:8002,maxStep,poses:[values[650],values[1995],values[3355]]});
+}
+async function compareScreenshots(browser){
+  const html=await browser.newPage({viewport:{width:1952,height:670}});
+  try{
+    for(const [w,h,ref] of [[2048,1152,'formatx-mag-reference-v1.jpg'],[390,844,'formatx-reference-mobile-crystal.webp']]){
+      const files=['docs/scifi-ui/assets/images/'+ref,out+'/A'+w+'.jpg',out+'/B'+w+'.jpg'];
+      const src=files.map(f=>'data:'+(f.endsWith('webp')?'image/webp':'image/jpeg')+';base64,'+fs.readFileSync(f).toString('base64'));
+      const caption=[w===390?'GitHub-minta · csak a MAG':'GitHub-minta · teljes oldal','R2918 · master','Jelölt · WebGL2'];
+      await html.setViewportSize({width:w===390?1218:1952,height:w===390?912:435});
+      await html.setContent('<style>body{display:flex;gap:12px;background:#07101e;color:#a6e6f4;font:16px system-ui}figure{margin:0}img{display:block;width:'+(w===390?390:636)+'px}figcaption{padding:10px 0}</style>'+src.map((s,i)=>'<figure><figcaption>'+caption[i]+'</figcaption><img src="'+s+'"></figure>').join(''));
+      await html.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
+      await html.screenshot({path:out+'/side-by-side-'+w+'.png',fullPage:true});
+      const measures=await html.evaluate(({w,h})=>{
+        const imgs=Array.from(document.images),canvas=document.createElement('canvas');
+        const mobile=w===390;
+        canvas.width=w;canvas.height=mobile?w:h;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        const data=imgs.map((img,i)=>{
+          if(mobile&&i)ctx.drawImage(img,0,70,w,w,0,0,w,w);
+          else if(mobile){const size=Math.min(img.naturalWidth,img.naturalHeight);ctx.drawImage(img,(img.naturalWidth-size)/2,0,size,size,0,0,w,w)}
+          else ctx.drawImage(img,0,0,w,h);
+          return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        });
+        function diff(after){
+          let total=0,changed=0;
+          for(let i=0;i<after.length;i+=4){
+            const d=Math.abs(after[i]-data[0][i])+Math.abs(after[i+1]-data[0][i+1])+Math.abs(after[i+2]-data[0][i+2]);
+            total+=d;if(d)changed++;
+          }
+          return {mae:total/(after.length/4*3),changed,pixels:after.length/4};
+        }
+        return {original:imgs.map(i=>[i.naturalWidth,i.naturalHeight]),A:diff(data[1]),B:diff(data[2])};
+      },{w,h});
+      report('VISUAL',{w,scope:w===390?'central-square-art-and-live-controls':'full-viewport',compression:'JPEG browser screenshot q81, approximate only',...measures});
+    }
+  }finally{await html.close()}
+}
 async function main(){
+  verifyCamera();
   await live();
   const {server,url}=await serve('docs');
   const candidate=await serve('review/docs');
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
   try{
     await scan(browser,'https://formatxsuite.com/',390,844,true,'Live');
-    for(const [w,h] of [[390,844],[1440,900],[320,568],[901,740],[768,1024],[1024,768],[412,892],[844,390],[1280,720],[360,800],[393,873],[432,960],[1862,1048],[3840,2160]]){
-      if([390,1440,320,901].includes(w))await scan(browser,url,w,h,false,'A');
+    for(const [w,h] of [[390,844],[1440,900],[2048,1152],[320,568],[901,740],[768,1024],[1024,768],[412,892],[844,390],[1280,720],[360,800],[393,873],[432,960],[1862,1048],[3840,2160]]){
+      if([390,1440,320,901,2048].includes(w))await scan(browser,url,w,h,false,'A');
       await scan(browser,candidate.url,w,h,false,'B');
     }
     await scan(browser,candidate.url,390,844,true,'B');
+    await compareScreenshots(browser);
   }
   finally{await browser.close();server.close();candidate.server.close()}
 }
