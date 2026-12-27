@@ -78,6 +78,69 @@ async function interaction(p,w,name){
   if(name.startsWith('B')&&(!data.ask||!data.a.webgl2||!data.restored?.webgl2||data.resume?.paused!==false||data.paused?.paused!==true||!data.paused?.animate?.every(x=>x==='paused')||data.restored?.glError||data.restored?.count!==1))process.exitCode=1;
 }
 
+async function verifyHeart(p,name,errors){
+  const record={name};
+  try{
+    await p.evaluate(()=>{
+      window.pulses=[];
+      addEventListener('formatx:coresurfacesweep',e=>window.pulses.push([e.detail.phase,e.detail.source]));
+      window.receipt=()=>{
+        window.FormatXLivingCore.requestNativeFrameReceiptR2767(c=>{
+          const gl=c.getContext('webgl2');
+          const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+          const pixels=new Uint8Array(w*h*4);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          let lit=0,opaque=0,peak=0;
+          for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>16){
+            opaque++;
+            if(pixels[i]+pixels[i+1]+pixels[i+2]>96)lit++;
+            peak=Math.max(peak,pixels[i+2]);
+          }
+          window.sample={lit,opaque,peak,w,h,error:gl.getError()};
+        });
+      };
+      addEventListener('pointerdown',()=>queueMicrotask(window.receipt),{once:true});
+    });
+    const h=p.locator('.fx-mag-heart-hit-r252');
+    if(await p.evaluate(()=>matchMedia('(pointer:coarse)').matches))await h.tap({timeout:3800});else await h.click({timeout:3800});
+    await p.evaluate(()=>{if(!window.sample)window.receipt()});
+    await p.waitForTimeout(950);
+    Object.assign(record,await p.evaluate(()=>({pixels:window.sample,pulses:window.pulses,dialogue:!!document.querySelector('.fx-organism-dialogue.is-open'),state:window.FormatXLivingCore?.renderState})));
+    if(!record.pixels?.lit||record.pixels.error||(!record.dialogue&&!record.pulses?.length))process.exitCode=1;
+  }catch(e){record.issue=e.message.slice(0,350);process.exitCode=1}
+  record.errors=errors.slice(0,5);
+  report('HEART',record);
+}
+async function journey(p,name,errors){
+  const record={name};
+  try{
+    const reload=async()=>{
+      await p.reload({waitUntil:'domcontentloaded'});
+      await p.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:16000});
+      await p.waitForTimeout(520);
+      return p.locator('.fx-crystal-organism-r326-canvas').count();
+    };
+    record.reload=await reload();
+    await verifyHeart(p,name+'-reload',errors);
+    await reload();
+    await p.locator('#hero a.fx-reference-heading').click({timeout:4300});
+    await p.waitForTimeout(1150);
+    record.guide=await p.evaluate(()=>[location.hash,scrollY,document.documentElement.dataset.fxArchiveCinemaChapter]);
+    await p.evaluate(()=>{window.scrollTo(0,document.documentElement.scrollHeight);requestAnimationFrame(()=>scrollTo(0,0))});
+    await p.waitForTimeout(1200);
+    record.back=await p.evaluate(()=>[scrollY,document.documentElement.dataset.fxCoreFirstFrameR1913,document.documentElement.dataset.fxArchiveCinemaChapter]);
+    await p.locator('#hero [data-fx-simulator-entry="hero"]').click({timeout:4500});
+    await p.waitForURL(/project-simulator\.html/,{timeout:6400});
+    record.simulator=await p.title();
+    await p.goBack({waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:18000});
+    record.returned=await p.locator('.fx-crystal-organism-r326-canvas').count();
+    if(!record.simulator||record.returned!==1||record.reload!==1||(!record.guide[1]&&!record.guide[0]&&record.guide[2]==='home'))process.exitCode=1;
+  }catch(e){record.issue=e.message.slice(0,470);process.exitCode=1}
+  record.errors=errors.slice(0,10);
+  report('JOURNEY',record);
+}
+
 async function scan(browser,url,w,h,nojs=false,label='A'){
   const mobile=w<=900&&!nojs;
   const ctx=await browser.newContext({locale:'hu-HU',isMobile:mobile,hasTouch:mobile,viewport:{width:w,height:h},javaScriptEnabled:!nojs});
@@ -102,6 +165,12 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
       for(let i=0;i<data.length;i+=7500)console.log('PROOF_'+name+' '+data.slice(i,i+7500));
     }
     if(!nojs&&[390,1440].includes(w))await interaction(p,w,name);
+    if(label==='B'&& !nojs){
+      if(result.overflow>1||result.map['.fx-mag-heart-hit-r252']?.[6]!=='hit')process.exitCode=1;
+      if([390,1440].includes(w))await journey(p,name,errors);
+      if([320,901,1024,1280].includes(w))await verifyHeart(p,name,errors);
+      if(errors.length)report('ISSUES',{name,errors:errors.slice(0,10)});
+    }
   }finally{await ctx.close()}
 }
 async function main(){

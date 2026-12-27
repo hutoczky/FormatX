@@ -2,6 +2,7 @@ name: MAG isolated browser comparison
 on:
   push:
     branches: ['candidate/r2919-mag-controls-isolated-dec27']
+    paths: ['.github/workflows/mag-isolated-check.yml', '.github/scripts/mag-isolated-check.cjs', '.github/mag-review/candidate.patch']
 permissions:
   contents: read
 concurrency:
@@ -22,14 +23,14 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
-          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+          echo "Candidate 25506b3ffddab6a92c5d0de7d514b91ee63c9068, assembled tree $actual"
+          test "$actual" = "7f7d824f557e12e8dde5f3387f8e8a5d31a55819"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Run independent browser measurements
         run: |
-          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0 pngjs@7.0.0
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"
           node .github/scripts/mag-isolated-check.cjs
@@ -55,8 +56,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
-          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+          echo "Candidate 25506b3ffddab6a92c5d0de7d514b91ee63c9068, assembled tree $actual"
+          test "$actual" = "7f7d824f557e12e8dde5f3387f8e8a5d31a55819"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -64,7 +65,7 @@ jobs:
         working-directory: review
         run: |
           failed=0
-          for script in validate-mobile-recovery-r2347 validate-tall-guide-deadline-r2860 validate-natural-control-layout-r2862 validate-pricing-qr validate-qr-parser-first-r2836 validate-qr-first-paint-r2831 validate-readable-first-frame-r2353 validate-layout-r2294 validate-native-initial-scroll-r2295 validate-mag-pause-owner-r485 validate-mobile-direct-frame-r2895 validate-native-geometry-worker-r2828; do
+          for script in validate-mobile-recovery-r2347 validate-tall-guide-deadline-r2860 validate-natural-control-layout-r2862 validate-pricing-qr validate-readable-first-frame-r2353 validate-layout-r2294 validate-native-initial-scroll-r2295 validate-mag-pause-owner-r485 validate-mobile-direct-frame-r2895 validate-native-geometry-worker-r2828; do
             echo "##[group]$script"
             node .github/scripts/$script.cjs || failed=1
             echo "##[endgroup]"
@@ -89,8 +90,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
-          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+          echo "Candidate 25506b3ffddab6a92c5d0de7d514b91ee63c9068, assembled tree $actual"
+          test "$actual" = "7f7d824f557e12e8dde5f3387f8e8a5d31a55819"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -153,7 +154,8 @@ jobs:
           for(const d of ['desktop','desktop-repeat','mobile'])for(const f of fs.readdirSync('lighthouse-results/'+d).filter(f=>/^lhr-.*json$/.test(f))){
             const r=JSON.parse(fs.readFileSync('lighthouse-results/'+d+'/'+f));
             console.log('RAW_SCORE',d,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]))));
-            if(r.audits['tap-targets']?.score<1)console.log('TAP_TARGETS',JSON.stringify(r.audits['tap-targets'].details).slice(0,3500));
+            console.log('LCP_ELEMENT',JSON.stringify(r.audits['largest-contentful-paint-element']?.details?.items?.[0]??null).slice(0,500));
+            if(r.audits['tap-targets']?.score<1)console.log('TAP_TARGETS',JSON.stringify(r.audits['tap-targets'].details??null).slice(0,3500));
           }
           NODE
       - name: Summarize actual cold layout-shift trace evidence
@@ -202,8 +204,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
-          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+          echo "Candidate 25506b3ffddab6a92c5d0de7d514b91ee63c9068, assembled tree $actual"
+          test "$actual" = "7f7d824f557e12e8dde5f3387f8e8a5d31a55819"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -349,7 +351,7 @@ jobs:
           - id: rendering
             tests: validate-living-core-r425-browser validate-mag-surface-energy-r484
           - id: guide
-            tests: validate-tall-native-controls-r2849
+            tests: validate-qr-parser-first-r2836 validate-qr-first-paint-r2831 validate-mobile-mini-handoff-r2856 validate-tall-native-controls-r2849
     name: test-${{ matrix.id }}
     steps:
       - uses: actions/checkout@v5
@@ -362,14 +364,14 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
-          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+          echo "Candidate 25506b3ffddab6a92c5d0de7d514b91ee63c9068, assembled tree $actual"
+          test "$actual" = "7f7d824f557e12e8dde5f3387f8e8a5d31a55819"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Install original browser test dependencies
         run: |
-          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0 pngjs@7.0.0
           "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium
       - name: Run existing project validators in the verified worktree
         working-directory: review
