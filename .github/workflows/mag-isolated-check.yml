@@ -15,6 +15,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize isolated source and verify full tree
+        run: |
+          git worktree add --detach review f0ba8d9afec875238b60e39513bd26458f1609e7
+          git -C review apply --index ../.github/mag-review/candidate.patch
+          cd review
+          actual="$(git write-tree)"
+          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
+          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -29,5 +38,140 @@ jobs:
         with:
           name: isolated-mag-evidence
           path: artifacts/mag-review
+          retention-days: 7
+          if-no-files-found: warn
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize isolated source and verify full tree
+        run: |
+          git worktree add --detach review f0ba8d9afec875238b60e39513bd26458f1609e7
+          git -C review apply --index ../.github/mag-review/candidate.patch
+          cd review
+          actual="$(git write-tree)"
+          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
+          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Run source, asset, shader and renderer contracts
+        working-directory: review
+        run: |
+          failed=0
+          for script in validate-inline-csp-hashes-r2136 validate-mobile-category-r2313 validate-mag-debanding-r2035 validate-living-core-r425-source validate-mag-pause-owner-r485 validate-mobile-direct-frame-r2895 validate-native-geometry-worker-r2828; do
+            echo "##[group]$script"
+            node .github/scripts/$script.cjs || failed=1
+            echo "##[endgroup]"
+          done
+          exit "$failed"
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: review
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize isolated source and verify full tree
+        working-directory: .
+        run: |
+          git worktree add --detach review f0ba8d9afec875238b60e39513bd26458f1609e7
+          git -C review apply --index ../.github/mag-review/candidate.patch
+          cd review
+          actual="$(git write-tree)"
+          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
+          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validate Lighthouse diagnostic parser
+        run: node .github/scripts/validate-lighthouse-attribution-r2512.cjs
+
+      - name: Install dependencies
+        run: npm install -g @lhci/cli@0.13.x
+
+      - name: Run desktop Lighthouse CI on the real experience
+        id: lighthouse_desktop
+        shell: bash
+        run: |
+          set -o pipefail
+          rm -rf .lighthouseci
+          set +e
+          lhci collect --config=./lighthouserc.json 2>&1 | tee lighthouse-desktop-output.txt
+          lhci_status=${PIPESTATUS[0]}
+          set -e
+          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-desktop-output.txt
+          mkdir -p lighthouse-results/desktop
+          cp -a .lighthouseci/. lighthouse-results/desktop/
+          PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop | tee -a lighthouse-desktop-output.txt
+          exit "$lhci_status"
+
+      - name: Run mobile Lighthouse CI on the real experience
+        id: lighthouse_mobile
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          rm -rf .lighthouseci
+          set +e
+          lhci collect --config=./lighthouserc.mobile.json 2>&1 | tee lighthouse-mobile-output.txt
+          lhci_status=${PIPESTATUS[0]}
+          set -e
+          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-mobile-output.txt
+          mkdir -p lighthouse-results/mobile
+          cp -a .lighthouseci/. lighthouse-results/mobile/
+          PROFILE=mobile node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/mobile | tee -a lighthouse-mobile-output.txt
+          exit "$lhci_status"
+
+      - name: Repeat desktop cold-load verification independently
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          rm -rf .lighthouseci
+          lhci collect --config=./lighthouserc.json 2>&1 | tee lighthouse-desktop-repeat-output.txt
+          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-desktop-repeat-output.txt
+          mkdir -p lighthouse-results/desktop-repeat
+          cp -a .lighthouseci/. lighthouse-results/desktop-repeat/
+          PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop-repeat | tee -a lighthouse-desktop-repeat-output.txt
+
+      - name: Summarize actual cold layout-shift trace evidence
+        if: always()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const files=fs.readdirSync('.').filter(f=>f.endsWith('-0.trace.json')).sort();
+          const output=[];
+          for(const file of files){
+            const events=JSON.parse(fs.readFileSync(file,'utf8')).traceEvents||[];
+            const shifts=events.filter(e=>e.name==='LayoutShift'&&e.args?.data?.is_main_frame&&!e.args.data.had_recent_input).map(e=>{
+              const d=e.args.data;
+              const before=events.filter(x=>x.ts>=e.ts-150000&&x.ts<=e.ts&&['Layout','UpdateLayoutTree','EvaluateScript'].includes(x.name)&&x.dur>=1000).map(x=>({name:x.name,deltaMs:(x.ts-e.ts)/1000,durationMs:x.dur/1000,stack:x.args?.beginData?.stackTrace||[],url:x.args?.data?.url||null}));
+              return {ts:e.ts,score:d.weighted_score_delta,maxDistance:d.frame_max_distance,nodes:d.impacted_nodes,preceding:before};
+            });
+            output.push({file,shifts});
+            console.log('R2835_COLD_TRACE '+JSON.stringify({file,large:shifts.filter(x=>x.score>=.05)}));
+          }
+          fs.mkdirSync('lighthouse-results',{recursive:true});
+          fs.writeFileSync('lighthouse-results/cold-layout-shifts.json',JSON.stringify(output,null,2)+'\n');
+          if(files.length!==6)throw Error('Expected six preserved independent desktop traces, got '+files.length);
+          NODE
+
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-lighthouse
+          path: review/lighthouse-results
           retention-days: 7
           if-no-files-found: warn

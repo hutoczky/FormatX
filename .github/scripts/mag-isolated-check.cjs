@@ -41,6 +41,34 @@ function inspect(){
   let map={};for(const sel of targets){const e=document.querySelector(sel);if(!e)continue;const b=box(e),s=getComputedStyle(e),hit=document.elementFromPoint(b[0]+b[2]/2,b[1]+b[3]/2);map[sel]=[...b,s.opacity,s.visibility,hit&&e.contains(hit)?'hit':id(hit)]}
   return {overflow:root.scrollWidth-innerWidth,innerWidth,bad,map,renderer:root.dataset.fxCoreRenderer,archive:root.dataset.fxArchiveCinema,ready:root.dataset.fxCrystalOrganismR326};
 }
+
+async function interaction(p,w,name){
+  const read=()=>p.evaluate(()=>{
+    const r=document.documentElement.dataset,c=document.querySelector('.fx-crystal-organism-r326-canvas');
+    const gl=c?.getContext('webgl2');
+    return {webgl2:!!gl,glError:gl?.getError(),count:document.querySelectorAll('.fx-crystal-organism-r326-canvas').length,frame:r.fxCoreFirstFrameR1913,sculpt:r.fxRecoveryNative,buffer:[c?.width,c?.height],paused:window.FormatXLivingCore?.renderState?.paused,blocked:window.FormatXLivingCore?.renderState?.blocked,raf:window.FormatXLivingCore?.renderState?.rafPending,animate:c?.getAnimations().map(a=>a.playState),archive:r.fxArchiveCinemaChapter};
+  });
+  const a=await read();
+  const target=p.locator('#fx-mag-motion');
+  const data={name,a};
+  try{
+    if(await target.count()){
+      await target.click({timeout:2600});await p.waitForTimeout(380);data.paused=await read();
+      await target.click({timeout:2600});await p.waitForTimeout(450);data.resume=await read();
+      await p.evaluate(()=>{const gl=document.querySelector('.fx-crystal-organism-r326-canvas').getContext('webgl2');window.loss=gl.getExtension('WEBGL_lose_context');window.loss.loseContext()});
+      await p.waitForFunction(()=>document.documentElement.dataset.fxCrystalOrganismR326==='context-lost',null,{timeout:5000});
+      data.lost=await p.evaluate(()=>[document.documentElement.dataset.fxCrystalOrganismR326,document.documentElement.dataset.fxRecoveryNative]);
+      await p.evaluate(()=>window.loss.restoreContext());
+      await p.waitForFunction(()=>document.documentElement.dataset.fxCrystalOrganismR326==='ready'&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:14000});
+      data.restored=await read();
+    }
+    await p.locator('#fx-reference-ask-label').click({timeout:3000});
+    await p.waitForFunction(()=>document.querySelector('.fx-organism-dialogue.is-open,[role="dialog"][open],.fx-organism-dialogue[aria-hidden="false"]'),null,{timeout:5200});
+    data.ask=true;
+  }catch(e){data.issue=e.message.slice(0,400)}
+  report('CHECK',data);
+}
+
 async function scan(browser,url,w,h,nojs=false,label='A'){
   const mobile=w<=900;
   const ctx=await browser.newContext({locale:'hu-HU',isMobile:mobile,hasTouch:mobile,viewport:{width:w,height:h},javaScriptEnabled:!nojs});
@@ -59,18 +87,27 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
     const result=await p.evaluate(inspect);
     report('VIEW',{name,...result,errors:errors.slice(0,8)});
     const jpg=await p.screenshot({path:out+'/'+name+'.jpg',quality:81,type:'jpeg',timeout:12000});
-    if([390,1440].includes(w)&&!nojs){
+    if([320,390,901,1440].includes(w)&&!nojs){
       const pic=await p.screenshot({quality:43,type:'jpeg',timeout:12000});
       const data=pic.toString('base64');
       for(let i=0;i<data.length;i+=7500)console.log('PROOF_'+name+' '+data.slice(i,i+7500));
     }
+    if(!nojs&&[390,1440].includes(w))await interaction(p,w,name);
   }finally{await ctx.close()}
 }
 async function main(){
   await live();
   const {server,url}=await serve('docs');
+  const candidate=await serve('review/docs');
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-  try{for(const dims of [[390,844,true],[390,844],[320,568],[1440,900],[901,740]])await scan(browser,url,...dims)}
-  finally{await browser.close();server.close()}
+  try{
+    await scan(browser,'https://formatxsuite.com/',390,844,true,'Live');
+    for(const [w,h] of [[390,844],[1440,900],[320,568],[901,740],[768,1024],[1024,768],[412,892],[844,390],[1280,720],[360,800],[393,873],[432,960],[1862,1048],[3840,2160]]){
+      if([390,1440,320,901].includes(w))await scan(browser,url,w,h,false,'A');
+      await scan(browser,candidate.url,w,h,false,'B');
+    }
+    await scan(browser,candidate.url,390,844,true,'B');
+  }
+  finally{await browser.close();server.close();candidate.server.close()}
 }
 main().catch(e=>{console.error(e);process.exit(1)});
