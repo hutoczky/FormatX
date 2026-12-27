@@ -39,7 +39,15 @@ function inspect(){
   const bad=[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).visibility!=='hidden').sort((a,b)=>box(b)[2]-box(a)[2]).slice(0,6).map(e=>[id(e),box(e)]);
   const targets=['header.topbar','.hero-space','.fx-reference-mobile-scene','.fx-crystal-organism-r326-canvas','#fx-reference-ask-label','#fx-reference-header-sound','.fx-mag-heart-hit-r252','#hero-title','.fx-category-definition','.hero-actions','.fx-reference-heading','.fx-award-proof','.fx-reference-proof','.fx-language-toggle','#menu-toggle','#fx-mag-motion'];
   let map={};for(const sel of targets){const e=document.querySelector(sel);if(!e)continue;const b=box(e),s=getComputedStyle(e),hit=document.elementFromPoint(b[0]+b[2]/2,b[1]+b[3]/2);map[sel]=[...b,s.opacity,s.visibility,hit&&e.contains(hit)?'hit':id(hit)]}
-  return {overflow:root.scrollWidth-innerWidth,innerWidth,bad,map,renderer:root.dataset.fxCoreRenderer,archive:root.dataset.fxArchiveCinema,ready:root.dataset.fxCrystalOrganismR326};
+  const heart=document.querySelector('.fx-mag-heart-hit-r252');
+  const cover=[];
+  if(heart&&map['.fx-mag-heart-hit-r252']?.[6]!=='hit'){
+    const [x,y,w,h]=box(heart);
+    for(let el=heart;el;el=el.parentElement){const cs=getComputedStyle(el);cover.push([id(el),cs.zIndex,cs.pointerEvents,cs.visibility,cs.position,cs.overflow,cs.clipPath,cs.transform,el.inert])}
+    cover.push(document.elementsFromPoint(x+w/2,y+h/2).slice(0,8).map(id));
+    for(const sheet of document.styleSheets){try{for(const r of sheet.cssRules){if(r.cssText.includes('fx-mag-heart-hit')&&r.cssText.includes('pointer-events'))cover.push([sheet.href?.split('/').pop()?.slice(0,34),r.cssText.match(/.{0,60}fx-mag-heart-hit.{0,115}/g)?.slice(-2)])}}catch{}}
+  }
+  return {overflow:root.scrollWidth-innerWidth,innerWidth,bad,map,cover,renderer:root.dataset.fxCoreRenderer,archive:root.dataset.fxArchiveCinema,ready:root.dataset.fxCrystalOrganismR326};
 }
 
 async function interaction(p,w,name){
@@ -67,10 +75,11 @@ async function interaction(p,w,name){
     data.ask=true;
   }catch(e){data.issue=e.message.slice(0,400)}
   report('CHECK',data);
+  if(name.startsWith('B')&&(!data.ask||!data.a.webgl2||!data.restored?.webgl2||data.resume?.paused!==false||data.paused?.paused!==true||!data.paused?.animate?.every(x=>x==='paused')||data.restored?.glError||data.restored?.count!==1))process.exitCode=1;
 }
 
 async function scan(browser,url,w,h,nojs=false,label='A'){
-  const mobile=w<=900;
+  const mobile=w<=900&&!nojs;
   const ctx=await browser.newContext({locale:'hu-HU',isMobile:mobile,hasTouch:mobile,viewport:{width:w,height:h},javaScriptEnabled:!nojs});
   const p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});

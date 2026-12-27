@@ -22,8 +22,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
-          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
+          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
+          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -55,8 +55,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
-          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
+          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
+          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -64,11 +64,12 @@ jobs:
         working-directory: review
         run: |
           failed=0
-          for script in validate-inline-csp-hashes-r2136 validate-mobile-category-r2313 validate-mag-debanding-r2035 validate-living-core-r425-source validate-mag-pause-owner-r485 validate-mobile-direct-frame-r2895 validate-native-geometry-worker-r2828; do
+          for script in validate-mobile-recovery-r2347 validate-tall-guide-deadline-r2860 validate-natural-control-layout-r2862 validate-pricing-qr validate-qr-parser-first-r2836 validate-qr-first-paint-r2831 validate-readable-first-frame-r2353 validate-layout-r2294 validate-native-initial-scroll-r2295 validate-mag-pause-owner-r485 validate-mobile-direct-frame-r2895 validate-native-geometry-worker-r2828; do
             echo "##[group]$script"
             node .github/scripts/$script.cjs || failed=1
             echo "##[endgroup]"
           done
+          git grep -nE '5df44294f4de|r2353-readable-first-frame|r2858-a05afd|r2850-bdf|r2366-copy-anchor|r2782-native-archive-reaction-r2868-visible-owner' -- .github/scripts docs/scifi-ui/scripts billing-worker/src | cut -c1-210 || true
           exit "$failed"
   lighthouse:
     runs-on: ubuntu-latest
@@ -88,8 +89,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 3bf964e3c6335835343732c12a91995bbef9c47e, assembled tree $actual"
-          test "$actual" = "e8830cf516944df5f4998b6f77b6a0c0f1a50262"
+          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
+          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -144,6 +145,17 @@ jobs:
           cp -a .lighthouseci/. lighthouse-results/desktop-repeat/
           PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop-repeat | tee -a lighthouse-desktop-repeat-output.txt
 
+      - name: List real tap-target audit details and category scores
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          for(const d of ['desktop','desktop-repeat','mobile'])for(const f of fs.readdirSync('lighthouse-results/'+d).filter(f=>/^lhr-.*json$/.test(f))){
+            const r=JSON.parse(fs.readFileSync('lighthouse-results/'+d+'/'+f));
+            console.log('RAW_SCORE',d,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]))));
+            if(r.audits['tap-targets']?.score<1)console.log('TAP_TARGETS',JSON.stringify(r.audits['tap-targets'].details).slice(0,3500));
+          }
+          NODE
       - name: Summarize actual cold layout-shift trace evidence
         if: always()
         shell: bash
@@ -175,3 +187,213 @@ jobs:
           path: review/lighthouse-results
           retention-days: 7
           if-no-files-found: warn
+
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize isolated source and verify full tree
+        run: |
+          git worktree add --detach review f0ba8d9afec875238b60e39513bd26458f1609e7
+          git -C review apply --index ../.github/mag-review/candidate.patch
+          cd review
+          actual="$(git write-tree)"
+          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
+          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validate public content, release, runtime and security contracts
+        shell: bash
+        run: |
+          cd review
+          set -euo pipefail
+          python3 .github/scripts/validate-content-standard-v2.py
+          python3 .github/scripts/validate-public-release-integration.py
+          python3 .github/scripts/validate-webgpu-source.py
+          node .github/scripts/validate-logo-singleton-r2197.cjs
+          node .github/scripts/validate-inline-csp-hashes-r2136.cjs
+          node .github/scripts/validate-genesis-visual-r2201.cjs
+          node .github/scripts/validate-dna-first-frame-r2181.cjs
+          node .github/scripts/validate-genesis-storyboard-r2182.cjs
+          node .github/scripts/validate-biophotonic-genesis-r2199.cjs
+          node .github/scripts/validate-genesis-visual-r2200.cjs
+          node .github/scripts/validate-cinematic-origin-r2188.cjs
+          node .github/scripts/validate-intro-three-route-r2143.cjs
+          node .github/scripts/validate-mag-debanding-r2035.cjs
+          node .github/scripts/validate-motion-retry-r2289.cjs
+          node .github/scripts/validate-charset-r2293.cjs
+          node .github/scripts/validate-layout-r2294.cjs
+          node .github/scripts/validate-native-initial-scroll-r2295.cjs
+          node .github/scripts/validate-return-startup-r2296.cjs
+          node .github/scripts/validate-license-coalescing-r2297.cjs
+          node .github/scripts/validate-copy-idempotence-r2298.cjs
+          node .github/scripts/validate-cadence-governor-r2299.cjs
+          node .github/scripts/validate-reactor-gate-r2264.cjs
+          node .github/scripts/validate-pointer-edge-r2301.cjs
+          node .github/scripts/validate-resize-observer-r2311.cjs
+          node .github/scripts/validate-living-scene-r2312.cjs
+          node .github/scripts/validate-mobile-category-r2313.cjs
+          node .github/scripts/validate-living-bfcache-r2314.cjs
+          node .github/scripts/validate-content-evidence-r2315.cjs
+          node .github/scripts/validate-interaction-scope-r2316.cjs
+          node .github/scripts/validate-archive-visibility-r2317.cjs
+          node .github/scripts/validate-sound-handoff-r2318.cjs
+          node .github/scripts/validate-transit-tail-r2319.cjs
+          node .github/scripts/validate-quality-resize-r2320.cjs
+          node .github/scripts/validate-archive-pulse-r2322.cjs
+          node .github/scripts/validate-genesis-light-r2323.cjs
+          node .github/scripts/validate-studio-uhd-r2324.cjs
+          node .github/scripts/validate-genesis-optical-r2326.cjs
+          node .github/scripts/validate-genesis-cadence-r2327.cjs
+          node .github/scripts/validate-native-uhd-r2328.cjs
+          node .github/scripts/validate-native-optics-r2329.cjs
+          node .github/scripts/validate-archive-optics-r2330.cjs
+          node .github/scripts/validate-type-continuity-r2331.cjs
+          node .github/scripts/validate-reading-lane-r2332.cjs
+          node .github/scripts/validate-active-folio-r2333.cjs
+          node .github/scripts/validate-vector-uniforms-r2334.cjs
+          node .github/scripts/validate-planar-efficiency-r2335.cjs
+          node .github/scripts/validate-optical-conduits-r2336.cjs
+          node .github/scripts/validate-instanced-energy-r2337.cjs
+          node .github/scripts/validate-production-cascade-r2339.cjs
+          node .github/scripts/validate-reference-bootstrap-r2340.cjs
+          node .github/scripts/validate-production-core-media-r2342.cjs
+          node .github/scripts/validate-loop-geometry-r2343.cjs
+          node .github/scripts/validate-copy-anchor-r2346.cjs
+          node .github/scripts/validate-mobile-recovery-r2347.cjs
+          node .github/scripts/validate-transit-ack-r2348.cjs
+          node .github/scripts/validate-paint-watchdog-r2351.cjs
+          node .github/scripts/validate-settled-frame-r2352.cjs
+          node .github/scripts/validate-readable-first-frame-r2353.cjs
+          node .github/scripts/validate-physical-view-r2354.cjs
+          node .github/scripts/validate-immutable-vaos-r2355.cjs
+          node .github/scripts/validate-program-uniforms-r2356.cjs
+          node .github/scripts/validate-archive-owner-r2357.cjs
+          node .github/scripts/validate-genesis-cinematic.cjs
+          node .github/scripts/validate-genesis-studio-r2161.cjs
+          node .github/scripts/production-preflight.cjs
+          node .github/scripts/validate-pricing-qr.cjs
+          node .github/scripts/validate-public-site-integrity.cjs
+          node .github/scripts/validate-feedback-moderation.cjs
+          node .github/scripts/validate-user-requested-site-features.cjs
+          node .github/scripts/validate-living-core-r425-source.cjs
+          node .github/scripts/validate-real3d-core-v20.cjs
+          node .github/scripts/validate-real3d-mobile-startup-v22.cjs
+
+      - name: Validate production JavaScript syntax
+        shell: bash
+        run: |
+          cd review
+          set -euo pipefail
+          node --check content-preview-entry.js
+          node --input-type=module --check < billing-worker/src/production-with-license.js
+          node --input-type=module --check < billing-worker/src/public-account.js
+          node --input-type=module --check < billing-worker/src/production-entry.js
+          node --input-type=module --check < billing-worker/src/production-content-entry.js
+          node --input-type=module --check < billing-worker/src/production-feedback-entry.js
+          node --input-type=module --check < billing-worker/src/feedback-api.js
+          node --input-type=module --check < billing-worker/src/feedback-schema.js
+          node --input-type=module --check < billing-worker/src/pricing-v100-api.js
+          node --check docs/account/account.js
+          node --check docs/scifi-ui/scripts/formatx-event-horizon.js
+          node --check docs/scifi-ui/scripts/living-architecture.js
+          node --check docs/scifi-ui/scripts/igloo-parity.js
+          node --check docs/scifi-ui/scripts/formatx-core-real3d-v20.js
+          node --check docs/scifi-ui/scripts/formatx-crystal-organism-r326.js
+          node --check docs/scifi-ui/scripts/formatx-infinite-scroll.js
+          node --check docs/scifi-ui/scripts/formatx-infinite-scroll-desktop-v7.js
+          node --check docs/scifi-ui/scripts/formatx-mobile-unified.js
+          node --check docs/scifi-ui/scripts/organism-interface.js
+          node --check docs/scifi-ui/scripts/organism-menu-controller.js
+          node --check docs/scifi-ui/scripts/organism-voice.js
+          node --check docs/scifi-ui/scripts/organism-voice-stability.js
+          node --check docs/scifi-ui/scripts/organism-master-sync.js
+          node --check docs/scifi-ui/scripts/synaptic-thought-genome.js
+          node --check docs/scifi-ui/scripts/synaptic-thought-disclosure.js
+          node --check .github/scripts/verify-desktop-genesis-r2164.cjs
+          node --check .github/scripts/validate-laptop-continuous-loop.cjs
+          node --check .github/scripts/validate-public-site-integrity.cjs
+          node --check .github/scripts/validate-living-core-r425-source.cjs
+          node --check .github/scripts/validate-living-core-r425-browser.cjs
+
+      - name: Install dependencies and run Worker tests
+        working-directory: review/billing-worker
+        run: |
+          set -euo pipefail
+          npm ci
+          npm test
+
+      - name: Build production Worker without deploying
+        working-directory: review/billing-worker
+        run: npx wrangler deploy --dry-run --outdir ../.wrangler-production-candidate
+
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: navigation
+            tests: validate-unified-mag-r2800 validate-native-folio-r2833 validate-r2811-chapter-intent
+          - id: interactions
+            tests: validate-mobile-direct-frame-r2895-browser validate-live-mag-functional validate-qr-hover-stability-r2810 validate-r522-semantic-mag
+          - id: layout
+            tests: validate-no-information-occlusion validate-p0-production-browser
+          - id: rendering
+            tests: validate-living-core-r425-browser validate-mag-surface-energy-r484
+          - id: guide
+            tests: validate-tall-native-controls-r2849
+    name: test-${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize isolated source and verify full tree
+        run: |
+          git worktree add --detach review f0ba8d9afec875238b60e39513bd26458f1609e7
+          git -C review apply --index ../.github/mag-review/candidate.patch
+          cd review
+          actual="$(git write-tree)"
+          echo "Candidate e1977fd78d2a3f4ce2a09123442e646461f4dbf9, assembled tree $actual"
+          test "$actual" = "2f478dffd40f0e33a856ff6ce547808af828d85a"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install original browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install chromium
+      - name: Run existing project validators in the verified worktree
+        working-directory: review
+        env:
+          NODE_PATH: ${{ runner.temp }}/qa/node_modules
+          FORMATX_TEST_URL: http://127.0.0.1:4178/scifi-ui/index.html
+          FORMATX_UNIFIED_MAG_URL: http://127.0.0.1:4178/scifi-ui/index.html
+          FORMATX_CAPTURE_DIR: artifacts/captures
+        run: |
+          mkdir -p artifacts/captures
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/qa-server.log" 2>&1 &
+          sleep 1
+          export CHROME_BIN="$(command -v google-chrome)"
+          failed=0
+          for script in ${{ matrix.tests }}; do
+            echo "##[group]$script"
+            if node ".github/scripts/$script.cjs"; then echo "PASSED_TEST $script"; else echo "FAILED_TEST $script"; failed=1; fi
+            echo "##[endgroup]"
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-${{ matrix.id }}
+          path: review/artifacts
+          retention-days: 7
+          if-no-files-found: ignore
