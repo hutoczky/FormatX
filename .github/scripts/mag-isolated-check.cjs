@@ -124,12 +124,18 @@ async function journey(p,name,errors){
     await verifyHeart(p,name+'-reload',errors);
     await reload();
     await p.locator('#hero a.fx-reference-heading').click({timeout:4300});
-    await p.waitForTimeout(1150);
+    await p.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active'||location.hash==='#experience',null,{timeout:8500}).catch(()=>{});
+    await p.waitForTimeout(1350);
     record.guide=await p.evaluate(()=>[location.hash,scrollY,document.documentElement.dataset.fxArchiveCinemaChapter]);
-    await p.evaluate(()=>{window.scrollTo(0,document.documentElement.scrollHeight);requestAnimationFrame(()=>scrollTo(0,0))});
-    await p.waitForTimeout(1200);
+    await p.evaluate(()=>new Promise(resolve=>{
+      scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+      requestAnimationFrame(()=>{scrollTo({top:0,behavior:'instant'});resolve()});
+    }));
+    await p.waitForTimeout(1100);
     record.back=await p.evaluate(()=>[scrollY,document.documentElement.dataset.fxCoreFirstFrameR1913,document.documentElement.dataset.fxArchiveCinemaChapter]);
-    await p.locator('#hero [data-fx-simulator-entry="hero"]').click({timeout:4500});
+    if(record.back[0]>2||record.back[1]!=='painted'||record.back[2]!=='home')process.exitCode=1;
+    if(record.back[0]>2)await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+    await p.locator('#hero [data-fx-simulator-entry="hero"]').click({timeout:6000});
     await p.waitForURL(/project-simulator\.html/,{timeout:6400});
     record.simulator=await p.title();
     await p.goBack({waitUntil:'domcontentloaded'});
@@ -157,6 +163,29 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
       await p.waitForTimeout(650);
     }
     const result=await p.evaluate(inspect);
+    if(!nojs&&label==='B'&&[901,1440,1024,320,390].includes(w)){
+      report('GEOMETRY',{name,...await p.evaluate(()=>{
+        const layout={};
+        for(const sel of ['#hero','.hero-grid','.hero-copy','.hero-actions','.fx-reference-heading','.hero-copy .kicker','[data-fx-simulator-entry=hero]']){
+          const el=document.querySelector(sel);
+          if(!el)continue;
+          const s=getComputedStyle(el),b=el.getBoundingClientRect();
+          layout[sel]=[b.x,b.y,b.width,b.height,s.gridTemplateAreas,s.gridTemplateRows,s.alignSelf,s.transform,s.rowGap,s.marginTop,s.getPropertyValue('--fx-hero-rows')];
+        }
+        const rules=[];
+        const grid=document.querySelector('#hero .hero-grid'),copy=document.querySelector('#hero .hero-copy');
+        function scan(sheet,list){
+          for(const row of list){
+            if(row.media&&!matchMedia(row.conditionText).matches)continue;
+            if(row.cssRules?.length)scan(sheet,row.cssRules);
+            if(!row.selectorText)continue;
+            if((grid.matches(row.selectorText)&&row.style.gridTemplateAreas)||(copy.matches(row.selectorText)&&row.style.alignSelf))rules.push([sheet?.split('/').pop()?.split('?')[0],row.selectorText.slice(-76),row.style.gridTemplateAreas,row.style.alignSelf]);
+          }
+        }
+        for(const sheet of document.styleSheets)try{if(!sheet.disabled&&(!sheet.media.mediaText||matchMedia(sheet.media.mediaText).matches))scan(sheet.href,sheet.cssRules)}catch{}
+        return {layout,rules,mode:document.documentElement.dataset.fxReferenceProductionR244};
+      })});
+    }
     report('VIEW',{name,...result,errors:errors.slice(0,8)});
     const jpg=await p.screenshot({path:out+'/'+name+'.jpg',quality:81,type:'jpeg',timeout:12000});
     if([320,390,901,1440].includes(w)&&!nojs){
@@ -169,6 +198,20 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
       if(result.overflow>1||result.map['.fx-mag-heart-hit-r252']?.[6]!=='hit')process.exitCode=1;
       if([390,1440].includes(w))await journey(p,name,errors);
       if([320,901,1024,1280].includes(w))await verifyHeart(p,name,errors);
+      if([360,412,1862].includes(w)){
+        const shell={name};
+        try{
+          const toggle=p.locator('.fx-language-toggle').first(),menu=p.locator('#menu-toggle');
+          for(const lang of ['en','hu']){
+            await toggle.click({timeout:4500});await p.waitForFunction(l=>document.documentElement.lang===l,lang,{timeout:5200});
+            shell[lang]=await p.locator('#fx-mag-motion').innerText();
+          }
+          await menu.click({timeout:4800});await p.waitForTimeout(450);shell.open=await menu.getAttribute('aria-expanded');
+          await menu.click({timeout:4800});await p.waitForTimeout(350);shell.close=await menu.getAttribute('aria-expanded');
+          if(shell.open!=='true'||shell.close!=='false')process.exitCode=1;
+        }catch(e){shell.issue=e.message.slice(0,330);process.exitCode=1}
+        report('MENU',shell);
+      }
       if(errors.length)report('ISSUES',{name,errors:errors.slice(0,10)});
     }
   }finally{await ctx.close()}
