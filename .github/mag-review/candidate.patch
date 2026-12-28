@@ -58,19 +58,28 @@ diff --git a/.github/scripts/validate-living-core-r425-source.cjs b/.github/scri
     bounded visual-only preloader that never owns or gates the MAG renderer. */
  const assert=require('node:assert/strict');
  const fs=require('node:fs');
+@@ -605,7 +605,7 @@
+  const backgrounds=[];
+  const stage={style:{setProperty:(name,value,priority)=>backgrounds.push([name,value,priority])}};
+  const matchMedia=()=>({matches:false});
+- const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground','const sculptedVisible=false,ownArchive=false,pulseClockOverride=null,directSoftwareSurfaceResponse=false,performance={now:()=>now};'+renderer.slice(begin,finish));
++ const submit=new Function('commerceReadingFrame','root','matchMedia','gl','scalarUniforms','uniforms','simulationTime','energy','breath','morph','aspect','siteProgress','now','surfacePulseStart','SURFACE_PULSE_WINDOW_MS','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','innerWidth','referencePlate','referenceLayerActive','stage','nativeStageBackground','const sculptedVisible=false,ownArchive=false,compactHero=false,compactArchive=false,pulseClockOverride=null,directSoftwareSurfaceResponse=false,performance={now:()=>now};'+renderer.slice(begin,finish));
+  const state=new Map();let calls=0;
+  const gl={uniform1f:(key,v)=>{calls++;state.set(key,Math.fround(v));},uniform2f(){},uniform3f(){}};
+  const uniforms=Object.fromEntries(keys.map(k=>[k,k]));
 @@ -799,13 +799,13 @@
   const first=source.indexOf('      scalarUniforms.writePointer('),last=source.indexOf('      scalarUniforms.write(4,',first);
   assert.ok(start>=0&&end>start&&first>=0&&last>first);
   const create=new Function(source.slice(start,end)+'return createScalarUniformCache;')();
 - const submit=new Function('scalarUniforms','uniforms','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ',source.slice(first,last));
-+ const submit=new Function('scalarUniforms','uniforms','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','ownArchive','root',source.slice(first,last));
++ const submit=new Function('scalarUniforms','uniforms','px','py','rotationX','pointerTiltX','rotationY','pointerTiltY','rotationZ','ownArchive','compactArchive','root',source.slice(first,last));
   const state=new Map();let calls=0;
   const gl={uniform2f:(k,...v)=>{calls++;state.set(k,v.map(Math.fround));},uniform3f:(k,...v)=>{calls++;state.set(k,v.map(Math.fround));}};
   const uniforms={uPointer:'pointer',uRotation:'rotation'};
   const cache=create(gl);
   function frame(px,py,rx,tx,ry,ty,rz){
 -  submit(cache,uniforms,px,py,rx,tx,ry,ty,rz);
-+  submit(cache,uniforms,px,py,rx,tx,ry,ty,rz,false,{dataset:{}});
++  submit(cache,uniforms,px,py,rx,tx,ry,ty,rz,false,false,{dataset:{}});
    assert.deepEqual(state.get('pointer'),[px,py].map(Math.fround));
    assert.deepEqual(state.get('rotation'),[rx+tx,ry+ty,rz].map(Math.fround));
   }
@@ -78,14 +87,14 @@ diff --git a/.github/scripts/validate-living-core-r425-source.cjs b/.github/scri
   cache.invalidate();frame(0,0,.2,0,.3,0,.4);assert.equal(calls,11);
   state.set('pointer',[99,99]);state.set('rotation',[99,99,99]);
   cache.invalidate();frame(0,0,.2,0,.3,0,.4);assert.equal(calls,13);
-+ // Check the three poses and reverse path through the same cached float32 tuple.
-+ for(const [phase,pose] of [[1,[-.08,.16,-.12]],[2,[.12,-.28,.12]],[3,[-.04,.09,.23]],[2,[.12,-.28,.12]],[1,[-.08,.16,-.12]]]){
++ // Check both projections in both directions through the real float32 cache.
++ for(const compact of [false,true])for(const [phase,pose] of [[1,[-.08,.16,-.12]],[2,[.12,-.28,.12]],[3,[-.04,.09,.23]],[2,[.12,-.28,.12]],[1,[-.08,.16,-.12]]]){
 +  const chapter={dataset:{fxMagCameraTrack:String(phase)}};
-+  submit(cache,uniforms,.4,-.2,0,0,0,0,0,true,chapter);
++  submit(cache,uniforms,.4,-.2,0,0,0,0,0,!compact,compact,chapter);
 +  assert.deepEqual(state.get('pointer'),[.4,-.2].map(Math.fround));
 +  assert.deepEqual(state.get('rotation'),pose.map(Math.fround));
 +  const steady=calls;
-+  submit(cache,uniforms,.4,-.2,0,0,0,0,0,true,chapter);
++  submit(cache,uniforms,.4,-.2,0,0,0,0,0,!compact,compact,chapter);
 +  assert.equal(calls,steady,'Duplicate archive camera upload');
 + }
 + frame(0,0,.2,0,.3,0,.4);
