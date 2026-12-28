@@ -23,8 +23,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate fe1506a01a19ae6ad82b167f25386f5a8c340a3e, assembled tree $actual"
-          test "$actual" = "3d42ea5ade1b570243dcac0860cfbb38ef40b4fe"
+          echo "Candidate 5acf6dcd81e92ad15ed86a1fc95d7584dccc5e4b, assembled tree $actual"
+          test "$actual" = "3af39918efe2df4fec820470bccce29842063c78"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -56,8 +56,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate fe1506a01a19ae6ad82b167f25386f5a8c340a3e, assembled tree $actual"
-          test "$actual" = "3d42ea5ade1b570243dcac0860cfbb38ef40b4fe"
+          echo "Candidate 5acf6dcd81e92ad15ed86a1fc95d7584dccc5e4b, assembled tree $actual"
+          test "$actual" = "3af39918efe2df4fec820470bccce29842063c78"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -90,8 +90,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate fe1506a01a19ae6ad82b167f25386f5a8c340a3e, assembled tree $actual"
-          test "$actual" = "3d42ea5ade1b570243dcac0860cfbb38ef40b4fe"
+          echo "Candidate 5acf6dcd81e92ad15ed86a1fc95d7584dccc5e4b, assembled tree $actual"
+          test "$actual" = "3af39918efe2df4fec820470bccce29842063c78"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -154,6 +154,7 @@ jobs:
           for(const d of ['desktop','desktop-repeat','mobile'])for(const f of fs.readdirSync('lighthouse-results/'+d).filter(f=>/^lhr-.*json$/.test(f))){
             const r=JSON.parse(fs.readFileSync('lighthouse-results/'+d+'/'+f));
             console.log('RAW_SCORE',d,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]))));
+            console.log('PROFILE_REAL',JSON.stringify({profile:d,method:r.configSettings.throttlingMethod,latency:r.configSettings.throttling?.requestLatencyMs,errors:r.runWarnings?.length}));
             console.log('LCP_ELEMENT',JSON.stringify(r.audits['largest-contentful-paint-element']?.details?.items?.[0]??null).slice(0,500));
             if(r.audits['tap-targets']?.score<1)console.log('TAP_TARGETS',JSON.stringify(r.audits['tap-targets'].details??null).slice(0,3500));
           }
@@ -204,8 +205,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate fe1506a01a19ae6ad82b167f25386f5a8c340a3e, assembled tree $actual"
-          test "$actual" = "3d42ea5ade1b570243dcac0860cfbb38ef40b4fe"
+          echo "Candidate 5acf6dcd81e92ad15ed86a1fc95d7584dccc5e4b, assembled tree $actual"
+          test "$actual" = "3af39918efe2df4fec820470bccce29842063c78"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -364,8 +365,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate fe1506a01a19ae6ad82b167f25386f5a8c340a3e, assembled tree $actual"
-          test "$actual" = "3d42ea5ade1b570243dcac0860cfbb38ef40b4fe"
+          echo "Candidate 5acf6dcd81e92ad15ed86a1fc95d7584dccc5e4b, assembled tree $actual"
+          test "$actual" = "3af39918efe2df4fec820470bccce29842063c78"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -399,113 +400,4 @@ jobs:
           path: review/artifacts
           retention-days: 7
           if-no-files-found: ignore
-
-  master-baseline:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-      - name: Validate Lighthouse diagnostic parser
-        run: node .github/scripts/validate-lighthouse-attribution-r2512.cjs
-
-      - name: Install dependencies
-        run: npm install -g @lhci/cli@0.13.x
-
-      - name: Run desktop Lighthouse CI on the real experience
-        id: lighthouse_desktop
-        shell: bash
-        run: |
-          set -o pipefail
-          rm -rf .lighthouseci
-          set +e
-          lhci collect --config=./lighthouserc.json 2>&1 | tee lighthouse-desktop-output.txt
-          lhci_status=${PIPESTATUS[0]}
-          set -e
-          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-desktop-output.txt
-          mkdir -p lighthouse-results/desktop
-          cp -a .lighthouseci/. lighthouse-results/desktop/
-          PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop | tee -a lighthouse-desktop-output.txt
-          exit "$lhci_status"
-
-      - name: Run mobile Lighthouse CI on the real experience
-        id: lighthouse_mobile
-        if: always()
-        shell: bash
-        run: |
-          set -o pipefail
-          rm -rf .lighthouseci
-          set +e
-          lhci collect --config=./lighthouserc.mobile.json 2>&1 | tee lighthouse-mobile-output.txt
-          lhci_status=${PIPESTATUS[0]}
-          set -e
-          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-mobile-output.txt
-          mkdir -p lighthouse-results/mobile
-          cp -a .lighthouseci/. lighthouse-results/mobile/
-          PROFILE=mobile node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/mobile | tee -a lighthouse-mobile-output.txt
-          exit "$lhci_status"
-
-      - name: Repeat desktop cold-load verification independently
-        if: always()
-        shell: bash
-        run: |
-          set -o pipefail
-          rm -rf .lighthouseci
-          lhci collect --config=./lighthouserc.json 2>&1 | tee lighthouse-desktop-repeat-output.txt
-          grep -Eq 'Running Lighthouse 3 time\(s\) on http://localhost:[0-9]+/scifi-ui/index.html$' lighthouse-desktop-repeat-output.txt
-          mkdir -p lighthouse-results/desktop-repeat
-          cp -a .lighthouseci/. lighthouse-results/desktop-repeat/
-          PROFILE=desktop node .github/scripts/report-lighthouse-metrics.cjs lighthouse-results/desktop-repeat | tee -a lighthouse-desktop-repeat-output.txt
-
-      - name: List real tap-target audit details and category scores
-        if: always()
-        run: |
-          node <<'NODE'
-          const fs=require('node:fs');
-          for(const d of ['desktop','desktop-repeat','mobile'])for(const f of fs.readdirSync('lighthouse-results/'+d).filter(f=>/^lhr-.*json$/.test(f))){
-            const r=JSON.parse(fs.readFileSync('lighthouse-results/'+d+'/'+f));
-            console.log('RAW_SCORE',d,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,v.score]))));
-            console.log('LCP_ELEMENT',JSON.stringify(r.audits['largest-contentful-paint-element']?.details?.items?.[0]??null).slice(0,500));
-            if(r.audits['tap-targets']?.score<1)console.log('TAP_TARGETS',JSON.stringify(r.audits['tap-targets'].details??null).slice(0,3500));
-          }
-          NODE
-      - name: Summarize actual cold layout-shift trace evidence
-        if: always()
-        shell: bash
-        run: |
-          node <<'NODE'
-          const fs=require('node:fs');
-          const files=fs.readdirSync('.').filter(f=>f.endsWith('-0.trace.json')).sort();
-          const output=[];
-          for(const file of files){
-            const events=JSON.parse(fs.readFileSync(file,'utf8')).traceEvents||[];
-            const shifts=events.filter(e=>e.name==='LayoutShift'&&e.args?.data?.is_main_frame&&!e.args.data.had_recent_input).map(e=>{
-              const d=e.args.data;
-              const before=events.filter(x=>x.ts>=e.ts-150000&&x.ts<=e.ts&&['Layout','UpdateLayoutTree','EvaluateScript'].includes(x.name)&&x.dur>=1000).map(x=>({name:x.name,deltaMs:(x.ts-e.ts)/1000,durationMs:x.dur/1000,stack:x.args?.beginData?.stackTrace||[],url:x.args?.data?.url||null}));
-              return {ts:e.ts,score:d.weighted_score_delta,maxDistance:d.frame_max_distance,nodes:d.impacted_nodes,preceding:before};
-            });
-            output.push({file,shifts});
-            console.log('R2835_COLD_TRACE '+JSON.stringify({file,large:shifts.filter(x=>x.score>=.05)}));
-          }
-          fs.mkdirSync('lighthouse-results',{recursive:true});
-          fs.writeFileSync('lighthouse-results/cold-layout-shifts.json',JSON.stringify(output,null,2)+'\n');
-          if(files.length!==6)throw Error('Expected six preserved independent desktop traces, got '+files.length);
-          NODE
-
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: master-lighthouse
-          path: lighthouse-results
-          retention-days: 7
-          if-no-files-found: warn
 

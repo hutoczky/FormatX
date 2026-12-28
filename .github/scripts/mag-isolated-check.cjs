@@ -12,16 +12,26 @@ async function live(){
       const get=url=>fetch('https://'+host+url,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(16000)});
       const r=await get('/production-revision.txt?mag-proof='+process.env.GITHUB_RUN_ID);
       const rev=sha(new Uint8Array(await r.arrayBuffer()));
-      const home=await get('/scifi-ui'),html=await home.text();
-      report('ORIGIN',{host,rev,baseRevision,match:rev===baseRevision,status:home.status,url:home.url,renderer:html.includes('r2918-upload-clock'),bytes:html.length});
+      const start=performance.now(),home=await get('/scifi-ui'),headersMs=Math.round(performance.now()-start),html=await home.text();
+      report('ORIGIN',{host,headersMs,rev,baseRevision,match:rev===baseRevision,status:home.status,url:home.url,renderer:html.includes('r2918-upload-clock'),bytes:html.length});
     }catch(e){report('ORIGIN_ERROR',{host,error:e.message})}
   }
 }
 function serve(root){
   const dir=path.resolve(root);
   return new Promise(resolve=>{
-    const server=http.createServer((req,res)=>{
+    const server=http.createServer(async(req,res)=>{
       const url=new URL(req.url,'http://127.0.0.1');
+      if(req.method==='GET'&&url.pathname==='/api/checkout-readiness'){
+        // Exercise the real read-only Worker handler in unconfigured test mode.
+        try{
+          const {handleV100PricingRequest}=await import(path.join(path.dirname(dir),'billing-worker/src/pricing-v100-api.js'));
+          const response=await handleV100PricingRequest(new Request(url),{});
+          report('READINESS',{root,status:response.status});
+          res.writeHead(response.status,Object.fromEntries(response.headers));
+          return res.end(Buffer.from(await response.arrayBuffer()));
+        }catch(e){console.error(e);return res.writeHead(500).end()}
+      }
       let file=path.resolve(dir,'.'+decodeURIComponent(url.pathname));
       if(file!==dir&&!file.startsWith(dir+path.sep))return res.writeHead(403).end();
       if(fs.statSync(file,{throwIfNoEntry:false})?.isDirectory())file=path.join(file,'index.html');
@@ -125,11 +135,11 @@ async function journey(p,name,errors){
     await reload();
     await p.evaluate(()=>{window.originalMag=document.querySelector('.fx-crystal-organism-r326-canvas')});
     await p.locator('#hero a.fx-reference-heading').click({timeout:4300});
-    await p.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinema==='active'||location.hash==='#experience',null,{timeout:8500}).catch(()=>{});
+    await p.waitForFunction(()=>document.documentElement.dataset.fxArchiveCinemaChapter==='ecosystem'&&location.hash==='#experience',null,{timeout:9000}).catch(()=>{});
     await p.waitForTimeout(1350);
     record.guide=await p.evaluate(()=>[location.hash,scrollY,document.documentElement.dataset.fxArchiveCinemaChapter]);
     record.canvasRetained=await p.evaluate(()=>window.originalMag===document.querySelector('.fx-crystal-organism-r326-canvas'));
-    if(!record.canvasRetained)process.exitCode=1;
+    if(!record.canvasRetained||record.guide[0]!=='#experience'||record.guide[2]!=='ecosystem')process.exitCode=1;
     await p.keyboard.press('End');
     await p.keyboard.press('Home');
     await p.evaluate(()=>new Promise(resolve=>{
@@ -219,7 +229,7 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
         }catch(e){shell.issue=e.message.slice(0,330);process.exitCode=1}
         report('MENU',shell);
       }
-      if(errors.length)report('ISSUES',{name,errors:errors.slice(0,10)});
+      if(errors.length){report('ISSUES',{name,errors:errors.slice(0,10)});process.exitCode=1;}
     }
   }finally{await ctx.close()}
 }
