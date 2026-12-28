@@ -339,7 +339,7 @@ diff --git a/billing-worker/src/production-content-entry.js b/billing-worker/src
 diff --git a/docs/production-revision.txt b/docs/production-revision.txt
 --- a/docs/production-revision.txt
 +++ b/docs/production-revision.txt
-@@ -929,3 +929,13 @@
+@@ -929,3 +929,15 @@
  R2917: Start the concealed native context after the initial software-safe desktop fallback paint, and use the existing bounded priority geometry tasks for actual constrained software WebGL. Shared, hardware, reduced-motion and mobile policies, geometry and material bytes, cinematic phases and deadlines remain unchanged. Paired constrained browser checks verify earlier native readiness without changing the single-canvas handoff.
  
  R2918: Complete the actual legacy software reference film on its existing absolute clock, without phase rewind. Prioritize only the existing bounded native upload and commit tasks while eligible; preserve all seven streams, ownership, cancellation, hardware/mobile/shared policies, visual quality and original deadlines. Paired actual visible fallback tests verify a drawn final frame and unchanged native handoff.
@@ -353,6 +353,8 @@ diff --git a/docs/production-revision.txt b/docs/production-revision.txt
 +R2929: Complete the sculpted crystal fragment before evaluating the alternate metal shell. Centre the compact camera, align the beam, dust and facet projection, and tune the same canvas light field. No changes to mesh density, drawing resolution or motion timing.
 +
 +R2930: Use the normal homepage for measurement clients. Retire inherited user-agent and audit switches for the deferred styles, WebGL loader, archive, interface and native materials. Preserve reduced motion, explicit intro controls, hardware budgets, and individual visual fixtures. Update only the matching inline script hash in all CSP policies.
++
++R2931: Extend identical startup to the on-demand sensory and compatibility loaders. Verify the current native-first URL and both legacy and native route decisions across user-agent and query variations.
 diff --git a/docs/scifi-ui/index.html b/docs/scifi-ui/index.html
 --- a/docs/scifi-ui/index.html
 +++ b/docs/scifi-ui/index.html
@@ -487,7 +489,7 @@ diff --git a/docs/scifi-ui/index.html b/docs/scifi-ui/index.html
 +  <script defer data-fx-intro-rescue-r1755="true" src="./scripts/formatx-intro-bootstrap-r1629.js?v=20261126-r2237-bounded-startup-r2323-r2324-r2429-bio-studio-r2431-material-transition-r2432-soft-seat-r2434-optic-charge-r2441-proof-owner-r2453-camera-continuity-r2454-biological-timeline-r2455-crown-lock-r2456-optic-compositing-r2457-grazing-rim-r2458-micro-relief-r2459-atmospheric-depth-r2471-portrait-sampling-r2581-intro-teardown-r2594-renderer-owner-r2662-desktop-warmup-r2673-parser-owner-r2676-intro-generation-r2681-proof-turn-r2682-resource-owner-r2685-terminal-owner-r2690-reference-demand-r2696-canvas-recovery-r2697-cancel-import-r2698-proof-row-readback-r2699-desktop-runway-r2712-context-recovery-r2713-frame-recovery-r2714-frame-commit-r2716-frame-result-r2717-cache-parity-r2718-borrowed-context-r2727-native-scene-pass-r2730-shared-frame-state-r2778-candidate-r2799-shared-painted-clock-r2800-unified-native-r2806-parallel-module-r2808-ready-admission-r2809-zero-alpha-dna-r2812-independent-admission-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority-r2882-admission-idle-r2917-legacy-native-priority-r2918-upload-clock-r2930"></script>
 +  <script defer data-fx-cinematic-archive-r1987="true" data-fx-postpaint-src="./scripts/formatx-cinematic-archive-r1987.js?v=20261127-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor-r2797-late-reading-anchor-r2798-native-scroll-coexistence-r2800-unified-native-r2801-desktop-reading-anchor-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2813-mobile-visible-allocation-r2814-force-first-r2823-reading-mutation-r2868-console-owner-r2876-console-reading-r2903-lazy-history-r2930"></script>
 +  <script defer data-fx-ai-core-ident-r1951="true" data-fx-postpaint-src="./scripts/formatx-ai-core-ident-r1951.js?v=20261007-r1951-ai-core-ident-r2930"></script>
-+  <script defer fetchpriority="low" data-fx-site-sensory-r1755="true" data-fx-sensory-loader-r2000="true" data-fx-postpaint-src="./scripts/formatx-sensory-on-demand-r2000.js?v=20261115-r2212-no-sideways-panning-r2930"></script>
++  <script defer fetchpriority="low" data-fx-site-sensory-r1755="true" data-fx-sensory-loader-r2000="true" data-fx-postpaint-src="./scripts/formatx-sensory-on-demand-r2000.js?v=20261115-r2212-no-sideways-panning-r2931"></script>
    <script defer fetchpriority="low" data-fx-net-speed-r1800="true" data-fx-postpaint-src="./scripts/formatx-net-speed-r1800.js?v=20260929-r1810-gigabit-multistream"></script>
    <script defer data-fx-postpaint-src="/scifi-ui/scripts/formatx-mag-chapters-r2200.js?v=r2260-studio-content-motion-r2503-anchor-r2782-native-archive-reaction-r2797-atomic-late-mount-r2800-unified-native-r2801-desktop-reading-anchor-r2811-first-gesture-r2897-projection-admission"></script>
    <script defer data-fx-postpaint-src="/scifi-ui/scripts/formatx-sales-readiness-r2216.js?v=r2238-bounded-readiness"></script>
@@ -628,7 +630,15 @@ diff --git a/docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js b/docs/sci
 diff --git a/docs/scifi-ui/scripts/formatx-core-mobile-v55.js b/docs/scifi-ui/scripts/formatx-core-mobile-v55.js
 --- a/docs/scifi-ui/scripts/formatx-core-mobile-v55.js
 +++ b/docs/scifi-ui/scripts/formatx-core-mobile-v55.js
-@@ -10,7 +10,7 @@
+@@ -2,7 +2,6 @@
+   'use strict';
+   const root = document.documentElement;
+   if (root.dataset.fxCoreMobileV55 === 'ready-v55' || root.dataset.fxCoreMobileV55 === 'booting-reference-v69') return;
+-  if (new URLSearchParams(location.search).get('lighthouse') === '1') { root.dataset.fxCoreMobileV55 = 'audit-skip'; return; }
+ 
+   root.dataset.fxCoreMobileV55 = 'booting-reference-v69';
+   root.dataset.fxCoreRendererMode = 'mobile';
+@@ -10,7 +9,7 @@
    root.dataset.fxCoreCrystalRevision = 'r615-armored-biomechanical-genesis-mag';
    root.dataset.fxCoreMobileOpticsRevision = 'r454-visible-electric-native-webgl';
  
@@ -2388,6 +2398,15 @@ diff --git a/docs/scifi-ui/scripts/formatx-sensory-on-demand-r2000.js b/docs/sci
   const events=['pointermove','pointerdown','touchstart','wheel','keydown','focusin','click','scroll'];
   let loading=false;
   const listenOptions={capture:false,passive:true};
+@@ -27,7 +19,7 @@
+    cleanup();
+    root.dataset.fxSensoryLoaderR2000='loading';
+    const script=document.createElement('script');
+-   script.src='/scifi-ui/scripts/formatx-site-sensory-r1755.js?v=20261115-r2212-no-sideways-panning';
++   script.src='/scifi-ui/scripts/formatx-site-sensory-r1755.js?v=20261115-r2212-no-sideways-panning-r2931';
+    script.async=true;
+    script.dataset.fxSiteSensoryR1755='true';
+    script.addEventListener('load',()=>{
 diff --git a/docs/scifi-ui/scripts/formatx-intro-bootstrap-r1629.js b/docs/scifi-ui/scripts/formatx-intro-bootstrap-r1629.js
 --- a/docs/scifi-ui/scripts/formatx-intro-bootstrap-r1629.js
 +++ b/docs/scifi-ui/scripts/formatx-intro-bootstrap-r1629.js
@@ -2522,3 +2541,59 @@ diff --git a/docs/scifi-ui/scripts/formatx-mag-birth-live-r533.js b/docs/scifi-u
      return;
    }
  
+diff --git a/docs/scifi-ui/scripts/formatx-site-sensory-r1755.js b/docs/scifi-ui/scripts/formatx-site-sensory-r1755.js
+--- a/docs/scifi-ui/scripts/formatx-site-sensory-r1755.js
++++ b/docs/scifi-ui/scripts/formatx-site-sensory-r1755.js
+@@ -5,16 +5,6 @@
+ 'use strict';
+ const root=document.documentElement;
+ if(root.dataset.fxSiteSensoryR1755==='ready'||root.dataset.fxSiteSensoryR1755==='booting')return;
+-const params=new URLSearchParams(location.search);
+-const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')
+-  ||params.get('lighthouse')==='1'
+-  ||root.dataset.fxP0AuditModeR1728==='static-first-paint-no-late-webgl';
+-if(audit){
+-  root.dataset.fxSiteSensoryR1755='audit-static-r1818';
+-  root.dataset.fxSiteSensorySchedulerR1755='audit-zero-listeners-zero-css-zero-raf';
+-  root.dataset.fxSiteSensoryBudgetR1755='audit-no-deviceorientation-no-compositor-work';
+-  return;
+-}
+ root.dataset.fxSiteSensoryR1755='booting';
+ 
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+diff --git a/.github/scripts/validate-genesis-visual-r2201.cjs b/.github/scripts/validate-genesis-visual-r2201.cjs
+--- a/.github/scripts/validate-genesis-visual-r2201.cjs
++++ b/.github/scripts/validate-genesis-visual-r2201.cjs
+@@ -31,7 +31,7 @@
+   assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
+   assert(match[1].includes("p.get('intro')!=='0'&&(r.dataset.fxReferenceFilmPolicy!=='r2779'||u)"),
+     'The native intro takes eligible desktop ownership only, never covers the retained mobile reference film');
+-  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r2818-native-first"'));
++  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r2818-native-first-r2930"'));
+   const check=film.match(/const defaultFilm=([^;]+);/);
+   const unified=film.match(/const unified=([^;]+);/);
+   const nativeFirst=film.match(/const nativeFirst=([^;]+);/);
+@@ -44,7 +44,13 @@
+   assert.equal(nav('fxUnifiedMag=0','Chrome',true),true,'Deliberate legacy comparison retains reference film');
+   assert.equal(nav('','Chrome',true,'r2799'),true,'Older release policy retains its former default');
+   for(const query of ['intro=0','intro=1','visualintro=1','lighthouse=1'])assert.equal(nav(query),false,query);
+-  assert.equal(nav('','Chrome-Lighthouse'),false,'Do not start a film in an audit');
++  assert.equal(nav('','Chrome-Lighthouse'),false,'Native-first also holds in an audit');
++  for(const desktop of [false,true])for(const policy of ['r2800','r2799']){
++    assert.equal(nav('','Chrome-Lighthouse',desktop,policy),nav('','Chrome',desktop,policy),'User-agent parity');
++    assert.equal(nav('lighthouse=1','Chrome',desktop,policy),nav('','Chrome',desktop,policy),'Query parity');
++  }
++  assert.doesNotMatch(match[1],/Chrome-Lighthouse|navigator\.webdriver|static-first-paint-no-late-webgl/);
++  assert.doesNotMatch(film,/Chrome-Lighthouse|params\.get\('lighthouse'\)/);
+   assert(film.includes("location.hash&&location.hash!=='#hero'"),'Deep links go straight to their section');
+   assert(film.includes("cue.addEventListener('click',()=>clean('skip',true))"));
+ }else{
+@@ -55,7 +61,7 @@
+ assert(!intro.includes('if (!FORCE && (seen || AUTOMATION))'),
+   'The old sessionStorage skip must not silently suppress the DNA film');
+ assert(intro.includes('if (!FORCE && (SKIP_REQUESTED || AUTOMATION))'),
+-  'User-initiated skip and automated audit skip must remain supported');
++  'User-initiated skip and explicit intro fixtures must remain supported');
+ const required=[
+   "const placements=this.mobileRender?",
+   "const h=this.createHelix(index===0?3.54:4.08",

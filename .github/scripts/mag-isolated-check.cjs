@@ -458,7 +458,7 @@ async function main(){
     const previous=await serve('previous/docs');
     try{
       for(const [w,h] of [[390,844],[1440,900]]){
-        const cases=[['R2928',previous.url],['R2930',candidate.url]];
+        const cases=[['R2928',previous.url],['R2931',candidate.url]];
         if(w===1440)cases.reverse();
         for(const [version,address] of cases)await measureSubmissions(browser,address,version,w,h);
       }

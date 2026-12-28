@@ -23,8 +23,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate c501ec25f3e726b5f081f9dff7cd94ed2aba2818, assembled tree $actual"
-          test "$actual" = "384c61d6c878106d4df520dde184cfcc0b78609b"
+          echo "Candidate 5622a7baf1ba264cd18d9d5a076d57d33f4a8a84, assembled tree $actual"
+          test "$actual" = "36a38f10aeddcf3bf210ad73d342df95b9b733ce"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -62,8 +62,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate c501ec25f3e726b5f081f9dff7cd94ed2aba2818, assembled tree $actual"
-          test "$actual" = "384c61d6c878106d4df520dde184cfcc0b78609b"
+          echo "Candidate 5622a7baf1ba264cd18d9d5a076d57d33f4a8a84, assembled tree $actual"
+          test "$actual" = "36a38f10aeddcf3bf210ad73d342df95b9b733ce"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -96,8 +96,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate c501ec25f3e726b5f081f9dff7cd94ed2aba2818, assembled tree $actual"
-          test "$actual" = "384c61d6c878106d4df520dde184cfcc0b78609b"
+          echo "Candidate 5622a7baf1ba264cd18d9d5a076d57d33f4a8a84, assembled tree $actual"
+          test "$actual" = "36a38f10aeddcf3bf210ad73d342df95b9b733ce"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -211,8 +211,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate c501ec25f3e726b5f081f9dff7cd94ed2aba2818, assembled tree $actual"
-          test "$actual" = "384c61d6c878106d4df520dde184cfcc0b78609b"
+          echo "Candidate 5622a7baf1ba264cd18d9d5a076d57d33f4a8a84, assembled tree $actual"
+          test "$actual" = "36a38f10aeddcf3bf210ad73d342df95b9b733ce"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -224,75 +224,77 @@ jobs:
           python3 .github/scripts/validate-content-standard-v2.py
           python3 .github/scripts/validate-public-release-integration.py
           python3 .github/scripts/validate-webgpu-source.py
-          node .github/scripts/validate-logo-singleton-r2197.cjs
-          node .github/scripts/validate-inline-csp-hashes-r2136.cjs
-          node .github/scripts/validate-genesis-visual-r2201.cjs
-          node .github/scripts/validate-dna-first-frame-r2181.cjs
-          node .github/scripts/validate-genesis-storyboard-r2182.cjs
-          node .github/scripts/validate-biophotonic-genesis-r2199.cjs
-          node .github/scripts/validate-genesis-visual-r2200.cjs
-          node .github/scripts/validate-cinematic-origin-r2188.cjs
-          node .github/scripts/validate-intro-three-route-r2143.cjs
-          node .github/scripts/validate-mag-debanding-r2035.cjs
-          node .github/scripts/validate-motion-retry-r2289.cjs
-          node .github/scripts/validate-charset-r2293.cjs
-          node .github/scripts/validate-layout-r2294.cjs
-          node .github/scripts/validate-native-initial-scroll-r2295.cjs
-          node .github/scripts/validate-return-startup-r2296.cjs
-          node .github/scripts/validate-license-coalescing-r2297.cjs
-          node .github/scripts/validate-copy-idempotence-r2298.cjs
-          node .github/scripts/validate-cadence-governor-r2299.cjs
-          node .github/scripts/validate-reactor-gate-r2264.cjs
-          node .github/scripts/validate-pointer-edge-r2301.cjs
-          node .github/scripts/validate-resize-observer-r2311.cjs
-          node .github/scripts/validate-living-scene-r2312.cjs
-          node .github/scripts/validate-mobile-category-r2313.cjs
-          node .github/scripts/validate-living-bfcache-r2314.cjs
-          node .github/scripts/validate-content-evidence-r2315.cjs
-          node .github/scripts/validate-interaction-scope-r2316.cjs
-          node .github/scripts/validate-archive-visibility-r2317.cjs
-          node .github/scripts/validate-sound-handoff-r2318.cjs
-          node .github/scripts/validate-transit-tail-r2319.cjs
-          node .github/scripts/validate-quality-resize-r2320.cjs
-          node .github/scripts/validate-archive-pulse-r2322.cjs
-          node .github/scripts/validate-genesis-light-r2323.cjs
-          node .github/scripts/validate-studio-uhd-r2324.cjs
-          node .github/scripts/validate-genesis-optical-r2326.cjs
-          node .github/scripts/validate-genesis-cadence-r2327.cjs
-          node .github/scripts/validate-native-uhd-r2328.cjs
-          node .github/scripts/validate-native-optics-r2329.cjs
-          node .github/scripts/validate-archive-optics-r2330.cjs
-          node .github/scripts/validate-type-continuity-r2331.cjs
-          node .github/scripts/validate-reading-lane-r2332.cjs
-          node .github/scripts/validate-active-folio-r2333.cjs
-          node .github/scripts/validate-vector-uniforms-r2334.cjs
-          node .github/scripts/validate-planar-efficiency-r2335.cjs
-          node .github/scripts/validate-optical-conduits-r2336.cjs
-          node .github/scripts/validate-instanced-energy-r2337.cjs
-          node .github/scripts/validate-production-cascade-r2339.cjs
-          node .github/scripts/validate-reference-bootstrap-r2340.cjs
-          node .github/scripts/validate-production-core-media-r2342.cjs
-          node .github/scripts/validate-loop-geometry-r2343.cjs
-          node .github/scripts/validate-copy-anchor-r2346.cjs
-          node .github/scripts/validate-mobile-recovery-r2347.cjs
-          node .github/scripts/validate-transit-ack-r2348.cjs
-          node .github/scripts/validate-paint-watchdog-r2351.cjs
-          node .github/scripts/validate-settled-frame-r2352.cjs
-          node .github/scripts/validate-readable-first-frame-r2353.cjs
-          node .github/scripts/validate-physical-view-r2354.cjs
-          node .github/scripts/validate-immutable-vaos-r2355.cjs
-          node .github/scripts/validate-program-uniforms-r2356.cjs
-          node .github/scripts/validate-archive-owner-r2357.cjs
-          node .github/scripts/validate-genesis-cinematic.cjs
-          node .github/scripts/validate-genesis-studio-r2161.cjs
-          node .github/scripts/production-preflight.cjs
-          node .github/scripts/validate-pricing-qr.cjs
-          node .github/scripts/validate-public-site-integrity.cjs
-          node .github/scripts/validate-feedback-moderation.cjs
-          node .github/scripts/validate-user-requested-site-features.cjs
-          node .github/scripts/validate-living-core-r425-source.cjs
-          node .github/scripts/validate-real3d-core-v20.cjs
-          node .github/scripts/validate-real3d-mobile-startup-v22.cjs
+          failed=0
+          node .github/scripts/validate-logo-singleton-r2197.cjs || { echo "FAILED_PREFLIGHT validate-logo-singleton-r2197.cjs"; failed=1; }
+          node .github/scripts/validate-inline-csp-hashes-r2136.cjs || { echo "FAILED_PREFLIGHT validate-inline-csp-hashes-r2136.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-visual-r2201.cjs || { echo "FAILED_PREFLIGHT validate-genesis-visual-r2201.cjs"; failed=1; }
+          node .github/scripts/validate-dna-first-frame-r2181.cjs || { echo "FAILED_PREFLIGHT validate-dna-first-frame-r2181.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-storyboard-r2182.cjs || { echo "FAILED_PREFLIGHT validate-genesis-storyboard-r2182.cjs"; failed=1; }
+          node .github/scripts/validate-biophotonic-genesis-r2199.cjs || { echo "FAILED_PREFLIGHT validate-biophotonic-genesis-r2199.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-visual-r2200.cjs || { echo "FAILED_PREFLIGHT validate-genesis-visual-r2200.cjs"; failed=1; }
+          node .github/scripts/validate-cinematic-origin-r2188.cjs || { echo "FAILED_PREFLIGHT validate-cinematic-origin-r2188.cjs"; failed=1; }
+          node .github/scripts/validate-intro-three-route-r2143.cjs || { echo "FAILED_PREFLIGHT validate-intro-three-route-r2143.cjs"; failed=1; }
+          node .github/scripts/validate-mag-debanding-r2035.cjs || { echo "FAILED_PREFLIGHT validate-mag-debanding-r2035.cjs"; failed=1; }
+          node .github/scripts/validate-motion-retry-r2289.cjs || { echo "FAILED_PREFLIGHT validate-motion-retry-r2289.cjs"; failed=1; }
+          node .github/scripts/validate-charset-r2293.cjs || { echo "FAILED_PREFLIGHT validate-charset-r2293.cjs"; failed=1; }
+          node .github/scripts/validate-layout-r2294.cjs || { echo "FAILED_PREFLIGHT validate-layout-r2294.cjs"; failed=1; }
+          node .github/scripts/validate-native-initial-scroll-r2295.cjs || { echo "FAILED_PREFLIGHT validate-native-initial-scroll-r2295.cjs"; failed=1; }
+          node .github/scripts/validate-return-startup-r2296.cjs || { echo "FAILED_PREFLIGHT validate-return-startup-r2296.cjs"; failed=1; }
+          node .github/scripts/validate-license-coalescing-r2297.cjs || { echo "FAILED_PREFLIGHT validate-license-coalescing-r2297.cjs"; failed=1; }
+          node .github/scripts/validate-copy-idempotence-r2298.cjs || { echo "FAILED_PREFLIGHT validate-copy-idempotence-r2298.cjs"; failed=1; }
+          node .github/scripts/validate-cadence-governor-r2299.cjs || { echo "FAILED_PREFLIGHT validate-cadence-governor-r2299.cjs"; failed=1; }
+          node .github/scripts/validate-reactor-gate-r2264.cjs || { echo "FAILED_PREFLIGHT validate-reactor-gate-r2264.cjs"; failed=1; }
+          node .github/scripts/validate-pointer-edge-r2301.cjs || { echo "FAILED_PREFLIGHT validate-pointer-edge-r2301.cjs"; failed=1; }
+          node .github/scripts/validate-resize-observer-r2311.cjs || { echo "FAILED_PREFLIGHT validate-resize-observer-r2311.cjs"; failed=1; }
+          node .github/scripts/validate-living-scene-r2312.cjs || { echo "FAILED_PREFLIGHT validate-living-scene-r2312.cjs"; failed=1; }
+          node .github/scripts/validate-mobile-category-r2313.cjs || { echo "FAILED_PREFLIGHT validate-mobile-category-r2313.cjs"; failed=1; }
+          node .github/scripts/validate-living-bfcache-r2314.cjs || { echo "FAILED_PREFLIGHT validate-living-bfcache-r2314.cjs"; failed=1; }
+          node .github/scripts/validate-content-evidence-r2315.cjs || { echo "FAILED_PREFLIGHT validate-content-evidence-r2315.cjs"; failed=1; }
+          node .github/scripts/validate-interaction-scope-r2316.cjs || { echo "FAILED_PREFLIGHT validate-interaction-scope-r2316.cjs"; failed=1; }
+          node .github/scripts/validate-archive-visibility-r2317.cjs || { echo "FAILED_PREFLIGHT validate-archive-visibility-r2317.cjs"; failed=1; }
+          node .github/scripts/validate-sound-handoff-r2318.cjs || { echo "FAILED_PREFLIGHT validate-sound-handoff-r2318.cjs"; failed=1; }
+          node .github/scripts/validate-transit-tail-r2319.cjs || { echo "FAILED_PREFLIGHT validate-transit-tail-r2319.cjs"; failed=1; }
+          node .github/scripts/validate-quality-resize-r2320.cjs || { echo "FAILED_PREFLIGHT validate-quality-resize-r2320.cjs"; failed=1; }
+          node .github/scripts/validate-archive-pulse-r2322.cjs || { echo "FAILED_PREFLIGHT validate-archive-pulse-r2322.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-light-r2323.cjs || { echo "FAILED_PREFLIGHT validate-genesis-light-r2323.cjs"; failed=1; }
+          node .github/scripts/validate-studio-uhd-r2324.cjs || { echo "FAILED_PREFLIGHT validate-studio-uhd-r2324.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-optical-r2326.cjs || { echo "FAILED_PREFLIGHT validate-genesis-optical-r2326.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-cadence-r2327.cjs || { echo "FAILED_PREFLIGHT validate-genesis-cadence-r2327.cjs"; failed=1; }
+          node .github/scripts/validate-native-uhd-r2328.cjs || { echo "FAILED_PREFLIGHT validate-native-uhd-r2328.cjs"; failed=1; }
+          node .github/scripts/validate-native-optics-r2329.cjs || { echo "FAILED_PREFLIGHT validate-native-optics-r2329.cjs"; failed=1; }
+          node .github/scripts/validate-archive-optics-r2330.cjs || { echo "FAILED_PREFLIGHT validate-archive-optics-r2330.cjs"; failed=1; }
+          node .github/scripts/validate-type-continuity-r2331.cjs || { echo "FAILED_PREFLIGHT validate-type-continuity-r2331.cjs"; failed=1; }
+          node .github/scripts/validate-reading-lane-r2332.cjs || { echo "FAILED_PREFLIGHT validate-reading-lane-r2332.cjs"; failed=1; }
+          node .github/scripts/validate-active-folio-r2333.cjs || { echo "FAILED_PREFLIGHT validate-active-folio-r2333.cjs"; failed=1; }
+          node .github/scripts/validate-vector-uniforms-r2334.cjs || { echo "FAILED_PREFLIGHT validate-vector-uniforms-r2334.cjs"; failed=1; }
+          node .github/scripts/validate-planar-efficiency-r2335.cjs || { echo "FAILED_PREFLIGHT validate-planar-efficiency-r2335.cjs"; failed=1; }
+          node .github/scripts/validate-optical-conduits-r2336.cjs || { echo "FAILED_PREFLIGHT validate-optical-conduits-r2336.cjs"; failed=1; }
+          node .github/scripts/validate-instanced-energy-r2337.cjs || { echo "FAILED_PREFLIGHT validate-instanced-energy-r2337.cjs"; failed=1; }
+          node .github/scripts/validate-production-cascade-r2339.cjs || { echo "FAILED_PREFLIGHT validate-production-cascade-r2339.cjs"; failed=1; }
+          node .github/scripts/validate-reference-bootstrap-r2340.cjs || { echo "FAILED_PREFLIGHT validate-reference-bootstrap-r2340.cjs"; failed=1; }
+          node .github/scripts/validate-production-core-media-r2342.cjs || { echo "FAILED_PREFLIGHT validate-production-core-media-r2342.cjs"; failed=1; }
+          node .github/scripts/validate-loop-geometry-r2343.cjs || { echo "FAILED_PREFLIGHT validate-loop-geometry-r2343.cjs"; failed=1; }
+          node .github/scripts/validate-copy-anchor-r2346.cjs || { echo "FAILED_PREFLIGHT validate-copy-anchor-r2346.cjs"; failed=1; }
+          node .github/scripts/validate-mobile-recovery-r2347.cjs || { echo "FAILED_PREFLIGHT validate-mobile-recovery-r2347.cjs"; failed=1; }
+          node .github/scripts/validate-transit-ack-r2348.cjs || { echo "FAILED_PREFLIGHT validate-transit-ack-r2348.cjs"; failed=1; }
+          node .github/scripts/validate-paint-watchdog-r2351.cjs || { echo "FAILED_PREFLIGHT validate-paint-watchdog-r2351.cjs"; failed=1; }
+          node .github/scripts/validate-settled-frame-r2352.cjs || { echo "FAILED_PREFLIGHT validate-settled-frame-r2352.cjs"; failed=1; }
+          node .github/scripts/validate-readable-first-frame-r2353.cjs || { echo "FAILED_PREFLIGHT validate-readable-first-frame-r2353.cjs"; failed=1; }
+          node .github/scripts/validate-physical-view-r2354.cjs || { echo "FAILED_PREFLIGHT validate-physical-view-r2354.cjs"; failed=1; }
+          node .github/scripts/validate-immutable-vaos-r2355.cjs || { echo "FAILED_PREFLIGHT validate-immutable-vaos-r2355.cjs"; failed=1; }
+          node .github/scripts/validate-program-uniforms-r2356.cjs || { echo "FAILED_PREFLIGHT validate-program-uniforms-r2356.cjs"; failed=1; }
+          node .github/scripts/validate-archive-owner-r2357.cjs || { echo "FAILED_PREFLIGHT validate-archive-owner-r2357.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-cinematic.cjs || { echo "FAILED_PREFLIGHT validate-genesis-cinematic.cjs"; failed=1; }
+          node .github/scripts/validate-genesis-studio-r2161.cjs || { echo "FAILED_PREFLIGHT validate-genesis-studio-r2161.cjs"; failed=1; }
+          node .github/scripts/production-preflight.cjs || { echo "FAILED_PREFLIGHT production-preflight.cjs"; failed=1; }
+          node .github/scripts/validate-pricing-qr.cjs || { echo "FAILED_PREFLIGHT validate-pricing-qr.cjs"; failed=1; }
+          node .github/scripts/validate-public-site-integrity.cjs || { echo "FAILED_PREFLIGHT validate-public-site-integrity.cjs"; failed=1; }
+          node .github/scripts/validate-feedback-moderation.cjs || { echo "FAILED_PREFLIGHT validate-feedback-moderation.cjs"; failed=1; }
+          node .github/scripts/validate-user-requested-site-features.cjs || { echo "FAILED_PREFLIGHT validate-user-requested-site-features.cjs"; failed=1; }
+          node .github/scripts/validate-living-core-r425-source.cjs || { echo "FAILED_PREFLIGHT validate-living-core-r425-source.cjs"; failed=1; }
+          node .github/scripts/validate-real3d-core-v20.cjs || { echo "FAILED_PREFLIGHT validate-real3d-core-v20.cjs"; failed=1; }
+          node .github/scripts/validate-real3d-mobile-startup-v22.cjs || { echo "FAILED_PREFLIGHT validate-real3d-mobile-startup-v22.cjs"; failed=1; }
+          exit "$failed"
 
       - name: Validate production JavaScript syntax
         shell: bash
@@ -371,8 +373,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate c501ec25f3e726b5f081f9dff7cd94ed2aba2818, assembled tree $actual"
-          test "$actual" = "384c61d6c878106d4df520dde184cfcc0b78609b"
+          echo "Candidate 5622a7baf1ba264cd18d9d5a076d57d33f4a8a84, assembled tree $actual"
+          test "$actual" = "36a38f10aeddcf3bf210ad73d342df95b9b733ce"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
