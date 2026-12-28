@@ -410,6 +410,37 @@ async function measureSubmissions(browser,url,version,w,h){
     if(errors.length||result.samples.some(x=>typeof x.error==='number'&&x.error!==0))process.exitCode=1;
   }finally{await ctx.close()}
 }
+// This is an independent browser contract. It does not configure Lighthouse.
+async function verifyClientParity(browser,address,width,height){
+  const mobile=width<900;
+  const ua='Mozilla/5.0 '+(mobile?'(Linux; Android 15)':'(X11; Linux x86_64)')+' AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 '+(mobile?'Mobile ':'')+'Safari/537.36';
+  const results=[];
+  for(const suffix of ['', ' Chrome-Lighthouse']){
+    const ctx=await browser.newContext({locale:'hu-HU',isMobile:mobile,hasTouch:mobile,viewport:{width,height},userAgent:ua+suffix});
+    const p=await ctx.newPage(),errors=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+    p.on('requestfailed',r=>errors.push([r.failure()?.errorText,r.url()]));
+    p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])});
+    try{
+      await p.goto(address,{waitUntil:'domcontentloaded'});
+      await p.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&
+        document.documentElement.dataset.fxArchiveExperience==='ready',null,{timeout:35000});
+      const state=await p.evaluate(()=>{
+        const d=document.documentElement.dataset,c=document.querySelector('.fx-crystal-organism-r326-canvas'),a=window.FormatXLivingCore;
+        return {renderer:d.fxCoreRenderer,archive:d.fxArchiveExperience,frame:d.fxCoreFirstFrameR1913,
+          vertices:a?.vertexCount,gl2:Boolean(c?.getContext('webgl2')),contexts:d.fxCoreContexts,
+          quality:d.fxNativeMagAuditR1391,mode:d.fxP0AuditModeR1728||null,language:document.documentElement.lang,
+          motion:!!document.querySelector('#fx-mag-motion'),ask:!!document.querySelector('#fx-reference-ask-label'),
+          hero:d.fxRecoveryNative,prepaint:d.fxIntroPrepaintOwnerR1611};
+      });
+      results.push(state);
+      report('CLIENT_PARITY',{width,client:suffix?'measurement':'ordinary',state,errors});
+      if(!state.gl2||!state.vertices||!state.ask||!state.motion||state.contexts!=='1'||state.mode||state.quality!=='normal'||errors.length)process.exitCode=1;
+    }finally{await ctx.close()}
+  }
+  require('node:assert/strict').deepEqual(results[0],results[1]);
+}
 async function main(){
   verifyCamera();
   await live();
@@ -427,11 +458,12 @@ async function main(){
     const previous=await serve('previous/docs');
     try{
       for(const [w,h] of [[390,844],[1440,900]]){
-        const cases=[['R2928',previous.url],['R2929',candidate.url]];
+        const cases=[['R2928',previous.url],['R2930',candidate.url]];
         if(w===1440)cases.reverse();
         for(const [version,address] of cases)await measureSubmissions(browser,address,version,w,h);
       }
     }finally{previous.server.close()}
+    for(const [w,h] of [[390,844],[1440,900]])await verifyClientParity(browser,candidate.url,w,h);
   }
   finally{await browser.close();server.close();candidate.server.close()}
 }
