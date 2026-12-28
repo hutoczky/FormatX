@@ -13,6 +13,11 @@ async function live(){
       const r=await get('/production-revision.txt?mag-proof='+process.env.GITHUB_RUN_ID);
       const rev=sha(new Uint8Array(await r.arrayBuffer()));
       const start=performance.now(),home=await get('/scifi-ui'),headersMs=Math.round(performance.now()-start),html=await home.text();
+      for(const path of ['/download/android','/download/multiplatform']){
+        const meta=await fetch('https://'+host+path,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(10000)});
+        const dest=meta.headers.get('location');
+        report('LIVE_LINK',{host,path,status:meta.status,redirectHost:dest?new URL(dest,'https://'+host).host:null});
+      }
       report('ORIGIN',{host,headersMs,rev,baseRevision,match:rev===baseRevision,status:home.status,url:home.url,renderer:html.includes('r2918-upload-clock'),bytes:html.length});
     }catch(e){report('ORIGIN_ERROR',{host,error:e.message})}
   }
@@ -76,9 +81,17 @@ async function interaction(p,w,name){
       await p.evaluate(()=>{const gl=document.querySelector('.fx-crystal-organism-r326-canvas').getContext('webgl2');window.loss=gl.getExtension('WEBGL_lose_context');window.loss.loseContext()});
       await p.waitForFunction(()=>document.documentElement.dataset.fxCrystalOrganismR326==='context-lost',null,{timeout:5000});
       data.lost=await p.evaluate(()=>[document.documentElement.dataset.fxCrystalOrganismR326,document.documentElement.dataset.fxRecoveryNative]);
+      data.fallback=await p.evaluate(()=>{
+        const img=document.querySelector(innerWidth<=900?'.fx-reference-mobile-scene img':'.fx-reference-mag-art img');
+        if(!img)return null;
+        const host=img.parentElement,rect=img.getBoundingClientRect(),s=getComputedStyle(host);
+        return {width:rect.width,height:rect.height,display:s.display,opacity:s.opacity,visibility:s.visibility,decoded:img.complete&&img.naturalWidth>0};
+      });
+      await p.screenshot({path:out+'/'+name+'-lost.jpg',quality:90,type:'jpeg'});
       await p.evaluate(()=>window.loss.restoreContext());
       await p.waitForFunction(()=>document.documentElement.dataset.fxCrystalOrganismR326==='ready'&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:14000});
       data.restored=await read();
+      await p.screenshot({path:out+'/'+name+'-restored.jpg',quality:90,type:'jpeg'});
     }
     await p.locator('#fx-reference-ask-label').click({timeout:3000});
     await p.waitForFunction(()=>document.querySelector('.fx-organism-dialogue.is-open,[role="dialog"][open],.fx-organism-dialogue[aria-hidden="false"]'),null,{timeout:5200});
@@ -228,6 +241,21 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
           if(shell.open!=='true'||shell.close!=='false')process.exitCode=1;
         }catch(e){shell.issue=e.message.slice(0,330);process.exitCode=1}
         report('MENU',shell);
+      }
+      if([393,432,2048].includes(w)){
+        const links=await p.evaluate(()=>Array.from(document.querySelectorAll('#hero a[data-release-download], #hero a[href*="/download/android"]'),a=>[a.pathname,getComputedStyle(a).display,a.textContent.trim().slice(0,55)]));
+        await p.keyboard.press('End');
+        await p.waitForTimeout(300);
+        await p.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+        await p.waitForTimeout(850);
+        const footer=await p.evaluate(()=>{
+          const f=document.querySelector('footer.site-footer'),b=f.getBoundingClientRect(),links=f.querySelectorAll('a');
+          const visible=Array.from(links).filter(a=>{const r=a.getBoundingClientRect(),y=r.y+r.height/2;return y>0&&y<innerHeight&&a.contains(document.elementFromPoint(r.x+r.width/2,y))}).length;
+          return {width:b.width,top:b.top,bottom:b.bottom,visible,linkCount:links.length,chapter:document.documentElement.dataset.fxArchiveCinema,excess:document.documentElement.scrollWidth-innerWidth}
+        });
+        report('FOOTER',{name,links,footer});
+        await p.screenshot({path:out+'/'+name+'-footer.jpg',type:'jpeg',quality:88});
+        if(footer.excess>1||footer.visible<1||footer.chapter==='active'||links.length<2)process.exitCode=1;
       }
       if(errors.length){report('ISSUES',{name,errors:errors.slice(0,10)});process.exitCode=1;}
     }
