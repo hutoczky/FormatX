@@ -153,6 +153,23 @@ async function journey(p,name,errors){
     record.guide=await p.evaluate(()=>[location.hash,scrollY,document.documentElement.dataset.fxArchiveCinemaChapter]);
     record.canvasRetained=await p.evaluate(()=>window.originalMag===document.querySelector('.fx-crystal-organism-r326-canvas'));
     if(!record.canvasRetained||record.guide[0]!=='#experience'||record.guide[2]!=='ecosystem')process.exitCode=1;
+    if(name==='B390'){
+      record.poses=[];
+      for(const [key,expected] of [['systems',1],['ecosystem',2],['diagnostics',3],['ecosystem',2],['systems',1]]){
+        const selector=await p.evaluate(key=>{
+          const id=window.FormatXArchiveExperience.scenes.find(s=>s.key===key).id;
+          return /^[#.]/.test(id)?id:'#'+id;
+        },key);
+        const host=p.locator(selector).first();
+        await host.evaluate(n=>{const r=n.getBoundingClientRect();scrollTo({top:scrollY+(r.top+r.bottom)*.5-innerHeight*.52,behavior:'instant'})});
+        await p.waitForFunction(({key,expected})=>{
+          const d=document.documentElement.dataset;
+          return d.fxArchiveCinemaChapter===key&&Math.abs(Number(d.fxMagCameraTrack)-expected)<.02;
+        },{key,expected},{timeout:4500});
+        record.poses.push(await p.evaluate(()=>[document.documentElement.dataset.fxArchiveCinemaChapter,Number(document.documentElement.dataset.fxMagCameraTrack),scrollY]));
+        await p.screenshot({path:out+'/compact-'+record.poses.length+'-'+key+'.jpg',quality:90});
+      }
+    }
     await p.keyboard.press('End');
     await p.keyboard.press('Home');
     await p.evaluate(()=>new Promise(resolve=>{
@@ -272,6 +289,10 @@ function verifyCamera(){
   const b=shader.indexOf('      }else scalarUniforms.writeRotation(',a);
   assert.ok(a>0&&b>a);
   const camera=new Function('root','scalarUniforms','uniforms',shader.slice(a,b));
+  for(const [key,expected] of [['systems',1],['ecosystem',2],['diagnostics',3]]){
+    const boxes=new Map([[key,{top:-200,bottom:200,height:400}]]);
+    assert.equal(rig.magTrack(boxes,0),expected);
+  }
   const values=[];
   let maxStep=0;
   let previous;
