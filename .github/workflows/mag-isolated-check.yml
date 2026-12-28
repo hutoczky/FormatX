@@ -23,8 +23,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 53ebd677a951fe8af45fdf478d5a5b18e8f83be1, assembled tree $actual"
-          test "$actual" = "67232c71798d242d33076ca14086eaaf581a9b14"
+          echo "Candidate 4ffe678d97f1d3f047334f07e878e5cacb8db02f, assembled tree $actual"
+          test "$actual" = "86b0f5ae0548170cbac0046cb0896f6efb914e5f"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -56,8 +56,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 53ebd677a951fe8af45fdf478d5a5b18e8f83be1, assembled tree $actual"
-          test "$actual" = "67232c71798d242d33076ca14086eaaf581a9b14"
+          echo "Candidate 4ffe678d97f1d3f047334f07e878e5cacb8db02f, assembled tree $actual"
+          test "$actual" = "86b0f5ae0548170cbac0046cb0896f6efb914e5f"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -90,8 +90,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 53ebd677a951fe8af45fdf478d5a5b18e8f83be1, assembled tree $actual"
-          test "$actual" = "67232c71798d242d33076ca14086eaaf581a9b14"
+          echo "Candidate 4ffe678d97f1d3f047334f07e878e5cacb8db02f, assembled tree $actual"
+          test "$actual" = "86b0f5ae0548170cbac0046cb0896f6efb914e5f"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -205,8 +205,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 53ebd677a951fe8af45fdf478d5a5b18e8f83be1, assembled tree $actual"
-          test "$actual" = "67232c71798d242d33076ca14086eaaf581a9b14"
+          echo "Candidate 4ffe678d97f1d3f047334f07e878e5cacb8db02f, assembled tree $actual"
+          test "$actual" = "86b0f5ae0548170cbac0046cb0896f6efb914e5f"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -365,8 +365,8 @@ jobs:
           git -C review apply --index ../.github/mag-review/candidate.patch
           cd review
           actual="$(git write-tree)"
-          echo "Candidate 53ebd677a951fe8af45fdf478d5a5b18e8f83be1, assembled tree $actual"
-          test "$actual" = "67232c71798d242d33076ca14086eaaf581a9b14"
+          echo "Candidate 4ffe678d97f1d3f047334f07e878e5cacb8db02f, assembled tree $actual"
+          test "$actual" = "86b0f5ae0548170cbac0046cb0896f6efb914e5f"
       - uses: actions/setup-node@v5
         with:
           node-version: '22'

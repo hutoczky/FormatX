@@ -278,7 +278,21 @@ async function scan(browser,url,w,h,nojs=false,label='A'){
     }
   }finally{await ctx.close()}
 }
+function verifyDesktopInput(){
+  const assert=require('node:assert/strict');
+  const s=fs.readFileSync('review/docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
+  const fixture=fs.readFileSync('review/.github/scripts/validate-mobile-direct-frame-r2895.cjs','utf8');
+  const tests=fixture.slice(fixture.indexOf('const a=s.indexOf'),fixture.indexOf('for(const opts of'));
+  const check=new Function('s','assert',tests.replace('accepted:submitMobileDirectSurfaceFrameR2895(request)','accepted:submitDirectSurfaceFrame(request)')+';return sim')(s,assert);
+  for(const opts of [{consumed:true},{time:2301},{software:false},{paused:true},{reduced:true},{hidden:true},{intro:true},{genome:true},{archive:true},{hold:1},{scroll:3},{offscreen:true},{concealed:true}]){
+    const r=check({mobile:false,...opts});
+    assert.equal(r.accepted,false);assert.equal(r.draws,0);assert.equal(r.starts,0);assert.equal(r.cancels,0);
+  }
+  assert.deepEqual(check({mobile:false}),{accepted:true,starts:1,draws:1,cancels:1,pending:false,visible:true,burstFrames:0});
+  report('DESKTOP_INPUT',{guarded:13,submissions:1});
+}
 function verifyCamera(){
+  verifyDesktopInput();
   const assert=require('node:assert/strict');
   const src=fs.readFileSync('review/docs/scifi-ui/scripts/formatx-cinematic-archive-r1987.js','utf8');
   const shader=fs.readFileSync('review/docs/scifi-ui/scripts/formatx-crystal-organism-r326.js','utf8');
