@@ -365,6 +365,51 @@ async function compareScreenshots(browser){
     }
   }finally{await html.close()}
 }
+// This is an independent, synchronous readback diagnostic. Never use these
+// samples as production FPS or Lighthouse numbers. Both applications use the
+// same browser, size, renderer and explicit input, with fresh contexts.
+async function measureSubmissions(browser,url,version,w,h){
+  const mobile=w<900;
+  const ctx=await browser.newContext({locale:'hu-HU',isMobile:mobile,hasTouch:mobile,viewport:{width:w,height:h}});
+  const p=await ctx.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(String(e)));
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  p.on('requestfailed',r=>errors.push([r.failure()?.errorText,r.url()]));
+  p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])});
+  try{
+    await p.goto(url,{waitUntil:'domcontentloaded'});
+    await p.locator('button').filter({hasText:/átugrás|skip/i}).first().click({timeout:1800}).catch(()=>{});
+    await p.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&!!window.FormatXLivingCore?.requestNativeFrameReceiptR2767,null,{timeout:24000});
+    await p.waitForTimeout(650);
+    await p.screenshot({path:out+'/shader-'+version+'-'+w+'.png'});
+    const result=await p.evaluate(async()=>{
+      const api=window.FormatXLivingCore,root=document.documentElement;
+      const stats={renderer:root.dataset.fxCoreRendererClassR1541,contexts:root.dataset.fxCoreContexts,vertices:api.vertexCount,samples:[]};
+      for(let i=0;i<7;i++){
+        const frame=await new Promise(resolve=>{
+          const start=performance.now();
+          api.surfacePulse('direct');
+          let cancel;
+          const timer=setTimeout(()=>{if(cancel)cancel();resolve({error:'receipt timeout'})},3500);
+          cancel=api.requestNativeFrameReceiptR2767(c=>{
+            clearTimeout(timer);
+            const gl=c.getContext('webgl2'),x=gl.drawingBufferWidth,y=gl.drawingBufferHeight;
+            const pixel=new Uint8Array(4),submitted=performance.now();
+            gl.readPixels(x>>1,y>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+            const done=performance.now();
+            resolve({submit:submitted-start,readback:done-submitted,total:done-start,w:x,h:y,error:gl.getError()});
+          });
+          if(!cancel){clearTimeout(timer);resolve({error:'frame currently owned by another layer'})}
+        });
+        stats.samples.push(frame);
+        if(frame.error)break;
+      }
+      return stats;
+    });
+    report('FRAME_PROBE',{version,w,h,...result,errors});
+    if(errors.length||result.samples.some(x=>typeof x.error==='number'&&x.error!==0))process.exitCode=1;
+  }finally{await ctx.close()}
+}
 async function main(){
   verifyCamera();
   await live();
@@ -379,6 +424,14 @@ async function main(){
     }
     await scan(browser,candidate.url,390,844,true,'B');
     await compareScreenshots(browser);
+    const previous=await serve('previous/docs');
+    try{
+      for(const [w,h] of [[390,844],[1440,900]]){
+        const cases=[['R2928',previous.url],['R2929',candidate.url]];
+        if(w===1440)cases.reverse();
+        for(const [version,address] of cases)await measureSubmissions(browser,address,version,w,h);
+      }
+    }finally{previous.server.close()}
   }
   finally{await browser.close();server.close();candidate.server.close()}
 }
