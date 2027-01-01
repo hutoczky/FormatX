@@ -10,15 +10,22 @@ const {chromium}=require('playwright');
   page.on('request',req=>{if(/formatx-genesis-fresh-reference\.mp4/.test(req.url()))movieRequests.push(req.url());});
   const url=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html';
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
-  assert.equal(await page.locator('.fx-reference-film-handoff video').count(),0,'Normal mobile must not autoplay the old reference movie');
+  // R3020 explicitly ships the approved mobile film, but must not fetch
+  // the obsolete reference movie or allocate the native archive during it.
+  await page.waitForFunction(()=>document.documentElement.dataset.fxReferenceFilmActive==='true'&&!!document.querySelector('.fx-reference-film-handoff video'),null,{timeout:10000});
+  const first=await page.evaluate(()=>({src:document.querySelector('.fx-reference-film-handoff video').getAttribute('src'),videos:document.querySelectorAll('.fx-reference-film-handoff video').length,archive:document.documentElement.dataset.fxArchiveSceneAllocationR2813||'',native:document.querySelectorAll('.fx-crystal-organism-r326-canvas').length}));
+  assert.equal(first.videos,1);assert.ok(first.src.includes('formatx-genesis-fresh-reference-mobile-r3010.mp4')&&!first.src.includes('fresh-reference.mp4'),JSON.stringify(first));
+  assert.notEqual(first.archive,'allocated');assert.equal(first.native,0,JSON.stringify(first));
+  await page.locator('.fx-reference-film-skip').click();
+  await page.waitForFunction(()=>document.documentElement.dataset.fxReferenceFilmActive==='false'&&!document.querySelector('.fx-reference-film-handoff'),null,{timeout:20000});
   await page.waitForFunction(()=>document.documentElement.dataset.fxArchiveExperience==='ready'&&document.documentElement.dataset.fxArchiveCinema==='home'&&document.documentElement.dataset.fxCoreFirstFrameR1913==='painted',null,{timeout:65000});
   const idle=await page.evaluate(()=>{
     const d=document.documentElement.dataset,a=window.FormatXLivingCore;
     window.__r2813Canvas=a.canvas;window.__r2813Context=a.sharedSceneContextR2727.gl;
     return {scene:d.fxArchiveSceneAllocationR2813,engagement:d.fxArchiveEngagementR2220,drawCalls:Number(d.fxArchiveDrawCalls||0),passes:a.renderState.scenePasses,originalLink:document.querySelectorAll('#hero-download').length};
   });
-  assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxReferenceFilmResult),'native-first');
-  assert.deepEqual(movieRequests,[],'Default mobile requested prerecorded movie');
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxReferenceFilmResult),'skip');
+  assert.deepEqual(movieRequests,[],'Default mobile requested the obsolete prerecorded movie');
   assert.equal(idle.scene,'deferred-until-visible');assert.equal(idle.engagement,'awaiting-visitor');assert.equal(idle.drawCalls,0);assert.equal(idle.passes,1);assert.equal(idle.originalLink,1);
   // Real touch gesture, not a programmatic scroll or synthetic DOM event.
   const cdp=await context.newCDPSession(page);

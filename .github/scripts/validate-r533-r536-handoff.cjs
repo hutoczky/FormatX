@@ -131,7 +131,7 @@ async function verifyFullBirth(browser){
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('console',m=>{if(m.type()==='error'&&!/favicon|WebGL|WebGPU|GPU|Permissions policy violation: accelerometer is not allowed/i.test(m.text()))errors.push(m.text());});
   try{
-    await page.goto(url({intro:1,cinema:1,r548:'desktop-full'}),{waitUntil:'commit',timeout:30000});
+    await page.goto(url({intro:1,visualintro:1,cinema:1,r548:'desktop-full'}),{waitUntil:'commit',timeout:30000});
     await installTimelineProbe(page);
     // R1796: the first-byte shell is the immediate visual contract. The R533
     // runtime may attach later on a cold remote edge, but users must never wait
@@ -240,7 +240,7 @@ async function verifyFullBirth(browser){
     // normal session revisits do not replay the film.
     assert.equal(await page.locator('#hero .fx-mag-replay-r2150').count(),0,
       'desktop-full: removed replay action returned');
-    await page.goto(url({intro:1,cinema:1,r548:'forced-regression'}),{waitUntil:'commit',timeout:30000});
+    await page.goto(url({intro:1,visualintro:1,cinema:1,r548:'forced-regression'}),{waitUntil:'commit',timeout:30000});
     await page.locator(OVERLAY).waitFor({state:'visible',timeout:20000});
     assert.equal(errors.length,0,`desktop-full: browser errors: ${errors.join(' | ')}`);
     return{phases:[...phases],coreReadyPhase:timeline.coreReadyPhase,coreSamples:timeline.coreSamples.length,final,reload:reloadReady};
@@ -257,7 +257,7 @@ async function verifySkip(browser){
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('console',m=>{if(m.type()==='error'&&!/favicon|WebGL|WebGPU|GPU|Permissions policy violation: accelerometer is not allowed/i.test(m.text()))errors.push(m.text());});
   try{
-    await page.goto(url({intro:1,cinema:1,r548:'mobile-skip'}),{waitUntil:'commit',timeout:30000});
+    await page.goto(url({intro:1,visualintro:1,cinema:1,r548:'mobile-skip'}),{waitUntil:'commit',timeout:30000});
     const skip=page.locator(OVERLAY+' .fxb-skip');
     await skip.waitFor({state:'visible',timeout:20000});
     await installTimelineProbe(page);

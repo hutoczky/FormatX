@@ -86,7 +86,7 @@ async function verifyShallowLiveOsConsole(browser){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',locale:'hu-HU'});const errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
   try{
    await page.goto(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html',{waitUntil:'domcontentloaded',timeout:45000});
-   await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});await page.waitForTimeout(500);
+   await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready'&&document.documentElement.dataset.fxReferenceFilmActive!=='true',null,{timeout:90000});await page.waitForTimeout(500);
    const p=await page.evaluate(()=>{
     const hero=document.querySelector('#hero'),card=hero.querySelector('.fx-reference-proof'),grid=card.offsetParent,heading=hero.querySelector('a.fx-reference-heading');
     const box=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom,right:b.right}};
@@ -100,6 +100,14 @@ async function verifyShallowLiveOsConsole(browser){
    // Observe each exact destination, cancel its action only for this initial
    // isolated hit proof. The actual tall guide/Live OS navigation is exercised below.
    for(const selector of ['#hero a.fx-reference-heading','#hero .fx-reference-proof a.button','#hero a.fx-reference-liveos']){
+    // The real early anchor owner may already process a trusted guide click
+    // before the test's later capture listener. Revisit the same native home
+    // for every independent control, leaving the full default-film proof above.
+    const nativeUrl=new URL(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html');
+    nativeUrl.searchParams.set('intro','0');
+    await page.goto(nativeUrl.href,{waitUntil:'domcontentloaded',timeout:45000});
+    await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});
+    await page.waitForTimeout(500);
     const hit=await page.evaluate(selector=>{const n=document.querySelector(selector);const r=n.getBoundingClientRect(),x=r.x+(selector.includes('heading')?Math.min(110,r.width/2):r.width/2),y=r.y+r.height/2;window.__r2855Hit=null;addEventListener('click',e=>{window.__r2855Hit={trusted:e.isTrusted,correct:e.target?.closest?.(selector)===n,href:n.getAttribute('href')};e.preventDefault();e.stopImmediatePropagation()},{capture:true,once:true});return{x,y,hit:n===document.elementFromPoint(x,y)||n.contains(document.elementFromPoint(x,y)),href:n.getAttribute('href')}},selector);
     assert.ok(hit.hit,JSON.stringify(hit));await page.mouse.click(hit.x,hit.y);
     const received=await page.evaluate(()=>window.__r2855Hit);assert.deepEqual(received,{trusted:true,correct:true,href:hit.href});
@@ -108,6 +116,10 @@ async function verifyShallowLiveOsConsole(browser){
    // R2852: exercise the corrected links, not just pointer hit tests.
    // Source index.html has a base URL, so this catches accidental page reloads.
    if(height>=1100){
+    const nativeUrl=new URL(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html');
+    nativeUrl.searchParams.set('intro','0');
+    await page.goto(nativeUrl.href,{waitUntil:'domcontentloaded',timeout:45000});
+    await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});
     const original=new URL(page.url());
     const selector=width===2560?'#hero a.fx-reference-heading':'#hero a.fx-reference-liveos';
     // Start observing actual geometry in the page on the trusted click, not

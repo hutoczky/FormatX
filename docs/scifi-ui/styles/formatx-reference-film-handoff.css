@@ -425,3 +425,15 @@ html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data
     scrollbar-gutter:auto !important;
   }
 }
+
+/* Wide reference headers have a 76px native hit box.  Keep it entirely
+   inside the 76px header instead of overlapping the sticky hero. */
+@media(min-width:1440px) and (min-height:820px) {
+  html:root:root:root[data-fx-reference-production-r244="desktop"]:not([data-fx-archive-cinema="active"]) body.living-architecture header.topbar > a.brand {
+    top:0!important;
+    bottom:auto!important;
+    height:76px!important;
+    min-height:76px!important;
+    max-height:76px!important;
+  }
+}

@@ -82,7 +82,7 @@ function compareMagVertexBits(report,expected){
 // Construct a serializable browser function in Node, not through eval on
 // the page. The production CSP and all original WebGL state remain intact.
 const frozenGeometry=require('./fixtures/mag-geometry-r2514.cjs');
-const frozenUnified=require('./fixtures/mag-geometry-r2809-unified.cjs');
+const frozenUnified=require('./fixtures/mag-geometry-r3020.cjs');
 const readMagVertexParity=new Function('return function(){'+
   'const reference=('+frozenGeometry.toString()+');'+
   'const unifiedReference=('+frozenUnified.toString()+');'+
@@ -102,7 +102,7 @@ const readMagVertexParity=new Function('return function(){'+
     (navigator.webdriver===true||/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1');
   const software=root.dataset.fxCoreRendererClassR1541==='software-adaptive';
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const sculpted=params.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced&&innerWidth>=1200;
+  const sculpted=params.get('fxReferenceRecoveryNative')!=='off'&&!reduced;
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const geometry=sculpted?unifiedReference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software,sculpted,unified):reference(mobile,constrained,mobile&&constrained,auditMode,clamp)(software);

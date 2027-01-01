@@ -29,7 +29,8 @@ const base=process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.h
    if(route.request().url().includes('p0-first-paint'))p0Requested=true;else if(route.request().url().includes('critical-core-layout'))layoutRequested=true;else coreRequested=true;
    await gate;await route.continue().catch(()=>{});
   });
-  await page.goto(base,{waitUntil:'commit',timeout:45000});
+  const qrPage=new URL(base);qrPage.searchParams.set('intro','0');
+  await page.goto(qrPage.href,{waitUntil:'commit',timeout:45000});
   await page.waitForFunction(()=>document.querySelectorAll('#formatx-plan-qr-dock .fx-plan-qr-card').length===3&&document.querySelector('[data-plan-qr=technician_team] .fx-plan-qr-link img'),null,{timeout:30000,polling:50});
   const sample=()=>page.evaluate(()=>{
    const root=document.documentElement,d=document.getElementById('formatx-plan-qr-dock'),g=d.querySelector('.fx-plan-qr-grid'),gr=g.getBoundingClientRect();
