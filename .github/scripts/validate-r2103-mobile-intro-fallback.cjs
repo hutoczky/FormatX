@@ -136,7 +136,7 @@ const CASES=[
           {configurable:true,get:()=>undefined});
       });
       const page=await capable.newPage();
-      await page.goto(HOME+'?intro=1&r2103-device-classification=1',
+      await page.goto(HOME+'?intro=1&visualintro=1&r2103-device-classification=1',
         {waitUntil:'domcontentloaded',timeout:60000});
       // R2143: verify that the real ESM module loads from the same path
       // from which the canonical root-domain intro imports it. A previous

@@ -54,11 +54,11 @@ jobs:
         working-directory: billing-worker
         run: |
           npm ci
-          npx wrangler deploy --dry-run --outdir ../.wrangler-feedback-moderation
+          npx wrangler deploy --dry-run --outdir ../wrangler-feedback-moderation-candidate
       - name: Upload candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: formatx-feedback-moderation-candidate
-          path: .wrangler-feedback-moderation
+          path: wrangler-feedback-moderation-candidate
           if-no-files-found: error
           retention-days: 7

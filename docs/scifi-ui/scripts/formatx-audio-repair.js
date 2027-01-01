@@ -503,7 +503,7 @@
       return true;
     }
 
-    function verifySignal() {
+    function verifySignal(delay=950) {
       clearTimeout(signalTimer);
       signalTimer = window.setTimeout(() => {
         if (!enabled || !analyser) return;
@@ -514,7 +514,7 @@
         root.dataset.fxAudioOutput = deviation >= 1 ? 'signal-verified' : 'no-signal';
         root.style.setProperty('--fx-audio-signal', String(deviation));
         // Do not substitute the unrelated legacy score when the ambient mix is quiet.
-      }, 950);
+      }, delay);
     }
 
     async function playFallback() {
@@ -557,7 +557,7 @@
       root.dataset.fxAudioSceneMix = String(scene);
     }
 
-    async function setEnabled(next) {
+    async function setEnabled(next,confirm=false) {
       const token = ++operation;
       if (!next) {
         enabled = false;
@@ -596,6 +596,12 @@
       scoreBus.gain.exponentialRampToValueAtTime(0.28, now + 1.6);
       sync('on');
       if(root.dataset.fxReferenceAudioMode!=='film-and-ui-only')activation();
+      else if(confirm){
+        // After the film there is no ambient score. Confirm the deliberate
+        // unmute with a short filtered UI sound and sample its real output.
+        noiseSwell(.48,.085,1460,520);
+        verifySignal(175);
+      }
       sceneCue();
     }
 
@@ -641,7 +647,7 @@
       const mute = !explicitlyMuted;
       remember(mute);
       root.dataset.fxAudioPreference = mute ? 'muted' : 'on';
-      void setEnabled(!mute);
+      void setEnabled(!mute,!mute);
     }, true);
 
     document.addEventListener('click', event => {

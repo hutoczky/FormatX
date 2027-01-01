@@ -3,6 +3,12 @@
 
   const ROOT = document.documentElement;
   if (ROOT.dataset.fxOrganismInterface === 'ready') return;
+  // The chapter renderer owns the actual section children on this surface.
+  // Never move them into a hidden secondary console on late activation.
+  // Without a canvas the original semantic document remains directly usable.
+  if (ROOT.dataset.fxUnifiedMagPolicy === 'r2800' &&
+      new URLSearchParams(location.search).get('fxUnifiedMag') !== '0' &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const SCENE_CLASSES = [0, 1, 2, 3, 4, 5].map(index => 'fx-organism-scene-' + index);
   const SPECS = [

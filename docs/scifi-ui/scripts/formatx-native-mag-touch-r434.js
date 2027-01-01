@@ -209,6 +209,10 @@ function touchFinish(event,phase){
 }
 
 function clickStage(event){
+  // Keyboard and assistive activations supply no stage coordinates.
+  // A fullscreen stage also contains (0, 0), so hit-testing the synthetic
+  // origin would take ownership away from the focused control.
+  if(event.detail===0&&event.target instanceof Element&&event.target.closest(GENERIC_INTERACTIVE))return;
   if(performance.now()<suppressClickUntil)return;
   const value=point(event.clientX,event.clientY);
   if(!value)return;

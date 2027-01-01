@@ -135,7 +135,33 @@ function bindAudioObserver(){
   audioObserver.observe(root,{attributes:true,attributeFilter:['data-fx-audio-owner','data-fx-audio-state']});
   root.dataset.fxAudioControlHandoffR321='state-only-no-level-feedback-r340';
 }
-function reconcile(force=false){queued=false;if(applying)return false;const hero=document.getElementById('hero');if(!(hero instanceof HTMLElement))return false;const mobile=isMobile();if(!force&&root.dataset.fxControlOwnerR268==='ready'&&mobile===lastMobile&&healthy(hero,mobile)){retireLegacyMenus();retireLegacyTopbars(canonicalTopbar());acknowledgeControlRepair(hero);return true;}ensureReferenceStyle();ensureShapeshifter();applying=true;try{const headerReady=canonicalHeader(),controlsReady=canonicalControls(hero);if(headerReady&&controlsReady&&healthy(hero,mobile)){lastMobile=mobile;setData(root,'fxControlOwnerR264','ready');setData(root,'fxControlOwnerR268','ready');setData(root,'fxManualMagPauseR528','retired-product-contract');acknowledgeControlRepair(hero);bootObserver?.disconnect();bootObserver=null;if(bootTimer)clearTimeout(bootTimer);bootTimer=0;dispatchEvent(new CustomEvent('formatx:controlownerready',{detail:{mobile,revision:'r528-living-core-no-manual-pause'}}));return true;}return false;}finally{applying=false;}}
+let filmGeometryStarted=false;
+function reconcile(force=false){queued=false;if(applying)return false;const hero=document.getElementById('hero');if(!(hero instanceof HTMLElement))return false;const mobile=isMobile();if(!force&&root.dataset.fxControlOwnerR268==='ready'&&mobile===lastMobile&&healthy(hero,mobile)){retireLegacyMenus();retireLegacyTopbars(canonicalTopbar());acknowledgeControlRepair(hero);return true;}ensureReferenceStyle();ensureShapeshifter();applying=true;try{const headerReady=canonicalHeader(),controlsReady=canonicalControls(hero);
+  // During parsing the film is not mounted yet. Bind the controls now.
+  // Measure after the browser lays it out; never mark it ready before then.
+  if(headerReady&&controlsReady&&mobile&&root.dataset.fxReferenceIntroOwner==='film-r3010'&&
+     !matchMedia('(prefers-reduced-motion:reduce)').matches&&
+     root.dataset.fxControlOwnerR268==='booting'&&!filmGeometryStarted&&typeof ResizeObserver==='function'){
+    filmGeometryStarted=true;
+    initialGeometryPending=true;
+    let done=false;
+    const finish=()=>{
+      if(done)return;
+      done=true;
+      observer.disconnect();
+      clearTimeout(deadline);
+      removeEventListener('formatx:reference-film-end',finish);
+      initialGeometryPending=false;
+      queuedForce=false;
+      if(!reconcile(true))schedule(true);
+    };
+    const observer=new ResizeObserver(finish);
+    const deadline=setTimeout(finish,250);
+    addEventListener('formatx:reference-film-end',finish,{once:true});
+    observer.observe(hero);
+    return true;
+  }
+  if(headerReady&&controlsReady&&healthy(hero,mobile)){lastMobile=mobile;setData(root,'fxControlOwnerR264','ready');setData(root,'fxControlOwnerR268','ready');setData(root,'fxManualMagPauseR528','retired-product-contract');acknowledgeControlRepair(hero);bootObserver?.disconnect();bootObserver=null;if(bootTimer)clearTimeout(bootTimer);bootTimer=0;dispatchEvent(new CustomEvent('formatx:controlownerready',{detail:{mobile,revision:'r528-living-core-no-manual-pause'}}));return true;}return false;}finally{applying=false;}}
 function schedule(force=false){queuedForce=queuedForce||force;if(initialGeometryPending||queued)return;queued=true;requestAnimationFrame(()=>{const requestedForce=queuedForce;queuedForce=false;reconcile(requestedForce);});}
 function boot(){
   ensureShapeshifter();bindAudioObserver();
@@ -176,14 +202,35 @@ function landCanonicalSection(section,hash,pass=0,token=sectionLandingToken){if(
 function navigateCanonicalTarget(section,hash,source='control-owner-r268'){
   if(!(section instanceof HTMLElement)||!section.isConnected||!hash||hash==='#')return false;
   setMenuOpen(false);root.classList.add('fx-section-navigation-active');root.dataset.fxSectionNavigationIsolationR1724='active';
+  delete root.dataset.fxSectionNavigationSettledR581;
   const token=++sectionLandingToken;clearTimeout(sectionLandingTimer);
   try{history.replaceState(history.state,'',location.pathname+location.search+hash);}catch(_){}
-  if(source==='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority'}}));
-  landCanonicalSection(section,hash,0,token);
+  if(source==='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task_r2812-independent-admission-r2814-pulse-raf-clock-r2816-visible-pulse-admission-r2817-direct-priority-r2818-native-first-r2819-stable-scroll-pricing-r2820-submission-clock-r2821-visible-software-response-r2824-first-native-lease-frame-r2827-staged-shared-scene-r2828-worker-native-shared-r2829-deferred-native-resize-r2894-uhd-buffer-r2895-direct-r2900-shared-priority'}}));
+  // While the first native folios are being built, keep the home scene
+  // at its current position. Never scroll through uncomposed document geometry.
+  // The existing navigation token also cancels this wait on fresh input.
+  const pricing=source==='control-owner-r268'&&hash==='#pricing'&&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches&&
+    root.dataset.fxUnifiedMagPolicy==='r2800'&&new URLSearchParams(location.search).get('archive')!=='off';
+  const deadline=pricing ? performance.now()+8000 : 0;
+  function landWhenReady(){
+    if(token!==sectionLandingToken)return;
+    const state=root.dataset.fxArchiveExperience;
+    if(pricing&&(!state||state==='pending')&&performance.now()<deadline){
+      sectionLandingTimer=setTimeout(landWhenReady,50);
+      return;
+    }
+    landCanonicalSection(section,hash,0,token);
+  }
+  landWhenReady();
   if(source!=='mini-mag-r459')dispatchEvent(new CustomEvent('formatx:sectionnavigation',{detail:{hash,source,revision:'r1724-loop-isolated'}}));
   return true;
 }
-function navigateCanonicalSection(link,event){if(!(link instanceof HTMLAnchorElement))return false;const hash=link.hash;if(!hash||hash==='#')return false;let section=null;try{section=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(_){}if(!(section instanceof HTMLElement))return false;event.preventDefault();event.stopImmediatePropagation();return navigateCanonicalTarget(section,hash);}
+function navigateCanonicalSection(link,event){
+  if(!(link instanceof HTMLAnchorElement)||event.button!==0||event.ctrlKey||event.metaKey||
+     event.shiftKey||event.altKey||link.hasAttribute('download')||
+     (link.target&&link.target!=='_self')||link.origin!==location.origin)return false;
+  const hash=link.hash;if(!hash||hash==='#')return false;let section=null;try{section=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(_){}if(!(section instanceof HTMLElement))return false;event.preventDefault();event.stopImmediatePropagation();return navigateCanonicalTarget(section,hash);}
 addEventListener('formatx:mini-mag-navigate-r2802',event=>{
   const id=event.detail?.id;
   if(typeof id!=='string'||!['hero','experience','capabilities','pricing','system','resources'].includes(id))return;
@@ -204,10 +251,20 @@ function cancelSectionLanding(source){
   dispatchEvent(new CustomEvent('formatx:sectionnavigationcancelled',{detail:{source,revision:'r1742-release-loop-guard'}}));
 }
 addEventListener('wheel',()=>cancelSectionLanding('wheel'),{passive:true});
-addEventListener('touchstart',()=>cancelSectionLanding('touch'),{passive:true});
-addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape'].includes(event.key))cancelSectionLanding('keyboard');},{passive:true});
+// Opening the QR panel is a continuation of the same menu landing.
+// Only a real drag, not the touch preceding this click, gives control back.
+function pricingAction(event){
+  return location.hash==='#pricing'&&root.dataset.fxArchiveCinemaChapter==='licensing'&&
+    !!event.target?.closest?.('#pricing [data-fx-payment-qr-jump-r2760],#pricing #formatx-plan-qr-dock .fx-plan-qr-link,.fx-mag-scene-hotspot-r2602[data-fx-mag-chapter="licensing"]');
+}
+addEventListener('touchstart',event=>{
+  if(event.touches?.length===1&&pricingAction(event))return;
+  cancelSectionLanding('touch');
+},{passive:true});
+addEventListener('touchmove',()=>cancelSectionLanding('touch'),{passive:true});
+addEventListener('keydown',event=>{if(event.key===' '&&pricingAction(event))return;if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape'].includes(event.key))cancelSectionLanding('keyboard');},{passive:true});
 document.addEventListener('pointerdown',event=>{const current=liveMenuButton(),nav=document.getElementById('main-nav');if(!(current instanceof HTMLButtonElement)||!(nav instanceof HTMLElement)||!nav.classList.contains('open'))return;const target=event.target;if(target instanceof Node&&(current.contains(target)||nav.contains(target)))return;setMenuOpen(false);},true);
-document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null,menuTarget=target?.closest('#menu-toggle.fx-reference-menu-button');if(menuTarget instanceof HTMLButtonElement){menu=menuTarget;event.preventDefault();event.stopImmediatePropagation();const nav=document.getElementById('main-nav');setMenuOpen(!(nav instanceof HTMLElement&&nav.classList.contains('open')));return;}const navLink=target?.closest('#main-nav a[href^="#"]');if(navLink instanceof HTMLAnchorElement&&navigateCanonicalSection(navLink,event))return;const nav=document.getElementById('main-nav');if(nav instanceof HTMLElement&&nav.classList.contains('open')&&target?.closest('#main-nav a[href]'))setMenuOpen(false);},true);
+document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null,menuTarget=target?.closest('#menu-toggle.fx-reference-menu-button');if(menuTarget instanceof HTMLButtonElement){menu=menuTarget;event.preventDefault();event.stopImmediatePropagation();const nav=document.getElementById('main-nav');setMenuOpen(!(nav instanceof HTMLElement&&nav.classList.contains('open')));return;}const navLink=target?.closest('#main-nav a[href^="#"],#main-nav a[href^="/#"]');if(navLink instanceof HTMLAnchorElement&&navigateCanonicalSection(navLink,event))return;const nav=document.getElementById('main-nav');if(nav instanceof HTMLElement&&nav.classList.contains('open')&&target?.closest('#main-nav a[href]'))setMenuOpen(false);},true);
 addEventListener('keydown',event=>{if(event.key==='Escape')setMenuOpen(false);});
 for(const eventName of ['formatx:languagechange','formatx:real3dready','formatx:coredetailready','formatx:organisminterfaceready','formatx:mobilelayoutready','formatx:referenceinteractivecontrolsready','pageshow'])addEventListener(eventName,()=>schedule(eventName==='formatx:languagechange'),{passive:true});
 addEventListener('formatx:immersiveactivate',()=>schedule(true),{passive:true});

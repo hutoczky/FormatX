@@ -305,6 +305,14 @@ async function assertTwoLoopCycles(page, name) {
     document.body.style.setProperty('scroll-behavior', 'auto', 'important');
   });
   for (let cycle = 1; cycle <= 2; cycle += 1) {
+    // The mobile heart-core deliberately refuses to treat its own landing or
+    // layout reflow as a new trip. Begin the next cycle with actual trusted
+    // user input and physical displacement before targeting the bridge.
+    if (cycle > 1 && await page.evaluate(() => matchMedia('(max-width: 900px), (pointer: coarse)').matches)) {
+      const previousY = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, 120);
+      await page.waitForFunction(y => scrollY > y+4, previousY, { timeout: 5000 });
+    }
     await page.waitForFunction(() => {
       const bridge = document.querySelector('.fx-loop-bridge[data-fx-loop-bridge]');
       return document.documentElement.dataset.fxLoopBridge === 'ready-v3'
@@ -332,6 +340,17 @@ async function assertTwoLoopCycles(page, name) {
     });
 
     await page.evaluate(target => window.scrollTo({ top: target, left: 0, behavior: 'auto' }), before.target);
+    if(before.mobile){
+      // A late chapter can extend the physical runway after the first move.
+      // Continue the real gesture toward the new reachable end, without
+      // injecting a loop or moving again once its actual receipt arrives.
+      for(let i=0;i<5;i++){
+        await page.waitForTimeout(300);
+        const live=await page.evaluate(()=>({count:Number(document.documentElement.dataset.fxLoopCount||0),y:scrollY,end:Math.max(0,document.documentElement.scrollHeight-innerHeight)}));
+        if(live.count>before.count)break;
+        if(live.end-live.y>5)await page.mouse.wheel(0,Math.min(900,live.end-live.y+100));
+      }
+    }
     try {
       await page.waitForFunction(({expected,expectedLanding,mobile}) => {
         const root=document.documentElement,d=root.dataset;

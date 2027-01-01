@@ -22,7 +22,7 @@ const PUBLIC_HOSTS = new Set(['formatxsuite.com', 'www.formatxsuite.com']);
 const HOMEPAGE_PATHS = new Set(['/', '/index.html', '/scifi-ui', '/scifi-ui/', '/scifi-ui/index.html']);
 const CRITICAL_CORE_PATH = '/scifi-ui/styles/formatx-critical-core-r227.css';
 const DEFERRED_SCHEDULER_RE = /formatx-deferred-css-r487\.js\?v=[^"']+/g;
-const DEFERRED_SCHEDULER_URL = 'formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task-r2351-paint-watchdog-r2538-inflight-css-r2576-pending-watchdog-r2644-shared-style-snapshot-r2779-postpaint-fetch';
+const DEFERRED_SCHEDULER_URL = 'formatx-deferred-css-r487.js?v=20261126-r2257-single-activation-task_r2351-paint-watchdog-r2538-inflight-css-r2576-pending-watchdog-r2644-shared-style-snapshot-r2779-postpaint-fetch';
 const EVENT_HORIZON_RE = /formatx-event-horizon\.js\?v=[^"']+/g;
 const EVENT_HORIZON_URL = 'formatx-event-horizon.js?v=20260905-r531-preloader-effects-v2';
 const DEFERRED_REDUCED_RE = /formatx-deferred-reduced-style-r232\.js\?v=[^"']+/g;
@@ -128,6 +128,25 @@ function injectStaticHeart(html) {
   }
   return source;
 }
+// Keep the critical page geometry and all control handlers in their
+// original order. The post-paint owner already preserves script attributes,
+// order and the fallback deadline for secondary, non-interactive content.
+const readingAssets = new Set([
+  'formatx-event-horizon-retired-r2440.js', 'formatx-category-positioning.js',
+  'formatx-infinite-scroll.js', 'platform-status.js', 'formatx-copy-polish.js',
+  'release-metadata.js', 'formatx-public-shell.js', 'formatx-content-standard.js',
+  'formatx-seo.js', 'formatx-content-finalizer.js', 'formatx-platform-surface-finalizer.js',
+  'formatx-organism-trust.js', 'formatx-organism-semantic-state.js', 'formatx-feedback.js'
+]);
+function scheduleReadingAssets(html) {
+  if (!html.includes('data-fx-unified-mag-policy="r2800"') ||
+      !html.includes('data-fx-deferred-css-r487="true"')) return html;
+  return html.replace(/<script defer [^>]*>/gi, tag => {
+    const src = tag.match(/\ssrc="(?:\.\/|\/scifi-ui\/)scripts\/([^"?/]+)(?:\?[^"]*)?"/);
+    if (!src || !readingAssets.has(src[1])) return tag;
+    return tag.replace(/\ssrc="/, ' data-fx-postpaint-src="');
+  });
+}
 function r529Headers(source) {
   const headers = new Headers(source);
   headers.set('X-FormatX-Transport-Stability', 'r529-direct-canonical-living-core');
@@ -186,6 +205,7 @@ export default {
       html = stabilizeMobileFirstPaint(html);
       html = injectStaticHeart(html);
       html = dedupeNativeOrbReference(html);
+      html = scheduleReadingAssets(html);
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');

@@ -74,6 +74,21 @@
     root.dataset.fxContentRuntimeR241 = 'requested-r497-user-intent';
   }
 
+  // Keep the genuine launcher through the lazy import. Touch activation
+  // need not move focus to the trigger, so activeElement is insufficient.
+  let pendingReturn=null;
+  addEventListener('click',event=>{
+    if(!event.isTrusted||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    const trigger=event.target?.closest?.('[data-fx-live-os-launcher],[data-fx-live-os-cta]');
+    if(trigger&&location.hash!=='#live-operating-system')
+      pendingReturn={trigger,href:location.href,x:scrollX,y:scrollY};
+  },true);
+  addEventListener('formatx:take-live-os-origin',event=>{
+    if(pendingReturn&&pendingReturn.href===location.href&&pendingReturn.trigger.isConnected)
+      event.detail.origin=pendingReturn;
+    pendingReturn=null;
+  });
+  addEventListener('pagehide',()=>{pendingReturn=null;});
   function requestLiveOsRuntime(event) {
     const target = event?.target instanceof Element
       ? event.target.closest('[data-fx-live-os-launcher],[data-fx-live-os-cta]')

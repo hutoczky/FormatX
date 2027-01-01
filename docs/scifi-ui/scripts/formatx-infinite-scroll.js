@@ -158,7 +158,16 @@
     document.head.appendChild(script);
   }
 
-  ensureHeartCoreRuntime();
-  if (MOBILE_QUERY.matches) installSeamlessRuntime('mobile');
-  else installSeamlessRuntime('desktop');
+  function startVisiblePageRuntime() {
+    ensureHeartCoreRuntime();
+    if (MOBILE_QUERY.matches) installSeamlessRuntime('mobile');
+    else installSeamlessRuntime('desktop');
+  }
+  // The full-screen approved film owns the actual viewport. Until it exits,
+  // keep native scrolling available and avoid building an invisible loop mirror.
+  // All real film exit paths emit the same event, including skip, error and scroll.
+  if (root.dataset.fxReferenceIntroOwner === 'film-r3010' && root.dataset.fxReferenceFilmActive === 'true') {
+    root.dataset.fxScrollBootstrapState = 'film-handoff-pending-r3014';
+    addEventListener('formatx:reference-film-end', startVisiblePageRuntime, { once: true });
+  } else startVisiblePageRuntime();
 }());

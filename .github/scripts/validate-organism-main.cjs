@@ -56,7 +56,7 @@ async function enterSite(page, label) {
   // the deliberately retained semantic HTML fallback, not the user-facing
   // exclusive MAG-only stage. The separate archive suite verifies original
   // clickable modules and Ask controls in the cinematic experience.
-  await page.goto(TEST_URL + '?organism-validation=1&archive=off', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(TEST_URL + '?organism-validation=1&archive=off&fxUnifiedMag=0', { waitUntil: 'domcontentloaded', timeout: 60000 });
   const skip = page.locator('.fx-intro-skip');
   if (await skip.isVisible().catch(() => false)) {
     await skip.click({ force: true, timeout: 1500 }).catch(() => {});

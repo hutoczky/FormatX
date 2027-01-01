@@ -799,7 +799,29 @@
     addEventListener('pagehide', () => observer.disconnect(), { once: true });
   }
 
-  let consoleLanding=null;
+  let consoleLanding=null,returnPoint=null;
+  // Tapping the input ends the landing correction. Escape must outlive
+  // that correction, but only for this particular console navigation.
+  addEventListener('pagehide',()=>{returnPoint=null;});
+  addEventListener('hashchange',()=>{if(location.hash!=='#live-operating-system')returnPoint=null;});
+  addEventListener('keydown',event=>{
+    if(!returnPoint||event.key!=='Escape'||event.defaultPrevented||event.isComposing||
+       !event.target?.closest?.('#live-operating-system')||location.hash!=='#live-operating-system')return;
+    const {trigger,href,x,y}=returnPoint;
+    if(!trigger.isConnected)return;
+    event.preventDefault();
+    returnPoint=null;
+    consoleLanding?.abort();
+    delete root.dataset.fxLiveOsConsoleOwnerR2868;
+    history.replaceState(history.state,'',href);
+    window.scrollTo({left:x,top:y,behavior:'instant'});
+    const restore=()=>trigger.focus({preventScroll:true});
+    restore();
+    requestAnimationFrame(()=>{
+      if(location.href===href&&trigger.isConnected&&
+          (document.activeElement===document.body||document.activeElement===event.target))restore();
+    });
+  });
   function openFromLauncher() {
     const section = makeSection();
     if (!section) return;
@@ -833,6 +855,11 @@
     for(const type of ['wheel','touchstart','pointerdown','pagehide'])addEventListener(type,cancel,{capture:true,passive:true,signal:controller.signal});
     addEventListener('keydown',event=>{if(event.isTrusted&&!section.contains(event.target)&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab'].includes(event.key))cancel(event);},{capture:true,signal:controller.signal});
     addEventListener('hashchange',()=>{if(location.hash!=='#live-operating-system'){delete root.dataset.fxLiveOsConsoleOwnerR2868;controller.abort();}},{signal:controller.signal});
+    if(location.hash!=='#live-operating-system'){
+      const detail={origin:null};
+      dispatchEvent(new CustomEvent('formatx:take-live-os-origin',{detail}));
+      returnPoint=detail.origin;
+    }
     root.dataset.fxLiveOsConsoleOwnerR2868='landing';
     try{if(location.hash!=='#live-operating-system')history.pushState(history.state,'',location.pathname+location.search+'#live-operating-system');}catch(_){}
     const reconcile=()=>{

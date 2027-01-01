@@ -626,7 +626,12 @@ async function evaluate(viewport,isMobile,browser){
           const panel=document.querySelector('#pricing [data-fx-cinema-panel-active="true"]');
           const dock=panel?.querySelector('#formatx-plan-qr-dock');
           const p=panel?.getBoundingClientRect(),d=dock?.getBoundingClientRect();
-          return p&&d&&d.top>=p.top-25&&d.top<p.bottom-30&&panel.scrollTop>0;
+          const first=dock?.querySelector('.fx-plan-qr-link'),code=first?.querySelector('img')?.getBoundingClientRect();
+          // The portrait reveal scrolls past the dock heading when necessary.
+          // Require the entire first payment code, not just its section heading.
+          return p&&d&&code&&d.bottom>p.top&&d.top<p.bottom-30&&panel.scrollTop>0&&
+            code.width>=100&&code.height>=100&&code.top>=p.top-2&&code.bottom<=Math.min(p.bottom,innerHeight)+2&&
+            first.contains(document.activeElement);
         },null,{timeout:5000});
         console.log('R2760_NATIVE_QR_JUMP_PASS',isMobile?'mobile':'desktop');
         // R2765: exercise the native payment links with browser hit-testing,
@@ -1062,6 +1067,7 @@ async function verifyFirstVisitIntroHandoff(browser){
   for(const k of ['r486-optics-energy-check','lighthouse','visualintro','mobileproof'])u.searchParams.delete(k);
   u.searchParams.set('archive','1');
   u.searchParams.set('intro','1');
+  u.searchParams.set('visualintro','1');
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
     reducedMotion:'no-preference'});
   const page=await context.newPage();
@@ -1299,10 +1305,10 @@ async function verifyArchiveContextRecovery(browser){
 
 // R2602: exercise the exact scene hotspot action using real action targets.
 {
- const a=jsSource.indexOf('  function activateSceneHotspot(scene){'),b=jsSource.indexOf('  // R2606: a finite optical transfer',a);
+ const a=jsSource.indexOf('  let qrReading=null;'),b=jsSource.indexOf('  // R2606: a finite optical transfer',a);
  assert.ok(a>=0&&b>a);
  let nativeCount=0,chapter=null;
- const activate=new Function('window',jsSource.slice(a,b)+'return activateSceneHotspot;')({FormatXMagChapters:{toggleChapter(id){assert.equal(id,'ecosystem');nativeCount++;return true;}}});
+ const activate=new Function('window','location',jsSource.slice(a,b)+'return activateSceneHotspot;')({FormatXMagChapters:{toggleChapter(id){assert.equal(id,'ecosystem');nativeCount++;return true;}}},{hash:''});
  let clicks=0,focus=0;const trigger={getAttribute:()=> 'false',closest:()=>chapter,click:()=>clicks++,focus:()=>focus++};
  const panel={isConnected:true,querySelector:s=>s==='.fx-mag-chapter-title'?trigger:null};
  assert.equal(activate({key:'ecosystem',cinemaPanel:panel}),true);

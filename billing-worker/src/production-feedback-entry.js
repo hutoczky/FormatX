@@ -48,7 +48,7 @@ const HOMEPAGE_STRUCTURED_DATA = JSON.stringify({
       operatingSystem: 'Linux/Bazzite; Windows; Android',
       url: `${PUBLIC_ORIGIN}/`,
       downloadUrl: `${PUBLIC_ORIGIN}/download/multiplatform`,
-      image: `${PUBLIC_ORIGIN}/scifi-ui/assets/images/formatx-technician-console.png`,
+      image: `${PUBLIC_ORIGIN}/scifi-ui/assets/images/speed-dial/formatx-mag-dark.jpg`,
       license: `${PUBLIC_ORIGIN}/scifi-ui/license.html`,
       offers: {
         '@type': 'Offer',
@@ -88,11 +88,11 @@ const HOMEPAGE_SEO = [
   '<meta property="og:site_name" content="FormatX Suite Pro">',
   '<meta property="og:locale" content="hu_HU">',
   '<meta property="og:locale:alternate" content="en_GB">',
-  '<meta property="og:image:alt" content="FormatX Suite Pro technician operating layer">',
+  '<meta property="og:image:alt" content="FormatX Suite Pro – MAG">',
   '<meta name="twitter:card" content="summary_large_image">',
   '<meta name="twitter:title" content="FormatX Suite Pro | Technician Operating Layer">',
   '<meta name="twitter:description" content="Technician operating layer for diagnostics, installation, drive management and verifiable maintenance.">',
-  '<meta name="twitter:image" content="https://www.formatxsuite.com/scifi-ui/assets/images/formatx-technician-console.png">',
+  '<meta name="twitter:image" content="https://formatxsuite.com/scifi-ui/assets/images/speed-dial/formatx-mag-dark.jpg">',
   '<link rel="stylesheet" data-fx-award-readiness-style="true" href="/scifi-ui/styles/formatx-award-readiness.css?v=20260808-award-readiness-2">',
   `<script id="formatx-structured-data" type="application/ld+json">${HOMEPAGE_STRUCTURED_DATA}</script>`
 ].join('\n');
@@ -181,7 +181,12 @@ async function stabiliseHomepageSemantics(request, url, response) {
     .replace('content="Egy élő rendszerépület, amely felderít, tervez, végrehajt és ellenőriz."', 'content="Felderítés, tervezés, kontrollált végrehajtás és visszaellenőrzés egyetlen technikusi operációs rétegben."');
 
   if (!html.includes('data-fx-award-readiness-style')) {
-    html = html.replace('</head>', `${HOMEPAGE_SEO}\n</head>`);
+    // Retain the fallback card for pages without a complete static head.
+    const supplementalSEO = HOMEPAGE_SEO.split('\n').filter(line => {
+      const key = line.match(/^<meta (?:property|name)="(og:image:alt|twitter:card|twitter:image)"/)?.[1];
+      return !key || !html.includes(`"${key}"`);
+    }).join('\n');
+    html = html.replace('</head>', `${supplementalSEO}\n</head>`);
   }
   if (!html.includes('data-fx-hero-trustline') && !html.includes('data-fx-canonical-hero-product-state="true"')) {
     html = html.replace('<div class="hero-facts">', `${HERO_TRUSTLINE}\n          <div class="hero-facts">`);

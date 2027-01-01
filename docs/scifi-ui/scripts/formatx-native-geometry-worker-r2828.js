@@ -825,16 +825,32 @@ self.onmessage=event=>{
     const referenceVertexStart=facets.length;
     if(sculptedTrial){
       const tau=Math.PI*2, N=software?72:120, R=software?14:22;
-      const radial=a=>unifiedGeometry?(.38+.76*(1-Math.pow(Math.abs(Math.sin(2*a+.038*Math.sin(a*3))),.61)))*(1+.045*Math.sin(a*3+.4)+.032*Math.cos(a*5-.7)):.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
-      function skin(a,u,side){
-        const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
-        const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
-        const z=side*(.21+.10*(1-u)+fold)*Math.sqrt(Math.max(0,1-u*u));
-        return [r*ca*(1+.025*Math.sin(a*3))+(unifiedGeometry?.050*u*u*Math.sin(3*a+.45):0),r*sa*1.08+(unifiedGeometry?.032*u*u*Math.cos(5*a):0),z];
+      // Sample the fine ridges more densely near the tips. The two shells
+      // meet at the exact same perimeter, including on the software tier.
+      function skin(angle,u,side){
+        // Polar sections measured from the central optic. Grow two curled
+        // fins per quadrant and fine ribs along each long, tapered vane.
+        const a=angle-.105*Math.sin(4*angle);
+        const channel=Math.abs(Math.sin(2*a));
+        // Rounded lobes with scalloped shoulders on the same closed surface.
+        const ridge=Math.sqrt(channel*channel+.0036)-.06;
+        const tip=Math.exp(-2.65*ridge-.82*channel*channel);
+        const flutes=Math.cos(12*a+.18*Math.sin(5*a));
+        const shoulder=Math.pow(.5-.5*flutes,3);
+        const saddle=.083*shoulder+.021*Math.sin(20*a+.35)+.029*Math.cos(9*a+.4);
+        const fringe=Math.sin(14*a+1.8*Math.sin(4*a));
+        const radial=.268+.763*tip+channel*(.087+saddle+.038*fringe)+.036*Math.cos(a)-.021*Math.sin(3*a);
+        const fold=Math.sin(12*a+5*u+.8*Math.sin(4*a-3*u));
+        const r=radial*u*(1+.052*fold*Math.sin(Math.PI*u));
+        const bend=u*(-.034*Math.sin(a)+.033*Math.sin(3*a+6*u)+.029*fold+.084*channel*fringe);
+        const thickness=(.292-.101*u+.033*fold+.017*Math.cos(12*a-7*u))*Math.sqrt(Math.max(0,1-u*u));
+        const z=side*thickness+.057*u*Math.sin(3*a+u);
+        return [r*Math.cos(a+bend),1.02*r*Math.sin(a+bend),z];
       }
       function sample(a,u,side){
         const p=skin(a,u,side),da=subtract(skin(a+.003,u,side),p),dr=subtract(skin(a,Math.max(0,Math.min(.99999,u+.001)),side),p);
-        const normal=Math.hypot(...cross(da,dr))>1e-10?normalize(cross(dr,da)).map(x=>x*side):[0,0,side];
+        const n=cross(dr,da);
+        const normal=Math.hypot(...n)>1e-10?normalize(n).map(x=>x*side*(u===1?-1:1)):[0,0,side];
         return surfaceVertex(p,normal,[a/tau,u],.91);
       }
       for(const side of [-1,1]){
@@ -848,29 +864,35 @@ self.onmessage=event=>{
         }
       }
       for(let i=0;i<4;i++){
-        const a=i*tau/4, u=.57+.018*Math.sin(i*2.7), p=skin(a,u,1);
-        yield* appendEllipsoid([p[0],p[1],p[2]+.025],[.052,.065,.037],10.62,8,18,a);
+        const a=i*tau/4, u=.36+.021*Math.sin(i*2.7), p=skin(a,u,1);
+        yield* appendEllipsoid([p[0],p[1],p[2]+.028],[.072,.043,.047],10.62,8,18,a);
       }
       // R2806 visual experiment: the user's reference has short open energy
       // filaments and looping glass strands, not eight uniform circular arcs.
       // Similar vertex budget on desktop only; retain older geometry.
-      const strandCount=unifiedGeometry?18:8;
+      const strandCount=unifiedGeometry?16:8;
       for(let k=0;k<strandCount;k++){
         const a=(k+.5)*tau/strandCount+(unifiedGeometry?.12*Math.sin(k*2.35):0),sp=k%2?1:-1;
-        const steps=unifiedGeometry?(software?12:17):(software?22:34),sides=software?4:6;
-        const open=unifiedGeometry&&k%3!==1;
+        const steps=software?29:38,sides=software?4:6;
+        // One closed, tilted glass ellipse passes in front of and behind
+        // the optic. Its two halves share their positions at the junctions.
+        const orbit=k<2, ray=k-2;
+        const sector=unifiedGeometry?[.43,.7,1.05,1.93,2.23,2.65,2.91,3.5,3.98,4.26,5.14,5.42,5.74,6.02]:[.65,1.07,2.31,4.08,5.27,5.86];
         function path(u){
-          const angle=open?a+sp*(.34*Math.sin(Math.PI*u)+.43*u*u+.055*Math.sin(u*12+k)):
-            a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u));
-          const reach=.78+.30*(.5+.5*Math.cos(k*2.21));
-          const r=open?.23+reach*(.35*u+.65*Math.pow(u,.82)):.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
-          const z=open?.12+.11*Math.sin(Math.PI*u)+.028*Math.sin(tau*u+k*.37):.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37);
-          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,z];
+          if(orbit){
+            const t=(k+u)*Math.PI,x=.679*Math.cos(t),y=.168*Math.sin(t);
+            return [.871*x-.491*y,.491*x+.871*y,.182-.24*Math.sin(t)];
+          }
+          const angle=sector[ray]+sp*(.068*Math.sin(7*u+k)+.02*Math.sin(13*u+k))*u;
+          const r=.212+(.432+.226*(.5+.5*Math.cos(k*2.21)))*u;
+          return [r*Math.cos(angle),r*Math.sin(angle),.265-.16*u+.072*Math.sin(6*u+k*.79)];
         }
         function ring(i){
           const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
           const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A));
-          const w=unifiedGeometry?(open?(.007+.009*Math.sin(Math.PI*u))*(1-.69*u)+.019*Math.exp(-Math.pow((u-.918)/.058,2)):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const bulb=Math.exp(-Math.pow((u-.895)/.065,2));
+          const w=orbit?.0065+.002*Math.sin(2*Math.PI*u):
+            (.0039+.016*bulb+.012*(1-u)**4)*(1-.90*u**21);
           return Array.from({length:sides},(_,j)=>{
             const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
             return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
@@ -881,11 +903,15 @@ self.onmessage=event=>{
           const current=ring(i);
           for(let j=0;j<sides;j++){
             const x=(j+1)%sides;
-            triangle([previous[j],current[j],previous[x]],10.35);triangle([previous[x],current[j],current[x]],10.35);
+            triangle([previous[j],current[j],previous[x]],orbit?10.25:10.35);triangle([previous[x],current[j],current[x]],orbit?10.25:10.35);
           }previous=current;
         }yield;
       }
 
+      const scatter=(x,y)=>surfaceVertex([x,y,-.36],[0,0,1],[x,y],.91);
+      const rimPoint=a=>scatter(1.52*Math.cos(a),1.52*Math.sin(a));
+      const center=scatter(0,0);
+      for(let k=0;k<32;k++)triangle([center,rimPoint(k*tau/32),rimPoint((k+1)*tau/32)],10.85);
       // A single real emission mesh, projected from the existing 3D optic.
       // The soft fan is evaluated in the original fragment shader, not DOM lines.
       const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);

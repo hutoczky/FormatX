@@ -208,6 +208,13 @@ async function verifyMobile(browser) {
   await page.waitForTimeout(200);
 
   for (let cycle = 0; cycle < 2; cycle += 1) {
+    // Landing is not a new loop gesture: begin the next real trip with
+    // trusted wheel displacement, then preserve the original transfer checks.
+    if(cycle > 0) {
+      const previousY=await page.evaluate(()=>scrollY);
+      await page.mouse.wheel(0,120);
+      await page.waitForFunction(y=>scrollY>y+4,previousY,{timeout:5000});
+    }
     const before = await state(page);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, left: 0, behavior: 'auto' }));
     await page.waitForFunction(count => Number(document.documentElement.dataset.fxLoopCount || 0) > count, before.loopCount, { timeout: 6000 });
@@ -264,6 +271,15 @@ async function verifyDesktop(browser) {
   // One genuine wheel gesture at the reachable bottom (rather than an
   // unreachable bridge coordinate) is how keyboard/mouse visitors loop.
   await page.mouse.wheel(0,300);
+  // A deferred section can materialize and extend the runway after the
+  // first move. Follow the actual visible scrollbar end with real wheel
+  // input; never fabricate the transfer count or set its landing state.
+  for(let i=0;i<5;i++){
+    const current=await state(page);
+    if(current.loopCount>before.loopCount)break;
+    if(current.maximum-current.scrollY>5)await page.mouse.wheel(0,Math.min(900,current.maximum-current.scrollY+100));
+    await page.waitForTimeout(300);
+  }
   const transfer=await page.waitForFunction(count=>
     Number(document.documentElement.dataset.fxLoopCount||0)>count,
     before.loopCount,{timeout:7000}).then(()=>true).catch(()=>false);

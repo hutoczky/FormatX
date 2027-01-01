@@ -201,14 +201,24 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 }
 
 @media(max-width:900px){
-  html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
+  html:not([data-fx-recovery-native="ready"]):not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
     position:absolute;display:block;inset:0;pointer-events:none;z-index:8;
     background:#06131d;
     mask-image:radial-gradient(ellipse 75% 65% at 50% 48%,#000 46%,rgba(0,0,0,.96) 62%,transparent 100%);
   }
-  html:root:root:root[data-fx-reference-mobile-plate="ready"]:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage{
+  /* R3010: the approved crystal owns the mobile hero. The renderer may only
+     appear above it after committing a transparent, emission-only frame. */
+  html:root:root:root:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage{
+    z-index:7!important;pointer-events:none!important;
+  }
+  html:root:root:root:not([data-fx-recovery-native="ready"])[data-fx-reference-mobile-plate="ready"]:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage:not([data-fx-reference-emission-ready-r3010="true"]){
+    opacity:0!important;
+  }
+  html:root:root:root:not([data-fx-recovery-native="ready"])[data-fx-reference-mobile-plate="ready"]:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage[data-fx-reference-emission-ready-r3010="true"]{
     z-index:9!important;pointer-events:none!important;
   }
+  html:root:root:root[data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{display:none!important;visibility:hidden!important}
+
   /* Real first-screen controls must not fall through to browser defaults
      while the heavier chapter styles wait for visitor intent. */
   html:not([data-fx-archive-cinema="active"]) #hero .hero-copy > .hero-actions > .button{
@@ -224,7 +234,7 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
   }
 }
 @media(max-width:900px){
-  html[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
+  html:not([data-fx-recovery-native="ready"])[data-fx-reference-interactive-labels="ready"][data-fx-archive-cinema="active"] #hero .fx-reference-mobile-scene{
     display:block;position:fixed;inset:0 0 auto;height:49svh;
     --fx-mobile-art-vertical:37%;
     background-color:#06131d;mask-image:linear-gradient(#000 84%,transparent 100%);
@@ -275,7 +285,7 @@ html:root:root:root[data-fx-reference-interactive-labels="ready"] body.living-ar
 html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-audio{display:none!important}
 html[data-fx-reference-interactive-labels="ready"] .fx-reference-film-skip{top:max(62px,calc(env(safe-area-inset-top) + 52px))}
 
-.fx-reference-film-skip{min-block-size:44px;min-inline-size:44px;box-sizing:border-box}
+.fx-reference-film-skip,.fx-reference-film-audio{min-block-size:44px;min-inline-size:44px;box-sizing:border-box}
 html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204,
 html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference-controls-r204 :is(.fx-three-sound,.fx-reference-ask){
   display:none!important;visibility:hidden!important;pointer-events:none!important;
@@ -301,7 +311,7 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture main#main-content section#hero.scene.hero > .hero-grid > .hero-space{
     height:31svh!important;min-height:31svh!important;max-height:31svh!important;
   }
-  html:not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
+  html:not([data-fx-recovery-native="ready"]):not([data-fx-archive-cinema="active"]) #hero .fx-reference-mobile-scene{
     --fx-mobile-art-size:min(95vw,37svh);
   }
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture #hero .hero-copy > .fx-category-definition{order:6!important;}
@@ -317,5 +327,113 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
   .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-2048-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
   @media (min-width:1000px) and (max-width:1536px) and (max-height:960px) and (max-resolution:1dppx) {
     .fx-reference-mag-art { --fx-mag-plate:image-set(url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-1536-r2783.webp") type("image/webp"), url("/scifi-ui/assets/images/formatx-mag-reference-desktop-masked-v1.jpg") type("image/jpeg")); }
+  }
+}
+
+/* R3010: one visual owner during the approved video introduction. */
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data-phase="playing"]{background:#010710}
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data-phase="playing"] video{opacity:1;transition:none;mask-image:none;object-fit:contain;background:#010710}
+/* The film owns its controls until the actual page takes over. */
+html[data-fx-reference-intro-owner="film-r3010"][data-fx-reference-film-active="true"] #fx-reference-header-sound{display:none!important}
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff .fx-reference-film-audio{display:block!important;top:max(12px,env(safe-area-inset-top))!important;left:12px!important;right:auto!important;max-width:calc(50vw - 18px);white-space:normal}
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff .fx-reference-film-skip{top:max(12px,env(safe-area-inset-top))!important;right:12px!important;max-width:calc(50vw - 18px);white-space:normal}
+
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data-phase="preparing"]{background:#010710}
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data-phase="preparing"] video{opacity:1;transition:none;object-fit:contain;background:#010710}
+
+/* Navigation belongs to the interactive page, never behind the opaque intro controls. */
+html[data-fx-reference-intro-owner="film-r3010"][data-fx-reference-film-active="true"] header.topbar{visibility:hidden!important}
+html[data-fx-reference-intro-owner="film-r3010"][data-fx-reference-film-active="true"] .fx-reference-film-handoff{pointer-events:auto}
+
+/* The original mobile crystal owns the folded volume. The old CSS
+   stand-in would otherwise cover it until the first emission frame. */
+@media (max-width:900px) {
+  html:root:root:root[data-fx-reference-intro-owner="film-r3010"] #hero .hero-space > .fx-mag-first-paint-r1756 {
+    display:none!important;
+  }
+}
+/* Preserve the whole approved frame and match the stage at the film edges. */
+html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data-phase] video{
+  object-fit:contain;object-position:50% 50%;background:#010710;
+}
+
+/* The canvas uses the space below the real 70px landscape header. */
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+  html:root:root:root[data-fx-recovery-native="ready"]:not([data-fx-archive-cinema="active"]) #hero .hero-space > .fx-crystal-organism-r326-stage{
+    max-height:calc(100svh - 70px - env(safe-area-inset-bottom,0px))!important;
+    max-height:calc(100dvh - 70px - env(safe-area-inset-bottom,0px))!important;
+  }
+}
+@media(max-width:1199px) and (prefers-reduced-motion:no-preference){
+  [data-fx-cinema-panel-active="true"] :is(.fx-mag-editorial-heading,.section-heading p,article p):not(:has(a,button,input,select,textarea,[tabindex],[contenteditable])):not(:focus-within){
+    opacity:var(--fx-panel-transfer,1);
+  }
+}
+/* The compact desktop archive card starts near the fold. Keep its native
+   launcher immediately above it, where it can be reached before scroll
+   takes the reader into Systems. The card and its links stay in flow. */
+@media(min-width:1200px) and (max-width:1439px) and (min-height:680px){
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .fx-reference-proof{
+    overflow:visible!important;
+  }
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .fx-reference-proof > .fx-reference-liveos{
+    top:-104px!important;bottom:auto!important;
+  }
+}
+
+/* The compact reduced-motion shell predates the static MAG. Reserve its
+   existing responsive slot on the first frame, before interaction CSS. */
+@media (max-width:900px) and (prefers-reduced-motion:reduce) {
+  html[data-fx-reference-intro-owner="film-r3010"]:not([data-fx-archive-cinema="active"])
+  #hero > .hero-grid > .hero-space:has(> .fx-reference-mobile-scene) {
+    display:block!important;
+    visibility:visible!important;
+  }
+}
+@media (max-width:900px) and (prefers-reduced-motion:reduce) {
+  html[data-fx-reference-intro-owner="film-r3010"]:not([data-fx-reference-interactive-labels="ready"])
+  #hero .hero-space .fx-reference-controls-r204 button {
+    appearance:none;
+    color:#cef5ff;
+    background:#081b2bed;
+    border:1px solid #53899b;
+    border-radius:12px;
+    padding:0;
+    font:600 10px/1.25 system-ui,sans-serif;
+  }
+  html[data-fx-reference-intro-owner="film-r3010"]:not([data-fx-reference-interactive-labels="ready"])
+  #hero .fx-reference-controls-r204 button:focus-visible {
+    outline:2px solid #a6effa;
+    outline-offset:3px;
+  }
+}
+@media (max-width:900px) and (prefers-reduced-motion:reduce) {
+  html[data-fx-reference-intro-owner="film-r3010"]:not([data-fx-reference-interactive-labels="ready"])
+  #hero .fx-reference-controls-r204 .fx-reference-ask > i:empty::before {
+    content:"?";
+    font:600 20px/1 system-ui,sans-serif;
+  }
+}
+
+/* Only the exclusive film fills the viewport. A reserved scrollbar
+   gutter narrows fixed descendants by the classic scrollbar width.
+   Keep native scrolling (including wheel to leave) and give the gutter
+   back to the document as soon as the film relinquishes ownership. */
+@media(min-width:901px) {
+  html:root:root[data-fx-reference-intro-owner="film-r3010"][data-fx-reference-film-active="true"] {
+    scrollbar-width:none !important;
+    scrollbar-gutter:auto !important;
+  }
+}
+
+/* Wide reference headers have a 76px native hit box.  Keep it entirely
+   inside the 76px header instead of overlapping the sticky hero. */
+@media(min-width:1440px) and (min-height:820px) {
+  html:root:root:root[data-fx-reference-production-r244="desktop"]:not([data-fx-archive-cinema="active"]) body.living-architecture header.topbar > a.brand {
+    top:0!important;
+    bottom:auto!important;
+    height:76px!important;
+    min-height:76px!important;
+    max-height:76px!important;
   }
 }
