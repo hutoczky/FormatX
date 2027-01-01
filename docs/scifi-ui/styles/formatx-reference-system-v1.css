@@ -577,3 +577,11 @@ html[data-fx-recovery-archive="active"] .fx-archive-cinema-folio-r2030[data-fx-c
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-method-inline{margin-block-start:8px!important;}
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-actions{margin-block-start:12px!important;}
 }
+
+/* R3032: the shortest desktop copy lane reserves additional line-wrap
+   room across browser font metrics. Compress only panel padding and row
+   spacing; keep every 48px target and every text line intact. */
+@media (min-width:1000px) and (max-width:1079px) and (max-height:740px) and (pointer:fine){
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-category-definition{padding-block:6px!important;}
+  html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-actions{row-gap:6px!important;}
+}
