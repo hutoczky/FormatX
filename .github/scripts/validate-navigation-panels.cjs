@@ -305,6 +305,14 @@ async function assertTwoLoopCycles(page, name) {
     document.body.style.setProperty('scroll-behavior', 'auto', 'important');
   });
   for (let cycle = 1; cycle <= 2; cycle += 1) {
+    // The mobile heart-core deliberately refuses to treat its own landing or
+    // layout reflow as a new trip. Begin the next cycle with actual trusted
+    // user input and physical displacement before targeting the bridge.
+    if (cycle > 1 && await page.evaluate(() => matchMedia('(max-width: 900px), (pointer: coarse)').matches)) {
+      const previousY = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(0, 120);
+      await page.waitForFunction(y => scrollY > y+4, previousY, { timeout: 5000 });
+    }
     await page.waitForFunction(() => {
       const bridge = document.querySelector('.fx-loop-bridge[data-fx-loop-bridge]');
       return document.documentElement.dataset.fxLoopBridge === 'ready-v3'

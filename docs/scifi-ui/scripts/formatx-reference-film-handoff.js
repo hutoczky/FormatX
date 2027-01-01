@@ -5,7 +5,7 @@
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px)').matches&&!matchMedia('(pointer:coarse)').matches;
   const nativeFirst=root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0';
   const explicitFilmOwner=root.dataset.fxReferenceIntroOwner==='film-r3010';
-  const defaultFilm=explicitFilmOwner ? (params.get('intro')!=='0'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'')) : (!nativeFirst&&!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||''));
+  const defaultFilm=explicitFilmOwner ? (params.get('intro')!=='0'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'')) : (!nativeFirst&&!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||''));
   if(params.get('archive')==='off')return;
   if(location.hash&&location.hash!=='#hero')return;
   if(!deliberate&&!defaultFilm){

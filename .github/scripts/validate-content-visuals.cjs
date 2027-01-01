@@ -92,7 +92,7 @@ async function waitForProductShell(page) {
       const style = getComputedStyle(element), rect = element.getBoundingClientRect();
       return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > .02 && rect.width > 0 && rect.height > 0;
     };
-    return root.dataset.fxControlOwnerR268 === 'ready' && visible(ask) && visible(core) && visible(lead);
+    return root.dataset.fxReferenceFilmActive !== 'true' && root.dataset.fxControlOwnerR268 === 'ready' && visible(ask) && visible(core) && visible(lead);
   }, null, { timeout: 20000 });
   await page.waitForTimeout(250);
   // The immersive archive intentionally replaces the legacy hero copy with

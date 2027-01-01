@@ -31,7 +31,7 @@ if(referenceDefault){
   assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
   assert(match[1].includes("p.get('intro')!=='0'&&(r.dataset.fxReferenceFilmPolicy!=='r2779'||u)"),
     'The native intro takes eligible desktop ownership only, never covers the retained mobile reference film');
-  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt"'));
+  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt-r3020-explicit-native-diagnostic"'));
   assert(html.includes('data-fx-reference-intro-owner="film-r3010"'));
   assert(match[1].includes('const v=!filmOwner&&'),'Old intro cannot compete with the approved film owner');
   const check=film.match(/const defaultFilm=([^;]+);/);
@@ -52,6 +52,8 @@ if(referenceDefault){
   for(const [query,agent,desktop,expected] of [['','Chrome',false,true],['','Chrome',true,true],['intro=1','Chrome',true,true],['intro=0','Chrome',false,false],['lighthouse=1','Chrome',true,false],['','Chrome-Lighthouse',true,false]])assert.equal(nav(query,agent,desktop,'r2800',!desktop,'film-r3010'),expected,'R3010 film owner: '+query+'/'+agent);
   assert(film.includes('!explicitFilmOwner&&v.currentTime>=handoffAt'));
   assert(film.includes('v.requestVideoFrameCallback')&&film.includes('v.cancelVideoFrameCallback')&&film.includes('if(!explicitFilmOwner){frame=requestAnimationFrame(step);return;}'),'Exclusive film has a one-shot real first-frame receipt; only legacy path polls');
+  assert.equal(nav('visualintro=1','Chrome',true,'r2800',false,'film-r3010'),false,'Explicit native diagnostic must not be obscured by the default reference film');
+  assert(match[1].includes("p.get('visualintro')!=='1'"),'Explicit native diagnostic preserved by parser owner');
   assert(film.includes("location.hash&&location.hash!=='#hero'"),'Deep links go straight to their section');
   assert(film.includes("cue.addEventListener('click',()=>clean('skip',true))"));
 }else{
