@@ -54,6 +54,25 @@ if(referenceDefault){
   assert(film.includes('v.requestVideoFrameCallback')&&film.includes('v.cancelVideoFrameCallback')&&film.includes('if(!explicitFilmOwner){frame=requestAnimationFrame(step);return;}'),'Exclusive film has a one-shot real first-frame receipt; only legacy path polls');
   assert.equal(nav('visualintro=1','Chrome',true,'r2800',false,'film-r3010'),false,'Explicit native diagnostic must not be obscured by the default reference film');
   assert(match[1].includes("p.get('visualintro')!=='1'"),'Explicit native diagnostic preserved by parser owner');
+  // The actual parser owns early poster admission only for the same selected
+  // film route; skip/reduced/deep-link users must not fetch a hidden asset.
+  assert(!/<link[^>]+rel="preload"[^>]+formatx-genesis-r3010-poster/.test(html),'Unconditional film poster preload returned');
+  const poster=match[1].match(/const filmOwner=[^;]+;if\(filmOwner[^]*?document\.head\.appendChild\(h\)\}/);
+  assert(poster,'Film poster needs an explicit owner-gated preload');
+  const admit=new Function('r','p','l','location','matchMedia','document',poster[0]);
+  for(const [query,audit,fragment,motion,hidden,expected] of [
+    ['',false,'',true,false,true],['intro=1',false,'#hero',true,false,true],
+    ['intro=0',false,'',true,false,false],['visualintro=1',false,'',true,false,false],
+    ['archive=off',false,'',true,false,false],['',true,'',true,false,false],
+    ['',false,'#pricing',true,false,false],['',false,'',false,false,false],
+    ['',false,'',true,true,false]
+  ]){
+    const inserted=[];
+    admit({dataset:{fxReferenceIntroOwner:'film-r3010'}},new URLSearchParams(query),audit,{hash:fragment},()=>({matches:motion}),{hidden,createElement:()=>({dataset:{}}),head:{appendChild:h=>inserted.push(h)}});
+    assert.equal(inserted.length,Number(expected),JSON.stringify({query,audit,fragment,motion,hidden}));
+    if(expected){assert.equal(inserted[0].as,'image');assert.equal(inserted[0].fetchPriority,'high');assert.match(inserted[0].href,/genesis-r3010-poster\.webp/);}
+  }
+
   assert(film.includes("location.hash&&location.hash!=='#hero'"),'Deep links go straight to their section');
   assert(film.includes("cue.addEventListener('click',()=>clean('skip',true))"));
 }else{
