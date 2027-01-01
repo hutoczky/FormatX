@@ -340,6 +340,17 @@ async function assertTwoLoopCycles(page, name) {
     });
 
     await page.evaluate(target => window.scrollTo({ top: target, left: 0, behavior: 'auto' }), before.target);
+    if(before.mobile){
+      // A late chapter can extend the physical runway after the first move.
+      // Continue the real gesture toward the new reachable end, without
+      // injecting a loop or moving again once its actual receipt arrives.
+      for(let i=0;i<5;i++){
+        await page.waitForTimeout(300);
+        const live=await page.evaluate(()=>({count:Number(document.documentElement.dataset.fxLoopCount||0),y:scrollY,end:Math.max(0,document.documentElement.scrollHeight-innerHeight)}));
+        if(live.count>before.count)break;
+        if(live.end-live.y>5)await page.mouse.wheel(0,Math.min(900,live.end-live.y+100));
+      }
+    }
     try {
       await page.waitForFunction(({expected,expectedLanding,mobile}) => {
         const root=document.documentElement,d=root.dataset;
