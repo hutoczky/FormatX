@@ -567,11 +567,13 @@ html[data-fx-recovery-archive="active"] .fx-archive-cinema-folio-r2030[data-fx-c
   html:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-actions > #hero-download{grid-column:1/-1!important;}
 }
 
-/* Compact windows keep both rows of actions inside the initial viewport
-   without reducing typography or the 48px action targets. */
+/* R3031: compact windows reserve extra vertical headroom for real
+   platform font metrics without reducing text or the 48px action targets. */
 @media (min-width:1000px) and (max-width:1199px) and (max-height:740px) and (pointer:fine){
-  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-category-definition{margin-block-end:12px!important;}
-  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-lead{margin-block-start:12px!important;}
-  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-hero-product-state{margin-block-start:8px!important;}
+  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-category-definition{margin-block-end:8px!important;}
+  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-lead{margin-block-start:8px!important;}
+  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-hero-product-state{margin-block-start:4px!important;}
+  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .kicker{margin-block-end:8px!important;}
+  html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-method-inline{margin-block-start:8px!important;}
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-actions{margin-block-start:12px!important;}
 }

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const style='formatx-reference-system-v1.css';
-const version='r3030-35293ffeabb0';
+const version='r3031-fe2f3abeae70';
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 async function verifyShallowDesktop(browser){
@@ -72,19 +72,28 @@ async function verifyShallowLiveOsConsole(browser){
 // R3029: the static photographic plate is fallback-only at intermediate
 // desktop widths, including real context loss and subsequent restoration.
 async function verifyMidDesktopSingleNativeOwner(browser){
-  for(const [width,height] of [[1000,700],[1080,720],[1199,800],[1200,800],[1280,720]]){
-    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',locale:'hu-HU'});
+  for(const [width,height,lang='hu'] of [[1000,700],[1000,700,'en'],[1080,720],[1199,800],[1200,800],[1280,720]]){
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',locale:lang==='en'?'en-US':'hu-HU'});
     const errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
     try{
-      await page.goto(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html',{waitUntil:'domcontentloaded',timeout:45000});
+      const url=new URL(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html');url.searchParams.set('lang',lang);await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
       const skip=page.locator('.fx-reference-film-skip');await skip.click({timeout:15000});
       await page.locator('.topbar > .fx-reference-mag-button').click({timeout:15000});
       await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});
       const snap=()=>page.evaluate(()=>{const e=document.querySelector('#hero .fx-reference-mag-art'),style=getComputedStyle(e),d=document.documentElement.dataset;return{visibility:style.visibility,opacity:style.opacity,display:style.display,ready:d.fxRecoveryNative,contexts:d.fxCoreContexts,canvas:!!document.querySelector('#hero .fx-crystal-organism-r326-canvas')}});
       const native=await snap();assert.equal(native.visibility,'hidden');assert.equal(native.opacity,'0');assert.equal(native.contexts,'1');assert.equal(native.canvas,true);
-      const flow=await page.evaluate(()=>{const box=q=>document.querySelector(q).getBoundingClientRect();const header=box('header.topbar'),kicker=box('#hero .hero-copy > .kicker'),method=box('#hero .fx-method-inline'),actions=box('#hero .hero-actions');const buttons=[...document.querySelectorAll('#hero .hero-actions > :is(a,button)')].map(e=>{const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{h:r.height,b:r.bottom,x:r.x,right:r.right,hit:e===hit||e.contains(hit)};});return{headerGap:kicker.top-header.bottom,methodGap:actions.top-method.bottom,actionBottom:actions.bottom,viewport:innerHeight,buttons}});
+      const measureFlow=()=>page.evaluate(()=>{const box=q=>document.querySelector(q).getBoundingClientRect();const header=box('header.topbar'),kicker=box('#hero .hero-copy > .kicker'),method=box('#hero .fx-method-inline'),actions=box('#hero .hero-actions');const buttons=[...document.querySelectorAll('#hero .hero-actions > :is(a,button)')].map(e=>{const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{h:r.height,b:r.bottom,x:r.x,right:r.right,hit:e===hit||e.contains(hit)};});return{headerGap:kicker.top-header.bottom,methodGap:actions.top-method.bottom,actionBottom:actions.bottom,viewport:innerHeight,buttons}});
+      const flow=await measureFlow();assert.equal(await page.evaluate(()=>document.documentElement.lang),lang);
       assert.ok(flow.headerGap>=11&&flow.methodGap>=11&&flow.actionBottom<=flow.viewport+1&&flow.buttons.length===5&&flow.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,flow}));
-      console.log('R3030_COMPACT_COPY_FLOW_PASS',JSON.stringify({width,height,flow}));
+      console.log('R3030_COMPACT_COPY_FLOW_PASS',JSON.stringify({width,height,lang,flow}));
+      if(width===1000&&lang==='hu'){
+        // Diagnostic-only 22px additional copy height models the observed
+        // platform font line-wrap difference; do not alter production text.
+        await page.locator('#hero .hero-lead').evaluate(e=>e.style.setProperty('padding-block-end','22px','important'));
+        const taller=await measureFlow();assert.ok(taller.actionBottom<=taller.viewport+1&&taller.headerGap>=11&&taller.methodGap>=11&&taller.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,taller}));
+        await page.locator('#hero .hero-lead').evaluate(e=>e.style.removeProperty('padding-block-end'));
+        console.log('R3031_FONT_HEADROOM_PASS',JSON.stringify({width,height,taller}));
+      }
       let fallback;
       if(width===1080){
         const lost=await page.evaluate(()=>{const gl=window.FormatXLivingCore?.sharedSceneContextR2727?.gl;const ext=gl?.getExtension('WEBGL_lose_context');if(!ext)return false;window.__r3029Lose=ext;ext.loseContext();return true;});assert.equal(lost,true);
