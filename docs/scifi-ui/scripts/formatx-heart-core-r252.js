@@ -7,6 +7,15 @@
   const STYLE = '/scifi-ui/styles/formatx-heart-core-r252.css?v=20260924-r1723-semantic-pointer-owner';
   const LOOP_OVERSHOOT = 28;
   let touchActive = false;
+  // Scrollend, touchend and idle may all settle the same gesture. Reflow
+  // after a landing must never consume a second trip through the footer.
+  let awaitingNextGesture = false;
+  function resumeLoop(event) {
+    if (!event.isTrusted) return;
+    if (event.type === 'keydown' && (event.repeat ||
+        !['ArrowDown','PageDown','End',' '].includes(event.key))) return;
+    awaitingNextGesture = false;
+  }
   let idleTimer = 0;
   let bindingFrame = 0;
   let interactionCooldown = false;
@@ -18,6 +27,11 @@
 
   function language() {
     return root.lang === 'en' ? 'en' : 'hu';
+  }
+
+  // R2994: binding/repair remains live, but identical state is not a DOM mutation.
+  function setDataIfChanged(node,name,value) {
+    if (node.dataset[name] !== value) node.dataset[name] = value;
   }
 
   function ensureStyle() {
@@ -33,8 +47,8 @@
     const renderer = root.dataset.fxCoreRenderer || '';
     const real3d = root.dataset.fxCoreReal3d || '';
     if (!/webgl|mechanical-orb/i.test(renderer) || !/ready|visible|webgl/i.test(real3d)) return false;
-    root.dataset.fxCoreCompositionR285 = 'pure-webgl3d-no-2d-overlays';
-    root.dataset.fxCoreCompositionRevisionR252 = 'native-mechanical-orb-r250-no-2d-overlays';
+    setDataIfChanged(root,'fxCoreCompositionR285','pure-webgl3d-no-2d-overlays');
+    setDataIfChanged(root,'fxCoreCompositionRevisionR252','native-mechanical-orb-r250-no-2d-overlays');
     return true;
   }
 
@@ -164,10 +178,11 @@
       space.appendChild(hit);
     }
 
-    hit.setAttribute('aria-label', language() === 'en'
-      ? 'Activate the living FormatX core'
-      : 'A FormatX élő MAG interakciójának indítása');
-    hit.title = language() === 'en' ? 'Interact with the living core' : 'Interakció az élő MAG-gal';
+    const english = language() === 'en';
+    const label = english ? 'Activate the living FormatX core' : 'A FormatX élő MAG interakciójának indítása';
+    const title = english ? 'Interact with the living core' : 'Interakció az élő MAG-gal';
+    if(hit.getAttribute('aria-label')!==label)hit.setAttribute('aria-label',label);
+    if(hit.title!==title)hit.title=title;
 
     if (hit.dataset.fxHeartBound !== 'true') {
       hit.dataset.fxHeartBound = 'true';
@@ -189,7 +204,7 @@
       headerMag.addEventListener('click', () => activateCore('header'));
     }
 
-    root.dataset.fxMagHeartHit = 'ready-r252';
+    setDataIfChanged(root,'fxMagHeartHit','ready-r252');
     return true;
   }
 
@@ -197,9 +212,9 @@
     if (!MOBILE_QUERY.matches) return;
     const bridge = document.querySelector('.fx-loop-bridge');
     if (!(bridge instanceof HTMLElement)) return;
-    bridge.dataset.fxHeartLoopR252 = 'true';
+    setDataIfChanged(bridge,'fxHeartLoopR252','true');
     bridge.querySelectorAll(':scope > .fx-loop-reference-mirror, :scope > [data-fx-loop-mirror]').forEach(node => node.remove());
-    root.dataset.fxLoopMirrorMode = 'none-mobile-r252';
+    setDataIfChanged(root,'fxLoopMirrorMode','none-mobile-r252');
   }
 
   function scheduleBinding() {
@@ -220,7 +235,7 @@
     const hero = document.querySelector('#main-content > #hero');
     if (!(footer instanceof HTMLElement) || !(bridge instanceof HTMLElement) || !(hero instanceof HTMLElement)) return null;
 
-    bridge.dataset.fxHeartLoopR252 = 'true';
+    setDataIfChanged(bridge,'fxHeartLoopR252','true');
     const bridgeTop = bridge.offsetTop;
     const viewportBottom = scrollY + innerHeight;
     return {
@@ -232,10 +247,16 @@
   }
 
   function transferToRealCore(source) {
-    if (!MOBILE_QUERY.matches || touchActive) return false;
+    if (!MOBILE_QUERY.matches || touchActive || awaitingNextGesture || root.dataset.fxDeepLinkGuardR2966==='preserve-anchor'
+      || root.classList.contains('fx-section-navigation-active')
+      || root.classList.contains('fx-seamless-loop-transfer')
+      || root.classList.contains('fx-organism-menu-open')
+      || root.classList.contains('fx-intro-running')
+      || document.body.classList.contains('fx-organism-panel-open')) return false;
     const boundary = mobileLoopBoundary();
     if (!boundary || boundary.overshoot < LOOP_OVERSHOOT) return false;
 
+    awaitingNextGesture = true;
     const target = Math.max(0, boundary.hero.offsetTop);
     const nextLoopCount = Number(root.dataset.fxLoopCount || 0) + 1;
     root.classList.add('fx-seamless-loop-transfer');
@@ -289,8 +310,13 @@
     pruneMobileReferenceMirror();
     syncPureWebglComposition();
 
+    for (const type of ['touchstart','pointerdown','wheel','keydown']) {
+      addEventListener(type, resumeLoop, { capture:true, passive:true });
+    }
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('scrollend', () => transferToRealCore('scrollend'), { passive: true });
+    // Preserve the existing blocked-panel recovery only at the live boundary.
+    addEventListener('formatx:organismpanelclose', () => requestAnimationFrame(() => transferToRealCore('panel-close')), { passive: true });
     document.addEventListener('touchstart', onTouchStart, { passive: true });
     document.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('touchcancel', onTouchEnd, { passive: true });

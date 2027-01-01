@@ -620,3 +620,15 @@ body > .site-footer {
     transition-duration: .01ms !important;
   }
 }
+
+/* The native desktop mirror depicts a single viewport. Extra runway
+   carried the final wheel delta into Systems instead of the home view. */
+@media(min-width:901px) and (pointer:fine){
+  html[data-fx-unified-mag-policy="r2800"] .fx-loop-bridge{
+    --fx-loop-runway:0px;
+    min-height:0;
+    height:100vh;
+    height:100dvh;
+    padding-bottom:0;
+  }
+}

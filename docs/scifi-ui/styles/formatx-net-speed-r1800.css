@@ -171,6 +171,11 @@
   justify-content:space-between;
   transition:transform 160ms ease,border-color 160ms ease,box-shadow 160ms ease;
 }
+/* Apply the habitat's existing coarse/narrow transition policy from the
+   first style calculation, before the card borders and shadows settle. */
+@media (pointer:coarse),(max-width:900px){
+  html body.living-architecture .scene article.fx-net-metric{transition:none!important}
+}
 .fx-net-metric:hover{
   transform:translateY(-2px);
   border-color:rgba(155,229,236,.22);

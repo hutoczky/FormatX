@@ -105,6 +105,23 @@
     return MOBILE_FLOW_QUERY.matches;
   }
 
+  // R2978: mobile heart-core is the sole real hero transfer owner once
+  // its published contract is ready. Keep the visual fallback for legacy
+  // documents or an unavailable heart runtime, never two active owners.
+  function mobileHeartOwnsLoop() {
+    return isMobileFlow() && root.dataset.fxHeartCoreR252==='ready'
+      && root.dataset.fxHeartLoopPolicy==='footer-to-real-core-no-reference-mirror';
+  }
+
+  function cancelFallbackMobileTransfer() {
+    clearTimeout(mobileSettleTimer);
+    mobileSettleTimer=0;
+    pendingMobileRelative=null;
+    mobileUiRetryCount=0;
+    if(root.dataset.fxLoopMobileOwnerR2978!=='heart-core-r252')
+      root.dataset.fxLoopMobileOwnerR2978='heart-core-r252';
+  }
+
   function ensureStyle() {
     const existing=document.querySelector('link[data-fx-seamless-loop-style]');
     if(existing instanceof HTMLLinkElement){
@@ -391,6 +408,50 @@
     }
   }
 
+  // Verify the scaled and oriented image that is actually going to be
+  // published. The original WebGL read remains asynchronous and bounded.
+  function checkSnapshot(canvas,current,encode,reject){
+    if(!current())return;
+    let worker=null,limit=0;
+    const stop=()=>{
+      clearTimeout(limit);
+      worker?.terminate();
+      worker=null;
+    };
+    // The source pixels have already passed visibleMirrorPixels. A missing
+    // bitmap API must not discard that verified fallback on older browsers.
+    const fallback=()=>{
+      stop();
+      if(!current())return;
+      root.dataset.fxLoopMirrorReadR2988='source-verified';
+      encode();
+    };
+    if(typeof Worker!=='function'||typeof createImageBitmap!=='function')return fallback();
+    try{
+      worker=new Worker('/scifi-ui/scripts/formatx-mirror-read-r2988.js?v=20261230-r2988');
+      root.dataset.fxLoopMirrorReadR2988='worker-pending';
+      worker.onerror=()=>{if(worker)fallback();};
+      worker.onmessage=({data})=>{
+        if(!worker)return;
+        if(data?.error)return fallback();
+        stop();
+        if(!current())return;
+        if(!data?.visible||data.width!==canvas.width||data.height!==canvas.height){
+          root.dataset.fxLoopMirrorReadR2988='rejected';
+          return reject();
+        }
+        root.dataset.fxLoopMirrorReadR2988='worker-verified';
+        encode();
+      };
+      limit=setTimeout(fallback,6500);
+      createImageBitmap(canvas).then(bitmap=>{
+        if(!worker||!current()){bitmap.close();stop();return;}
+        try{worker.postMessage({bitmap},[bitmap]);}
+        catch(_){bitmap.close();fallback();}
+      },()=>{if(worker)fallback();});
+    }catch(_){fallback();}
+  }
+
   function captureReferenceMirror() {
     mirrorCaptureFrame = 0;
     if (!mirrorImage || !mirror?.isConnected || !sourceHero?.isConnected) return false;
@@ -409,16 +470,82 @@
       const snapshotCanvas = document.createElement('canvas');
       snapshotCanvas.width = Math.max(8, Math.round(liveCanvas.width * scale));
       snapshotCanvas.height = Math.max(8, Math.round(liveCanvas.height * scale));
-      const snapshotContext = snapshotCanvas.getContext('2d', { alpha: true });
+      const snapshotContext = snapshotCanvas.getContext('2d', { alpha: true, willReadFrequently: true });
       if (!snapshotContext) throw new Error('2d-snapshot-context-unavailable');
-      snapshotContext.clearRect(0, 0, snapshotCanvas.width, snapshotCanvas.height);
-      snapshotContext.drawImage(liveCanvas, 0, 0, snapshotCanvas.width, snapshotCanvas.height);
+      const w=liveCanvas.width,h=liveCanvas.height;
+      const frameLabel=w+'x'+h+'-native-r326';
+      const owner=mirror,previous=mirrorImage,ticket=++mirrorDecodeTicket;
+      const current=()=>ticket===mirrorDecodeTicket&&mirror===owner&&mirrorImage===previous&&
+        owner?.isConnected&&sourceHero?.isConnected&&mirrorCaptureAllowed(root.dataset);
+      const reject=()=>current()&&retainVerifiedMirror('capture-unavailable-r534');
+      const encode=()=>{
+        snapshotCanvas.toBlob(blob=>{
+          if(!current())return;
+          if(!blob||blob.size<650){reject();return;}
+          const reader=new FileReader();
+          reader.onerror=reject;
+          reader.onload=()=>{
+            if(!current())return;
+            if(typeof reader.result!=='string'||reader.result.length<900){reject();return;}
+            stageDecodedMirror(reader.result,frameLabel);
+          };
+          reader.readAsDataURL(blob);
+        },'image/webp',.9);
+      };
+      // The posted frame must be sampled before the renderer returns. Queue
+      // that sample into a bounded pack buffer and never wait on the GPU.
+      const gl=liveCanvas.getContext('webgl2');
+      if(gl&&!gl.isContextLost()&&w*h<=2048*2048&&
+         !gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)&&!gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)&&
+         gl.getParameter(gl.PACK_ALIGNMENT)===4&&!gl.getParameter(gl.PACK_ROW_LENGTH)&&
+         !gl.getParameter(gl.PACK_SKIP_ROWS)&&!gl.getParameter(gl.PACK_SKIP_PIXELS)&&
+         gl.getContextAttributes()?.premultipliedAlpha===false){
+        const buffer=gl.createBuffer();
+        if(!buffer)return reject();
+        let fence;
+        const release=()=>{if(fence)gl.deleteSync(fence);gl.deleteBuffer(buffer);};
+        try{
+          gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer);
+          gl.bufferData(gl.PIXEL_PACK_BUFFER,4*w*h,gl.STREAM_READ);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,0);
+          fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+          gl.flush();
+        }catch(_){release();return reject();}
+        finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);}
+        if(!fence){release();return reject();}
+        const deadline=performance.now()+6500;
+        function poll(){
+          if(!current()||gl.isContextLost()){release();return;}
+          const status=gl.clientWaitSync(fence,0,0);
+          if(status===gl.TIMEOUT_EXPIRED&&performance.now()<deadline){
+            requestAnimationFrame(poll);return;
+          }
+          try{
+            if(status!==gl.CONDITION_SATISFIED&&status!==gl.ALREADY_SIGNALED)return reject();
+            const image=new ImageData(w,h);
+            const saved=gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+            try{
+              gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer);
+              gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,image.data);
+            }finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,saved);}
+            if(!visibleMirrorPixels(image.data,w,h))return reject();
+            // GL rows run from bottom to top. Flip only the offscreen copy.
+            const raw=document.createElement('canvas');
+            raw.width=w;raw.height=h;
+            raw.getContext('2d',{willReadFrequently:true}).putImageData(image,0,0);
+            snapshotContext.setTransform(1,0,0,-1,0,snapshotCanvas.height);
+            snapshotContext.drawImage(raw,0,0,snapshotCanvas.width,snapshotCanvas.height);
+            checkSnapshot(snapshotCanvas,current,encode,reject);
+          }catch(_){reject();}finally{release();}
+        }
+        requestAnimationFrame(poll);
+        return true;
+      }
+      // WebGL1 and atypical read targets retain the verified canvas path.
+      snapshotContext.drawImage(liveCanvas,0,0,snapshotCanvas.width,snapshotCanvas.height);
       const pixels=snapshotContext.getImageData(0,0,snapshotCanvas.width,snapshotCanvas.height).data;
-      if(!visibleMirrorPixels(pixels,snapshotCanvas.width,snapshotCanvas.height))throw new Error('snapshot-no-visible-geometry');
-      const snapshot = snapshotCanvas.toDataURL('image/webp', .9);
-      if (!snapshot || snapshot.length < 900) throw new Error('snapshot-empty');
-
-      stageDecodedMirror(snapshot,`${liveCanvas.width}x${liveCanvas.height}-native-r326`);
+      if(!visibleMirrorPixels(pixels,snapshotCanvas.width,snapshotCanvas.height))return reject();
+      checkSnapshot(snapshotCanvas,current,encode,reject);
       return true;
     } catch (_) {
       return retainVerifiedMirror('capture-unavailable-r534');
@@ -718,7 +845,8 @@
   }
 
   function performTransfer(relative, source, sourceTopOverride=null) {
-    if (relative == null || Date.now() < transferLockedUntil) return false;
+    if (relative == null || Date.now() < transferLockedUntil || root.classList.contains('fx-seamless-loop-transfer')) return false;
+    if (mobileHeartOwnsLoop()) { cancelFallbackMobileTransfer(); return false; }
     if (document.body.classList.contains('fx-organism-panel-open')) return false;
     if (root.classList.contains('fx-organism-menu-open') || root.classList.contains('fx-intro-running') || root.classList.contains('fx-section-navigation-active')) return false;
 
@@ -736,6 +864,9 @@
     root.classList.add('fx-seamless-loop-transfer');
     root.dataset.fxInfiniteInput = 'visual-transfer';
     root.dataset.fxLoopLandingState = 'stabilising';
+    // The heart owner may have completed a mobile cycle before a resize.
+    const publishedCount=Number(root.dataset.fxLoopCount || 0);
+    if(Number.isFinite(publishedCount))loopCount=Math.max(loopCount,publishedCount);
     loopCount += 1;
     root.dataset.fxLoopCount = String(loopCount);
     root.dataset.fxLoopSource = source;
@@ -749,7 +880,8 @@
 
   function commitMobileTransfer() {
     mobileSettleTimer = 0;
-    if (touchActive) return;
+    if(mobileHeartOwnsLoop()){cancelFallbackMobileTransfer();return;}
+    if (touchActive || root.classList.contains('fx-seamless-loop-transfer')) return;
     const uiBlocked=document.body.classList.contains('fx-organism-panel-open')
       || root.classList.contains('fx-organism-menu-open')
       || root.classList.contains('fx-intro-running')
@@ -806,6 +938,7 @@
   }
 
   function scheduleMobileTransfer() {
+    if(mobileHeartOwnsLoop()){cancelFallbackMobileTransfer();return;}
     if (!isMobileFlow() || touchActive) return;
     clearTimeout(mobileSettleTimer);
     mobileSettleTimer = window.setTimeout(commitMobileTransfer, MOBILE_SETTLE_MS);
@@ -919,6 +1052,16 @@
       return;
     }
 
+    if(mobileHeartOwnsLoop()){
+      cancelFallbackMobileTransfer();
+      // Retain native scroll activity/motion reporting without changing
+      // the heart owner's pending/settled landing state or its geometry.
+      root.dataset.fxScrollActivity='scrolling';
+      root.classList.add('fx-page-scrolling');
+      clearTimeout(activityTimer);
+      activityTimer=window.setTimeout(markIdle,ACTIVITY_IDLE_MS);
+      return;
+    }
     const startingDesktopGesture=!isMobileFlow() && root.dataset.fxScrollActivity!=='scrolling';
     // Normal frames stay cache-only. At the first desktop scroll frame we allow
     // one live bridge read so late font/Guardian/layout shifts cannot poison the
@@ -1192,6 +1335,7 @@
   function onScrollEnd() {
     if (touchActive) return;
     if (isMobileFlow()) {
+      if(mobileHeartOwnsLoop()){cancelFallbackMobileTransfer();return;}
       clearTimeout(mobileSettleTimer);
       mobileSettleTimer = window.setTimeout(commitMobileTransfer, 0);
       return;
@@ -1326,6 +1470,7 @@
   addEventListener('formatx:organismpanelopen', onPanelOpen);
   addEventListener('formatx:organismpanelclose', () => {
     scheduleRepair(true);
+    if(mobileHeartOwnsLoop()){cancelFallbackMobileTransfer();return;}
     if(isMobileFlow()&&(Number.isFinite(pendingMobileRelative)||scrollY>=Math.max(0,loopGeometry.documentEnd-4))){
       mobileUiRetryCount=0;
       clearTimeout(mobileSettleTimer);

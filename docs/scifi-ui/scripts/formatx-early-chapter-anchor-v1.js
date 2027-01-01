@@ -2,14 +2,31 @@
   const section = document.getElementById('pricing');
   const root = document.documentElement;
   if (!section) return;
-  let frame=0, token=0, experienceTimer=0;
-  const clear=()=>{delete root.dataset.fxLiveOsGuideRouteR2866;token++;cancelAnimationFrame(frame);frame=0;if(experienceTimer){clearTimeout(experienceTimer);experienceTimer=0;}};
+  let frame=0, token=0, experienceTimer=0, releaseEntry=null;
+  const clear=()=>{releaseEntry?.();delete root.dataset.fxLiveOsGuideRouteR2866;token++;cancelAnimationFrame(frame);frame=0;if(experienceTimer){clearTimeout(experienceTimer);experienceTimer=0;}};
   for (const type of ['wheel','touchstart','pointerdown','pagehide']) {
     addEventListener(type,event=>{if(type==='pagehide'||event.isTrusted)clear();},{passive:true,capture:true});
   }
   addEventListener('keydown',event=>{
     if(event.isTrusted&&(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' ','Escape','Tab','Enter'].includes(event.key)||((event.ctrlKey||event.metaKey)&&String(event.key).toLowerCase()==='k')))clear();
   },{capture:true});
+  // Canonical menu links can start on /scifi-ui/ and point at /#pricing.
+  // The control owner keeps the current document and consumes that click.
+  // After its last landing, follow the real section through late layout
+  // changes, unless fresh input has already cancelled the original intent.
+  let menuPricingToken=null;
+  addEventListener('formatx:sectionnavigation',event=>{
+    const {hash,source}=event.detail||{};
+    menuPricingToken=source==='control-owner-r268'&&hash==='#pricing'&&
+      matchMedia('(min-width:1200px) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches
+      ?token:null;
+  });
+  addEventListener('formatx:sectionnavigationsettled',event=>{
+    const requested=menuPricingToken===token;
+    menuPricingToken=null;
+    if(requested&&event.detail?.hash==='#pricing'&&location.hash==='#pricing'&&
+       root.dataset.fxArchiveExperience==='ready')followUntilComposed();
+  });
   function followUntilComposed() {
     clear();
     const id=token, until=performance.now()+8000;
@@ -48,7 +65,7 @@
   // or after an intervening genuine user scroll/keyboard/pointer action.
   function followTallExperienceUntilComposed(liveOsGuide=false) {
     const target=document.getElementById('experience');
-    if(!target||!matchMedia('(min-width:1440px) and (min-height:820px) and (prefers-reduced-motion:no-preference)').matches)return;
+    if(!target||!matchMedia('(prefers-reduced-motion:no-preference)').matches)return;
     clear();
     const id=token,until=performance.now()+8000;
     let seenHash=false,stableSince=null,lastPosition=null;
@@ -103,7 +120,65 @@
     };
     experienceTimer=setTimeout(frameCheck,95);
   }
+  if(location.hash==='#experience')followTallExperienceUntilComposed(false);
+  // A native fragment jump can precede the archive's final section sizes.
+  // Track only a fresh document entry, never history restoration or a new gesture.
+  function preserveEntry() {
+    const hash=location.hash;
+    if(!/^#(live-os-overview|capabilities|system|network|pricing|resources)$/.test(hash)||
+       performance.getEntriesByType('navigation')[0]?.type!=='navigate'||
+       matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    const target=document.getElementById(hash.slice(1));
+    if(!target)return;
+    let pending=0;
+    const align=()=>{
+      pending=0;
+      if(location.hash!==hash){releaseEntry?.();return;}
+      if(root.dataset.fxArchiveExperience!=='ready')return;
+      const r=target.getBoundingClientRect(),cut=innerHeight*.52;
+      if(r.height>0&&(r.top>cut||r.bottom<cut)){
+        scrollTo({top:Math.max(0,scrollY+r.top+Math.min(r.height/2,innerHeight*.45)-cut),behavior:'instant'});
+      }
+    };
+    const schedule=()=>{if(!pending)pending=requestAnimationFrame(align);};
+    const ready=new MutationObserver(schedule);
+    ready.observe(root,{attributes:true,attributeFilter:['data-fx-archive-experience','data-fx-archive-cinema']});
+    const sizes=new ResizeObserver(schedule);
+    sizes.observe(target);
+    sizes.observe(document.body);
+    root.dataset.fxDeepLinkGuardR2966='preserve-anchor';
+    const stop=()=>{
+      cancelAnimationFrame(pending);
+      clearTimeout(deadline);
+      ready.disconnect();
+      sizes.disconnect();
+      removeEventListener('hashchange',stop);
+      delete root.dataset.fxDeepLinkGuardR2966;
+      releaseEntry=null;
+    };
+    const deadline=setTimeout(stop,12000);
+    releaseEntry=stop;
+    addEventListener('hashchange',stop);
+    schedule();
+  }
+  preserveEntry();
   addEventListener('hashchange',()=>{if(location.hash!=='#experience')delete root.dataset.fxLiveOsGuideRouteR2866;},{passive:true});
+  // The title is a native guide link. Route it before the archive can
+  // consume it as a generic hero gesture and return to a stale #hero.
+  addEventListener('click',event=>{
+    const a=event.target?.closest?.('#hero a.fx-reference-heading');
+    if(!a||!event.isTrusted||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    const dest=new URL(a.href);
+    if(dest.origin!==location.origin||dest.hash!=='#experience'||!['/','/scifi-ui/','/scifi-ui/index.html'].includes(dest.pathname))return;
+    const section=document.getElementById('experience');
+    if(!section)return;
+    event.preventDefault();
+    event.stopPropagation();
+    followTallExperienceUntilComposed(false);
+    // Native hashchange also arms the chapter renderer after the film.
+    if(location.hash!=='#experience')location.hash='#experience';
+    section.scrollIntoView({block:'center',behavior:'instant'});
+  },{capture:true});
   document.addEventListener('click',event=>{
     const a=event.target?.closest?.('a[href]');
     if(!event.isTrusted||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!a)return;

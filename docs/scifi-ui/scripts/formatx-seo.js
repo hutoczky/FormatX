@@ -3,7 +3,9 @@
 
 const R=document.documentElement;
 const O='https://formatxsuite.com';
-const IMAGE=O+'/scifi-ui/assets/images/formatx-technician-console.png';
+const homeMAG=O+'/scifi-ui/assets/images/speed-dial/formatx-mag-dark.jpg';
+const hasMAG=document.querySelector('meta[name="thumbnail"]')?.content===homeMAG;
+const IMAGE=hasMAG?homeMAG:O+'/scifi-ui/assets/images/formatx-technician-console.png';
 const AWARD_STYLE='/scifi-ui/styles/formatx-award-readiness.css?v=20260808-award-readiness-2';
 const P={
   '/':{hu:['FormatX Suite Pro | Technikusi operációs réteg','Független technikusi operációs réteg diagnosztikához, telepítéshez, meghajtókezeléshez és ellenőrizhető karbantartáshoz. Teljes kiadás 5 napos próbalicenccel.'],en:['FormatX Suite Pro | Technician Operating Layer','An independent technician operating layer for diagnostics, installation, drive management and verifiable maintenance. Full release with a 5-day trial licence.']},
@@ -46,7 +48,7 @@ function install(){
   meta('meta[property="og:url"]','og:url',canonical);
   meta('meta[property="og:site_name"]','og:site_name','FormatX Suite Pro');
   meta('meta[property="og:image"]','og:image',IMAGE);
-  meta('meta[property="og:image:alt"]','og:image:alt','FormatX Suite Pro technician operating layer');
+  meta('meta[property="og:image:alt"]','og:image:alt',hasMAG?'FormatX Suite Pro – MAG':'FormatX Suite Pro technician operating layer');
   meta('meta[property="og:locale"]','og:locale',lang()==='en'?'en_GB':'hu_HU');
   meta('meta[name="twitter:card"]','twitter:card','summary_large_image');
   meta('meta[name="twitter:title"]','twitter:title',v[0]);

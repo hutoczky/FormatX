@@ -22,9 +22,9 @@
   const mobilePlateQuery=matchMedia('(max-width:900px)');
   const mobilePlate=hero.querySelector('.fx-reference-mobile-scene img');
   function prepareMobilePlate(){
-    if(!mobilePlate||!mobilePlateQuery.matches)return;
+    if(!mobilePlate||!mobilePlateQuery.matches){delete root.dataset.fxReferenceMobilePlate;return;}
     function ready(){
-      if(mobilePlate.naturalWidth<=0)return;
+      if(!mobilePlateQuery.matches||mobilePlate.naturalWidth<=0)return;
       root.dataset.fxReferenceMobilePlate='ready';
       window.FormatXCoreMobileV69?.requestRender?.(1);
     }

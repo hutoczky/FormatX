@@ -12,7 +12,9 @@
   const auditParams = new URLSearchParams(location.search);
   const unifiedMag=(auditParams.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&auditParams.get('fxUnifiedMag')!=='0'))&&!mobile&&!reduced.matches&&innerWidth>=1200&&!matchMedia('(pointer:coarse)').matches;
   if(unifiedMag)root.dataset.fxUnifiedMag='active';
-  const sculptedTrial=auditParams.get('fxReferenceRecoveryNative')!=='off'&&!mobile&&!reduced.matches&&innerWidth>=1200;
+  // One closed crystal from the first native frame through each chapter.
+  // Layout affects its projection only, never the material or the mesh.
+  const sculptedTrial=auditParams.get('fxReferenceRecoveryNative')!=='off'&&!reduced.matches;
   const surfaceEnergyFunctionalCheck = auditParams.has('r486-optics-energy-check');
   const mobileVisualProof = auditParams.has('mobileproof');
   const auditMode = !surfaceEnergyFunctionalCheck && !mobileVisualProof && (navigator.webdriver === true || /Chrome-Lighthouse/i.test(navigator.userAgent || '') || auditParams.get('lighthouse') === '1');
@@ -1112,16 +1114,32 @@
     const referenceVertexStart=facets.length;
     if(sculptedTrial){
       const tau=Math.PI*2, N=software?72:120, R=software?14:22;
-      const radial=a=>unifiedGeometry?(.38+.76*(1-Math.pow(Math.abs(Math.sin(2*a+.038*Math.sin(a*3))),.61)))*(1+.045*Math.sin(a*3+.4)+.032*Math.cos(a*5-.7)):.40+.70*(1-Math.pow(Math.abs(Math.sin(2*a)),.91));
-      function skin(a,u,side){
-        const r=radial(a)*u,ca=Math.cos(a),sa=Math.sin(a);
-        const fold=(.022*Math.sin(u*17+a*5)+.028*Math.sin(u*9-a*4)+.011*Math.cos(a*11+u*3))*Math.sin(Math.PI*u);
-        const z=side*(.21+.10*(1-u)+fold)*Math.sqrt(Math.max(0,1-u*u));
-        return [r*ca*(1+.025*Math.sin(a*3))+(unifiedGeometry?.050*u*u*Math.sin(3*a+.45):0),r*sa*1.08+(unifiedGeometry?.032*u*u*Math.cos(5*a):0),z];
+      // Sample the fine ridges more densely near the tips. The two shells
+      // meet at the exact same perimeter, including on the software tier.
+      function skin(angle,u,side){
+        // Polar sections measured from the central optic. Grow two curled
+        // fins per quadrant and fine ribs along each long, tapered vane.
+        const a=angle-.105*Math.sin(4*angle);
+        const channel=Math.abs(Math.sin(2*a));
+        // Rounded lobes with scalloped shoulders on the same closed surface.
+        const ridge=Math.sqrt(channel*channel+.0036)-.06;
+        const tip=Math.exp(-2.65*ridge-.82*channel*channel);
+        const flutes=Math.cos(12*a+.18*Math.sin(5*a));
+        const shoulder=Math.pow(.5-.5*flutes,3);
+        const saddle=.083*shoulder+.021*Math.sin(20*a+.35)+.029*Math.cos(9*a+.4);
+        const fringe=Math.sin(14*a+1.8*Math.sin(4*a));
+        const radial=.268+.763*tip+channel*(.087+saddle+.038*fringe)+.036*Math.cos(a)-.021*Math.sin(3*a);
+        const fold=Math.sin(12*a+5*u+.8*Math.sin(4*a-3*u));
+        const r=radial*u*(1+.052*fold*Math.sin(Math.PI*u));
+        const bend=u*(-.034*Math.sin(a)+.033*Math.sin(3*a+6*u)+.029*fold+.084*channel*fringe);
+        const thickness=(.292-.101*u+.033*fold+.017*Math.cos(12*a-7*u))*Math.sqrt(Math.max(0,1-u*u));
+        const z=side*thickness+.057*u*Math.sin(3*a+u);
+        return [r*Math.cos(a+bend),1.02*r*Math.sin(a+bend),z];
       }
       function sample(a,u,side){
         const p=skin(a,u,side),da=subtract(skin(a+.003,u,side),p),dr=subtract(skin(a,Math.max(0,Math.min(.99999,u+.001)),side),p);
-        const normal=Math.hypot(...cross(da,dr))>1e-10?normalize(cross(dr,da)).map(x=>x*side):[0,0,side];
+        const n=cross(dr,da);
+        const normal=Math.hypot(...n)>1e-10?normalize(n).map(x=>x*side*(u===1?-1:1)):[0,0,side];
         return surfaceVertex(p,normal,[a/tau,u],.91);
       }
       for(const side of [-1,1]){
@@ -1135,29 +1153,35 @@
         }
       }
       for(let i=0;i<4;i++){
-        const a=i*tau/4, u=.57+.018*Math.sin(i*2.7), p=skin(a,u,1);
-        yield* appendEllipsoid([p[0],p[1],p[2]+.025],[.052,.065,.037],10.62,8,18,a);
+        const a=i*tau/4, u=.36+.021*Math.sin(i*2.7), p=skin(a,u,1);
+        yield* appendEllipsoid([p[0],p[1],p[2]+.028],[.072,.043,.047],10.62,8,18,a);
       }
       // R2806 visual experiment: the user's reference has short open energy
       // filaments and looping glass strands, not eight uniform circular arcs.
       // Similar vertex budget on desktop only; retain older geometry.
-      const strandCount=unifiedGeometry?18:8;
+      const strandCount=unifiedGeometry?16:8;
       for(let k=0;k<strandCount;k++){
         const a=(k+.5)*tau/strandCount+(unifiedGeometry?.12*Math.sin(k*2.35):0),sp=k%2?1:-1;
-        const steps=unifiedGeometry?(software?12:17):(software?22:34),sides=software?4:6;
-        const open=unifiedGeometry&&k%3!==1;
+        const steps=software?29:38,sides=software?4:6;
+        // One closed, tilted glass ellipse passes in front of and behind
+        // the optic. Its two halves share their positions at the junctions.
+        const orbit=k<2, ray=k-2;
+        const sector=unifiedGeometry?[.43,.7,1.05,1.93,2.23,2.65,2.91,3.5,3.98,4.26,5.14,5.42,5.74,6.02]:[.65,1.07,2.31,4.08,5.27,5.86];
         function path(u){
-          const angle=open?a+sp*(.34*Math.sin(Math.PI*u)+.43*u*u+.055*Math.sin(u*12+k)):
-            a+sp*(.50*Math.sin(tau*u)+.18*Math.sin(Math.PI*u));
-          const reach=.78+.30*(.5+.5*Math.cos(k*2.21));
-          const r=open?.23+reach*(.35*u+.65*Math.pow(u,.82)):.31+(.39+.105*Math.cos(k*2.21))*Math.sin(Math.PI*u);
-          const z=open?.12+.11*Math.sin(Math.PI*u)+.028*Math.sin(tau*u+k*.37):.10+.16*Math.sin(Math.PI*u)+.035*Math.sin(tau*u+k*.37);
-          return [r*Math.cos(angle),r*Math.sin(angle)*1.10,z];
+          if(orbit){
+            const t=(k+u)*Math.PI,x=.679*Math.cos(t),y=.168*Math.sin(t);
+            return [.871*x-.491*y,.491*x+.871*y,.182-.24*Math.sin(t)];
+          }
+          const angle=sector[ray]+sp*(.068*Math.sin(7*u+k)+.02*Math.sin(13*u+k))*u;
+          const r=.212+(.432+.226*(.5+.5*Math.cos(k*2.21)))*u;
+          return [r*Math.cos(angle),r*Math.sin(angle),.265-.16*u+.072*Math.sin(6*u+k*.79)];
         }
         function ring(i){
           const u=i/steps,P=path(u),T=normalize(subtract(path(Math.min(1,u+.001)),path(Math.max(0,u-.001))));
           const A=normalize(cross(T,[0,0,1])),B=normalize(cross(T,A));
-          const w=unifiedGeometry?(open?(.007+.009*Math.sin(Math.PI*u))*(1-.69*u)+.019*Math.exp(-Math.pow((u-.918)/.058,2)):.003+.006*Math.sin(Math.PI*u)):.006+.009*Math.sin(Math.PI*u);
+          const bulb=Math.exp(-Math.pow((u-.895)/.065,2));
+          const w=orbit?.0065+.002*Math.sin(2*Math.PI*u):
+            (.0039+.016*bulb+.012*(1-u)**4)*(1-.90*u**21);
           return Array.from({length:sides},(_,j)=>{
             const alpha=j*tau/sides,normal=A.map((x,l)=>x*Math.cos(alpha)+B[l]*Math.sin(alpha));
             return surfaceVertex(P.map((x,l)=>x+w*normal[l]),normal,[j/sides,u],.91);
@@ -1168,11 +1192,15 @@
           const current=ring(i);
           for(let j=0;j<sides;j++){
             const x=(j+1)%sides;
-            triangle([previous[j],current[j],previous[x]],10.35);triangle([previous[x],current[j],current[x]],10.35);
+            triangle([previous[j],current[j],previous[x]],orbit?10.25:10.35);triangle([previous[x],current[j],current[x]],orbit?10.25:10.35);
           }previous=current;
         }yield;
       }
 
+      const scatter=(x,y)=>surfaceVertex([x,y,-.36],[0,0,1],[x,y],.91);
+      const rimPoint=a=>scatter(1.52*Math.cos(a),1.52*Math.sin(a));
+      const center=scatter(0,0);
+      for(let k=0;k<32;k++)triangle([center,rimPoint(k*tau/32),rimPoint((k+1)*tau/32)],10.85);
       // A single real emission mesh, projected from the existing 3D optic.
       // The soft fan is evaluated in the original fragment shader, not DOM lines.
       const ray=(u,v)=>surfaceVertex([u+.01,v+.01,.01],[0,0,1],[u,v],.91);
@@ -1524,7 +1552,7 @@
 
     // R2528: configure the complete detached visual tree first. A failed
     // context must never insert a transient stage or create an animation.
-    if(sculptedTrial&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&hero.getBoundingClientRect().bottom>76&&hero.getBoundingClientRect().top<innerHeight)root.dataset.fxRecoveryFullStage='active';
+    if(sculptedTrial&&!mobile&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&hero.getBoundingClientRect().bottom>76&&hero.getBoundingClientRect().top<innerHeight)root.dataset.fxRecoveryFullStage='active';
     host.prepend(stage);
     /* R1930 — one slow compositor breath on every capable screen.
        No idle JS RAF is introduced; reduced-motion remains fully respected. */
@@ -1576,6 +1604,7 @@
       uniform vec3 uRotation,uCommerceReadingFrame;
       uniform float uReferenceSculpted;
       uniform vec2 uReferenceBeamTarget;
+      uniform float uBeamContact;
       uniform float uReferenceArchive,uReferenceBeat;
       uniform vec4 uRecoveryGlyphRects[8];
       ${vertexOut} vec3 vNormal;
@@ -1600,6 +1629,7 @@
         float cell=sin(uTime*.71+dot(aSphereNormal,vec3(5.7,4.1,6.3))+uSiteProgress*6.28318);
         float membrane=sin(uTime*1.17+aUv.x*12.566-aUv.y*9.2+sin(aUv.y*6.283)*1.4);
         float living=(cell*.011+membrane*.0065)*(.42+.58*uEnergy);
+        if(aFacet>10.20&&aFacet<11.)living*=.14;
         float bodyVertexMask=1.0-step(2.0,aFacet);
         float cortexEnvelope=pow(max(0.0,sin(aUv.y*3.14159265)),1.35)*bodyVertexMask;
         float cortexA=sin(aUv.x*37.699+sin(aUv.y*18.849)*1.55+aUv.y*5.3);
@@ -1628,7 +1658,7 @@
         float roll=-.045+uRotation.z+uPointer.x*uPointer.y*${mobile?'.022':'.034'}+.005*sin(uTime*.23);
         // A scroll chapter may not rotate the private core into a different silhouette.
         // Preserve actual pointer response and very slight living roll, never the old rack yaw.
-        if(uReferenceSculpted>.5){yaw=.12+.21*uPointer.x;pitch=-.045-.13*uPointer.y;roll=-.025+.024*uPointer.x*uPointer.y+.010*sin(uTime*.35);}
+        if(uReferenceSculpted>.5){yaw=.018+.16*uPointer.x;pitch=-.015-.11*uPointer.y;roll=-.018+.024*uPointer.x*uPointer.y+.010*sin(uTime*.35);}
         mat3 rotation=rz(roll)*ry(yaw)*rx(pitch);
         vec3 world=rotation*local;
         vNormal=normalize(rotation*normal);
@@ -1647,8 +1677,21 @@
         projected*= ${mobile?'.690':'.825'};
         projected.x+=${mobile?'.002':'.018'};
         projected.y+=${mobile?'.010':'-.006'};
-        if(uReferenceSculpted>.5){
-          projected*=.94;projected.x+=.30;projected.y+=.095;
+        if(uReferenceSculpted>1.5){
+          // The narrow stage is centred, with room for the chapter title.
+          projected*=min(1.17,1.19*uAspect);
+          // Keep the optical centre in the upper reading lane as the
+          // stage expands to the full phone viewport. Commerce positions
+          // are supplied independently by their original reading frame.
+          projected.y+=uReferenceArchive;
+        }else if(uReferenceSculpted>.5){
+          // Preserve the optical axis, with space for the left text column
+          // at the outer edge of the fan on wide screens.
+          // Expand around the same optical axis. On narrower panels
+          // keep the original safe horizontal extent and beam origin.
+          projected*=.94+.115*smoothstep(1.45,1.84,uAspect);
+          projected.x+=.30+.032*smoothstep(.225,.43,-projected.x);
+          projected.y+=.095;
           if(uReferenceArchive>0.0){projected.y=projected.y*(1.0-uReferenceArchive)-uReferenceArchive;}
         }
         ${unifiedMag?`if(aFacet>14.0){
@@ -1658,7 +1701,7 @@
           float radial=.81+seed2*.59+.037*cos(uTime*.65+theta*3.0);
           vec3 dust=rotation*vec3(radial*cos(theta),radial*sin(theta)*1.02,(seed-.5)*.62);
           float pc=2.76/max(1.72,3.12-dust.z*.70);
-          vec2 point=vec2(dust.x/max(.56,uAspect),dust.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.318,.089);
+          vec2 point=vec2(dust.x/max(.56,uAspect),dust.y)*vec2(1.02,1.03)*pc*.825*(.94+.115*smoothstep(1.45,1.84,uAspect))+vec2(.318,.089);
           point.y=point.y*(1.0-uReferenceArchive)-uReferenceArchive;
           float ready=step(.0001,dot(abs(uCommerceReadingFrame),vec3(1.0)));
           float scale=mix(1.0,uCommerceReadingFrame.x,ready);
@@ -1670,7 +1713,7 @@
         if(aFacet>13.0){
           vec3 optic=rotation*vec3(0.,0.,.472);
           float pc=2.76/max(1.72,3.12-optic.z*.70);
-          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*(.94+.115*smoothstep(1.45,1.84,uAspect))+vec2(.317,.089);
           origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
           int slot=int(floor(aUv.y*8.0));vec4 r=uRecoveryGlyphRects[slot];
           float seed=fract(sin(aUv.x*57.17+aUv.y*71.8)*43758.54);
@@ -1689,7 +1732,7 @@
         if(aFacet>12.0){
           vec3 optic=rotation*vec3(0.,0.,.472);
           float pc=2.76/max(1.72,3.12-optic.z*.70);
-          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*(.94+.115*smoothstep(1.45,1.84,uAspect))+vec2(.317,.089);
           origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
           float theta=aUv.x*6.2831853,q=aUv.y,beat=clamp(uReferenceBeat,0.0,1.0);
           float layer=step(12.3,aFacet);
@@ -1702,11 +1745,16 @@
         if(aFacet>11.0){
           vec3 optic=rotation*vec3(0.,0.,.472);
           float pc=2.76/max(1.72,3.12-optic.z*.70);
-          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*.94+vec2(.317,.089);
+          vec2 origin=vec2(optic.x/max(.56,uAspect),optic.y)*vec2(1.02,1.03)*pc*.825*(.94+.115*smoothstep(1.45,1.84,uAspect))+vec2(.317,.089);
           if(uReferenceArchive>0.0)origin.y=origin.y*(1.0-uReferenceArchive)-uReferenceArchive;
           float u=aUv.x,v=2.0*aUv.y-1.0;
           vec2 point=mix(origin,uReferenceBeamTarget,u);
-          point.y+=v*(.012+.25*u)+.031*sin(u*3.14159)+.015*v*sin(u*6.28318);
+          // Keep the broad, diffuse resting light. On an actual control
+          // use a narrow cross-section normal to the ray, even vertically.
+          vec2 dir=uReferenceBeamTarget-origin;
+          vec2 across=vec2(-dir.y,dir.x)/max(length(dir),.0001);
+          vec2 rest=vec2(0.,v*(.012+.25*u)+.031*sin(u*3.14159)+.015*v*sin(u*6.28318));
+          point+=mix(rest,across*(v*(.012+.014*u)+.015*sin(u*3.14159)),uBeamContact);
           gl_Position=vec4(point,.94,1.0);return;
         }
         /* R2775: the native surface must remain drawable before the archive
@@ -1729,6 +1777,8 @@
         // while retaining physical front/back ordering WITHIN each layer.
         float titaniumDepthBias=step(5.0,aFacet)*(1.0-step(6.0,aFacet));
         gl_Position=vec4(projected,-world.z*.13-titaniumDepthBias*.030,1.0);
+        // The radiating light lies behind the solid crystal in clip space.
+        if(aFacet>10.8&&aFacet<11.0)gl_Position.z=.98;
       }`;
 
     // R2668: historical shader retained for source inspection, never constructed by active boot.
@@ -2067,7 +2117,7 @@
        The four-point silhouette carries the identity; the shader only gives it
        physical depth, broad softbox reflections and restrained living energy. */
     const constrainedFragmentSource = `${versionLine}precision highp float;
-      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat,uReferenceReaction;
+      uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat,uReferenceReaction,uBeamContact;
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -2112,13 +2162,15 @@
           ${outputName}=vec4(mix(vec3(.12,.51,.73),vec3(.69,.94,1.0),core*(.45+.55*fold)),alpha);return;
         }
         if(vFacet>11.0){
+          // The narrow layout has no side title to illuminate.
+          if(uReferenceSculpted>1.5)discard;
           float u=vUv.x,v=2.0*vUv.y-1.0;
           float spread=exp(-4.3*v*v)*(1.0-smoothstep(.72,1.0,abs(v)));
           float stria=exp(-7.0*abs(v-.31*sin(u*2.7)))+exp(-10.0*abs(v+.47));
           float pulse=.80+.20*sin(uTime*1.35-u*5.0);
           float fine=pow(.5+.5*cos(v*67.0+1.5*sin(u*6.0)),14.0)*spread;
-          float alpha=(.27*spread+.10*stria*spread+.15*fine)*pulse*smoothstep(0.0,.07,u)*(1.0-smoothstep(.68,1.0,u));
-          ${outputName}=vec4(vec3(.20,.55,.88),alpha);return;
+          float alpha=(.28*spread+.25*stria*spread+.53*fine)*pulse*smoothstep(0.0,.07,u)*mix(1.0-smoothstep(.68,1.0,u),1.,uBeamContact);
+          ${outputName}=vec4(vec3(.16,.72,.96),alpha);return;
         }
         if(sculpted && vFacet<6.0)discard;
         vec3 n=normalize(vNormal);
@@ -2154,6 +2206,104 @@
           return;
         }
 
+        // The lens and sculpted shell only need the view, lights and sweep.
+        // Resolve them before evaluating the separate fallback metal material.
+        /* Interaction/surface sweep remains physical and brief. */
+        float sweep=0.0;
+        if(uSurfacePulse>=0.0){
+          float coordinate=.5+(vLocal.y*.61+vLocal.x*.14+vLocal.z*.16)*.5;
+          float head=-.16+1.32*sat(uSurfacePulse);
+          sweep=exp(-sq((coordinate-head)/.072))*(.24+.76*fresnel);
+        }
+        // A wide hero with its loaded reference plate renders only the travelling
+        // emission. Idle fragments are fully transparent, leaving reference pixels untouched.
+        if(uReferenceEmission>.5){
+          float envelope=smoothstep(.025,.11,uSurfacePulse)*(1.0-smoothstep(.86,.975,uSurfacePulse));
+          float emitted=clamp(sweep*(.38+.28*softboxA)*envelope,0.0,.62);
+          ${outputName}=vec4(vec3(.32,.79,.93),emitted);
+          return;
+        }
+        if(sculpted&&vFacet>=6.0&&vFacet<10.0){
+          float radius=length(vLocal.xy);
+          float angle=atan(vLocal.y,vLocal.x);
+          float pulse=.5+.5*sin(uTime*1.9+angle*3.);
+          float ripple=sin(angle*6.+radius*36.-uTime*.81);
+          float ring=exp(-sq((radius-.107-.007*ripple)*156.));
+          float lens=exp(-sq(radius*22.));
+          float caustic=exp(-sq((radius-.073-.009*sin(4.*angle+uTime))*110.));
+          vec3 optic=vec3(.077,.47,.57)+vec3(3.1,6.7,7.6)*lens+
+             vec3(.5,1.82,2.35)*(ring+.38*caustic)*(.53+.47*pulse)+vec3(.29,.68,.92)*fresnel;
+          optic+=vec3(.26,.85,1.)*(.30*uReferenceReaction+.44*sweep);
+          ${outputName}=vec4(tone(optic*2.25),1.0);return;
+        }
+        if(sculpted && vFacet>10.8 && vFacet<11.0){
+          // Light scattered behind the fluted shell. The glass and the
+          // existing contact rays occlude this volume in the same depth test.
+          vec2 ray=vUv;
+          float rad=length(ray);
+          float plume=abs(ray.y-.51*ray.x);
+          float veil=exp(-3.2*rad*rad);
+          float axis=exp(-3.*abs(ray.x*ray.y));
+          float glow=exp(-4.8*plume);
+          float mist=.81+.19*sin(8.*ray.x+6.*ray.y+uTime*.37+sin(14.*ray.y));
+          float alpha=(.80*veil+.37*glow+.15*axis)*mist*(1.-smoothstep(.6,1.46,rad));
+          vec3 scattered=vec3(.076,.33,.45)+vec3(.15,.37,.49)*(veil+glow*.43);
+          ${outputName}=vec4(scattered,min(.90,alpha));return;
+        }
+        if(sculpted && vFacet>10.0){
+          // Refracting ribs use continuous object coordinates. They wrap
+          // around the four opals and converge along the optical axis.
+          float u=vUv.y, R=length(vLocal.xy);
+          vec2 q=abs(vLocal.xy);
+          float axis=max(q.x,q.y),crossAxis=min(q.x,q.y);
+          float phase=atan(vLocal.y,vLocal.x);
+          float rim=pow(1.-facing,1.8);
+          float opening=exp(-sq((axis-.378)*11.));
+          float strand=crossAxis*(1.+axis*1.05)-.087*opening;
+          float flow=sin(12.*axis+2.*sin(4.*phase)+.4*sin(uTime*.51));
+          float plane=85.*strand+1.3*flow+sin(17.*axis+4.*phase);
+          float ridge=pow(.5+.5*cos(plane),10.);
+          float inner=pow(.5+.5*sin(plane*.61+1.7*flow),5.);
+          float edge=exp(-sq((u-.988)*37.));
+          float gem=length(vec2(axis-.382,crossAxis*1.65));
+          float halo=exp(-sq((gem-.082)*107.));
+          float pupil=exp(-sq((R-.165-.009*flow)*91.));
+          float bloom=exp(-sq(5.*R));
+          float whirl=phase*3.+8.*R+sin(9.*phase+R*12.+.28*uTime);
+          float cell=abs(R-.156-.022*cos(whirl-.61*uTime));
+          float eddy=exp(-sq(cell*82.));
+          float hair=pow(.5+.5*cos(plane*1.83+3.*flow),12.);
+          float innerGlow=exp(-sq((R-.25)*7.));
+          float glint=pow(.5+.5*sin(8.*phase+4.*flow-uTime*.56),4.);
+          vec3 glass=vec3(.005,.024,.052)+vec3(.09,.24,.39)*(.58*fill+.7*rim+.5*softboxB);
+          glass+=vec3(.10,.56,.74)*(.69*ridge+.47*edge+.64*halo+.37*rim);
+          glass+=vec3(.61,.21,.32)*(.64*inner+.52*softboxA+.58*edge);
+          glass+=vec3(.53,.68,.79)*hair*(.34+.51*axis);
+          glass+=vec3(.65,1.5,1.6)*eddy;
+          // Transmitted light curls through the thin outer ridges.
+          float curl=sin(5.*phase+3.*R+flow);
+          float lace=pow(.5+.5*cos(35.*R+5.*curl+sin(12.*phase)),8.);
+          glass+=vec3(.23,.55,.68)*(.7*rim+lace*(.25+.37*rim));
+          glass+=vec3(.12,.48,.63)*innerGlow*(.22+.54*glint);
+          glass+=vec3(.44,1.31,1.6)*(.82*pupil+.29*exp(-sq((R-.186)*37.))+.73*bloom);
+          glass+=vec3(.94,1.63,1.83)*(glint*(ridge+.66*edge)*.68+.43*halo);
+          ${unifiedMag?`float corona=exp(-sq(R*3.45));
+          float filigree=pow(.5+.5*cos(48.*phase+3.*flow+8.*u),12.);
+          glass+=vec3(.20,.84,1.0)*(.72*corona+.34*filigree*rim+.45*halo);`:''}
+          if(vFacet>10.2&&vFacet<10.30){
+            float caustic=.5+.5*cos(12.56637*u-uTime*.8);
+            glass=vec3(.20,1.02,1.23)*(.9+rim+1.5*caustic);
+          }else if(vFacet>=10.30&&vFacet<10.60){
+            float spark=pow(.5+.5*cos(2.1*uTime-17.*u),6.);
+            float drop=exp(-sq((u-.89)*18.));
+            glass=vec3(.024,.14,.20)+vec3(.31,.84,1.05)*(.58*rim+.48*spark+drop*(.48+.78*rim));
+          }else if(vFacet>=10.60){
+            float caustic=exp(-sq((facing-.42)*8.));
+            glass=vec3(.007,.33,.50)+vec3(.83,2.7,3.2)*(pow(facing,8.)+.62*caustic)+.35*rim;
+          }
+          glass+=vec3(.15,.60,.8)*(.51*sweep+.43*uReferenceReaction);
+          ${outputName}=vec4(tone(glass*2.0)*vec3(.95,1.10,1.09),1.);return;
+        }
         /* Smoked blue-silver glass volume. */
         float lift=sat(.18+.36*key+.24*side+.15*fill+.08*top);
         float macroAngle=atan(vLocal.y,vLocal.x);
@@ -2394,61 +2544,9 @@
         titanium=mix(titanium,machinedSilver,polishedRib*.90);
         c=mix(c,titanium,machinedArmor*.99);
 
-        /* Interaction/surface sweep remains physical and brief. */
-        float sweep=0.0;
-        if(uSurfacePulse>=0.0){
-          float coordinate=.5+(vLocal.y*.61+vLocal.x*.14+vLocal.z*.16)*.5;
-          float head=-.16+1.32*sat(uSurfacePulse);
-          sweep=exp(-sq((coordinate-head)/.072))*(.24+.76*fresnel);
-        }
-        // A wide hero with its loaded reference plate renders only the travelling
-        // emission. Idle fragments are fully transparent, leaving reference pixels untouched.
-        if(uReferenceEmission>.5){
-          float envelope=smoothstep(.025,.11,uSurfacePulse)*(1.0-smoothstep(.86,.975,uSurfacePulse));
-          float emitted=clamp(sweep*(.38+.28*softboxA)*envelope,0.0,.62);
-          ${outputName}=vec4(vec3(.32,.79,.93),emitted);
-          return;
-        }
         c+=vec3(.08,.30,.34)*sweep*.24;
         c+=vec3(.70,.78,.74)*sweep*softboxA*.08;
 
-        if(sculpted&&vFacet>=6.0&&vFacet<10.0){
-          float nucleus=pow(facing,4.0);
-          float ring=pow(1.0-facing,1.8);
-          float iris=pow(.5+.5*sin(atan(vLocal.y,vLocal.x)*13.0+length(vLocal.xy)*39.0),5.0);
-          vec3 optic=vec3(.055,.36,.48)+vec3(.37,1.35,1.65)*nucleus+vec3(.14,.52,.65)*ring+vec3(.07,.26,.34)*iris;
-          optic+=vec3(.17,.60,.78)*sweep*.95;
-          optic+=vec3(.14,.46,.61)*uReferenceReaction*(.35+.65*ring);
-          ${unifiedMag?`float radius=length(vLocal.xy);float swirl=pow(.5+.5*cos(radius*115.0+5.0*atan(vLocal.y,vLocal.x)+uTime*.22),12.0);float corona=exp(-pow((radius-.095)/.022,2.0));optic=vec3(.025,.19,.28)+vec3(.72,2.4,2.8)*pow(facing,10.0)+vec3(.32,.90,1.10)*(swirl*.52+corona*.65)+vec3(.10,.39,.45)*ring+vec3(.14,.46,.61)*uReferenceReaction;
-          `:''}${outputName}=vec4(tone(optic*2.7),1.0);return;
-        }
-        if(sculpted && vFacet>10.0){
-          float rim=pow(1.0-facing,2.4);
-          vec3 travel=refract(-view,n,1.0/1.44);
-          float a=atan(vLocal.y,vLocal.x),r=length(vLocal.xy);
-          float caustic=pow(.5+.5*sin(r*34.0+2.3*sin(a*8.0+vLocal.z*17.0)+1.4*sin(vLocal.x*9.0-vLocal.y*7.0)),14.0);
-          float secondary=pow(.5+.5*sin(25.0*length(vLocal.xy+travel.xy*.12)-3.0*sin(a*5.0)),11.0);
-          float innerFold=.5+.5*sin(r*22.0+2.6*sin(a*4.0+vLocal.z*9.0));
-          float shadow=.42+.58*pow(innerFold,.6);
-          vec3 glass=(vec3(.009,.058,.081)+vec3(.035,.18,.245)*(.32+.68*fill))*shadow+
-            vec3(.34,.68,.78)*(rim*.70+softboxB*.52+softboxC*.38)+
-            vec3(.26,.73,.83)*caustic*(.43+.57*rim)+vec3(.055,.25,.36)*secondary+
-            vec3(.13,.41,.58)*exp(-r*4.2)*(.9+.16*sin(uTime*1.9));
-          if(vFacet>10.30&&vFacet<10.60)glass=mix(glass,vec3(.09,.29,.40)+vec3(.25,.48,.58)*rim,.42);
-          ${unifiedMag?`if(vFacet>10.30&&vFacet<10.60){
-            float along=vUv.y;
-            float wave=pow(.5+.5*cos(uTime*2.7-along*16.0+atan(vLocal.y,vLocal.x)*3.0),7.0);
-            float tip=smoothstep(.83,.99,along);
-            vec3 strand=vec3(.025,.16,.22)+vec3(.19,.62,.76)*(.70+.55*rim)+
-              vec3(.55,1.35,1.65)*(wave*.95+tip*.82)+vec3(.16,.62,.80)*uReferenceReaction;
-            ${outputName}=vec4(tone(strand*2.05),1.0);return;
-          }`:''}
-          if(vFacet>=10.60)glass=vec3(.035,.22,.29)+vec3(.27,.65,.76)*pow(facing,2.5)+vec3(.16,.36,.44)*rim;
-          glass+=vec3(.20,.86,1.08)*sweep*(.92+.40*rim);
-          glass+=vec3(.08,.27,.39)*uReferenceReaction*(.22+.78*rim);
-          ${unifiedMag?`float filigree=pow(.5+.5*cos(r*76.0+4.0*sin(a*8.0+vLocal.z*29.0)+1.8*sin(a*15.0-r*14.0)),30.0);float contour=pow(1.0-facing,4.0);float centralRays=exp(-r*4.8)*pow(.5+.5*cos(a*31.0+1.6*sin(r*16.0)+uTime*.22),8.0); glass=glass*.86+vec3(.58,.93,1.10)*filigree*(.25+.68*rim)+vec3(.59,.83,.94)*contour*.70+vec3(.12,.08,.19)*secondary*.46+vec3(.40,1.15,1.35)*centralRays;
-          `:''}${outputName}=vec4(tone(glass*2.55),1.0);return;
-        }
         ${outputName}=vec4(tone(c*${mobile?'3.08':'2.68'}),1.0);
       }`;
 
@@ -2909,7 +3007,7 @@
       // context, geometry quality profile, or extended admission deadline.
       if(!mobile&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'&&typeof Worker==='function'){
         try{
-          const worker=new Worker('/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js?v=r2828-shared-geometry');
+          const worker=new Worker('/scifi-ui/scripts/formatx-native-geometry-worker-r2828.js?v=r2828-shared-geometry-opaline-lobes');
           geometryWorkerR2828=worker;
           const ownsWorker=()=>geometryWorkerR2828===worker&&!bootTerminal;
           const fallback=()=>{if(!ownsWorker())return;closeGeometryWorkerR2828();root.dataset.fxMagGeometryTaskR2809='worker-fallback';startSlicesR2828();};
@@ -2981,7 +3079,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uReferenceArchive','uReferenceBeat','uReferenceReaction','uRecoveryGlyphRects[0]']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uBeamContact','uReferenceArchive','uReferenceBeat','uReferenceReaction','uRecoveryGlyphRects[0]']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -3229,6 +3327,32 @@
     let deferredNativeResizeR2829=!mobile&&webgl2&&root.dataset.fxMagBirthCoreWarmupR618==='shared-intro-r2747'
       &&root.getAttribute('data-fx-mag-birth-live')==='active'&&stage.dataset.fxBirthDeferredR2173==='true';
     let nativeBeamTarget=[-.54,.0],nativeStageYAdjust=0;
+    // Track the actual hovered or keyboard-focused hero control. Re-read
+    // both rectangles only while illuminated, using the existing frame loop.
+    let beamHover=null,beamFocus=null;
+    const beamControl=node=>node instanceof Element&&hero.contains(node)
+      ?node.closest('button:not(:disabled),a[href],[role="button"]'):null;
+    if(sculptedTrial){
+      const pointAt=event=>{
+        if(event.pointerType==='touch')return;
+        const next=beamControl(event.type==='pointerout'?event.relatedTarget:event.target);
+        if(next!==beamHover){beamHover=next;schedule(3);}
+      };
+      const focusAt=event=>{
+        const next=beamControl(event.type==='focusout'?event.relatedTarget:event.target);
+        if(next!==beamFocus){beamFocus=next;schedule(3);}
+      };
+      for(const name of ['pointerover','pointerout'])listen(hero,name,pointAt,{passive:true});
+      for(const name of ['focusin','focusout'])listen(hero,name,focusAt,{passive:true});
+    }
+    function controlContact(){
+      const node=beamHover||beamFocus;
+      if(!node?.isConnected||node.closest('[inert],[aria-hidden="true"]'))return null;
+      const b=node.getBoundingClientRect(),v=canvas.getBoundingClientRect();
+      const x=b.left+b.width*.5,y=b.top+b.height*.5;
+      if(!b.width||!b.height||x<=v.left||y<=v.top||x>=v.right||y>=v.bottom)return null;
+      return [2*(x-v.left)/v.width-1,1-2*(y-v.top)/v.height];
+    }
     let glyphKey='',glyphRects=new Float32Array(32),glyphStamp=-1;
     let glyphRetry=0;
     function updateRecoveryGlyphs(now){
@@ -3259,6 +3383,10 @@
       }
       root.dataset.fxRecoveryGlyphTargets=String(slot);
     }
+    // A resize clears WebGL immediately. In a scroll/observer callback that
+    // can leave a transparent buffer on screen during the scroll hold.
+    // Keep the previous live buffer until a draw can replace it in this task.
+    let viewportPending=false,committingViewport=false;
     function resize(onlyChanged=false){
       if(deferredNativeResizeR2829&&!introPresentationHost&&root.getAttribute('data-fx-mag-birth-live')==='active'){
         root.dataset.fxNativeResizeR2829='concealed-deferred';return false;
@@ -3349,6 +3477,11 @@
       const aspectChanged=aspect!==nextAspect;
       // R2311: repeated observer reports must not wake a settled GPU frame.
       if(onlyChanged&&!sizeChanged&&!aspectChanged)return false;
+      if(onlyChanged&&sizeChanged&&sculptedTrial&&!introPresentationHost&&
+         root.dataset.fxCoreFirstFrameR1913==='painted'&&!committingViewport){
+        viewportPending=true;
+        return true;
+      }
       if(canvas.width!==w)canvas.width=w;
       if(canvas.height!==h)canvas.height=h;
       width=w;height=h;aspect=nextAspect;gl.viewport(0,0,w,h);
@@ -3785,12 +3918,17 @@
 
       const unifiedArchive=unifiedMag&&root.dataset.fxArchiveDock==='active'&&root.dataset.fxArchiveCinema==='active';
       const ownArchive=sculptedTrial&&!reduced.matches&&innerWidth>=1200&&(root.dataset.fxRecoveryArchive==='active'||unifiedArchive);
-      const ownHero=sculptedTrial&&recoveryHomeVisible&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
-      const sculptedVisible=ownArchive||ownHero;
+      const ownHero=sculptedTrial&&!mobile&&recoveryHomeVisible&&!reduced.matches&&innerWidth>=1200&&root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
+      const sculptedVisible=sculptedTrial&&!reduced.matches;
       const fullStage=ownHero?'active':null;
       if(fullStage&&root.dataset.fxRecoveryFullStage!==fullStage){root.dataset.fxRecoveryFullStage=fullStage;resize(true);}
       else if(!fullStage&&root.dataset.fxRecoveryFullStage){
         delete root.dataset.fxRecoveryFullStage;nativeStageYAdjust=0;stage.style.removeProperty('--fx-recovery-y-adjust');resize(true);
+      }
+      if(viewportPending){
+        viewportPending=false;
+        committingViewport=true;
+        try{resize(true);}finally{committingViewport=false;}
       }
       let postActive=false;
       if(postPipeline&&reduced.matches){postPipeline.releaseTargets();postState='reduced-fallback';}
@@ -3836,18 +3974,27 @@
       scalarUniforms.write(6,uniforms.uSurfacePulse,surfacePulse);
       const referencePlateVisible=(innerWidth>=1200&&referencePlate?.naturalWidth>0)||
         (innerWidth<=900&&root.dataset.fxReferenceMobilePlate==='ready');
-      scalarUniforms.write(13,uniforms.uReferenceSculpted,sculptedVisible?1:0);
+      // An inactive crystal has no projection. In particular the static
+      // and reduced-motion paths must not inherit a phone camera offset.
+      const centeredCrystal=sculptedVisible&&(innerWidth<1200||innerWidth*25<=innerHeight*27);
+      scalarUniforms.write(13,uniforms.uReferenceSculpted,sculptedVisible?(centeredCrystal?2:1):0);
       if(sculptedVisible){
-        const nativeTarget=ownArchive?[-.55,.18]:nativeBeamTarget;
+        const contact=ownHero&&!centeredCrystal?controlContact():null;
+        const nativeTarget=contact||(ownArchive?[-.55,.18]:nativeBeamTarget);
+        gl.uniform1f(uniforms.uBeamContact,contact?1:0);
         gl.uniform2fv(uniforms.uReferenceBeamTarget,nativeTarget);
       }
-      scalarUniforms.write(14,uniforms.uReferenceArchive,ownArchive?Math.min(.15,76/Math.max(1,innerHeight)):0);
+      const phoneStageOffset=centeredCrystal&&innerWidth<=900&&innerHeight>innerWidth&&
+        root.dataset.fxArchiveCinema==='active'&&root.dataset.fxArchiveCinemaChapter!=='licensing'
+        ?clamp((1-aspect)*.80,0,.45):0;
+      scalarUniforms.write(14,uniforms.uReferenceArchive,centeredCrystal?phoneStageOffset:ownArchive?Math.min(.15,76/Math.max(1,innerHeight)):0);
       const beat=ownArchive?Number(root.dataset.fxRecoveryBeat||0):0;
       scalarUniforms.write(15,uniforms.uReferenceBeat,Number.isFinite(beat)?beat:0);
       if(ownArchive&&beat>.01&&beat<.99){updateRecoveryGlyphs(now);gl.uniform4fv(uniforms['uRecoveryGlyphRects[0]'],glyphRects);}
       else if(root.dataset.fxRecoveryGlyphTargets){delete root.dataset.fxRecoveryGlyphTargets;glyphKey='';}
       const referenceEmission=!sculptedVisible&&referencePlateVisible&&
         root.dataset.fxArchiveDock!=='active'&&root.dataset.fxArchiveCinema!=='active';
+      if(!referenceEmission)delete stage.dataset.fxReferenceEmissionReadyR3010;
       scalarUniforms.write(12,uniforms.uReferenceEmission,referenceEmission?1:0);
       if(referenceLayerActive!==referenceEmission){
         referenceLayerActive=referenceEmission;
@@ -3889,6 +4036,8 @@
         try{postPipeline.present(width,height);postFrames++;}
         catch(error){presentationFailed=true;postPipeline.dispose();postPipeline=null;postState='presentation-fallback';root.dataset.fxMagPostR2628=postState;schedule(2);}
       }
+      if(referenceEmission&&!presentationFailed)stage.dataset.fxReferenceEmissionReadyR3010='true';
+      else delete stage.dataset.fxReferenceEmissionReadyR3010;
       // Only hide the stock art after a native draw was actually submitted.
       if(sculptedVisible&&!presentationFailed){if(root.dataset.fxRecoveryNative!=='ready')root.dataset.fxRecoveryNative='ready';}
       else if(root.dataset.fxRecoveryNative)delete root.dataset.fxRecoveryNative;
@@ -4177,6 +4326,7 @@
       },180);
     }
     function onScroll(){
+      syncOrigin();
       // A late duplicate scroll notification at the exact same document
       // position must not extend (or create) a software GL hold. Preserve
       // the real native frame/scroll protection for all moved positions.
@@ -4188,7 +4338,7 @@
         const currentY=scrollY;
         // The fixed home canvas must follow the actual hero, not remain
         // visible during a scripted deep-link or before visitor admission.
-        if(sculptedTrial){
+        if(sculptedTrial&&!mobile&&innerWidth>=1200){
           const box=hero.getBoundingClientRect();
           const nextHome=box.bottom>76&&box.top<innerHeight;
           if(nextHome!==recoveryHomeVisible){
@@ -4382,6 +4532,15 @@
       }
     },{passive:true});
     listen(reduced,'change',onReducedMotionChange,{passive:true});
+    // At the physical origin the first scene stays pinned for the compositor
+    // scroll tick preceding JS chapter selection. No wheel delta is consumed.
+    function syncOrigin(){
+      const atOrigin=sculptedTrial&&!mobile&&!reduced.matches&&scrollY<=2;
+      if(atOrigin!==hero.hasAttribute('data-fx-native-origin'))
+        hero.toggleAttribute('data-fx-native-origin',atOrigin);
+    }
+    syncOrigin();
+
     listen(window,'scroll',onScroll,{passive:true});
     listen(window,'resize',()=>{resize();boost(.30,mobile?1:2);startSurfacePulse('resize');},{passive:true});
     listen(window,'orientationchange',()=>{resize();boost(.52,mobile?2:3);startSurfacePulse('orientation');},{passive:true});
@@ -4505,6 +4664,7 @@
     document.querySelectorAll('main > section[id],main section.scene[id]').forEach(section=>organObserver.observe(section));
 
     function destroy(){
+      hero.removeAttribute('data-fx-native-origin');
       delete root.dataset.fxRecoveryFullStage;delete root.dataset.fxRecoveryNative;
       if(disposed)return;disposed=true;pendingDirectSurfacePulse=null;
       nativeFrameReceipt.clear();

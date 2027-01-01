@@ -4,7 +4,8 @@
   const deliberate=params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0';
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px)').matches&&!matchMedia('(pointer:coarse)').matches;
   const nativeFirst=root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0';
-  const defaultFilm=!nativeFirst&&!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'');
+  const explicitFilmOwner=root.dataset.fxReferenceIntroOwner==='film-r3010';
+  const defaultFilm=explicitFilmOwner ? (params.get('intro')!=='0'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||'')) : (!nativeFirst&&!unified&&root.dataset.fxReferenceFilmPolicy==='r2779'&&params.get('intro')!=='0'&&params.get('intro')!=='1'&&params.get('visualintro')!=='1'&&params.get('lighthouse')!=='1'&&!/Chrome-Lighthouse/i.test(navigator.userAgent||''));
   if(params.get('archive')==='off')return;
   if(location.hash&&location.hash!=='#hero')return;
   if(!deliberate&&!defaultFilm){
@@ -27,7 +28,8 @@
   }
   const layer=document.createElement('div'),cue=document.createElement('button'),sound=document.createElement('button'),v=document.createElement('video');
   layer.className='fx-reference-film-handoff';layer.dataset.phase='preparing';
-  cue.type='button';cue.className='fx-reference-film-skip';cue.textContent='Nyitány átugrása';
+  const english=params.get('lang')==='en'||root.lang==='en';
+  cue.type='button';cue.className='fx-reference-film-skip';cue.textContent=english?'Skip intro':'Nyitány átugrása';
   const muteKey='formatx:cinematic-score-muted';
   function savedMute(){try{return localStorage.getItem(muteKey)==='true';}catch(_){return false;}}
   let muted=savedMute(),unlocked=false;
@@ -36,8 +38,8 @@
   function audioLabel(){
     const playing=unlocked&&!muted;
     root.dataset.fxReferenceFilmAudio=playing?'on':muted?'muted':'awaiting-gesture';
-    sound.textContent=muted?'Hang bekapcsolása':'Némítás';
-    sound.setAttribute('aria-pressed',String(muted));
+    sound.textContent=english?(playing?'Mute':'Enable sound'):(playing?'Némítás':'Hang bekapcsolása');
+    sound.setAttribute('aria-pressed',String(playing));
   }
   function unmuteFromGesture(){
     if(muted)return;
@@ -55,25 +57,35 @@
   }
   v.playsInline=true;v.muted=true;v.preload='auto';v.setAttribute('aria-hidden','true');
   layer.append(v,cue,sound);document.body.append(layer);audioLabel();
+  const suspended=[];
+  if(explicitFilmOwner){
+    for(const node of [...document.body.children]){
+      if(node===layer||!(node instanceof HTMLElement)||['SCRIPT','STYLE','LINK','TEMPLATE'].includes(node.tagName)||node.inert)continue;
+      node.inert=true;suspended.push(node);
+    }
+  }
   addEventListener('click',unlock,true);addEventListener('keydown',unlock,true);
   function toggleAudio(){
-    muted=!muted;
+    if(unlocked&&!muted){muted=true;v.muted=true;}
+    else{muted=false;unmuteFromGesture();}
     try{localStorage.setItem(muteKey,String(muted));}catch(_){}
-    if(muted)v.muted=true;else unmuteFromGesture();
     audioLabel();
   }
   sound.addEventListener('click',toggleAudio);
   addEventListener('formatx:reference-film-toggle',toggleAudio);
-  let frame=0,ended=false,deadline=0,finishTimer=0,first=false;
+  let frame=0,videoFrame=0,ended=false,deadline=0,finishTimer=0,first=false;
   const clockCap=11500,handoffAt=5.13,settleAt=6.34;
   function clean(why,focus){
     if(ended)return;
     ended=true;clearTimeout(deadline);clearTimeout(finishTimer);cancelAnimationFrame(frame);
+    if(videoFrame&&typeof v.cancelVideoFrameCallback==='function')v.cancelVideoFrameCallback(videoFrame);
+    v.removeEventListener('timeupdate',onApprovedFrame);
     removeEventListener('keydown',key,true);removeEventListener('pagehide',leave);
     removeEventListener('scroll',onScroll);removeEventListener('hashchange',onHash);
     removeEventListener('click',unlock,true);removeEventListener('keydown',unlock,true);
     const expiry=v.currentTime;
     v.pause();v.removeAttribute('src');v.load();layer.remove();
+    for(const node of suspended)node.inert=false;
     removeEventListener('formatx:reference-film-toggle',toggleAudio);
     root.dataset.fxReferenceFilmActive='false';
     root.dataset.fxReferenceFilmView='ready';
@@ -96,11 +108,26 @@
   addEventListener('pagehide',leave,{once:true});
   v.addEventListener('error',()=>clean('asset-error',false),{once:true});
   v.addEventListener('ended',()=>clean('natural',false),{once:true});
-  deadline=setTimeout(()=>clean('deadline',false),clockCap);
+  // A slow first response can consume the startup budget while the film
+  // is still playing. Grant only its remaining media time, once. A stalled
+  // stream cannot extend this watchdog indefinitely.
+  deadline=setTimeout(()=>{
+    if(ended)return;
+    const left=v.duration-v.currentTime;
+    if(explicitFilmOwner&&first&&!v.paused&&!v.ended&&Number.isFinite(left)&&left>0&&left<clockCap/1000){
+      deadline=setTimeout(()=>clean('deadline',false),Math.ceil(left*1000)+1200);
+    }else clean('deadline',false);
+  },clockCap);
+  // The exclusive approved film needs only a single first-frame receipt.
+  // Its natural end/skip/error already owns the complete visual lifecycle.
+  function onApprovedFrame(){
+    if(ended||first)return;
+    first=true;layer.dataset.phase='playing';root.dataset.fxReferenceFilmFrame='playing';
+  }
   function step(){
     if(ended)return;
     if(v.currentTime>0&&!first){first=true;layer.dataset.phase='playing';root.dataset.fxReferenceFilmFrame='playing';}
-    if(v.currentTime>=handoffAt&&layer.dataset.phase==='playing'){
+    if(!explicitFilmOwner&&v.currentTime>=handoffAt&&layer.dataset.phase==='playing'){
       layer.dataset.phase='copy-reveal';root.dataset.fxReferenceFilmView='copy-reveal';
       dispatchEvent(new Event('formatx:reference-film-copy-reveal'));
     }
@@ -115,6 +142,13 @@
     }
     frame=requestAnimationFrame(step);
   }
-  v.src='/scifi-ui/assets/video/formatx-genesis-fresh-reference.mp4';
-  v.play().then(()=>{frame=requestAnimationFrame(step);},()=>clean('playback-unavailable',false));
+  v.poster='/scifi-ui/assets/video/formatx-genesis-r3010-poster.webp?v=r3016';
+  v.src=explicitFilmOwner?(matchMedia('(max-width:900px)').matches?'/scifi-ui/assets/video/formatx-genesis-fresh-reference-mobile-r3010.mp4?v=r3016':'/scifi-ui/assets/video/formatx-genesis-fresh-reference-desktop-r3010.mp4?v=r3016'):'/scifi-ui/assets/video/formatx-genesis-fresh-reference.mp4';
+  v.play().then(()=>{
+    if(ended)return;
+    if(!explicitFilmOwner){frame=requestAnimationFrame(step);return;}
+    if(typeof v.requestVideoFrameCallback==='function'){videoFrame=v.requestVideoFrameCallback(()=>{videoFrame=0;onApprovedFrame();});}
+    else if(v.currentTime>0)onApprovedFrame();
+    else v.addEventListener('timeupdate',onApprovedFrame,{once:true});
+  },()=>clean('playback-unavailable',false));
 })();

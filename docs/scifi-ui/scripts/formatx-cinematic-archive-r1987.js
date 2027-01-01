@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const root=document.documentElement;
-  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor-r2797-late-reading-anchor-r2798-native-scroll-coexistence-r2800-unified-native-r2801-desktop-reading-anchor-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2813-mobile-visible-allocation-r2814-force-first-r2823-reading-mutation-r2868-console-owner-r2876-console-reading-r2903-lazy-history';
+  const VERSION='cinematic-archive-r2309-holographic-assembly-r2319-tail-r2330-studio-transit-r2331-continuous-type-r2332-reading-lane-r2333-active-folio-r2334-uniform-cache-r2335-planar-efficiency-r2336-optical-conduits-r2337-instanced-energy-r2338-settled-perimeter-r2348-transit-ack-r2350-delivery-r2354-physical-view-r2355-immutable-vaos-r2356-program-uniforms-r2377-deferred-ownership-r2395-liveos-host-r2397-native-interaction-r2398-two-host-transition-r2399-hero-lane-owner-r2400-observer-reuse-r2403-ready-before-layout-r2426-room-studio-r2427-volume-phase-r2428-gate-chamfer-r2466-corridor-contrast-r2476-gate-depth-r2477-satin-bevel-r2478-motion-r2479-sync-r2480-room-reflection-r2481-type-r2493-cyan-practicals-r2494-spatial-energy-r2497-dna-transfer-r2498-dna-chamber-r2500-reference-chamber-r2501-circular-projector-r2502-system-hud-r2504-video-reference-optics-r2505-budget-safe-circuit-material-r2506-reference-wall-circuit-r2507-hologram-exact-cache-r2508-lazy-hologram-cache-r2552-allocation-rollback-r2553-host-plan-r2554-exact-mesh-r2555-room-normal-reuse-r2556-bay-edge-cache-r2557-room-stream-r2562-rebind-plan-r2563-cache-identity-r2565-dna-basis-r2568-intent-owner-r2569-shared-optical-endpoints-r2570-reactor-stream-r2602-fullscreen-hotspots-r2603-rack-projection-r2604-rack-guide-r2605-direct-target-r2606-optical-delivery-r2607-lifecycle-r2608-native-arrival-r2609-scene-disclosure-r2611-reversible-disclosure-r2612-continuous-camera-r2613-continuous-light-r2614-rack-energy-r2615-mechanical-handoff-r2616-panel-optical-handoff-r2617-contact-shadow-r2624-spatial-hud-reaction-r2624a-proof-r2625-physical-volume-r2626-gpu-particle-field-r2636-discovery-reuse-r2647-shader-link-order-r2652-vec2-cache-r2674-intro-handoff-r2675-context-rebind-r2680-filament-stream-r2691-admission-task-r2695-transactional-admission-r2753-responsive-reading-r2757-platform-owner-r2760-qr-access-r2761-explicit-qr-demand-r2766-footer-boundary-r2774-version-sync-r2779-mobile-footer-anchor-r2779-desktop-footer-anchor-r2782-native-archive-reaction-r2785-atomic-folio-boundary-r2786-footer-navigation-owner-r2787-atomic-handoff-metadata-r2788-footer-reentry-anchor-r2797-late-reading-anchor-r2798-native-scroll-coexistence-r2800-unified-native-r2801-desktop-reading-anchor-r2802-mini-native-navigation-r2803-late-border-settlement-r2805-intent-bounded-settlement-r2806-reference-optics-r2808-native-folio-r2809-geometry-task-r2812-independent-admission-r2813-mobile-visible-allocation-r2814-force-first-r2823-reading-mutation-r2868-console-owner-r2876-console-reading-r2903-lazy-history-r3010-mobile-home-owner-pricing-intent-qr-landing-folio-native-world-return-reading-shrink';
   if(root.dataset.fxArchiveExperience) return;
   const params=new URLSearchParams(location.search);
   const audit=/Chrome-Lighthouse/i.test(navigator.userAgent||'')||params.get('lighthouse')==='1';
@@ -659,12 +659,61 @@
     if((!mobile()&&x>=45)||(mobile()&&y>=48)){hideSceneLeader();return;}
     syncSceneLeader(x,y,mobile());
   }
+  // Once the visitor opens the pricing folio its own scrollport owns
+  // reading. A late stylesheet may still collapse sections above it.
+  // Remember the physical anchor, not the current document scroll offset.
+  let qrReading=null;
+  function releaseQrReading(){
+    if(!qrReading)return;
+    qrReading.controller.abort();
+    qrReading=null;
+  }
+  function preserveQrReading(panel){
+    releaseQrReading();
+    if(location.hash!=='#pricing')return;
+    const node=document.getElementById('pricing');
+    if(!node||!node.contains(panel))return;
+    const controller=new AbortController();
+    // A visitor may read for longer than the network takes to finish.
+    // Keep the anchor for this reading session only. Navigation, a real
+    // document scroll, leaving the panel or disposal releases it.
+    qrReading={node,controller,origin:scrollY+node.getBoundingClientRect().top};
+    // Preserve an already focused, partially visible code when the
+    // portrait reading pane shrinks. No change to focus or document scroll.
+    if(mobile()&&typeof ResizeObserver==='function'){
+      let height=panel.clientHeight;
+      const size=new ResizeObserver(()=>{
+        const previous=height;
+        height=panel.clientHeight;
+        if(!height||height>=previous||controller.signal.aborted||
+           panel.dataset.fxCinemaPanelActive!=='true')return;
+        const link=document.activeElement?.closest?.('.fx-plan-qr-link');
+        const image=link&&panel.contains(link)&&link.querySelector('img');
+        if(!image)return;
+        const bounds=panel.getBoundingClientRect(),box=image.getBoundingClientRect();
+        const scale=bounds.height/panel.offsetHeight;
+        const end=Math.min(bounds.bottom,innerHeight);
+        if(!(scale>0&&box.height>0&&box.height+24<bounds.height&&
+             box.top>=bounds.top&&box.top<end&&box.bottom>end-12))return;
+        panel.scrollTop+=Math.ceil((box.bottom-end+12)/scale);
+      });
+      size.observe(panel);
+      controller.signal.addEventListener('abort',()=>size.disconnect(),{once:true});
+    }
+    const releaseOutside=event=>{
+      if(!panel.contains(event.target))releaseQrReading();
+    };
+    const opts={capture:true,passive:true,signal:controller.signal};
+    for(const name of ['pointerdown','touchstart','wheel'])addEventListener(name,releaseOutside,opts);
+    for(const name of ['keydown','pagehide','hashchange','formatx:sectionnavigation'])addEventListener(name,releaseQrReading,opts);
+  }
   function activateSceneHotspot(scene){
     const panel=scene?.cinemaPanel;
     if(!panel?.isConnected)return false;
     if(scene.key==='licensing'){
       const dock=panel.querySelector('#formatx-plan-qr-dock');
       if(dock){
+        preserveQrReading(panel);
         // R2761: explicit demand survives late commerce runtime startup.
         if(dock.dataset)dock.dataset.fxQrRequestedR2761='true';
         dock.dispatchEvent?.(new Event('formatx:paymentqrrequest',{bubbles:true}));
@@ -677,6 +726,25 @@
         panel.scrollTop=Math.min(max,Math.max(0,top-12));
         const first=dock.querySelector('a[href]');
         first?.focus({preventScroll:true});
+        // In a short folio the introductory copy can fill the entire lane.
+        // Scroll that lane only, by the minimum amount that exposes the
+        // first complete code. Never move the document or refocus a link.
+        const image=dock.querySelector('[data-plan-qr] img');
+        if(image?.isConnected){
+          const initial=panel.scrollTop;
+          const reveal=()=>{
+            if(!image.isConnected||panel.dataset.fxCinemaPanelActive!=='true'||
+               Math.abs(panel.scrollTop-initial)>1)return;
+            const bounds=panel.getBoundingClientRect(),code=image.getBoundingClientRect();
+            const scale=bounds.height/panel.offsetHeight;
+            const overflow=code.bottom-Math.min(bounds.bottom,innerHeight)+12;
+            if(scale>0&&overflow>0&&code.height>0&&code.height+24<bounds.height){
+              panel.scrollTop+=Math.ceil(overflow/scale);
+            }
+          };
+          if(image.complete)requestAnimationFrame(reveal);
+          else image.addEventListener('load',()=>requestAnimationFrame(reveal),{once:true});
+        }
         return true;
       }
     }
@@ -918,6 +986,12 @@
         // Hidden chapters must never remain in tab/screen-reader order.
         // The HTML stays native and focusable again on its own turn.
         syncFolioInteraction(panel,enabled,active);
+        if(active&&!privateNative&&enabled&&current.recoveryPair&&selected.key!=='licensing'){
+          const weight=Math.sin(Math.PI*current.recoveryBeat)**2;
+          setMotionStyle(panel,'--fx-panel-transfer',(1-.78*weight).toFixed(3));
+        }else if(panel.style.getPropertyValue('--fx-panel-transfer')){
+          panel.style.removeProperty('--fx-panel-transfer');
+        }
         const panelState=active?'true':'false';
         if(panel.dataset.fxCinemaPanelActive!==panelState)panel.dataset.fxCinemaPanelActive=panelState;
         if(active){
@@ -1112,6 +1186,9 @@
       // Normal entry returns to the real native home. An explicit archive
       // deep link requests the first original folio even at document top.
       const recoveryEntryParams=new URLSearchParams(location.search);
+      // R3010: the actual mobile hero owns the top on return, just as on desktop.
+      // Keep explicitly requested archive entry intact.
+      if(root.dataset.fxReferenceIntroOwner==='film-r3010'&&mobile()&&scrollY<=2&&recoveryEntryParams.get('archive')!=='1')return null;
       if(recoveryEntryParams.get('fxReferenceRecoveryNative')!=='off'&&recoveryEntryParams.get('archive')!=='1'&&
           !mobile()&&!reduced.matches&&innerWidth>=1200&&scrollY<=2)return null;
       // Absolute layout only, never alter document scroll position.
@@ -1166,14 +1243,18 @@
       // Do not change the established content disclosure or release progress.
       // Adjacent boundaries own independent actual-source beats. Select the
       // nearest boundary of the current native scene; no clock or fake scroll.
-      const pairKeys=[['systems','ecosystem'],['ecosystem','diagnostics']];
+      // Use this frame’s measured source order, including after a reflow.
+      // Do not animate over the licence picker or traverse hidden anchors.
+      const sequence=scenes.map(s=>({key:s.key,box:measured.get(physicalScrollAnchor(s))}))
+        .filter(item=>item.box?.height>=1&&item.box.width>=1)
+        .sort((a,b)=>a.box.top-b.box.top);
       const candidates=[];
-      for(const [left,right] of pairKeys){
-        if(closest.s.key!==left&&closest.s.key!==right)continue;
-        const ls=scenes.find(s=>s.key===left),rs=scenes.find(s=>s.key===right);
-        const lr=ls?measured.get(physicalScrollAnchor(ls)):null,rr=rs?measured.get(physicalScrollAnchor(rs)):null;
-        const boundary=lr&&rr?(rr.top+lr.bottom)*.5:rr?.top;
-        if(Number.isFinite(boundary))candidates.push({boundary,pair:left+'-'+right});
+      for(let i=1;i<sequence.length;i++){
+        const left=sequence[i-1],right=sequence[i];
+        if(left.key==='licensing'||right.key==='licensing')continue;
+        if(closest.s.key!==left.key&&closest.s.key!==right.key)continue;
+        const boundary=(right.box.top+left.box.bottom)*.5;
+        if(Number.isFinite(boundary))candidates.push({boundary,pair:left.key+'-'+right.key});
       }
       candidates.sort((a,b)=>Math.abs(a.boundary-anchor)-Math.abs(b.boundary-anchor));
       const selectedBoundary=candidates[0];
@@ -1243,7 +1324,12 @@
       stage.classList.remove('fx-archive-native-docked');
       root.dataset.fxArchiveDock='home';
       archiveActive=false;
-      window.FormatXLivingCore?.requestRender?.(1);
+      const core=window.FormatXLivingCore;
+      // On return, use the existing bounded transit scheduler for the first
+      // home redraw. The ordinary settle callback still covers cooldowns.
+      if(root.dataset.fxRecoveryNative==='ready'&&typeof core?.requestTransitRender==='function')
+        core.requestTransitRender();
+      else core?.requestRender?.(1);
     }
   }
   // R2612: the adjacent chapter boundary selects p≈.99 on departure
@@ -2653,7 +2739,11 @@ void main(){
       const cam=this.physicalCamera.sample(targetCamera,frame.now,physical);
       syncRackProjection(scene,cam,frame.aspect);
       const limitedTransit=mobile()&&softwareMagRenderer();
-      const referenceWorld=unifiedNative||(!mobile()&&root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200);
+      // The recovered crystal already supplies the mobile world. Do not
+      // submit a second metallic room or gate behind its first live frame.
+      // Keep the chamber fallback, source mechanics and commerce contract.
+      const mobileWorld=mobile()&&scene.key!=='licensing'&&root.dataset.fxRecoveryNative==='ready'&&root.dataset.fxArchiveDock==='active';
+      const referenceWorld=mobileWorld||unifiedNative||(!mobile()&&root.dataset.fxProjectedReady==='true'&&root.dataset.fxArchiveCinema==='active'&&innerWidth>=1200);
       const firstIngress=referenceWorld?null:reactorEntry(scene,entryTransitProgress(pro,current.travel,limitedTransit));
       const corridor=referenceWorld||firstIngress?null:corridorEntry(scene,corridorTransitProgress(scene,pro,current.travel,limitedTransit));
       const candidateIngress=firstIngress||corridor;
@@ -3016,6 +3106,9 @@ void main(){
     if(handoff?.isConnected)return;
     handoff=document.createElement('div');
     handoff.className='fx-archive-telemetry-r2022';
+    // This node carries diagnostic fields only. Its lifecycle must not
+    // be tied to the visible sheet, even for one frame on return.
+    handoff.hidden=true;
     handoff.setAttribute('aria-hidden','true');
     handoff.dataset.active='false';
     // Presentation metadata only. Native HTML owns all readable content
@@ -3171,6 +3264,30 @@ void main(){
     const fraction=(anchor-before.top)/(before.bottom-before.top);
     return after.top+fraction*(after.bottom-after.top)-anchor;
   }
+  function reconcilePricingPosition(){
+    // A late expansion above the menu destination can move the physical
+    // section by several viewports between two canonical landing passes.
+    // Realign before selecting a different scene and resetting its panel.
+    const landing=(mobile()||qrReading)&&location.hash==='#pricing'&&!pendingFooterRetention&&
+      root.classList.contains('fx-section-navigation-active')&&
+      root.dataset.fxSectionNavigationR581?.startsWith('#pricing@');
+    if(qrReading&&(location.hash!=='#pricing'||pendingFooterRetention||
+        !qrReading.node.isConnected))releaseQrReading();
+    if(landing||qrReading){
+      const pricing=qrReading?.node||document.getElementById('pricing');
+      const box=pricing?.getBoundingClientRect(),line=innerHeight*.52;
+      if(box?.height>0){
+        const origin=scrollY+box.top;
+        const shifted=qrReading&&Math.abs(qrReading.origin-origin)>1;
+        if(qrReading)qrReading.origin=origin;
+        if(box.top>line||box.bottom<line){
+          // Do not pull the reader back after an intentional document scroll.
+          if(!landing&&!shifted)releaseQrReading();
+          else scrollTo({top:Math.max(0,origin+Math.min(box.height*.5,innerHeight*.45)-line),behavior:'instant'});
+        }
+      }
+    }
+  }
   function selectLiveChapter(){
     // Loading WebGL is not a user request to rearrange an already painted
     // document. The native MAG remains a usable hero until a real gesture.
@@ -3186,6 +3303,9 @@ void main(){
       current=null;
       setData(root,'fxArchiveCurrent','none');
       return false;
+    }
+    if(root.dataset.fxArchiveCinemaChapter==='licensing'||root.dataset.fxSectionNavigationR581?.startsWith('#pricing@')){
+      reconcilePricingPosition();
     }
     const next=pendingFooterRetention?null:ScrollTimelineController.get();
     if(!next&&!pendingFooterRetention&&root.dataset.fxArchiveCinema==='active'){
@@ -3633,6 +3753,7 @@ void main(){
   }
   function stop(){releaseArchive(false);}
   function releaseArchive(recover){
+    releaseQrReading();
     if(disposed)return;
     // R2675: recoverable loss is not page teardown. Keep the existing event
     // and observer owners so a restored native API can recreate one pass.
@@ -3779,7 +3900,12 @@ void main(){
       },{passive:true});
       addEventListener('hashchange',()=>startJourney(null),{passive:true});
       addEventListener('formatx:mag-chapter-toggle',()=>startJourney(null),{passive:true});
-      addEventListener('formatx:sectionnavigation',event=>{if(event.detail?.source==='mini-mag-r459'&&event.detail?.hash!=='#hero')startJourney(null);},{passive:true});
+      addEventListener('formatx:sectionnavigation',event=>{
+        const {source,hash}=event.detail||{};
+        // The canonical menu replaces the hash without firing hashchange.
+        if((source==='mini-mag-r459'&&hash!=='#hero')||
+           (source==='control-owner-r268'&&hash==='#pricing'&&location.hash===hash))startJourney(null);
+      },{passive:true});
     }
     addEventListener('formatx:live-os-console-open',invalidate,{passive:true});
     sceneObserver=new ResizeObserver(()=>invalidate());
