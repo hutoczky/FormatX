@@ -33,6 +33,20 @@ const aliases=new Set(['/','/index.html','/scifi-ui','/scifi-ui/','/scifi-ui/ind
  const env={ASSETS:{fetch:async()=>new Response(html,{headers:{'content-type':'text/html'}})}};
  const edge=await adapter.fetch(new Request('https://formatxsuite.com/'),env,{});assert.equal(edge.status,200);const delivered=await edge.text();
  const tags=[...delivered.matchAll(/<link\b[^>]*\bdata-fx-native-orb-reference-r250=["']true["'][^>]*>/gi)].map(m=>m[0]);assert.deepEqual(tags,[sole]);
+ // The exact public Worker should not admit already-deferred legacy
+ // styles to the parser. Keep their media and input URL for R487.
+ const postpaint=[...delivered.matchAll(/<link\b[^>]*\bdata-fx-postpaint-href=["'][^"']+["'][^>]*>/gi)].map(m=>m[0]);
+ const delayed=['formatx-continuous-scroll.css','formatx-seamless-loop.css','platform-status.css','formatx-copy-polish.css','formatx-feedback.css','single-language-toggle.css','formatx-content-standard.css'];
+ for(const filename of delayed){
+   const tag=postpaint.find(t=>t.includes(filename));
+   assert.ok(tag&&tag.includes('data-fx-r487-deferred-style="true"')&&tag.includes('media="print"')&&!/\shref=/.test(tag),'R3022 actual edge admission: '+filename);
+ }
+ assert.ok(delivered.match(/<link\b[^>]*data-fx-r529-desktop-preserved=["']true["'][^>]*>/gi)?.some(t=>/\shref=/.test(t)),'R3022 active desktop copy must be preserved');
+ const legacyHtml='<html><head><title>legacy</title></head><body>legacy</body></html>';
+ const legacyEdge=await adapter.fetch(new Request('https://formatxsuite.com/'),{ASSETS:{fetch:async()=>new Response(legacyHtml,{headers:{'content-type':'text/html'}})}},{});
+ const legacyDelivered=await legacyEdge.text();
+ assert.ok(legacyDelivered.includes('data-fx-critical-shell="v56"')&&!legacyDelivered.includes('data-fx-postpaint-href="/scifi-ui/styles/formatx-critical-shell-v56.css'),'R3022 legacy source untouched');
+ console.log('R3022 actual Worker deferred network admission and legacy fallback: PASS');
  assert.ok(delivered.includes('href="/#experience"'),'Worker guide canonical href was unexpected');
  const guide=fs.readFileSync('docs/scifi-ui/scripts/formatx-early-chapter-anchor-v1.js','utf8');assert.ok(guide.includes("a.getAttribute('href')==='#experience'||a.getAttribute('href')==='/#experience'"),'both canonical and runtime fragment forms must be accepted');
  console.log('R2882 exact Worker R250 single FCP owner, legacy preservation and canonical guide href: PASS');

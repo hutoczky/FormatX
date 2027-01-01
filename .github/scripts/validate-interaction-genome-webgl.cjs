@@ -68,6 +68,15 @@ function assert(value, message) {
 }
 
 async function clearIntro(page) {
+  // The R3020 default reference film is a separate real input owner.
+  // Leave the actual user-facing intro through its visible skip control
+  // before opening the Genome; never force-open an inert background.
+  const filmSkip = page.locator('.fx-reference-film-skip');
+  if (await filmSkip.isVisible().catch(() => false)) {
+    await filmSkip.click({timeout:20000});
+  }
+  await page.waitForFunction(() => document.documentElement.dataset.fxReferenceFilmActive !== 'true'
+    && !document.querySelector('.fx-reference-film-handoff'), null, {timeout:30000});
   const skip = page.locator('.fx-intro-skip');
   if (await skip.isVisible({ timeout: 5000 }).catch(() => false)) await skip.click({ force: true });
   await page.waitForFunction(() => {

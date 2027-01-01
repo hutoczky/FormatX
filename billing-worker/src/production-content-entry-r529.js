@@ -147,6 +147,37 @@ function scheduleReadingAssets(html) {
     return tag.replace(/\ssrc="/, ' data-fx-postpaint-src="');
   });
 }
+// R3022: media=print alone still downloads a secondary stylesheet during
+// critical paint. Keep the existing R487 activation order and media,
+// but admit these explicitly deferred secondary assets only after FCP.
+// Never touch an active stylesheet, a preload, or a legacy/non-home page.
+const deferredReadingStyles = new Set([
+  '/scifi-ui/styles/formatx-critical-core-r227.css',
+  '/scifi-ui/styles/formatx-continuous-scroll.css',
+  '/scifi-ui/styles/formatx-seamless-loop.css',
+  '/scifi-ui/styles/platform-status.css',
+  '/scifi-ui/styles/formatx-copy-polish.css',
+  '/scifi-ui/styles/formatx-feedback.css',
+  '/scifi-ui/styles/single-language-toggle.css',
+  '/scifi-ui/styles/formatx-content-standard.css',
+  ...MOBILE_LEGACY_PATHS, ...GLOBAL_LEGACY_PATHS
+]);
+function scheduleReadingStyles(html) {
+  if (!html.includes('data-fx-unified-mag-policy="r2800"') ||
+      !html.includes('data-fx-deferred-css-r487="true"')) return html;
+  return html.replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, tag => {
+    if (!/\sdata-fx-r487-deferred-style=["']true["']/.test(tag) ||
+        !/\smedia=["']print["']/.test(tag) ||
+        /\sdata-fx-postpaint-href=/.test(tag) ||
+        !/\shref=["']/.test(tag)) return tag;
+    const href = tag.match(/\shref=(["'])(.*?)\1/i)?.[2];
+    let pathname;
+    try { pathname = new URL(href, 'https://formatxsuite.com/scifi-ui/').pathname; }
+    catch (_) { return tag; }
+    if (!deferredReadingStyles.has(pathname)) return tag;
+    return tag.replace(/\shref=/i, ' data-fx-postpaint-href=');
+  });
+}
 function r529Headers(source) {
   const headers = new Headers(source);
   headers.set('X-FormatX-Transport-Stability', 'r529-direct-canonical-living-core');
@@ -206,6 +237,7 @@ export default {
       html = injectStaticHeart(html);
       html = dedupeNativeOrbReference(html);
       html = scheduleReadingAssets(html);
+      html = scheduleReadingStyles(html);
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');

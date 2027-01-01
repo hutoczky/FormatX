@@ -1,6 +1,14 @@
 (() => {
   const params=new URLSearchParams(location.search);
   const root=document.documentElement;
+  // Early parser prepaint is only a static poster, never a second film.
+  // If the boot resource missed its bounded startup window, fail open;
+  // never cover a page the visitor has already been able to use.
+  const prepaintExpired=root.dataset.fxReferenceFilmBoot==='expired';
+  delete root.dataset.fxReferenceFilmBoot;
+  const bootBody=document.body;
+  if(bootBody?.dataset.fxReferenceBootInert==='true'){bootBody.inert=false;delete bootBody.dataset.fxReferenceBootInert;}
+  if(prepaintExpired){root.dataset.fxReferenceFilmActive='false';root.dataset.fxReferenceFilmView='ready';root.dataset.fxReferenceFilmResult='startup-expired';return;}
   const deliberate=params.get('fxReferenceFilm')==='1'&&params.get('intro')==='0';
   const unified=(params.get('fxUnifiedMag')==='1'||(root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0'))&&matchMedia('(min-width:1200px)').matches&&!matchMedia('(pointer:coarse)').matches;
   const nativeFirst=root.dataset.fxUnifiedMagPolicy==='r2800'&&params.get('fxUnifiedMag')!=='0';

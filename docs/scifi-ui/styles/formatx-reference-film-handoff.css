@@ -437,3 +437,16 @@ html[data-fx-reference-intro-owner="film-r3010"] .fx-reference-film-handoff[data
     max-height:76px!important;
   }
 }
+
+/* R3021: paint the exact approved poster while the deferred film runtime
+   loads. The prepaint is layout-neutral, has no animation or second video,
+   and relinquishes ownership in the same task as the sole film runtime. */
+html[data-fx-reference-film-boot="pending"]::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:2147483599;
+  background:#010710 url("/scifi-ui/assets/video/formatx-genesis-r3010-poster.webp?v=r3016") center center / contain no-repeat;
+  pointer-events:auto;
+}
+/* The parser owns temporary native inert, avoiding a global visibility style recalculation. */

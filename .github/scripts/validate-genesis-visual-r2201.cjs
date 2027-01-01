@@ -31,7 +31,7 @@ if(referenceDefault){
   assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
   assert(match[1].includes("p.get('intro')!=='0'&&(r.dataset.fxReferenceFilmPolicy!=='r2779'||u)"),
     'The native intro takes eligible desktop ownership only, never covers the retained mobile reference film');
-  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt-r3020-explicit-native-diagnostic"'));
+  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt-r3020-explicit-native-diagnostic-r3021-inert-shell"'));
   assert(html.includes('data-fx-reference-intro-owner="film-r3010"'));
   assert(match[1].includes('const v=!filmOwner&&'),'Old intro cannot compete with the approved film owner');
   const check=film.match(/const defaultFilm=([^;]+);/);
@@ -57,9 +57,9 @@ if(referenceDefault){
   // The actual parser owns early poster admission only for the same selected
   // film route; skip/reduced/deep-link users must not fetch a hidden asset.
   assert(!/<link[^>]+rel="preload"[^>]+formatx-genesis-r3010-poster/.test(html),'Unconditional film poster preload returned');
-  const poster=match[1].match(/const filmOwner=[^;]+;if\(filmOwner[^]*?document\.head\.appendChild\(h\)\}/);
+  const poster=match[1].match(/const filmOwner=[^;]+;if\(filmOwner[^]*?document\.head\.appendChild\(h\);if\(matchMedia\('\(max-width:900px\)'\)\.matches\)\{[^]*?11500\)\}\}/);
   assert(poster,'Film poster needs an explicit owner-gated preload');
-  const admit=new Function('r','p','l','location','matchMedia','document',poster[0]);
+  const admit=new Function('r','p','l','location','matchMedia','document','setTimeout',poster[0]);
   for(const [query,audit,fragment,motion,hidden,expected] of [
     ['',false,'',true,false,true],['intro=1',false,'#hero',true,false,true],
     ['intro=0',false,'',true,false,false],['visualintro=1',false,'',true,false,false],
@@ -67,11 +67,17 @@ if(referenceDefault){
     ['',false,'#pricing',true,false,false],['',false,'',false,false,false],
     ['',false,'',true,true,false]
   ]){
-    const inserted=[];
-    admit({dataset:{fxReferenceIntroOwner:'film-r3010'}},new URLSearchParams(query),audit,{hash:fragment},()=>({matches:motion}),{hidden,createElement:()=>({dataset:{}}),head:{appendChild:h=>inserted.push(h)}});
+    const inserted=[], timers=[], removed=[], root={dataset:{fxReferenceIntroOwner:'film-r3010'}},body={inert:false,dataset:{}};
+    admit(root,new URLSearchParams(query),audit,{hash:fragment},()=>({matches:motion}),{hidden,body,querySelector:()=>({removeAttribute:a=>removed.push(a)}),createElement:()=>({dataset:{}}),head:{appendChild:h=>inserted.push(h)}},(fn,delay)=>timers.push({fn,delay}));
     assert.equal(inserted.length,Number(expected),JSON.stringify({query,audit,fragment,motion,hidden}));
+    assert.equal(timers.length,Number(expected));assert.deepEqual(removed,expected?['blocking']:[]);
+    if(expected){assert.equal(root.dataset.fxReferenceFilmBoot,'pending');assert.equal(body.inert,true);assert.equal(timers[0].delay,11500);timers[0].fn();assert.equal(root.dataset.fxReferenceFilmBoot,'expired');assert.equal(body.inert,false);} else assert.equal(root.dataset.fxReferenceFilmBoot,undefined);
     if(expected){assert.equal(inserted[0].as,'image');assert.equal(inserted[0].fetchPriority,'high');assert.match(inserted[0].href,/genesis-r3010-poster\.webp/);}
   }
+
+  const desktopInserted=[],desktopRemoved=[],desktopBody={inert:false,dataset:{}},desktopRoot={dataset:{fxReferenceIntroOwner:'film-r3010'}};
+  admit(desktopRoot,new URLSearchParams(''),false,{hash:''},q=>({matches:!q.includes('max-width')}),{hidden:false,body:desktopBody,querySelector:()=>({removeAttribute:a=>desktopRemoved.push(a)}),createElement:()=>({dataset:{}}),head:{appendChild:h=>desktopInserted.push(h)}},()=>{throw new Error('desktop must not arm shell')});
+  assert.equal(desktopInserted.length,1);assert.deepEqual(desktopRemoved,[]);assert.equal(desktopBody.inert,false);assert.equal(desktopRoot.dataset.fxReferenceFilmBoot,undefined);
 
   assert(film.includes("location.hash&&location.hash!=='#hero'"),'Deep links go straight to their section');
   assert(film.includes("cue.addEventListener('click',()=>clean('skip',true))"));

@@ -16,7 +16,7 @@ const STARTUP_REVISION = '20261025-r2186-genetic-arm-assembly-edge';
 // R1898 — keep Worker response CSP aligned with the current parser-owned intro bootstrap.
 const INLINE_INTRO_BOOTSTRAP_HASH = "'sha256-uh73fdjRkLSNmpEj16gSW0ljqL//+csybZxS4DZZpi8='";
 const INLINE_R2799_BOOT_HASH = "'sha256-+gmbkc2VoTLVTU+DZovdN7TMoSgFn8mE7HMH3nBBl84='";
-const INLINE_R2800_BOOT_HASH = "'sha256-HE7IaiEib8lqWQdyx6t/tTx1/Olxe7oUXbFlxbZSJSc='";
+const INLINE_R2800_BOOT_HASH = "'sha256-2Ac8+pKTEtlvoTXGXcmo6I4p0xXO7JKLQG017QLLsQc='";
 const INLINE_LANGUAGE_PREPAINT_HASH = "'sha256-HFqOjvuK3a5gouo7WGpbechN8b6H+1lF5fTomw2yhQ4='";
 const INLINE_CANONICAL_BOOT_HASH = "'sha256-c4rdyn8er9Z4FppBdilWwTcc3JceOzJ62q7aajWYKW4='";
 // R2134: authorize the exact live inline bootstrap hash reported by Chromium CSP.
