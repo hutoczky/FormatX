@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const style='formatx-reference-system-v1.css';
-const version='r2850-bdf15f849e40';
+const version='r3033-2886ae6199df';
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 async function verifyShallowDesktop(browser){
@@ -69,6 +69,44 @@ async function verifyShallowLiveOsConsole(browser){
     console.log('R2885_SHALLOW_LIVEOS_ACTUAL_CONSOLE_PASS',JSON.stringify({start,clicked,result}));
   }finally{await page.close();}
 }
+// R3029: the static photographic plate is fallback-only at intermediate
+// desktop widths, including real context loss and subsequent restoration.
+async function verifyMidDesktopSingleNativeOwner(browser){
+  for(const [width,height,lang='hu'] of [[1000,700],[1000,700,'en'],[1080,720],[1199,800],[1200,800],[1280,720],[1280,720,'en']]){
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',locale:lang==='en'?'en-US':'hu-HU'});
+    const errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
+    try{
+      const url=new URL(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html');url.searchParams.set('lang',lang);await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:45000});
+      const skip=page.locator('.fx-reference-film-skip');await skip.click({timeout:15000});
+      await page.locator('.topbar > .fx-reference-mag-button').click({timeout:15000});
+      await page.waitForFunction(()=>document.documentElement.dataset.fxCoreFirstFrameR1913==='painted'&&document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});
+      const snap=()=>page.evaluate(()=>{const e=document.querySelector('#hero .fx-reference-mag-art'),style=getComputedStyle(e),d=document.documentElement.dataset;return{visibility:style.visibility,opacity:style.opacity,display:style.display,ready:d.fxRecoveryNative,contexts:d.fxCoreContexts,canvas:!!document.querySelector('#hero .fx-crystal-organism-r326-canvas')}});
+      const native=await snap();assert.equal(native.visibility,'hidden');assert.equal(native.opacity,'0');assert.equal(native.contexts,'1');assert.equal(native.canvas,true);
+      const measureFlow=()=>page.evaluate(()=>{const box=q=>document.querySelector(q).getBoundingClientRect();const header=box('header.topbar'),kicker=box('#hero .hero-copy > .kicker'),method=box('#hero .fx-method-inline'),actions=box('#hero .hero-actions');const buttons=[...document.querySelectorAll('#hero .hero-actions > :is(a,button)')].map(e=>{const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{h:r.height,b:r.bottom,x:r.x,right:r.right,hit:e===hit||e.contains(hit)};});return{headerGap:kicker.top-header.bottom,methodGap:actions.top-method.bottom,actionBottom:actions.bottom,viewport:innerHeight,buttons}});
+      const flow=await measureFlow();assert.equal(await page.evaluate(()=>document.documentElement.lang),lang);
+      assert.ok(flow.headerGap>=11&&flow.methodGap>=11&&flow.actionBottom<=flow.viewport+1&&flow.buttons.length===5&&flow.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,flow}));
+      console.log('R3030_COMPACT_COPY_FLOW_PASS',JSON.stringify({width,height,lang,flow}));
+      if((width===1000||width===1280)&&lang==='hu'){
+        // Diagnostic-only 22px additional copy height models the observed
+        // platform font line-wrap difference; do not alter production text.
+        await page.locator('#hero .hero-lead').evaluate((e,extra)=>e.style.setProperty('padding-block-end',extra+'px','important'),width===1280?36:22);
+        const taller=await measureFlow();assert.ok(taller.actionBottom<=taller.viewport+1&&taller.headerGap>=11&&taller.methodGap>=11&&taller.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,taller}));
+        await page.locator('#hero .hero-lead').evaluate(e=>e.style.removeProperty('padding-block-end'));
+        console.log('R3031_FONT_HEADROOM_PASS',JSON.stringify({width,height,taller}));
+      }
+      let fallback;
+      if(width===1080){
+        const lost=await page.evaluate(()=>{const gl=window.FormatXLivingCore?.sharedSceneContextR2727?.gl;const ext=gl?.getExtension('WEBGL_lose_context');if(!ext)return false;window.__r3029Lose=ext;ext.loseContext();return true;});assert.equal(lost,true);
+        await page.waitForFunction(()=>document.documentElement.dataset.fxRecoveryNative!=='ready',null,{timeout:10000});fallback=await snap();assert.equal(fallback.visibility,'visible');assert.equal(fallback.opacity,'1');assert.equal(fallback.display,'block');
+        await page.evaluate(()=>window.__r3029Lose.restoreContext());await page.waitForFunction(()=>document.documentElement.dataset.fxRecoveryNative==='ready',null,{timeout:90000});assert.equal((await snap()).visibility,'hidden');
+      }
+      assert.deepEqual(errors,[]);console.log('R3029_MID_DESKTOP_SINGLE_OWNER_PASS',JSON.stringify({width,height,native,fallback}));
+    }finally{await page.close();}
+  }
+  const reduced=await browser.newPage({viewport:{width:1080,height:720},reducedMotion:'reduce'});
+  try{await reduced.goto(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html',{waitUntil:'domcontentloaded',timeout:45000});const fallback=await reduced.locator('#hero .fx-reference-mag-art').evaluate(e=>{const s=getComputedStyle(e);return[s.visibility,s.opacity]});assert.deepEqual(fallback,['visible','1']);}finally{await reduced.close();}
+}
+
 (async()=>{
  const css=fs.readFileSync('docs/scifi-ui/styles/'+style);
  const adapter=(await import('../../billing-worker/src/production-content-entry.js')).default;
@@ -79,6 +117,7 @@ async function verifyShallowLiveOsConsole(browser){
  assert.equal(edgeCSS.status,200);assert.deepEqual(Buffer.from(await edgeCSS.arrayBuffer()),css);
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
+ await verifyMidDesktopSingleNativeOwner(browser);
  await verifyShallowDesktop(browser);
  await verifyShallowGuideNavigation(browser);
  await verifyShallowLiveOsConsole(browser);
