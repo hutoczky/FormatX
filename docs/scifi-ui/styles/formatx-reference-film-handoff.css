@@ -307,7 +307,7 @@ html[data-fx-reference-interactive-labels="ready"] #hero#hero#hero .fx-reference
 
 /* Keep the promise and real primary action in the first screen at 320×568.
    This reduces the art slot, not the artwork or the rendering detail. */
-@media(max-width:375px) and (max-height:700px) and (orientation:portrait){
+@media(max-width:480px) and (max-height:740px) and (orientation:portrait){
   html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture main#main-content section#hero.scene.hero > .hero-grid > .hero-space{
     height:31svh!important;min-height:31svh!important;max-height:31svh!important;
   }
@@ -450,3 +450,12 @@ html[data-fx-reference-film-boot="pending"]::before {
   pointer-events:auto;
 }
 /* The parser owns temporary native inert, avoiding a global visibility style recalculation. */
+
+/* R3049: use the extra vertical room of wider short phones, while the
+   primary action remains reachable in the first screen. Preserve 320px
+   geometry, tall mobile portraits, and the original movie. */
+@media(min-width:376px) and (max-width:480px) and (max-height:740px) and (orientation:portrait){
+  html:root:root:root:root:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244] body.living-architecture main#main-content section#hero.scene.hero > .hero-grid > .hero-space{
+    height:37svh!important;min-height:37svh!important;max-height:37svh!important;
+  }
+}
