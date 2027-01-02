@@ -59,5 +59,22 @@ assert.equal((source.match(new RegExp(asset.replace('.','\\.')+'\\?v='+version,'
    console.log('R2882_COLD_GUIDE_TARGET_PASS',JSON.stringify({width,before,after}));
   }finally{release();await page.close();}
  }
+
+ // Real natural film transfers to the compact portrait without hiding the
+ // primary product action below the first screen on wider short phones.
+ for(const [width,height] of [[320,568],[360,640],[390,640],[390,700],[412,720],[430,740],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'hu-HU'}),errors=[];
+  page.on('pageerror',e=>errors.push(String(e.message)));
+  try{
+   await page.goto(process.env.FORMATX_TEST_URL||'http://127.0.0.1:4178/scifi-ui/index.html',{waitUntil:'domcontentloaded',timeout:45000});
+   await page.waitForFunction(()=>document.documentElement.dataset.fxReferenceFilmResult==='natural'&&document.documentElement.dataset.fxCrystalOrganismR326==='ready',null,{timeout:60000});
+   const result=await page.evaluate(()=>{const root=document.documentElement,cta=document.querySelector('#hero .hero-actions [data-fx-live-os-cta]'),sound=document.querySelector('#fx-reference-header-sound');
+    const box=e=>{const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom,hit:e===at||e.contains(at)}};
+    return{film:root.dataset.fxReferenceFilmResult,duration:Number(root.dataset.fxReferenceFilmTime),action:box(cta),sound:box(sound),overflow:root.scrollWidth-innerWidth,viewport:innerHeight};
+   });
+   assert.equal(result.film,'natural');assert.ok(result.duration>=9.9);assert.ok(result.action.h>=44&&result.action.bottom<=result.viewport-8&&result.action.hit&&result.sound.hit&&result.overflow<=2,JSON.stringify({width,height,result}));assert.deepEqual(errors,[]);
+   console.log('R3049_NATURAL_SHORT_FIRST_ACTION_PASS',JSON.stringify({width,height,result}));
+  }finally{await page.close();}
+ }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
