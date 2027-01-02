@@ -2258,7 +2258,7 @@
   optic=vec3(.022,.17,.22)+vec3(.30,1.02,1.30)*innerLight+
      vec3(2.30,4.2,4.65)*focal+vec3(.25,1.03,1.30)*(orbit1+orbit2)+
      vec3(.54,.91,1.10)*(outerRing*.94+.36*caustic);
-  float radialSpoke=pow(abs(cos(atan(pos.y,pos.x)*8.0+.45)),24.0)*exp(-sq((radius-.084)*15.));
+  float radialSpoke=pow(abs(cos(angle*8.0+.45)),24.0)*exp(-sq((radius-.084)*15.));
   optic+=vec3(.36,.95,1.30)*radialSpoke+vec3(.18,.61,.8)*(.30*uReferenceReaction+.32*sweep);
 }` : ''}
           ${outputName}=vec4(tone(optic*2.25),1.0);return;
@@ -2347,8 +2347,12 @@
   vec3 clearBody=vec3(.026,.078,.115)+.53*glass;
   clearBody+=vec3(.32,.68,.93)*line+vec3(.47,.32,.49)*coolViolet;
   clearBody+=vec3(.52,1.02,1.20)*(.67*halo+.62*eddy+.83*pupil+.20*bloom);
-  float opacity=clamp(.68+.23*rim+.20*line+.14*halo,0.,1.);
-  ${outputName}=vec4(tone(clearBody*1.90)*vec3(1.0,1.03,1.07),opacity);return;
+  // The lens-like tone mapping must not bury the original moving light.
+  // Add only its real spatial sweep to the displayed shell; idle optics stay identical.
+  float opacity=clamp(.68+.23*rim+.20*line+.14*halo+.09*sweep,0.,1.);
+  vec3 clearTone=tone(clearBody*1.90)*vec3(1.0,1.03,1.07);
+  clearTone=min(vec3(1.),clearTone+vec3(.26,.40,.48)*sweep);
+  ${outputName}=vec4(clearTone,opacity);return;
 }` : ''}
           ${outputName}=vec4(tone(glass*2.0)*vec3(.95,1.10,1.09),1.);return;
         }
