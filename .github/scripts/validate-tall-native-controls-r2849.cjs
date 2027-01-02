@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const style='formatx-reference-system-v1.css';
-const version='r3032-dc779bdf1d2e';
+const version='r3033-2886ae6199df';
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 async function verifyShallowDesktop(browser){
@@ -72,7 +72,7 @@ async function verifyShallowLiveOsConsole(browser){
 // R3029: the static photographic plate is fallback-only at intermediate
 // desktop widths, including real context loss and subsequent restoration.
 async function verifyMidDesktopSingleNativeOwner(browser){
-  for(const [width,height,lang='hu'] of [[1000,700],[1000,700,'en'],[1080,720],[1199,800],[1200,800],[1280,720]]){
+  for(const [width,height,lang='hu'] of [[1000,700],[1000,700,'en'],[1080,720],[1199,800],[1200,800],[1280,720],[1280,720,'en']]){
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'no-preference',locale:lang==='en'?'en-US':'hu-HU'});
     const errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
     try{
@@ -86,10 +86,10 @@ async function verifyMidDesktopSingleNativeOwner(browser){
       const flow=await measureFlow();assert.equal(await page.evaluate(()=>document.documentElement.lang),lang);
       assert.ok(flow.headerGap>=11&&flow.methodGap>=11&&flow.actionBottom<=flow.viewport+1&&flow.buttons.length===5&&flow.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,flow}));
       console.log('R3030_COMPACT_COPY_FLOW_PASS',JSON.stringify({width,height,lang,flow}));
-      if(width===1000&&lang==='hu'){
+      if((width===1000||width===1280)&&lang==='hu'){
         // Diagnostic-only 22px additional copy height models the observed
         // platform font line-wrap difference; do not alter production text.
-        await page.locator('#hero .hero-lead').evaluate(e=>e.style.setProperty('padding-block-end','22px','important'));
+        await page.locator('#hero .hero-lead').evaluate((e,extra)=>e.style.setProperty('padding-block-end',extra+'px','important'),width===1280?36:22);
         const taller=await measureFlow();assert.ok(taller.actionBottom<=taller.viewport+1&&taller.headerGap>=11&&taller.methodGap>=11&&taller.buttons.every(x=>x.h>=47&&x.hit),JSON.stringify({width,height,taller}));
         await page.locator('#hero .hero-lead').evaluate(e=>e.style.removeProperty('padding-block-end'));
         console.log('R3031_FONT_HEADROOM_PASS',JSON.stringify({width,height,taller}));
