@@ -17,7 +17,7 @@
     }
     if (!document.querySelector('script[data-fx-wda-hardening-r198]')) {
       const script = document.createElement('script');
-      script.src = '/scifi-ui/scripts/formatx-wda-controls-r198.js?v=20260817-r198-r2318-r3035-default-on';
+      script.src = '/scifi-ui/scripts/formatx-wda-controls-r198.js?v=20260817-r198-r2318-r3046-a56d962399c0';
       script.defer = true;
       script.dataset.fxWdaHardeningR198 = 'true';
       document.head.appendChild(script);

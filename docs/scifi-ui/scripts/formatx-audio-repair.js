@@ -112,6 +112,8 @@
       button.setAttribute('aria-pressed', String(on));
       button.dataset.fxAudioState = state;
       root.dataset.fxAudioState = state;
+      // The visible toggle follows the persisted preference at handoff.
+      root.dataset.fxAudioPreference = explicitlyMuted ? 'muted' : state === 'on' ? 'on' : 'on-awaiting-gesture';
       const label = button.querySelector('span');
       if (label) label.textContent = pending
         ? (language() === 'en' ? 'STARTING…' : 'INDÍTÁS…')
@@ -609,11 +611,14 @@
     root.dataset.fxAudioPreference = explicitlyMuted ? 'muted' : 'on-awaiting-gesture';
     sync(explicitlyMuted ? 'off' : 'armed');
     let startPending = false;
+    // Record a real interaction during the film, not unrelated sticky browser activation.
+    let filmGestureSeen = false;
     function startOnGesture(event) {
       if (!event.isTrusted || enabled || startPending || explicitlyMuted || document.hidden) return;
       if (event.type === 'keydown' && (event.repeat || event.altKey || event.ctrlKey || event.metaKey || ['Tab','Escape','Shift','Alt','Control','Meta'].includes(event.key))) return;
       if (event.target instanceof Element && event.target.closest('.fx-three-sound')) return;
       if(root.dataset.fxReferenceFilmActive==='true'){
+        filmGestureSeen=true;
         if(!explicitlyMuted)void ensureRunning();
         return;
       }
@@ -630,9 +635,9 @@
         // The film owns the persisted toggle while it is active. Adopt its
         // actual preference, including a deliberate re-enable after reload.
         remember(false);
-        root.dataset.fxAudioPreference='on-awaiting-gesture';
+        root.dataset.fxAudioPreference=enabled?'on':'on-awaiting-gesture';
         if(!enabled){
-          if(event.detail?.unlocked||navigator.userActivation?.hasBeenActive)void setEnabled(true);
+          if(event.detail?.unlocked||filmGestureSeen)void setEnabled(true);
           else sync('armed');
         }
       }
