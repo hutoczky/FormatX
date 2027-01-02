@@ -1302,7 +1302,7 @@
     };
   }
   function createScalarUniformCache(gl){
-    const values=new Float32Array(17);
+    const values=new Float32Array(18);
     let valid=0;
     return {
       write(slot,location,value){
@@ -1605,6 +1605,7 @@
       uniform float uReferenceSculpted;
       uniform vec2 uReferenceBeamTarget;
       uniform float uBeamContact;
+      ${!mobile?`uniform float uPostIntroOptics;` : ''}
       uniform float uReferenceArchive,uReferenceBeat;
       uniform vec4 uRecoveryGlyphRects[8];
       ${vertexOut} vec3 vNormal;
@@ -1754,6 +1755,7 @@
           vec2 dir=uReferenceBeamTarget-origin;
           vec2 across=vec2(-dir.y,dir.x)/max(length(dir),.0001);
           vec2 rest=vec2(0.,v*(.012+.25*u)+.031*sin(u*3.14159)+.015*v*sin(u*6.28318));
+          ${!mobile?`if(uPostIntroOptics>.5){rest=across*(v*(.018+.64*u));}` : ''}
           point+=mix(rest,across*(v*(.012+.014*u)+.015*sin(u*3.14159)),uBeamContact);
           gl_Position=vec4(point,.94,1.0);return;
         }
@@ -2118,6 +2120,7 @@
        physical depth, broad softbox reflections and restrained living energy. */
     const constrainedFragmentSource = `${versionLine}precision highp float;
       uniform float uTime,uEnergy,uBreath,uLayer,uMorph,uSiteProgress,uSurfacePulse,uReferenceEmission,uReferenceSculpted,uReferenceBeat,uReferenceReaction,uBeamContact;
+      ${!mobile?`uniform float uPostIntroOptics;` : ''}
       uniform vec2 uPointer;
       ${fragmentIn} vec3 vNormal;
       ${fragmentIn} vec3 vLocal;
@@ -2170,6 +2173,14 @@
           float pulse=.80+.20*sin(uTime*1.35-u*5.0);
           float fine=pow(.5+.5*cos(v*67.0+1.5*sin(u*6.0)),14.0)*spread;
           float alpha=(.28*spread+.25*stria*spread+.53*fine)*pulse*smoothstep(0.0,.07,u)*mix(1.0-smoothstep(.68,1.0,u),1.,uBeamContact);
+          ${!mobile?`if(uPostIntroOptics>.5){
+  // Fine, continuous optical rays, not the coarse periodic dotted screen.
+  float fan=exp(-2.2*v*v)*(1.-smoothstep(.77,1.,abs(v)));
+  float ray=exp(-sq((v-.12)/.032))+exp(-sq((v+.25)/.022))+exp(-sq((v-.49)/.024))+exp(-sq((v+.61)/.021));
+  float threads=pow(.5+.5*cos(v*37.0),11.0);
+  float fall=smoothstep(0.,.035,u)*mix(1.0-smoothstep(.65,1.,u),1.,uBeamContact);
+  alpha=mix(fan*(.08+.31*threads+.73*ray)*pulse*fall,alpha,uBeamContact);
+}` : ''}
           ${outputName}=vec4(vec3(.16,.72,.96),alpha);return;
         }
         if(sculpted && vFacet<6.0)discard;
@@ -2234,6 +2245,22 @@
           vec3 optic=vec3(.077,.47,.57)+vec3(3.1,6.7,7.6)*lens+
              vec3(.5,1.82,2.35)*(ring+.38*caustic)*(.53+.47*pulse)+vec3(.29,.68,.92)*fresnel;
           optic+=vec3(.26,.85,1.)*(.30*uReferenceReaction+.44*sweep);
+          ${!mobile?`if(uPostIntroOptics>.5){
+  // Interlaced, thin luminous orbit traces over a transparent blue optical depth.
+  vec2 pos=vLocal.xy;
+  vec2 e1=vec2(dot(pos,vec2(.866,.5)),dot(pos,vec2(-.5,.866)));
+  vec2 e2=vec2(dot(pos,vec2(.5,-.866)),dot(pos,vec2(.866,.5)));
+  float orbit1=exp(-sq((length(e1*vec2(8.7,14.4))-1.)*7.));
+  float orbit2=exp(-sq((length(e2*vec2(9.1,14.0))-1.)*7.));
+  float outerRing=exp(-sq((radius-.105)*114.));
+  float focal=exp(-sq(radius*27.));
+  float innerLight=exp(-sq(radius*13.));
+  optic=vec3(.022,.17,.22)+vec3(.30,1.02,1.30)*innerLight+
+     vec3(2.30,4.2,4.65)*focal+vec3(.25,1.03,1.30)*(orbit1+orbit2)+
+     vec3(.54,.91,1.10)*(outerRing*.94+.36*caustic);
+  float radialSpoke=pow(abs(cos(atan(pos.y,pos.x)*8.0+.45)),24.0)*exp(-sq((radius-.084)*15.));
+  optic+=vec3(.36,.95,1.30)*radialSpoke+vec3(.18,.61,.8)*(.30*uReferenceReaction+.32*sweep);
+}` : ''}
           ${outputName}=vec4(tone(optic*2.25),1.0);return;
         }
         if(sculpted && vFacet>10.8 && vFacet<11.0){
@@ -2248,6 +2275,15 @@
           float mist=.81+.19*sin(8.*ray.x+6.*ray.y+uTime*.37+sin(14.*ray.y));
           float alpha=(.80*veil+.37*glow+.15*axis)*mist*(1.-smoothstep(.6,1.46,rad));
           vec3 scattered=vec3(.076,.33,.45)+vec3(.15,.37,.49)*(veil+glow*.43);
+          ${!mobile?`if(uPostIntroOptics>.5){
+  // Multi-directional scattering through the existing radial backplane. It is
+  // behind the shell in depth and uses no extra triangles or render pass.
+  float rFade=(1.-smoothstep(.70,1.46,rad))*smoothstep(.06,.17,rad);
+  float streak=exp(-sq(dot(ray,vec2(.36,.933))*19.))+exp(-sq(dot(ray,vec2(-.76,.65))*26.))+exp(-sq(dot(ray,vec2(.97,.24))*23.));
+  float fog=exp(-sq(dot(ray,vec2(.36,.933))*2.4))*exp(-1.35*rad*rad);
+  scattered+=vec3(.10,.29,.43)*(veil+.40*glow+.72*fog)+vec3(.17,.33,.41)*streak*rFade;
+  alpha=max(alpha*.96,(.07*fog+.48*streak)*rFade);
+}`:''}
           ${outputName}=vec4(scattered,min(.90,alpha));return;
         }
         if(sculpted && vFacet>10.0){
@@ -2302,6 +2338,18 @@
             glass=vec3(.007,.33,.50)+vec3(.83,2.7,3.2)*(pow(facing,8.)+.62*caustic)+.35*rim;
           }
           glass+=vec3(.15,.60,.8)*(.51*sweep+.43*uReferenceReaction);
+          ${!mobile?`if(uPostIntroOptics>.5&&vFacet<=10.2){
+  // Preserve native geometry and depth; reduce dense blue fill in the shell's
+  // negative space and accent the actual refracting folds.
+  float fineTrace=pow(.5+.5*cos(plane*1.35+flow*2.0),12.);
+  float line=clamp(.65*ridge+.55*hair+.44*fineTrace+.8*edge,0.,1.);
+  float coolViolet=clamp(.42*inner+.36*softboxA,0.,1.);
+  vec3 clearBody=vec3(.026,.078,.115)+.53*glass;
+  clearBody+=vec3(.32,.68,.93)*line+vec3(.47,.32,.49)*coolViolet;
+  clearBody+=vec3(.52,1.02,1.20)*(.67*halo+.62*eddy+.83*pupil+.20*bloom);
+  float opacity=clamp(.68+.23*rim+.20*line+.14*halo,0.,1.);
+  ${outputName}=vec4(tone(clearBody*1.90)*vec3(1.0,1.03,1.07),opacity);return;
+}` : ''}
           ${outputName}=vec4(tone(glass*2.0)*vec3(.95,1.10,1.09),1.);return;
         }
         /* Smoked blue-silver glass volume. */
@@ -3079,7 +3127,7 @@
     // R2720: permanent geometry owns its VAO, never a shared default VAO.
     const nativeVao=webgl2?gl.createVertexArray():null;
     const uniforms={};
-    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uBeamContact','uReferenceArchive','uReferenceBeat','uReferenceReaction','uRecoveryGlyphRects[0]']
+    ['uTime','uEnergy','uBreath','uLayer','uMorph','uPointer','uAspect','uSiteProgress','uSurfacePulse','uRotation','uCommerceReadingFrame','uReferenceEmission','uReferenceSculpted','uReferenceBeamTarget','uBeamContact','uReferenceArchive','uReferenceBeat','uReferenceReaction','uPostIntroOptics','uRecoveryGlyphRects[0]']
       .forEach(name=>{uniforms[name]=gl.getUniformLocation(program,name);});
 
     function upload(buffer,data,index,size){
@@ -3946,6 +3994,12 @@
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
       const opticalReaction=ownArchive?clamp(Number(root.dataset.fxArchiveReactionR2624)||0,0,1):0;
+      // The shared renderer is also used in the approved first cinematic.
+      // Do not change any intro or mobile material; only subsequent wide desktop.
+      const postIntroOptics=!mobile&&(ownHero||ownArchive)&&!introPresentationHost&&
+        root.dataset.fxReferenceFilmActive!=='true'&&root.dataset.fxReferenceFilmBoot!=='pending'&&root.getAttribute('data-fx-mag-birth-live')!=='active'&&root.dataset.fxMagBirthLiveR533!=='active';
+      if(uniforms.uPostIntroOptics!==null)scalarUniforms.write(17,uniforms.uPostIntroOptics,postIntroOptics?1:0);
+      if(root.dataset.fxPostIntroOpticsR3036!==String(postIntroOptics))root.dataset.fxPostIntroOpticsR3036=String(postIntroOptics);
       scalarUniforms.write(16,uniforms.uReferenceReaction,opticalReaction);
       scalarUniforms.write(0,uniforms.uTime,simulationTime);
       scalarUniforms.write(1,uniforms.uEnergy,energy);

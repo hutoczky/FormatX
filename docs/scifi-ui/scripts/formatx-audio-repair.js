@@ -105,7 +105,8 @@
     const language = () => root.lang === 'en' ? 'en' : 'hu';
 
     function sync(state) {
-      const on = state === 'on';
+      const on = state === 'on' || state === 'armed';
+      const armed = state === 'armed';
       const pending = state === 'pending';
       const blocked = state === 'blocked';
       button.setAttribute('aria-pressed', String(on));
@@ -122,7 +123,7 @@
       button.setAttribute('aria-label', on
         ? (language() === 'en' ? 'Disable the cinematic score' : 'Filmes zene kikapcsolása')
         : (language() === 'en' ? 'Enable the cinematic score' : 'Filmes zene bekapcsolása'));
-      root.dataset.fxAudioLevel = pending ? 'starting' : on ? 'audible' : blocked ? 'blocked' : 'off';
+      root.dataset.fxAudioLevel = pending ? 'starting' : armed ? 'awaiting-gesture' : on ? 'audible' : blocked ? 'blocked' : 'off';
     }
 
     function impulse(seconds, decay) {
@@ -605,8 +606,8 @@
       sceneCue();
     }
 
-    sync('off');
     root.dataset.fxAudioPreference = explicitlyMuted ? 'muted' : 'on-awaiting-gesture';
+    sync(explicitlyMuted ? 'off' : 'armed');
     let startPending = false;
     function startOnGesture(event) {
       if (!event.isTrusted || enabled || startPending || explicitlyMuted || document.hidden) return;
@@ -625,8 +626,15 @@
       if(event.detail?.muted){
         remember(true);void setEnabled(false);return;
       }
-      if(event.detail?.unlocked&&!enabled){
-        remember(false);void setEnabled(true);
+      if(event.detail?.muted===false){
+        // The film owns the persisted toggle while it is active. Adopt its
+        // actual preference, including a deliberate re-enable after reload.
+        remember(false);
+        root.dataset.fxAudioPreference='on-awaiting-gesture';
+        if(!enabled){
+          if(event.detail?.unlocked||navigator.userActivation?.hasBeenActive)void setEnabled(true);
+          else sync('armed');
+        }
       }
     }
     addEventListener('formatx:reference-film-end',afterReferenceFilm);
@@ -660,7 +668,7 @@
 
     const sceneObserver = new MutationObserver(sceneCue);
     sceneObserver.observe(root, { attributes: true, attributeFilter: ['data-fx-three-scene', 'data-fx-scene'] });
-    addEventListener('formatx:languagechange', () => sync(enabled ? 'on' : 'off'));
+    addEventListener('formatx:languagechange', () => sync(enabled ? 'on' : explicitlyMuted ? 'off' : 'armed'));
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && enabled && ctx?.state !== 'running') void ensureRunning();
     });

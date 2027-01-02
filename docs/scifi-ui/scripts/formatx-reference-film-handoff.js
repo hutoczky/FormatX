@@ -46,8 +46,9 @@
   function audioLabel(){
     const playing=unlocked&&!muted;
     root.dataset.fxReferenceFilmAudio=playing?'on':muted?'muted':'awaiting-gesture';
-    sound.textContent=english?(playing?'Mute':'Enable sound'):(playing?'Némítás':'Hang bekapcsolása');
-    sound.setAttribute('aria-pressed',String(playing));
+    sound.textContent=english?(muted?'Enable sound':'Mute'):(muted?'Hang bekapcsolása':'Némítás');
+    sound.title=!muted&&!unlocked?(english?'Sound is on; the browser may require your first interaction.':'A hang be van kapcsolva; a böngésző kérheti az első interakciót.') : sound.textContent;
+    sound.setAttribute('aria-pressed',String(!muted));
   }
   function unmuteFromGesture(){
     if(muted)return;
@@ -63,7 +64,7 @@
     if(event.type==='keydown'&&(!['Enter',' '].includes(event.key)||event.repeat))return;
     if(!unlocked&&!muted)unmuteFromGesture();
   }
-  v.playsInline=true;v.muted=true;v.preload='auto';v.setAttribute('aria-hidden','true');
+  v.playsInline=true;v.volume=.64;v.muted=muted;v.preload='auto';v.setAttribute('aria-hidden','true');
   layer.append(v,cue,sound);document.body.append(layer);audioLabel();
   const suspended=[];
   if(explicitFilmOwner){
@@ -74,7 +75,7 @@
   }
   addEventListener('click',unlock,true);addEventListener('keydown',unlock,true);
   function toggleAudio(){
-    if(unlocked&&!muted){muted=true;v.muted=true;}
+    if(!muted){muted=true;v.muted=true;}
     else{muted=false;unmuteFromGesture();}
     try{localStorage.setItem(muteKey,String(muted));}catch(_){}
     audioLabel();
@@ -152,11 +153,22 @@
   }
   v.poster='/scifi-ui/assets/video/formatx-genesis-r3010-poster.webp?v=r3016';
   v.src=explicitFilmOwner?(matchMedia('(max-width:900px)').matches?'/scifi-ui/assets/video/formatx-genesis-fresh-reference-mobile-r3010.mp4?v=r3016':'/scifi-ui/assets/video/formatx-genesis-fresh-reference-desktop-r3010.mp4?v=r3016'):'/scifi-ui/assets/video/formatx-genesis-fresh-reference.mp4';
-  v.play().then(()=>{
+  async function startFilm(){
+    try{
+      await v.play();
+      if(!ended&&!muted&&!v.muted){unlocked=true;audioLabel();}
+    }catch(error){
+      if(ended)return;
+      // Respect the browser autoplay policy; never interrupt the approved visual intro.
+      if(muted||v.muted||error?.name!=='NotAllowedError'){clean('playback-unavailable',false);return;}
+      v.muted=true;unlocked=false;audioLabel();
+      try{await v.play();}catch(_){clean('playback-unavailable',false);return;}
+    }
     if(ended)return;
     if(!explicitFilmOwner){frame=requestAnimationFrame(step);return;}
     if(typeof v.requestVideoFrameCallback==='function'){videoFrame=v.requestVideoFrameCallback(()=>{videoFrame=0;onApprovedFrame();});}
     else if(v.currentTime>0)onApprovedFrame();
     else v.addEventListener('timeupdate',onApprovedFrame,{once:true});
-  },()=>clean('playback-unavailable',false));
+  }
+  void startFilm();
 })();
