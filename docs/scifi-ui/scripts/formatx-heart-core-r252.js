@@ -14,7 +14,17 @@
     if (!event.isTrusted) return;
     if (event.type === 'keydown' && (event.repeat ||
         !['ArrowDown','PageDown','End',' '].includes(event.key))) return;
+    const rearming = awaitingNextGesture;
     awaitingNextGesture = false;
+    // R3034: a new downward wheel at the physical footer may not move the
+    // document at all, so the browser emits no scroll/scrollend. Recheck once
+    // on the existing idle path after a genuine rearm; never transfer on the
+    // old landing or perform synchronous layout reads in the input handler.
+    if (rearming && MOBILE_QUERY.matches && event.type === 'wheel'
+        && !event.ctrlKey && !event.shiftKey && event.deltaY > Math.abs(event.deltaX)) {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => transferToRealCore('wheel-boundary-idle-r3034'), 90);
+    }
   }
   let idleTimer = 0;
   let bindingFrame = 0;

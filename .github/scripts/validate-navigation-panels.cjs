@@ -450,6 +450,30 @@ async function testMobile(browser) {
 
   await assertStableOrdinaryScroll(page, true);
   await assertTwoLoopCycles(page, 'mobile');
+  // R3034: a restored physical footer after a completed trip must remain
+  // inert until actual new user intent; downward overscroll at the end can
+  // deliver a trusted wheel without a subsequent scroll/scrollend event.
+  const readBoundary=()=>page.evaluate(()=>{const d=document.documentElement.dataset,b=document.querySelector('.fx-loop-bridge');return {y:scrollY,end:document.documentElement.scrollHeight-innerHeight,overshoot:scrollY+innerHeight-b.offsetTop,count:Number(d.fxLoopCount||0),state:d.fxLoopLandingState,source:d.fxLoopSource,transfer:document.documentElement.classList.contains('fx-seamless-loop-transfer')}});
+  const previous=await readBoundary();
+  const targetEnd=()=>page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight-innerHeight));
+  await targetEnd();
+  for(let i=0;i<8;i++){
+    await page.waitForTimeout(500);
+    const sample=await readBoundary();
+    if(sample.count!==previous.count)throw Error('R3034 unrequested restore loop '+JSON.stringify(sample));
+    if(sample.y===sample.end&&sample.overshoot>=28)break;
+    await targetEnd();
+  }
+  await page.waitForTimeout(600);
+  const before=await readBoundary();
+  if(before.count!==previous.count||before.y!==before.end||before.overshoot<28)throw Error('R3034 physical footer setup '+JSON.stringify(before));
+  await page.evaluate(()=>{window.__r3034WheelReceipt=null;addEventListener('wheel',event=>{window.__r3034WheelReceipt={trusted:event.isTrusted,deltaY:event.deltaY,y:scrollY}},{capture:true,once:true,passive:true})});
+  await page.mouse.move(150,620);await page.mouse.wheel(0,240);
+  await page.waitForFunction(count=>Number(document.documentElement.dataset.fxLoopCount||0)===count&&document.documentElement.dataset.fxInfiniteInput==='native'&&!document.documentElement.classList.contains('fx-seamless-loop-transfer'),previous.count+1,{timeout:12000});
+  await page.waitForTimeout(600);
+  const after=await readBoundary(),receipt=await page.evaluate(()=>window.__r3034WheelReceipt);
+  if(after.count!==previous.count+1||Math.abs(after.y)>8||after.transfer||!receipt?.trusted||receipt.deltaY<=0||Math.abs(receipt.y-before.end)>8)throw Error('R3034 trusted overscroll receipt '+JSON.stringify({before,after,receipt}));
+  console.log('R3034_MOBILE_PHYSICAL_OVERSCROLL_PASS',JSON.stringify({before,after,receipt}));
   await page.close();
 }
 
