@@ -31,7 +31,7 @@ if(referenceDefault){
   assert.doesNotThrow(()=>new Function(film),'The new default film must parse');
   assert(match[1].includes("p.get('intro')!=='0'&&(r.dataset.fxReferenceFilmPolicy!=='r2779'||u)"),
     'The native intro takes eligible desktop ownership only, never covers the retained mobile reference film');
-  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt-r3020-explicit-native-diagnostic-r3021-inert-shell"'));
+  assert(html.includes('src="/scifi-ui/scripts/formatx-reference-film-handoff.js?v=r3010-approved-film-owner-r3011-budget-r3012-inert-r3013-audio-r3015-frame-receipt-r3020-explicit-native-diagnostic-r3021-inert-shell-r3046-a56d962399c0"'));
   assert(html.includes('data-fx-reference-intro-owner="film-r3010"'));
   assert(match[1].includes('const v=!filmOwner&&'),'Old intro cannot compete with the approved film owner');
   const check=film.match(/const defaultFilm=([^;]+);/);

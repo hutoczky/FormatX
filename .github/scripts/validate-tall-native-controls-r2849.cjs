@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const style='formatx-reference-system-v1.css';
-const version='r3033-2886ae6199df';
+const version='r3039-bf4b9be89a99';
 const html=fs.readFileSync('docs/scifi-ui/index.html','utf8');
 assert.equal((html.match(new RegExp(style.replace('.','\\.')+'\\?v='+version,'g'))||[]).length,2);
 async function verifyShallowDesktop(browser){

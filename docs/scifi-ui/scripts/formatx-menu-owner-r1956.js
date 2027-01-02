@@ -97,7 +97,7 @@ window.addEventListener('click',event=>{
   let loader=document.querySelector('script[src*="formatx-wda-controls-r198.js"]');
   if(!(loader instanceof HTMLScriptElement)){
     loader=document.createElement('script');
-    loader.src='/scifi-ui/scripts/formatx-wda-controls-r198.js?v=20261007-r1963-early-sound-handoff-r2318';
+    loader.src='/scifi-ui/scripts/formatx-wda-controls-r198.js?v=20261007-r1963-early-sound-handoff-r2318-r3046-a56d962399c0';
     loader.async=true;
     loader.dataset.fxAwardRuntimeControlsR206='true';
     loader.dataset.fxWdaHardeningR198='true';

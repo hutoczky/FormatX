@@ -43,7 +43,7 @@
     const mode=root.dataset.fxAudioState;
     const activeFilm=root.dataset.fxReferenceFilmActive==='true';
     const pref=activeFilm?root.dataset.fxReferenceFilmAudio:root.dataset.fxAudioPreference;
-    const on=activeFilm?pref!=='muted':mode==='on'||mode==='pending'||pref==='on-awaiting-gesture';
+    const on=activeFilm?pref!=='muted':mode==='on'||mode==='armed'||mode==='pending'||pref==='on-awaiting-gesture';
     ask.textContent=en?'ASK':'KÉRDEZZ';
     ask.setAttribute('aria-label',en?'Ask FormatX':'Kérdezz a FormatX-től');
     const soundText=on?(en?'Mute sound':'Hang némítása'):(en?'Enable sound':'Hang bekapcsolása');

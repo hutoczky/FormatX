@@ -596,3 +596,18 @@ html[data-fx-recovery-archive="active"] .fx-archive-cinema-folio-r2030[data-fx-c
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .fx-method-inline{margin-block-start:8px!important;}
   html:root:root:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero .hero-copy > .hero-actions{margin-block-start:12px!important;row-gap:6px!important;}
 }
+
+/* R3039: the approved 2048x1152 desktop reference has a luminous cool
+   environment and a higher copy lane. This is the existing hero background,
+   not another MAG layer; scope strictly to the real post-intro desktop owner. */
+@media(min-width:1440px) and (min-height:1020px) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:root:root:root:root:root:root:root:root:root:root[data-fx-post-intro-optics-r3036="true"]:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture main#main-content > section#hero.scene.hero {
+    background:
+      radial-gradient(ellipse 69% 86% at 99% 1%,rgba(79,142,163,.45),transparent 80%),
+      radial-gradient(ellipse 42% 60% at 68% 48%,rgba(43,106,129,.30),transparent 83%),
+      linear-gradient(120deg,#07141e 0%,#0a1d29 57%,#0a1d28 100%) !important;
+  }
+  html:root:root:root:root:root:root:root:root:root:root[data-fx-post-intro-optics-r3036="true"]:not([data-fx-archive-cinema="active"])[data-fx-reference-production-r244="desktop"] body.living-architecture #hero>.hero-grid>.hero-copy {
+    transform:translateY(5svh)!important;
+  }
+}
